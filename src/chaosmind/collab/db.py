@@ -1,0 +1,104 @@
+"""SQLite database wrapper and migration runner."""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+from typing import Any, Iterator
+
+from .errors import PlatformError
+from .migrations import MIGRATIONS
+
+
+class Database:
+    """One SQLite connection guarded by an RLock.
+
+    A single guarded connection keeps transactions simple and safe for the
+    threaded HTTP server. Foreign keys are enforced on every connection.
+    """
+
+    def __init__(self, path: str):
+        self.path = str(path)
+        if self.path != ":memory:":
+            parent = os.path.dirname(os.path.abspath(self.path))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+        self._lock = threading.RLock()
+        self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30.0)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        if self.path != ":memory:":
+            try:
+                self.conn.execute("PRAGMA journal_mode = WAL")
+            except sqlite3.DatabaseError:
+                pass
+        self.migrate()
+        with self._lock:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO users (id, username, email, display_name, "
+                "bio, password_hash, password_salt, password_iterations, "
+                "is_active, created_at, updated_at) VALUES "
+                "('system:federation-transport', 'federation-transport', "
+                "'system@federation-transport.invalid', 'Federation transport (system)', "
+                "'', '', '', 0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            )
+            self.conn.commit()
+
+    def migrate(self) -> list[int]:
+        applied: list[int] = []
+        with self._lock:
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                "version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+            )
+            self.conn.commit()
+            existing = {
+                row["version"] for row in
+                self.conn.execute("SELECT version FROM schema_migrations").fetchall()
+            }
+            for version, name, sql in MIGRATIONS:
+                if version in existing:
+                    continue
+                try:
+                    self.conn.executescript(sql)
+                    self.conn.execute(
+                        "INSERT INTO schema_migrations(version, name, applied_at) "
+                        "VALUES (?, ?, datetime('now'))",
+                        (version, name),
+                    )
+                    self.conn.commit()
+                    applied.append(version)
+                except sqlite3.DatabaseError as exc:
+                    self.conn.rollback()
+                    raise PlatformError("migration %d failed: %s" % (version, exc),
+                                        code="migration_error", status=500) from exc
+        return applied
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        with self._lock:
+            try:
+                yield self.conn
+                self.conn.commit()
+            except Exception:
+                self.conn.rollback()
+                raise
+
+    def schema_version(self) -> int:
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations"
+            ).fetchone()
+            return int(row["v"]) if row else 0
+
+    def connect(self):
+        return self.conn
+
+    def close(self) -> None:
+        with self._lock:
+            try:
+                self.conn.close()
+            except sqlite3.Error:
+                pass

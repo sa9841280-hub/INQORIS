@@ -86,6 +86,33 @@ class FederationTransport:
     def require_approved_peer(self, installation_id: str) -> Dict[str, Any]:
         return _require_approved_peer(self.service, installation_id)
 
+    def _export_handler(self, message: Dict[str, Any]) -> Dict[str, Any]:
+        target = message["from_installation"]
+        export_method = getattr(self.service, "export_public_bundle", None)
+        if export_method is None:
+            raise TransportError("export handler not configured", 501)
+        peer = self.peer_by_installation(target)
+        if peer is None:
+            raise TransportError("requester peer not found", 404)
+        return export_method(peer["id"], target)
+
+    def _import_handler(self, message: Dict[str, Any]) -> Dict[str, Any]:
+        target = message["from_installation"]
+        payload = message["payload"]
+        if not isinstance(payload, dict) or not isinstance(payload.get("package"), dict):
+            raise TransportError("import payload must contain a package object", 400)
+        package = payload["package"]
+        receive_method = getattr(self.service, "receive_public_bundle", None)
+        if receive_method is None:
+            raise TransportError("import handler not configured", 501)
+        peer = self.peer_by_installation(target)
+        if peer is None:
+            raise TransportError("requester peer not found", 404)
+        try:
+            return receive_method(peer["id"], target, package)
+        except Exception as exc:
+            raise TransportError("import failed: " + str(exc), 502) from exc
+
     def build_request(self, target_installation: str, method: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         if method not in ALLOWED_METHODS:
             raise TransportError("unsupported method", 404)
@@ -155,6 +182,16 @@ class FederationTransport:
             payload = {"items": items, "next_cursor": next_cursor}
             if len(canonical_json(payload)) > MAX_RESPONSE_BYTES:
                 raise TransportError("discover response exceeds maximum size", 413)
+        elif message["method"] == "export":
+            if not isinstance(message["payload"], dict) or message["payload"].get("action") != "export":
+                raise TransportError("export payload action must be export", 400)
+            payload = self._export_handler(message)
+            if len(canonical_json(payload)) > MAX_RESPONSE_BYTES:
+                raise TransportError("export response exceeds maximum size", 413)
+        elif message["method"] == "import":
+            if not isinstance(message["payload"], dict) or not isinstance(message["payload"].get("package"), dict):
+                raise TransportError("import payload must contain a package object", 400)
+            payload = self._import_handler(message)
         else:
             raise TransportError("unsupported method", 404)
         response = self.build_response(message, payload)

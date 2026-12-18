@@ -320,6 +320,16 @@ class PlatformAPI:
         )
         return 200, result
 
+    def _h_peer_export(self, ctx):
+        params = ctx.get("params") or {}
+        peer_id = params.get("peer")
+        result = self.service.fetch_peer_export(ctx["actor_id"], peer_id)
+        return 200, result
+
+    def _h_list_quarantine_pending(self, ctx):
+        result = self.service.list_quarantine_pending(ctx["actor_id"])
+        return 200, result
+
     def _register_routes(self) -> None:
         r = self._route
         r("GET", r"/api/health", "none", self._h_health)
@@ -400,6 +410,8 @@ class PlatformAPI:
         r("GET", r"/api/federation/peers", "required", self._h_list_federation_peers)
         r("GET", r"/api/federation/peers/(?P<peer>[^/]+)", "required", self._h_get_federation_peer)
         r("GET", r"/api/federation/peers/(?P<peer>[^/]+)/discovery", "required", self._h_peer_discovery)
+        r("GET", r"/api/federation/peers/(?P<peer>[^/]+)/export", "required", self._h_peer_export)
+        r("GET", r"/api/federation/transport/quarantine", "required", self._h_list_quarantine_pending)
         r("POST", r"/api/federation/peers", "required", self._h_register_federation_peer)
         r("POST", r"/api/federation/peers/(?P<peer>[^/]+)/approve", "required", self._h_approve_federation_peer)
         r("POST", r"/api/federation/peers/(?P<peer>[^/]+)/revoke", "required", self._h_revoke_federation_peer)

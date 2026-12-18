@@ -310,6 +310,137 @@ class FederationMixin:
             return message["payload"]
 
     # ------------------------------------------------------------------
+    def export_public_bundle(self, peer_id: str,
+                             requester_installation_id: str) -> Dict[str, Any]:
+        # Internal transport hook: the caller (transport layer) has already
+        # verified the requester installation is an approved peer; this
+        # method re-checks the peer row and exports only public knowledge.
+        from .federation_transfer import FederationTransferManager
+        manager = FederationTransferManager(self)
+        row = None
+        try:
+            with self.db.transaction() as conn:
+                row = self._peer_row(conn, peer_id)
+        except Exception:
+            row = None
+        if row is None:
+            raise NotFoundError("peer not found")
+        if row["approval_state"] != "approved":
+            raise ForbiddenError("peer is not approved")
+        if row["revoked_at"]:
+            raise ForbiddenError("peer is revoked")
+        if row["installation_id"] != requester_installation_id:
+            raise ValidationError("requester installation mismatch")
+        packages: List[Dict[str, Any]] = []
+        try:
+            result = self.list_knowledge(actor_id=None, limit=100)
+        except Exception:
+            return {"packages": packages}
+        for asset in result.get("assets", []):
+            knowledge_id = asset.get("id")
+            if not isinstance(knowledge_id, str) or not knowledge_id:
+                continue
+            try:
+                package = manager.export_knowledge(None, knowledge_id,
+                                                   requester_installation_id,
+                                                   verified_peer_id=peer_id)
+            except Exception:
+                continue
+            packages.append(package)
+        return {"packages": packages}
+
+    def fetch_peer_export(self, actor_id: Optional[str], peer_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            self._require_federation_admin(conn, actor_id)
+            row = self._peer_row(conn, peer_id)
+            if row is None:
+                raise NotFoundError("peer not found")
+            if row["approval_state"] != "approved":
+                raise ForbiddenError("peer is not approved")
+            endpoint = row["endpoint"]
+            if not endpoint:
+                raise ValidationError("peer endpoint is not set")
+            from .federation_transport_security import parse_endpoint
+            allow_loopback = _env_flag("CHAOSMIND_FEDERATION_ALLOW_LOOPBACK", False)
+            host, port, scheme = parse_endpoint(endpoint, allow_loopback=allow_loopback)
+            if scheme != "https" and not allow_loopback:
+                raise ValidationError("http endpoint requires allow_loopback to be enabled")
+            from .federation_transport_client import FederationTransportClient
+            from .federation_transport import TransportError
+            client = FederationTransportClient(self, allow_loopback=allow_loopback)
+            try:
+                message = client.request(target_installation=row["installation_id"],
+                                          method="export", payload={"action": "export"})
+            except TransportError:
+                self._record_trust_event(
+                    actor_id, "transport_request", peer_id, row["installation_id"],
+                    "error",
+                    {"method": "export", "action": "export",
+                     "target_installation": row["installation_id"],
+                     "outcome": "error"},
+                )
+                raise
+            self._record_trust_event(
+                actor_id, "transport_request", peer_id, row["installation_id"],
+                "ok",
+                {"method": "export", "action": "export",
+                 "target_installation": row["installation_id"],
+                 "outcome": "ok"},
+            )
+            return message["payload"]
+
+    def receive_public_bundle(self, peer_id: str,
+                              requester_installation_id: str,
+                              package: Any) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._peer_row(conn, peer_id)
+            if row is None:
+                raise NotFoundError("peer not found")
+            if row["approval_state"] != "approved":
+                raise ForbiddenError("peer is not approved")
+            if row["revoked_at"]:
+                raise ForbiddenError("peer is revoked")
+            if row["installation_id"] != requester_installation_id:
+                raise ValidationError("requester installation mismatch")
+            exporter = package.get("exporter") if isinstance(package, dict) else None
+            if not isinstance(exporter, dict):
+                raise ValidationError("package exporter is invalid")
+            if exporter.get("public_key") != row["public_key"]:
+                raise ValidationError("exporter public key does not match peer")
+            if exporter.get("key_fingerprint") != row["key_fingerprint"]:
+                raise ValidationError("exporter fingerprint does not match peer")
+        result = self.submit_federation_import(
+            None, package, verified_peer_id=peer_id)
+        if isinstance(result, dict) and result.get("status") == "rejected":
+            raise ValidationError("import rejected: " + "; ".join(result.get("errors", []) or []))
+        status = result.get("status") if isinstance(result, dict) else "unknown"
+        self._record_trust_event(
+            None, "transport_request", peer_id, row["installation_id"],
+            "ok",
+            {"method": "import", "action": "import",
+             "target_installation": requester_installation_id,
+             "outcome": "ok"},
+        )
+        return {"status": status, "package_id": (result or {}).get("package_id")}
+
+    def list_quarantine_pending(self, actor_id: Optional[str]) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            self._require_federation_admin(conn, actor_id)
+            rows = conn.execute(
+                "SELECT package_id, exporter_installation_id, source_knowledge_id, "
+                "status, imported_at, package_hash, content_hash "
+                "FROM federation_import_records WHERE status = ? "
+                "ORDER BY imported_at DESC",
+                ("ready_for_review",),
+            ).fetchall()
+            return {"imports": [
+                {"package_id": r[0], "source_peer_id": r[1],
+                 "source_knowledge_id": r[2], "status": r[3],
+                 "created_at": r[4], "package_hash": r[5],
+                 "content_hash": r[6]}
+                for r in rows
+            ]}
+
     # Peer management
     # ------------------------------------------------------------------
     def _peer_row(self, conn: Any, peer_id: str) -> Any:
