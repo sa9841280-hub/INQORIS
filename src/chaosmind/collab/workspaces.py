@@ -277,3 +277,86 @@ class WorkspaceMixin:
                 item["name"] = project["name"] if project is not None else None
                 items.append(item)
             return {"projects": items}
+
+    def workspace_overview(self, actor_id: Optional[str],
+                           workspace_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._require_workspace(conn, workspace_id)
+            self._require_org_role(conn, row["organization_id"],
+                                   actor_id, "viewer")
+            if row["archived_at"] is not None:
+                raise NotFoundError("workspace not found")
+            workspace: Dict[str, Any] = {
+                "id": row["id"],
+                "name": row["name"],
+                "slug": row["slug"],
+                "organization_id": row["organization_id"],
+                "project_count": conn.execute(
+                    "SELECT COUNT(*) AS n FROM workspace_projects "
+                    "WHERE workspace_id = ?",
+                    (row["id"],),
+                ).fetchone()["n"],
+            }
+            data: Dict[str, Any] = {
+                "workspace": workspace,
+                "projects": [],
+            }
+            links = conn.execute(
+                "SELECT * FROM workspace_projects WHERE workspace_id = ? "
+                "ORDER BY created_at ASC, id ASC",
+                (row["id"],),
+            ).fetchall()
+            for link in links:
+                project = self._project_row(conn, link["project_id"])
+                entry: Dict[str, Any] = {
+                    "project_id": link["project_id"],
+                    "project_name": project["name"] if project is not None else None,
+                    "accessible": False,
+                    "workflows": [],
+                    "investigations": [],
+                }
+                if project is not None:
+                    try:
+                        self._require_project_view(conn, project["id"], actor_id)
+                        entry["accessible"] = True
+                    except Exception:
+                        entry["accessible"] = False
+                if not entry["accessible"]:
+                    data["projects"].append(entry)
+                    continue
+                wf_rows = conn.execute(
+                    "SELECT * FROM problem_workflows WHERE project_id = ?",
+                    (project["id"],),
+                ).fetchall()
+                workflows: List[Dict[str, Any]] = []
+                for wf in wf_rows:
+                    try:
+                        self._require_problem_workflow_read(conn, wf, actor_id)
+                    except NotFoundError:
+                        continue
+                    workflows.append({
+                        "id": wf["id"],
+                        "title": wf["problem_name"],
+                        "domain": wf["domain"],
+                        "validation_status": wf["validation_status"],
+                        "visibility": wf["visibility"],
+                        "created_at": wf["created_at"],
+                    })
+                workflows.sort(key=lambda w: (w["created_at"], w["id"]),
+                               reverse=True)
+                entry["workflows"] = workflows
+                inv_rows = conn.execute(
+                    "SELECT * FROM investigations WHERE project_id = ?",
+                    (project["id"],),
+                ).fetchall()
+                inv_rows = sorted(
+                    inv_rows,
+                    key=lambda r: (r["created_at"], r["id"]),
+                    reverse=True,
+                )
+                entry["investigations"] = [
+                    {"id": r["id"], "title": r["id"], "status": r["status"]}
+                    for r in inv_rows
+                ]
+                data["projects"].append(entry)
+            return data

@@ -368,6 +368,7 @@ class PlatformAPI:
         r("GET", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects", "required", self._h_list_workspace_projects)
         r("POST", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects", "required", self._h_add_workspace_project)
         r("DELETE", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects/(?P<project_id>[^/]+)", "required", self._h_remove_workspace_project)
+        r("GET", r"/api/workspaces/(?P<workspace_id>[^/]+)/overview", "required", self._h_workspace_overview)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1328,6 +1329,12 @@ class PlatformAPI:
     def _h_list_workspace_projects(self, ctx):
         p = ctx["params"] or {}
         result = self.service.list_workspace_projects(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_workspace_overview(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.workspace_overview(
             ctx["actor_id"], p.get("workspace_id"))
         return 200, result
 
