@@ -1035,4 +1035,35 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_workflow_shares_workflow_id ON workflow_shares(workflow_id);
         """,
     ),
+
+    (
+        17,
+        "phase 12 workspaces",
+        """
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id TEXT PRIMARY KEY,
+            organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            slug TEXT NOT NULL,
+            description TEXT,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            archived_at TEXT,
+            UNIQUE(organization_id, slug)
+        );
+
+        CREATE TABLE IF NOT EXISTS workspace_projects (
+            id TEXT PRIMARY KEY,
+            workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            added_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE(workspace_id, project_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_workspaces_organization_id ON workspaces(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_workspace_projects_workspace_id ON workspace_projects(workspace_id);
+        """
+    ),
 ]

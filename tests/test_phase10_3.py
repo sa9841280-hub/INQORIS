@@ -101,7 +101,7 @@ class Phase103CrossProject(unittest.TestCase):
                 self.owner_id, "project", self.p2["id"], "project", self.p1["id"], "depends_on")
 
     def test_schema_version(self):
-        self.assertEqual(self.svc.db.schema_version(), 16)
+        self.assertEqual(self.svc.db.schema_version(), 17)
 
 
 if __name__ == "__main__":

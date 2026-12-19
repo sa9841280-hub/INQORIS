@@ -25,7 +25,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
         path = os.path.join(self.tmp, "fresh.sqlite")
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 16)
+            self.assertEqual(db.schema_version(), 17)
             conn = db.connect()
             try:
                 row = conn.execute(
@@ -42,7 +42,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
                 self.assertEqual(row[0], 1)
                 versions = [r[0] for r in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version")]
-                self.assertEqual(versions, list(range(1, 17)))
+                self.assertEqual(versions, list(range(1, 18)))
             finally:
                 conn.close()
         finally:
@@ -87,12 +87,12 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
             conn.close()
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 16)
+            self.assertEqual(db.schema_version(), 17)
             conn = db.connect()
             try:
                 versions = [r[0] for r in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version")]
-                self.assertEqual(versions, list(range(1, 17)))
+                self.assertEqual(versions, list(range(1, 18)))
                 row = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' "
                     "AND name='problem_workflows'").fetchone()

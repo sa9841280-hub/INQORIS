@@ -12,6 +12,7 @@ from .knowledge import KnowledgeMixin
 from .knowledge_evolution import KnowledgeEvolutionMixin
 from .orgs import OrgMixin
 from .projects import ProjectMixin
+from .workspaces import WorkspaceMixin
 from .research import ResearchMixin
 from .autonomous import AutonomousMixin
 from .templates import TemplateMixin
@@ -27,6 +28,7 @@ class PlatformService(
     AuthMixin,
     OrgMixin,
     ProjectMixin,
+    WorkspaceMixin,
     ArtifactMixin,
     CollabMixin,
     ContributionMixin,
