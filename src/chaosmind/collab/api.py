@@ -463,6 +463,10 @@ class PlatformAPI:
         r("GET", r"/api/projects/(?P<project>[^/]+)/reviews", "required", self._h_list_reviews)
         r("POST", r"/api/projects/(?P<project>[^/]+)/investigations", "required", self._h_create_investigation)
         r("POST", r"/api/projects/(?P<project>[^/]+)/workflows", "required", self._h_run_workflow)
+        r("POST", r"/api/workflows/(?P<workflow_id>[^/]+)/shares", "required", self._h_share_problem_workflow)
+        r("GET", r"/api/workflows/(?P<workflow_id>[^/]+)/shares", "required", self._h_list_problem_workflow_shares)
+        r("DELETE", r"/api/workflows/(?P<workflow_id>[^/]+)/shares/(?P<user_id>[^/]+)", "required", self._h_remove_problem_workflow_share)
+        r("PATCH", r"/api/workflows/(?P<workflow_id>[^/]+)", "required", self._h_update_problem_workflow)
         r("GET", r"/api/workflows/(?P<workflow_id>[^/]+)", "required", self._h_get_workflow)
         r("POST", r"/api/investigations", "required", self._h_create_investigation)
         r("GET", r"/api/investigations/(?P<investigation_id>[^/]+)", "required", self._h_get_investigation)
@@ -1236,6 +1240,36 @@ class PlatformAPI:
         workflow_id = ctx["params"].get("workflow_id")
         row = self.service.get_problem_workflow(ctx["actor_id"], workflow_id)
         return 200, row
+
+    def _h_share_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        workflow_id = ctx["params"].get("workflow_id")
+        user_id = d.get("user_id")
+        if not isinstance(user_id, str) or not user_id:
+            raise ValidationError("user_id is required")
+        share = self.service.share_problem_workflow(
+            ctx["actor_id"], workflow_id, user_id)
+        return 201, share
+
+    def _h_list_problem_workflow_shares(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        shares = self.service.list_problem_workflow_shares(
+            ctx["actor_id"], workflow_id)
+        return 200, {"shares": shares}
+
+    def _h_remove_problem_workflow_share(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        user_id = ctx["params"].get("user_id")
+        result = self.service.revoke_problem_workflow_share(
+            ctx["actor_id"], workflow_id, user_id)
+        return 200, result
+
+    def _h_update_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        workflow = self.service.set_problem_workflow_visibility(
+            ctx["actor_id"], p.get("workflow_id"), d.get("visibility"))
+        return 200, workflow
 
     def _h_update_project(self, ctx):
         d = ctx["data"] or {}
