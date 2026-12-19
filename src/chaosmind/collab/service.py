@@ -1,0 +1,50 @@
+"""Integrated collaborative platform service facade."""
+
+from __future__ import annotations
+
+from .artifacts import ArtifactMixin
+from .auth import AuthMixin
+from .base import PlatformBase
+from .collab import CollabMixin
+from .contributions import ContributionMixin
+from .investigations import InvestigationMixin
+from .knowledge import KnowledgeMixin
+from .knowledge_evolution import KnowledgeEvolutionMixin
+from .orgs import OrgMixin
+from .projects import ProjectMixin
+from .research import ResearchMixin
+from .autonomous import AutonomousMixin
+from .templates import TemplateMixin
+from .cross_project import CrossProjectKnowledgeMixin
+from .governance import KnowledgeGovernanceMixin
+from .knowledge_analytics import KnowledgeNetworkAnalyticsMixin
+from .federation import FederationMixin
+from .federation_platform import FederationPlatformMixin
+from .workflows import WorkflowMixin
+
+
+class PlatformService(
+    AuthMixin,
+    OrgMixin,
+    ProjectMixin,
+    ArtifactMixin,
+    CollabMixin,
+    ContributionMixin,
+    InvestigationMixin,
+    KnowledgeMixin,
+    KnowledgeEvolutionMixin,
+    ResearchMixin,
+    AutonomousMixin,
+    TemplateMixin,
+    CrossProjectKnowledgeMixin,
+    KnowledgeGovernanceMixin,
+    KnowledgeNetworkAnalyticsMixin,
+    FederationPlatformMixin,
+    FederationMixin,
+    WorkflowMixin,
+    PlatformBase,
+):
+    """One coherent service combining identity, organizations, projects,
+    artifacts, collaboration, versioning and CHAOSMIND investigations."""
+
+    pass

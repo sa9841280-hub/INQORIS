@@ -36,6 +36,13 @@ from chaosmind.experiments.runner import run_episode
 from chaosmind.policies import PREREGISTERED_POLICIES, build_policy
 from chaosmind.reporting.report import write_report
 from chaosmind.reproducibility.seeding import derive_seed
+from chaosmind.unified.registry import domain_capabilities, list_domains
+from chaosmind.core.workflow import WorkflowError, run_domain_workflow
+from chaosmind.unified.runner import run_domain
+from chaosmind.unified.collaboration import run_calibrated_setpoint_workflow
+from chaosmind.unified.report import write_reports
+from chaosmind.ingestion.project import ingest_project
+from chaosmind.sandbox.registry import get_sandbox
 
 
 def _split_list(value: str) -> tuple[str, ...]:
@@ -194,6 +201,213 @@ def cmd_order_bias(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_workflow(args: argparse.Namespace) -> int:
+    try:
+        result = run_domain_workflow(
+            args.domain, seed=args.seed, strategy=args.strategy)
+    except WorkflowError as exc:
+        print("Error: %s" % exc)
+        return 1
+    if args.json:
+        print(json.dumps(result, default=str))
+        return 0
+    print(result["problem_name"])
+    print("decomposition method: %s" % result["decomposition"]["method"])
+    for stage in result["stages"]:
+        best = stage["best_candidate"]
+        best_id = best["candidate_id"] if best else None
+        print("%s %s %s best=%s" % (
+            stage["id"], stage["title"], stage["status"], best_id))
+    validation = result["validation"]
+    print("validation: %s" % validation["status"])
+    for reason in validation.get("reasons", []):
+        print(reason)
+    return 0
+
+
+def cmd_domains(args: argparse.Namespace) -> int:
+    for d in list_domains():
+        print(f"{d['name']:20} {d['description']}")
+    return 0
+
+
+def cmd_solve(args: argparse.Namespace) -> int:
+    name = args.domain
+    alias = {"engineering_optimization": "engineering",
+             "scientific_parameter_estimation": "scientific"}
+    name = alias.get(name, name)
+    result = run_domain(
+        name,
+        seed=args.seed,
+        ledger_dir=getattr(args, "ledger_dir", None),
+        write_ledger=getattr(args, "write_ledger", False),
+        adaptive=getattr(args, "adaptive", False),
+        diagnosis=getattr(args, "diagnosis", False),
+        tolerance=getattr(args, "tolerance", None),
+        model=getattr(args, "model", None),
+    )
+    json_path, md_path = write_reports(result, out_dir=args.out)
+    print("Run ID:", result["run_id"])
+    print("Domain:", result["domain"])
+    best = result["final"]["best"]
+    if best:
+        print("Best:", best["candidate_id"], "objective=", best["objective"])
+    print("Abstain:", result["final"]["abstain"])
+    print("JSON:", json_path)
+    print("Markdown:", md_path)
+    ledger = result.get("ledger")
+    if ledger:
+        print("Ledger:", ledger.get("path"))
+    if result.get("ledger_error"):
+        print("Ledger error:", result["ledger_error"])
+        return 1
+    extensions = result.get("extensions", {})
+    adaptive = extensions.get("adaptive")
+    if adaptive:
+        if adaptive.get("executed"):
+            print("Adaptive: executed (%d steps, stopped: %s)" %
+                  (adaptive.get("steps", 0), adaptive.get("stopped_reason", "unknown")))
+        else:
+            print("Adaptive: not executed (%s)" %
+                  (adaptive.get("error") or adaptive.get("reason") or "unsupported"))
+    if extensions.get("diagnosis_requested"):
+        print("Diagnosis: requested only (not executed)")
+    model_info = extensions.get("model")
+    if model_info:
+        print("Model: %s (%s)" % (model_info.get("status"),
+                                   model_info.get("provider")))
+        assistance = extensions.get("ai_assistance")
+        if assistance:
+            summary = assistance.get("stage_summary") or {}
+            print("AI stages: %s" % ", ".join(
+                "%s=%d" % (k, v) for k, v in sorted(summary.items())))
+            if assistance.get("final_report"):
+                print("AI report (advisory, not authoritative):",
+                      assistance["final_report"].get("summary"))
+    return 0
+
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    from chaosmind.models import list_adapters
+    rows = list_adapters()
+    discovery = None
+    if getattr(args, "discover", False):
+        from chaosmind.models import discover_models
+        discovery = discover_models(getattr(args, "url", None))
+    if args.json:
+        payload = {"adapters": rows}
+        if discovery is not None:
+            payload["discovery"] = discovery
+        print(json.dumps(payload if discovery is not None else rows, indent=2))
+        return 0
+    for row in rows:
+        state = "available" if row["available"] else "unavailable"
+        print(f"{row['name']:10} {state:12} {row.get('model') or '-'}  {row.get('reason') or ''}")
+    if discovery is not None:
+        if discovery.get("reachable"):
+            print(f"Local server: {discovery.get('server')} (reachable)")
+            for model in discovery.get("models", []):
+                print(f"  model: {model}")
+        else:
+            print("Local server: not reachable")
+            for attempt in discovery.get("attempts", []):
+                print(f"  {attempt}")
+    return 0
+
+
+def cmd_inspect_domain(args: argparse.Namespace) -> int:
+    info = domain_capabilities(args.domain)
+    print(json.dumps(info, indent=2))
+    return 0
+
+
+def cmd_cross_domain(args: argparse.Namespace) -> int:
+    result = run_calibrated_setpoint_workflow(
+        seed=args.seed, target_response=args.target,
+        tolerance=args.tolerance, model=getattr(args, "model", None))
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "cross_domain.json"
+    path.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
+    print("Workflow:", result.get("workflow"))
+    print("Status:", result.get("status"))
+    extensions = result.get("extensions") or {}
+    if extensions.get("model"):
+        print("Model:", extensions["model"].get("status"),
+              "(%s)" % extensions["model"].get("provider"))
+    if extensions.get("ai_assistance"):
+        summary = extensions["ai_assistance"].get("stage_summary") or {}
+        print("AI stages:", ", ".join(
+            "%s=%d" % (k, v) for k, v in sorted(summary.items())))
+    print("Saved:", path)
+    return 0
+
+
+def cmd_debug(args: argparse.Namespace) -> int:
+    spec = ingest_project(args.project)
+    print("Project:", spec.root)
+    print("Supported:", spec.supported)
+    print("Name:", spec.name)
+    print("Source files:", len(spec.source_files))
+    for f in spec.source_files:
+        print("  ", f)
+    print("Test files:", len(spec.test_files))
+    for f in spec.test_files:
+        print("  ", f)
+    print("Config files:", spec.config_files)
+    print("Test framework:", spec.test_framework)
+    if spec.errors:
+        print("Errors:")
+        for e in spec.errors:
+            print("  ", e)
+    if spec.warnings:
+        print("Warnings:")
+        for w in spec.warnings:
+            print("  ", w)
+    sb = get_sandbox("docker")
+    print("Sandbox available:", sb.available())
+    print("Sandbox reason:", sb.availability_reason())
+    if not spec.supported:
+        print("Aborting: unsupported project.")
+        return 2
+    # Production authorization is disabled, so the CLI always refuses
+    # execution regardless of local trust-store configuration.
+    print("Refusing execution: production authorization is disabled "
+          "and no independently enforced isolation boundary exists.")
+    import json
+    from pathlib import Path
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    report = {
+        "project": spec.to_dict(),
+        "sandbox": {"available": sb.available(),
+                    "reason": sb.availability_reason()},
+        "status": "trust_unavailable",
+        "executed": False,
+        "abstain": True,
+        "reason": "production authorization is disabled; "
+                  "execution refused (fail-closed)",
+    }
+    rp = out / "debug_report.json"
+    with open(rp, "w") as f:
+        json.dump(report, f, indent=2)
+    print("Report written:", rp)
+    return 2
+
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import os
+    from chaosmind.collab.server import serve
+    serve(db_path=args.db, storage_dir=args.storage,
+          host=args.host, port=args.port,
+          db_backend=getattr(args, "db_backend", None) or os.environ.get("CHAOSMIND_DB_BACKEND"),
+          database_url=getattr(args, "database_url", None) or os.environ.get("CHAOSMIND_DATABASE_URL"),
+          storage_backend=getattr(args, "storage_backend", None) or os.environ.get("CHAOSMIND_STORAGE_BACKEND"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="chaosmind",
@@ -243,6 +457,77 @@ def build_parser() -> argparse.ArgumentParser:
     bias_parser.add_argument("--out", default="experiments/phase1_1")
     bias_parser.add_argument("--run-id", default=None)
     bias_parser.set_defaults(func=cmd_order_bias)
+
+    domains_parser = subparsers.add_parser("domains", help="List available problem domains.")
+    domains_parser.set_defaults(func=cmd_domains)
+
+    inspect_parser = subparsers.add_parser("inspect-domain", help="Show domain capabilities.")
+    inspect_parser.add_argument("--domain", required=True)
+    inspect_parser.set_defaults(func=cmd_inspect_domain)
+
+    models_parser = subparsers.add_parser("models", help="List optional AI model adapters.")
+    models_parser.add_argument("--json", action="store_true")
+    models_parser.add_argument("--discover", action="store_true",
+                              help="Query a local OpenAI-compatible/Ollama server for models.")
+    models_parser.add_argument("--url", default=None,
+                              help="Server URL for --discover (default: env or local Ollama).")
+    models_parser.set_defaults(func=cmd_models)
+
+    cross_parser = subparsers.add_parser("cross-domain", help="Run a cross-domain workflow.")
+    cross_parser.add_argument("--seed", type=int, default=0)
+    cross_parser.add_argument("--target", type=float, default=10.0)
+    cross_parser.add_argument("--tolerance", type=float, default=0.0)
+    cross_parser.add_argument("--model", default=None,
+                              help="Optional AI model adapter name (for example local or mock).")
+    cross_parser.add_argument("--out", default="out")
+    cross_parser.set_defaults(func=cmd_cross_domain)
+
+    solve_parser = subparsers.add_parser("solve", help="Run a domain through the universal core.")
+    solve_parser.add_argument("--domain", required=True,
+                            choices=("engineering", "scientific", "software_debugging",
+                                     "software_debugging_generic",
+                                     "engineering_optimization", "scientific_parameter_estimation"))
+    solve_parser.add_argument("--seed", type=int, default=0)
+    solve_parser.add_argument("--out", default="out")
+    solve_parser.add_argument("--ledger-dir", default=None,
+                            help="Directory for the append-only evidence ledger.")
+    solve_parser.add_argument("--write-ledger", action="store_true",
+                            help="Write a ledger record to --out.")
+    solve_parser.add_argument("--adaptive", action="store_true",
+                            help="Enable the optional adaptive experiment loop when supported.")
+    solve_parser.add_argument("--diagnosis", action="store_true",
+                            help="Request diagnosis metadata (request-only; no diagnosis is executed).")
+    solve_parser.add_argument("--tolerance", type=float, default=None,
+                            help="Domain-specific tolerance for constraint verification.")
+    solve_parser.add_argument("--model", default=None,
+                            help="Optional AI model adapter name (for example local or mock).")
+    solve_parser.set_defaults(func=cmd_solve)
+
+    workflow_parser = subparsers.add_parser(
+        "workflow", help="Run a domain through the Phase 11 workflow engine.")
+    workflow_parser.add_argument("domain")
+    workflow_parser.add_argument("--seed", type=int, default=0)
+    workflow_parser.add_argument("--strategy", default="all")
+    workflow_parser.add_argument("--json", action="store_true")
+    workflow_parser.set_defaults(func=cmd_workflow)
+
+    debug_parser = subparsers.add_parser("debug", help="Debug a local Python project (sandboxed).")
+    debug_parser.add_argument("--project", required=True)
+    debug_parser.add_argument("--out", default="out")
+    debug_parser.set_defaults(func=cmd_debug)
+
+    serve_parser = subparsers.add_parser(
+        "serve", help="Run the collaborative platform web app and API.")
+    serve_parser.add_argument("--db", default="chaosmind_platform.db",
+                              help="SQLite database path.")
+    serve_parser.add_argument("--storage", default=None,
+                              help="Upload storage directory (default: beside the database).")
+    serve_parser.add_argument("--host", default="127.0.0.1")
+    serve_parser.add_argument("--port", type=int, default=8000)
+    serve_parser.add_argument("--db-backend", default=None)
+    serve_parser.add_argument("--database-url", default=None)
+    serve_parser.add_argument("--storage-backend", default=None)
+    serve_parser.set_defaults(func=cmd_serve)
 
     return parser
 

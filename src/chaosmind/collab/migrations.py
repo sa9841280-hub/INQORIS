@@ -1,0 +1,1017 @@
+"""SQLite schema migrations for the collaborative platform.
+
+Each migration is applied once and recorded in ``schema_migrations``.
+Migration SQL is plain SQLite DDL executed in order. Existing migrations are
+never edited after release; add a new numbered migration instead.
+"""
+
+from __future__ import annotations
+
+from typing import List, Tuple
+
+MIGRATIONS: List[Tuple[int, str, str]] = [
+    (
+        1,
+        "initial collaborative schema",
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            display_name TEXT NOT NULL,
+            bio TEXT NOT NULL DEFAULT '',
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            password_iterations INTEGER NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            revoked_at TEXT,
+            last_seen_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS organizations (
+            id TEXT PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            owner_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS organization_members (
+            org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK (role IN ('owner','admin','contributor','viewer')),
+            joined_at TEXT NOT NULL,
+            PRIMARY KEY (org_id, user_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS teams (
+            id TEXT PRIMARY KEY,
+            org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            slug TEXT NOT NULL COLLATE NOCASE,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            owner_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (org_id, slug)
+        );
+
+        CREATE TABLE IF NOT EXISTS team_members (
+            team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK (role IN ('owner','admin','contributor','viewer')),
+            joined_at TEXT NOT NULL,
+            PRIMARY KEY (team_id, user_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS invitations (
+            id TEXT PRIMARY KEY,
+            scope_type TEXT NOT NULL CHECK (scope_type IN ('organization','team','project')),
+            scope_id TEXT NOT NULL,
+            email TEXT NOT NULL COLLATE NOCASE,
+            role TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            accepted_at TEXT,
+            accepted_by TEXT,
+            revoked_at TEXT,
+            rejected_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS projects (
+            id TEXT PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            owner_id TEXT NOT NULL REFERENCES users(id),
+            org_id TEXT REFERENCES organizations(id) ON DELETE SET NULL,
+            team_id TEXT REFERENCES teams(id) ON DELETE SET NULL,
+            visibility TEXT NOT NULL CHECK (visibility IN ('public','private','organization','team')),
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
+            category TEXT,
+            tags_json TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            archived_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS project_members (
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK (role IN ('owner','admin','contributor','viewer')),
+            added_by TEXT,
+            joined_at TEXT NOT NULL,
+            PRIMARY KEY (project_id, user_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS artifacts (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            artifact_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            current_version INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            deleted_at TEXT,
+            deleted_by TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS files (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            filename TEXT NOT NULL,
+            content_type TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            sha256 TEXT NOT NULL,
+            storage_key TEXT NOT NULL,
+            uploaded_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS artifact_versions (
+            id TEXT PRIMARY KEY,
+            artifact_id TEXT NOT NULL REFERENCES artifacts(id) ON DELETE CASCADE,
+            version INTEGER NOT NULL,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            content_text TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            file_id TEXT REFERENCES files(id),
+            filename TEXT,
+            checksum TEXT,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            change_message TEXT NOT NULL DEFAULT '',
+            UNIQUE (artifact_id, version)
+        );
+
+        CREATE TABLE IF NOT EXISTS discussions (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            deleted_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS comments (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            target_type TEXT NOT NULL CHECK (target_type IN ('discussion','artifact','investigation','task')),
+            target_id TEXT NOT NULL,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            parent_id TEXT REFERENCES comments(id) ON DELETE SET NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            edited_at TEXT,
+            deleted_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS tasks (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            assignee_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open','in_progress','review','done','cancelled')),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            deleted_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS reviews (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            target_type TEXT NOT NULL CHECK (target_type IN ('artifact','investigation')),
+            target_id TEXT NOT NULL,
+            requester_id TEXT NOT NULL REFERENCES users(id),
+            reviewer_id TEXT NOT NULL REFERENCES users(id),
+            status TEXT NOT NULL DEFAULT 'requested'
+                CHECK (status IN ('requested','approved','changes_requested','rejected')),
+            note TEXT NOT NULL DEFAULT '',
+            decision_comment TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            decided_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS notifications (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            project_id TEXT,
+            actor_id TEXT,
+            kind TEXT NOT NULL,
+            message TEXT NOT NULL,
+            link TEXT NOT NULL DEFAULT '',
+            read_at TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS activity_events (
+            id TEXT PRIMARY KEY,
+            project_id TEXT,
+            org_id TEXT,
+            actor_id TEXT,
+            action TEXT NOT NULL,
+            target_type TEXT NOT NULL DEFAULT '',
+            target_id TEXT NOT NULL DEFAULT '',
+            summary TEXT NOT NULL DEFAULT '',
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS investigations (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            initiator_id TEXT NOT NULL REFERENCES users(id),
+            execution_id TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            config_json TEXT NOT NULL DEFAULT '{}',
+            status TEXT NOT NULL DEFAULT 'completed',
+            validation_status TEXT NOT NULL DEFAULT 'unvalidated',
+            ai_assisted INTEGER NOT NULL DEFAULT 0,
+            shared_public INTEGER NOT NULL DEFAULT 0,
+            parent_ids_json TEXT NOT NULL DEFAULT '[]',
+            result_json TEXT NOT NULL,
+            evidence_json TEXT NOT NULL DEFAULT '{}',
+            artifact_id TEXT REFERENCES artifacts(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        """,
+    ),
+    (
+        2,
+        "indexes for collaboration lookups",
+        """
+        CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+        CREATE INDEX IF NOT EXISTS idx_org_members_user ON organization_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_team_members_user ON team_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_invitations_hash ON invitations(token_hash);
+        CREATE INDEX IF NOT EXISTS idx_invitations_scope ON invitations(scope_type, scope_id);
+        CREATE INDEX IF NOT EXISTS idx_invitations_email ON invitations(email);
+        CREATE INDEX IF NOT EXISTS idx_projects_visibility ON projects(visibility, status);
+        CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects(owner_id);
+        CREATE INDEX IF NOT EXISTS idx_projects_org ON projects(org_id);
+        CREATE INDEX IF NOT EXISTS idx_project_members_user ON project_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_artifacts_project ON artifacts(project_id);
+        CREATE INDEX IF NOT EXISTS idx_artifact_versions_artifact ON artifact_versions(artifact_id, version);
+        CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_type, target_id);
+        CREATE INDEX IF NOT EXISTS idx_comments_project ON comments(project_id);
+        CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
+        CREATE INDEX IF NOT EXISTS idx_reviews_project ON reviews(project_id);
+        CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read_at);
+        CREATE INDEX IF NOT EXISTS idx_activity_project ON activity_events(project_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_investigations_project ON investigations(project_id);
+        CREATE INDEX IF NOT EXISTS idx_files_project ON files(project_id);
+        """,
+    ),
+    (
+        3,
+        "phase 4 contributions, forks and reusable knowledge",
+        """
+        ALTER TABLE projects ADD COLUMN forked_from_project_id TEXT REFERENCES projects(id);
+        ALTER TABLE projects ADD COLUMN forked_by TEXT REFERENCES users(id);
+        ALTER TABLE projects ADD COLUMN forked_at TEXT;
+
+        CREATE TABLE IF NOT EXISTS contributions (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            target_type TEXT NOT NULL CHECK (target_type IN ('artifact','investigation','project')),
+            target_id TEXT NOT NULL,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            evidence TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open','changes_requested','approved','rejected','withdrawn')),
+            base_version INTEGER,
+            proposed_title TEXT,
+            proposed_description TEXT,
+            proposed_content_text TEXT,
+            proposed_metadata_json TEXT NOT NULL DEFAULT '{}',
+            proposed_file_id TEXT REFERENCES files(id),
+            current_revision INTEGER NOT NULL DEFAULT 1,
+            accepted_version INTEGER,
+            decided_by TEXT REFERENCES users(id),
+            decided_at TEXT,
+            decision_comment TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS contribution_revisions (
+            id TEXT PRIMARY KEY,
+            contribution_id TEXT NOT NULL REFERENCES contributions(id) ON DELETE CASCADE,
+            revision_number INTEGER NOT NULL,
+            author_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            evidence TEXT NOT NULL DEFAULT '',
+            proposed_title TEXT,
+            proposed_description TEXT,
+            proposed_content_text TEXT,
+            proposed_metadata_json TEXT NOT NULL DEFAULT '{}',
+            proposed_file_id TEXT REFERENCES files(id),
+            base_version INTEGER,
+            change_message TEXT NOT NULL DEFAULT '',
+            UNIQUE (contribution_id, revision_number)
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_assets (
+            id TEXT PRIMARY KEY,
+            source_project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            source_artifact_id TEXT REFERENCES artifacts(id) ON DELETE SET NULL,
+            source_investigation_id TEXT REFERENCES investigations(id) ON DELETE SET NULL,
+            source_version INTEGER,
+            asset_type TEXT NOT NULL CHECK (asset_type IN (
+                'validated_experiment','problem_spec','evidence_record','research_finding',
+                'reproducible_config','investigation_report','domain_knowledge','other')),
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            content_text TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            author_id TEXT NOT NULL REFERENCES users(id),
+            validation_status TEXT NOT NULL DEFAULT 'human_authored'
+                CHECK (validation_status IN (
+                'ai_generated','human_authored','experimentally_evaluated','independently_validated')),
+            ai_generated INTEGER NOT NULL DEFAULT 0,
+            visibility TEXT NOT NULL DEFAULT 'public'
+                CHECK (visibility IN ('public','project')),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_contributions_project ON contributions(project_id, status);
+        CREATE INDEX IF NOT EXISTS idx_contributions_author ON contributions(author_id);
+        CREATE INDEX IF NOT EXISTS idx_contrib_revisions ON contribution_revisions(contribution_id, revision_number);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_project ON knowledge_assets(source_project_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_visibility ON knowledge_assets(visibility, validation_status);
+        CREATE INDEX IF NOT EXISTS idx_projects_forked_from ON projects(forked_from_project_id);
+        """,
+    ),
+    (
+        4,
+        "phase 5 organization research operations",
+        """
+        CREATE TABLE IF NOT EXISTS research_programmes (
+            id TEXT PRIMARY KEY,
+            org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            slug TEXT NOT NULL COLLATE NOCASE,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            discipline TEXT,
+            objective TEXT,
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active','paused','completed','archived')),
+            owner_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (org_id, slug)
+        );
+
+        ALTER TABLE projects ADD COLUMN programme_id TEXT REFERENCES research_programmes(id);
+
+        CREATE TABLE IF NOT EXISTS project_relationships (
+            id TEXT PRIMARY KEY,
+            source_project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            target_project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            relation_type TEXT NOT NULL CHECK (relation_type IN (
+                'depends_on','related','prerequisite','extends','conflicts_with','reuses')),
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (source_project_id, target_project_id, relation_type)
+        );
+
+        CREATE TABLE IF NOT EXISTS investigation_links (
+            id TEXT PRIMARY KEY,
+            source_investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            target_investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            relation_type TEXT NOT NULL CHECK (relation_type IN (
+                'related','extends','contradicts','reuses_evidence','shared_hypothesis','depends_on')),
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (source_investigation_id, target_investigation_id, relation_type)
+        );
+
+        CREATE TABLE IF NOT EXISTS milestones (
+            id TEXT PRIMARY KEY,
+            project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+            org_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open','in_progress','completed','blocked','cancelled')),
+            due_date TEXT,
+            assignee_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        ALTER TABLE tasks ADD COLUMN milestone_id TEXT REFERENCES milestones(id) ON DELETE SET NULL;
+
+        CREATE TABLE IF NOT EXISTS task_dependencies (
+            task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+            depends_on_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (task_id, depends_on_task_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_programmes_org ON research_programmes(org_id);
+        CREATE INDEX IF NOT EXISTS idx_project_rels_source ON project_relationships(source_project_id);
+        CREATE INDEX IF NOT EXISTS idx_project_rels_target ON project_relationships(target_project_id);
+        CREATE INDEX IF NOT EXISTS idx_inv_links_source ON investigation_links(source_investigation_id);
+        CREATE INDEX IF NOT EXISTS idx_inv_links_target ON investigation_links(target_investigation_id);
+        CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones(project_id);
+        CREATE INDEX IF NOT EXISTS idx_milestones_org ON milestones(org_id);
+        CREATE INDEX IF NOT EXISTS idx_tasks_milestone ON tasks(milestone_id);
+        """,
+    ),
+    (
+        5,
+        "phase 6 autonomous investigation intelligence",
+        """
+        CREATE TABLE IF NOT EXISTS autonomous_investigations (
+            id TEXT PRIMARY KEY,
+            project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+            org_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            problem_statement TEXT NOT NULL,
+            domain TEXT NOT NULL DEFAULT 'engineering',
+            status TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft','ready','running','paused','awaiting_approval','completed','failed','cancelled')),
+            config_json TEXT NOT NULL DEFAULT '{}',
+            problem_spec_json TEXT NOT NULL DEFAULT '{}',
+            hypotheses_json TEXT NOT NULL DEFAULT '[]',
+            gaps_json TEXT NOT NULL DEFAULT '[]',
+            plan_json TEXT NOT NULL DEFAULT '[]',
+            execution_json TEXT NOT NULL DEFAULT '[]',
+            report_json TEXT NOT NULL DEFAULT '{}',
+            budget REAL NOT NULL DEFAULT 10,
+            max_steps INTEGER NOT NULL DEFAULT 5,
+            steps_executed INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            started_at TEXT,
+            completed_at TEXT,
+            error TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS autonomous_approvals (
+            id TEXT PRIMARY KEY,
+            investigation_id TEXT NOT NULL REFERENCES autonomous_investigations(id) ON DELETE CASCADE,
+            requested_by TEXT NOT NULL REFERENCES users(id),
+            action TEXT NOT NULL,
+            risk_level TEXT NOT NULL CHECK (risk_level IN ('safe_analysis','bounded_experiment','approval_required','prohibited')),
+            reason TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending','approved','rejected','expired')),
+            approver_id TEXT REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            decided_at TEXT,
+            decision_comment TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_autonomous_project ON autonomous_investigations(project_id);
+        CREATE INDEX IF NOT EXISTS idx_autonomous_org ON autonomous_investigations(org_id);
+        CREATE INDEX IF NOT EXISTS idx_autonomous_status ON autonomous_investigations(status);
+        CREATE INDEX IF NOT EXISTS idx_autonomous_approvals_inv ON autonomous_approvals(investigation_id);
+        """,
+    ),
+    (
+        6,
+        "phase 7 knowledge evolution engine",
+        """
+        ALTER TABLE knowledge_assets ADD COLUMN evolution_status TEXT NOT NULL DEFAULT 'proposed';
+        ALTER TABLE knowledge_assets ADD COLUMN confidence REAL;
+        ALTER TABLE knowledge_assets ADD COLUMN applicability TEXT NOT NULL DEFAULT '';
+        ALTER TABLE knowledge_assets ADD COLUMN limitations TEXT NOT NULL DEFAULT '';
+        ALTER TABLE knowledge_assets ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+
+        CREATE TABLE IF NOT EXISTS knowledge_versions (
+            id TEXT PRIMARY KEY,
+            knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            version INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            content_text TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            validation_status TEXT NOT NULL,
+            evolution_status TEXT NOT NULL,
+            confidence REAL,
+            applicability TEXT NOT NULL DEFAULT '',
+            limitations TEXT NOT NULL DEFAULT '',
+            changed_by TEXT NOT NULL REFERENCES users(id),
+            change_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE (knowledge_id, version)
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_relationships (
+            id TEXT PRIMARY KEY,
+            source_knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            target_knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            relation_type TEXT NOT NULL CHECK (relation_type IN (
+                'supports','contradicts','extends','depends_on','related_to',
+                'derived_from','supersedes','applies_to','does_not_apply_to')),
+            reason TEXT NOT NULL DEFAULT '',
+            provenance TEXT NOT NULL DEFAULT '',
+            ai_generated INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (source_knowledge_id, target_knowledge_id, relation_type)
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_validation_events (
+            id TEXT PRIMARY KEY,
+            knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            from_status TEXT NOT NULL,
+            to_status TEXT NOT NULL,
+            actor_id TEXT NOT NULL REFERENCES users(id),
+            evidence_refs TEXT NOT NULL DEFAULT '[]',
+            comment TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS investigation_knowledge_links (
+            id TEXT PRIMARY KEY,
+            investigation_id TEXT NOT NULL,
+            knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            influence_type TEXT NOT NULL DEFAULT 'retrieved',
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_patterns (
+            id TEXT PRIMARY KEY,
+            domain TEXT NOT NULL,
+            pattern_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            supporting_investigations TEXT NOT NULL DEFAULT '[]',
+            evidence_refs TEXT NOT NULL DEFAULT '[]',
+            detection_method TEXT NOT NULL DEFAULT '',
+            validation_status TEXT NOT NULL DEFAULT 'proposed',
+            created_by TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_knowledge_versions_kid ON knowledge_versions(knowledge_id, version);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_rels_source ON knowledge_relationships(source_knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_rels_target ON knowledge_relationships(target_knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_val_events_kid ON knowledge_validation_events(knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_inv_knowledge_links_inv ON investigation_knowledge_links(investigation_id);
+        CREATE INDEX IF NOT EXISTS idx_inv_knowledge_links_kid ON investigation_knowledge_links(knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_patterns_domain ON knowledge_patterns(domain);
+        """,
+    ),
+    (
+        7,
+        "phase 9 production foundation (jobs, audit, metrics)",
+        """
+        CREATE TABLE IF NOT EXISTS background_jobs (
+            id TEXT PRIMARY KEY,
+            job_type TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','running','completed','failed','cancelled')),
+            payload_json TEXT NOT NULL DEFAULT '{}',
+            result_json TEXT NOT NULL DEFAULT '{}',
+            error TEXT,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            started_at TEXT,
+            completed_at TEXT,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 3,
+            progress REAL NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS audit_log (
+            id TEXT PRIMARY KEY,
+            actor_id TEXT,
+            action TEXT NOT NULL,
+            target_type TEXT NOT NULL DEFAULT '',
+            target_id TEXT NOT NULL DEFAULT '',
+            ip TEXT,
+            created_at TEXT NOT NULL,
+            metadata_json TEXT NOT NULL DEFAULT '{}'
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_background_jobs_status ON background_jobs(status, created_at);
+        CREATE INDEX IF NOT EXISTS idx_background_jobs_creator ON background_jobs(created_by);
+        CREATE INDEX IF NOT EXISTS idx_audit_log_actor ON audit_log(actor_id, created_at);
+        """,
+    ),
+    (
+        8,
+        "phase 9.1 job reliability and worker safety",
+        """
+        ALTER TABLE background_jobs ADD COLUMN dedupe_key TEXT;
+        ALTER TABLE background_jobs ADD COLUMN timeout_seconds INTEGER NOT NULL DEFAULT 300;
+        ALTER TABLE background_jobs ADD COLUMN heartbeat_at TEXT;
+        ALTER TABLE background_jobs ADD COLUMN cancelled INTEGER NOT NULL DEFAULT 0;
+
+        CREATE TABLE IF NOT EXISTS background_job_runs (
+            id TEXT PRIMARY KEY,
+            job_id TEXT NOT NULL REFERENCES background_jobs(id) ON DELETE CASCADE,
+            attempt INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            completed_at TEXT,
+            error TEXT,
+            worker_id TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_background_jobs_dedupe ON background_jobs(dedupe_key, status);
+        CREATE INDEX IF NOT EXISTS idx_background_job_runs_job ON background_job_runs(job_id, attempt);
+        """,
+    ),
+    (
+        9,
+        "phase 9.2 background execution reliability",
+        """
+        ALTER TABLE background_jobs ADD COLUMN worker_id TEXT;
+        ALTER TABLE background_jobs ADD COLUMN lease_token TEXT;
+        ALTER TABLE background_jobs ADD COLUMN lease_expires_at TEXT;
+        ALTER TABLE background_jobs ADD COLUMN cancellation_requested_at TEXT;
+
+        -- Preserve records while removing duplicate active deduplication keys.
+        -- Keep the newest active job for each key; mark older active duplicates cancelled.
+        UPDATE background_jobs
+        SET status = 'cancelled',
+            cancelled = 1,
+            completed_at = COALESCE(completed_at, datetime('now')),
+            error = 'superseded by duplicate dedupe_key during migration 9'
+        WHERE dedupe_key IS NOT NULL
+          AND status IN ('queued', 'running')
+          AND id NOT IN (
+              SELECT id FROM (
+                  SELECT id,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY dedupe_key
+                             ORDER BY created_at DESC, id DESC
+                         ) AS rn
+                  FROM background_jobs
+                  WHERE dedupe_key IS NOT NULL
+                    AND status IN ('queued', 'running')
+              )
+              WHERE rn = 1
+          );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_background_jobs_dedupe_active
+            ON background_jobs(dedupe_key)
+            WHERE dedupe_key IS NOT NULL
+              AND status IN ('queued', 'running');
+
+        CREATE INDEX IF NOT EXISTS idx_background_jobs_lease
+            ON background_jobs(status, lease_expires_at);
+        """,
+    ),
+    (
+        10,
+        "phase 10.2 investigation templates",
+        """
+        ALTER TABLE investigations ADD COLUMN template_id TEXT;
+        ALTER TABLE investigations ADD COLUMN template_version INTEGER;
+
+        CREATE TABLE IF NOT EXISTS investigation_templates (
+            id TEXT PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            domain TEXT,
+            owner_id TEXT NOT NULL REFERENCES users(id),
+            org_id TEXT REFERENCES organizations(id),
+            visibility TEXT NOT NULL CHECK (visibility IN ('private','organization','public')),
+            status TEXT NOT NULL CHECK (status IN ('draft','published','deprecated','archived')),
+            current_version INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS investigation_template_versions (
+            id TEXT PRIMARY KEY,
+            template_id TEXT NOT NULL REFERENCES investigation_templates(id) ON DELETE CASCADE,
+            version INTEGER NOT NULL,
+            problem_definition TEXT NOT NULL DEFAULT '',
+            objectives_json TEXT NOT NULL DEFAULT '[]',
+            hypotheses_json TEXT NOT NULL DEFAULT '[]',
+            evidence_requirements_json TEXT NOT NULL DEFAULT '[]',
+            experiments_json TEXT NOT NULL DEFAULT '[]',
+            validation_criteria_json TEXT NOT NULL DEFAULT '[]',
+            reporting_structure_json TEXT NOT NULL DEFAULT '{}',
+            tasks_json TEXT NOT NULL DEFAULT '[]',
+            milestones_json TEXT NOT NULL DEFAULT '[]',
+            config_json TEXT NOT NULL DEFAULT '{}',
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            published_at TEXT,
+            is_published INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (template_id, version)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_investigation_templates_owner ON investigation_templates(owner_id);
+        CREATE INDEX IF NOT EXISTS idx_investigation_templates_org ON investigation_templates(org_id);
+        CREATE INDEX IF NOT EXISTS idx_investigation_templates_visibility ON investigation_templates(visibility, status);
+        CREATE INDEX IF NOT EXISTS idx_template_versions_template ON investigation_template_versions(template_id, version);
+        CREATE INDEX IF NOT EXISTS idx_investigations_template ON investigations(template_id, template_version);
+        """,
+    ),
+    (
+        11,
+        "phase 10.3 cross-project knowledge reuse and evidence network",
+        """
+        CREATE TABLE IF NOT EXISTS knowledge_reuse_references (
+            id TEXT PRIMARY KEY,
+            source_knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            receiving_project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            receiving_investigation_id TEXT REFERENCES investigations(id) ON DELETE SET NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (source_knowledge_id, receiving_project_id, receiving_investigation_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS entity_relationships (
+            id TEXT PRIMARY KEY,
+            source_type TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            relation_type TEXT NOT NULL,
+            origin_project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+            context TEXT NOT NULL DEFAULT '',
+            provenance TEXT NOT NULL DEFAULT '',
+            validation_state TEXT,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (source_type, source_id, target_type, target_id, relation_type)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_knowledge_reuse_source ON knowledge_reuse_references(source_knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_reuse_project ON knowledge_reuse_references(receiving_project_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_rel_source ON entity_relationships(source_type, source_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_rel_target ON entity_relationships(target_type, target_id);
+        """,
+    ),
+    (
+        12,
+        "phase 10.4 knowledge governance and review",
+        """
+        CREATE TABLE IF NOT EXISTS knowledge_reviews (
+            id TEXT PRIMARY KEY,
+            knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            source_knowledge_version INTEGER,
+            receiving_project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+            receiving_investigation_id TEXT REFERENCES investigations(id) ON DELETE SET NULL,
+            reviewer_id TEXT NOT NULL REFERENCES users(id),
+            review_type TEXT NOT NULL CHECK (review_type IN (
+                'clarify','challenge','support','revalidate','reject_recommendation',
+                'deprecation_recommendation')),
+            status TEXT NOT NULL DEFAULT 'open' CHECK (status IN (
+                'open','responded','escalated','resolved','withdrawn')),
+            summary TEXT NOT NULL DEFAULT '',
+            resolution TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            resolved_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_review_events (
+            id TEXT PRIMARY KEY,
+            review_id TEXT NOT NULL REFERENCES knowledge_reviews(id) ON DELETE CASCADE,
+            event_type TEXT NOT NULL,
+            actor_id TEXT NOT NULL REFERENCES users(id),
+            from_status TEXT,
+            to_status TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_review_evidence (
+            id TEXT PRIMARY KEY,
+            review_id TEXT NOT NULL REFERENCES knowledge_reviews(id) ON DELETE CASCADE,
+            evidence_type TEXT NOT NULL CHECK (evidence_type IN ('supporting','contradictory')),
+            entity_type TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_governance_decisions (
+            id TEXT PRIMARY KEY,
+            review_id TEXT REFERENCES knowledge_reviews(id) ON DELETE SET NULL,
+            knowledge_id TEXT NOT NULL REFERENCES knowledge_assets(id) ON DELETE CASCADE,
+            knowledge_version INTEGER,
+            decision_maker_id TEXT NOT NULL REFERENCES users(id),
+            decision_type TEXT NOT NULL,
+            previous_status TEXT,
+            new_status TEXT,
+            rationale TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_knowledge_reviews_knowledge ON knowledge_reviews(knowledge_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_reviews_reviewer ON knowledge_reviews(reviewer_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_review_events_review ON knowledge_review_events(review_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_review_evidence_review ON knowledge_review_evidence(review_id);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_gov_decisions_knowledge ON knowledge_governance_decisions(knowledge_id);
+        """,
+    ),
+    (
+        13,
+        "phase 10.6b federation identity and trust",
+        """
+        CREATE TABLE IF NOT EXISTS federation_installations (
+            id TEXT PRIMARY KEY,
+            installation_id TEXT NOT NULL UNIQUE,
+            public_key TEXT NOT NULL,
+            key_fingerprint TEXT NOT NULL,
+            key_version INTEGER NOT NULL DEFAULT 1,
+            display_name TEXT NOT NULL DEFAULT '',
+            endpoint TEXT NOT NULL DEFAULT '',
+            protocol_version TEXT NOT NULL DEFAULT 'chaosmind-federation-trust/1',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_peers (
+            id TEXT PRIMARY KEY,
+            installation_id TEXT NOT NULL UNIQUE,
+            public_key TEXT NOT NULL,
+            key_fingerprint TEXT NOT NULL,
+            endpoint TEXT NOT NULL DEFAULT '',
+            display_label TEXT NOT NULL DEFAULT '',
+            approval_state TEXT NOT NULL DEFAULT 'pending'
+                CHECK (approval_state IN ('pending','approved','revoked')),
+            key_version INTEGER NOT NULL DEFAULT 1,
+            registered_by TEXT NOT NULL REFERENCES users(id),
+            registered_at TEXT NOT NULL,
+            approved_by TEXT REFERENCES users(id),
+            approved_at TEXT,
+            revoked_by TEXT REFERENCES users(id),
+            revoked_at TEXT,
+            revocation_reason TEXT NOT NULL DEFAULT '',
+            last_verified_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_challenges (
+            id TEXT PRIMARY KEY,
+            peer_id TEXT REFERENCES federation_peers(id) ON DELETE SET NULL,
+            initiator_installation_id TEXT NOT NULL,
+            responder_installation_id TEXT NOT NULL,
+            nonce TEXT NOT NULL UNIQUE,
+            canonical_challenge TEXT NOT NULL,
+            challenge_signature TEXT NOT NULL,
+            issued_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued'
+                CHECK (status IN ('issued','responded','verified','rejected','expired')),
+            response_signature TEXT,
+            responded_at TEXT,
+            verified_at TEXT,
+            failure_reason TEXT NOT NULL DEFAULT '',
+            created_by TEXT REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_key_history (
+            id TEXT PRIMARY KEY,
+            installation_id TEXT NOT NULL,
+            public_key TEXT NOT NULL,
+            key_fingerprint TEXT NOT NULL,
+            key_version INTEGER NOT NULL,
+            event_type TEXT NOT NULL CHECK (event_type IN ('created','rotated','recovered','revoked')),
+            statement TEXT NOT NULL DEFAULT '',
+            actor_id TEXT REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_trust_events (
+            id TEXT PRIMARY KEY,
+            event_type TEXT NOT NULL,
+            actor_id TEXT REFERENCES users(id),
+            peer_id TEXT REFERENCES federation_peers(id) ON DELETE SET NULL,
+            installation_id TEXT,
+            outcome TEXT NOT NULL,
+            details_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_federation_peers_state ON federation_peers(approval_state, installation_id);
+        CREATE INDEX IF NOT EXISTS idx_federation_challenges_nonce ON federation_challenges(nonce);
+        CREATE INDEX IF NOT EXISTS idx_federation_challenges_peer ON federation_challenges(peer_id, status);
+        CREATE INDEX IF NOT EXISTS idx_federation_key_history_installation ON federation_key_history(installation_id, key_version);
+        CREATE INDEX IF NOT EXISTS idx_federation_trust_events_created ON federation_trust_events(created_at);
+        """,
+    ),
+
+    (
+        14,
+        "phase 10.6d federation platform integration",
+        """
+        CREATE TABLE IF NOT EXISTS federation_administrators (
+            user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            granted_by TEXT REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_import_records (
+            id TEXT PRIMARY KEY,
+            package_id TEXT NOT NULL UNIQUE,
+            exporter_installation_id TEXT NOT NULL,
+            source_knowledge_id TEXT,
+            source_version TEXT,
+            source_validation_status TEXT NOT NULL DEFAULT '',
+            package_hash TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'received'
+                CHECK (status IN ('received','validating','quarantined','ready_for_review','approved','rejected','failed')),
+            target_project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+            local_knowledge_id TEXT REFERENCES knowledge_assets(id) ON DELETE SET NULL,
+            inspection_json TEXT NOT NULL DEFAULT '{}',
+            warnings_json TEXT NOT NULL DEFAULT '[]',
+            errors_json TEXT NOT NULL DEFAULT '[]',
+            quarantine_path TEXT NOT NULL DEFAULT '',
+            imported_by TEXT NOT NULL REFERENCES users(id),
+            imported_at TEXT NOT NULL,
+            approved_by TEXT REFERENCES users(id),
+            approved_at TEXT,
+            rejected_by TEXT REFERENCES users(id),
+            rejected_at TEXT,
+            rejection_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS federation_import_audit_events (
+            id TEXT PRIMARY KEY,
+            import_record_id TEXT REFERENCES federation_import_records(id) ON DELETE CASCADE,
+            event_type TEXT NOT NULL,
+            actor_id TEXT REFERENCES users(id),
+            outcome TEXT NOT NULL,
+            details_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_federation_imports_status ON federation_import_records(status, imported_at);
+        CREATE INDEX IF NOT EXISTS idx_federation_imports_exporter ON federation_import_records(exporter_installation_id);
+        CREATE INDEX IF NOT EXISTS idx_federation_import_audit_record ON federation_import_audit_events(import_record_id, created_at);
+        """,
+    ),
+
+    (
+        15,
+        "phase 11 problem workflow engine",
+        """
+        CREATE TABLE IF NOT EXISTS problem_workflows (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            actor_id TEXT NOT NULL,
+            domain TEXT,
+            problem_name TEXT NOT NULL,
+            status TEXT NOT NULL,
+            validation_status TEXT NOT NULL,
+            config_json TEXT NOT NULL DEFAULT '{}',
+            decomposition_json TEXT NOT NULL DEFAULT '{}',
+            stages_json TEXT NOT NULL DEFAULT '[]',
+            validation_json TEXT NOT NULL DEFAULT '{}',
+            reusable_json TEXT NOT NULL DEFAULT '{}',
+            result_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        """,
+    ),
+]

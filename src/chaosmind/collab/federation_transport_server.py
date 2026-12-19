@@ -52,6 +52,39 @@ def socket_timeout() -> float:
     return _env_float("CHAOSMIND_FEDERATION_SOCKET_TIMEOUT", 5.0)
 
 
+def _drain_request(request) -> None:
+    """Best-effort drain of an unread HTTP request (head plus body)."""
+    try:
+        request.settimeout(socket_timeout())
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = request.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+        head, _, rest = data.partition(b"\r\n\r\n")
+        length = None
+        for line in head.split(b"\r\n"):
+            if line[:15].lower() == b"content-length:":
+                try:
+                    length = int(line.split(b":", 1)[1].strip())
+                except (ValueError, IndexError):
+                    return
+                break
+        if length is None or length < 0 or length > max_body_bytes():
+            return
+        remaining = length - len(rest)
+        if remaining < 0:
+            return
+        while remaining > 0:
+            chunk = request.recv(min(65536, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+    except Exception:
+        pass
+
+
 class FederationTransportHTTPHandler(BaseHTTPRequestHandler):
     server_version = "CHAOSMINDFederationTransport/1"
     timeout = socket_timeout()
@@ -154,6 +187,10 @@ class _BoundedTransportServer(ThreadingHTTPServer):
             self.shutdown_request(request)
 
     def _reject(self, request, client_address):
+        try:
+            _drain_request(request)
+        except Exception:
+            pass
         try:
             body = json.dumps({"error": {"code": "server_busy", "message": "too many concurrent requests"}}).encode("utf-8")
             request.sendall(

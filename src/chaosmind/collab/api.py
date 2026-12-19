@@ -18,6 +18,7 @@ from .errors import (
     ValidationError,
 )
 from chaosmind.unified.registry import list_domains
+from chaosmind.core.workflow import WorkflowError, run_domain_workflow
 from chaosmind.models.registry import list_adapters
 
 SECURITY_HEADERS = {
@@ -461,6 +462,8 @@ class PlatformAPI:
         r("POST", r"/api/projects/(?P<project>[^/]+)/reviews", "required", self._h_add_review)
         r("GET", r"/api/projects/(?P<project>[^/]+)/reviews", "required", self._h_list_reviews)
         r("POST", r"/api/projects/(?P<project>[^/]+)/investigations", "required", self._h_create_investigation)
+        r("POST", r"/api/projects/(?P<project>[^/]+)/workflows", "required", self._h_run_workflow)
+        r("GET", r"/api/workflows/(?P<workflow_id>[^/]+)", "required", self._h_get_workflow)
         r("POST", r"/api/investigations", "required", self._h_create_investigation)
         r("GET", r"/api/investigations/(?P<investigation_id>[^/]+)", "required", self._h_get_investigation)
         r("POST", r"/api/investigations/(?P<investigation_id>[^/]+)/share", "required", self._h_share_investigation)
@@ -1190,6 +1193,49 @@ class PlatformAPI:
         if "programme_id" in d:
             kwargs["programme_id"] = d.get("programme_id")
         return 201, self.service.create_project(ctx["actor_id"], **kwargs)
+
+    def _h_run_workflow(self, ctx):
+        d = ctx["data"] or {}
+        domain = d.get("domain")
+        if not isinstance(domain, str) or not domain:
+            raise ValidationError("domain is required")
+        seed = d.get("seed", 0)
+        strategy = d.get("strategy", "all")
+        n_candidates = d.get("n_candidates")
+        budget = d.get("budget")
+        tolerance = d.get("tolerance")
+        parts = d.get("parts")
+        try:
+            result = run_domain_workflow(
+                domain, parts=parts, seed=seed, n_candidates=n_candidates,
+                budget=budget, tolerance=tolerance, strategy=strategy)
+        except WorkflowError as exc:
+            return 400, {"error": str(exc)}
+        project_reference = ctx["params"].get("project")
+        config = {"seed": seed, "strategy": strategy}
+        for key in ("n_candidates", "budget", "tolerance", "parts"):
+            if d.get(key) is not None:
+                config[key] = d[key]
+        saved = self.service.save_problem_workflow(
+            ctx["actor_id"], project_reference, result,
+            domain=domain, config=config)
+        stages = [
+            {"id": s["id"], "title": s["title"], "status": s["status"],
+             "best_candidate": s["best_candidate"]}
+            for s in result["stages"]
+        ]
+        return 201, {
+            "id": saved["id"],
+            "workflow_id": result["workflow_id"],
+            "validation": result["validation"],
+            "stages": stages,
+            "problem_name": result["problem_name"],
+        }
+
+    def _h_get_workflow(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        row = self.service.get_problem_workflow(ctx["actor_id"], workflow_id)
+        return 200, row
 
     def _h_update_project(self, ctx):
         d = ctx["data"] or {}
