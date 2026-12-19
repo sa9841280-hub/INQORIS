@@ -6,6 +6,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 from .errors import ForbiddenError, NotFoundError, ValidationError
+from .knowledge import VALIDATION_STATUSES
 
 
 def _problem_workflow_to_dict(row) -> Dict[str, Any]:
@@ -220,3 +221,72 @@ class WorkflowMixin:
                 (visibility, workflow_id))
             row = self._problem_workflow_row(conn, workflow_id)
             return _problem_workflow_to_dict(row)
+
+    def publish_problem_workflow(
+            self, actor_id: Optional[str], workflow_id: str,
+            visibility: Optional[str] = None) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._problem_workflow_row(conn, workflow_id)
+            if row is None:
+                raise NotFoundError("problem workflow not found")
+            self._require_problem_workflow_sharer(conn, row, actor_id)
+            if row["status"] != "completed":
+                raise ValidationError(
+                    "problem workflow must be completed")
+            result_text = (row["result_json"] or "").strip()
+            if not result_text or result_text in ("{}", "null"):
+                raise ValidationError(
+                    "problem workflow has no result")
+            try:
+                result = json.loads(result_text)
+            except Exception:
+                raise ValidationError(
+                    "problem workflow result is not valid JSON")
+            if not isinstance(result, dict) or not result:
+                raise ValidationError(
+                    "problem workflow has no result")
+            try:
+                validation = json.loads(row["validation_json"] or "{}")
+            except Exception:
+                validation = {}
+            if not isinstance(validation, dict):
+                validation = {}
+            domain = row["domain"] or ""
+            problem_name = row["problem_name"] or ""
+            workflow_validation_status = row["validation_status"] or ""
+            if workflow_validation_status in VALIDATION_STATUSES:
+                validation_status = workflow_validation_status
+            else:
+                validation_status = "human_authored"
+            if visibility is None:
+                # knowledge_assets.visibility only allows "public" or
+                # "project"; a private workflow maps to the project-scoped
+                # knowledge visibility.
+                visibility = "project"
+            description = (
+                "Problem workflow result for domain " + (domain or "unknown") +
+                " with validation status " + validation_status + ".")
+            summary = {
+                "domain": domain,
+                "problem_name": problem_name,
+                "validation_status": validation_status,
+                "result": result,
+                "validation": validation,
+            }
+            content_text = json.dumps(summary, sort_keys=True, default=str)
+            metadata = {
+                "problem_workflow_id": workflow_id,
+                "domain": domain,
+                "validation_status": validation_status,
+            }
+            title = problem_name or domain or "problem workflow result"
+            asset = self.publish_knowledge(
+                actor_id, row["project_id"], "problem_spec", title,
+                description=description, content_text=content_text,
+                source_artifact_id=None,
+                source_investigation_id=None,
+                validation_status=validation_status,
+                ai_generated=False, metadata=metadata,
+                visibility=visibility)
+            asset["workflow_id"] = workflow_id
+            return asset

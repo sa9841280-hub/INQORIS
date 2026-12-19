@@ -466,6 +466,7 @@ class PlatformAPI:
         r("POST", r"/api/workflows/(?P<workflow_id>[^/]+)/shares", "required", self._h_share_problem_workflow)
         r("GET", r"/api/workflows/(?P<workflow_id>[^/]+)/shares", "required", self._h_list_problem_workflow_shares)
         r("DELETE", r"/api/workflows/(?P<workflow_id>[^/]+)/shares/(?P<user_id>[^/]+)", "required", self._h_remove_problem_workflow_share)
+        r("POST", r"/api/workflows/(?P<workflow_id>[^/]+)/publish", "required", self._h_publish_problem_workflow)
         r("PATCH", r"/api/workflows/(?P<workflow_id>[^/]+)", "required", self._h_update_problem_workflow)
         r("GET", r"/api/workflows/(?P<workflow_id>[^/]+)", "required", self._h_get_workflow)
         r("POST", r"/api/investigations", "required", self._h_create_investigation)
@@ -1270,6 +1271,14 @@ class PlatformAPI:
         workflow = self.service.set_problem_workflow_visibility(
             ctx["actor_id"], p.get("workflow_id"), d.get("visibility"))
         return 200, workflow
+
+    def _h_publish_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        workflow_id = ctx["params"].get("workflow_id")
+        visibility = d.get("visibility")
+        asset = self.service.publish_problem_workflow(
+            ctx["actor_id"], workflow_id, visibility)
+        return 201, asset
 
     def _h_update_project(self, ctx):
         d = ctx["data"] or {}
