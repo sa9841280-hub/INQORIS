@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
-from .errors import NotFoundError, ValidationError
+from .errors import ForbiddenError, NotFoundError, ValidationError
 
 
 def _problem_workflow_to_dict(row) -> Dict[str, Any]:
@@ -13,6 +13,7 @@ def _problem_workflow_to_dict(row) -> Dict[str, Any]:
         "id": row["id"],
         "project_id": row["project_id"],
         "actor_id": row["actor_id"],
+        "visibility": row["visibility"],
         "domain": row["domain"],
         "problem_name": row["problem_name"],
         "status": row["status"],
@@ -27,6 +28,17 @@ def _problem_workflow_to_dict(row) -> Dict[str, Any]:
         "updated_at": row["updated_at"],
     }
     return data
+
+
+def _workflow_share_to_dict(share) -> Dict[str, Any]:
+    return {
+        "id": share["id"],
+        "workflow_id": share["workflow_id"],
+        "user_id": share["user_id"],
+        "permission": share["permission"],
+        "shared_by": share["shared_by"],
+        "created_at": share["created_at"],
+    }
 
 
 class WorkflowMixin:
@@ -78,18 +90,133 @@ class WorkflowMixin:
                 (workflow_id,)).fetchone()
             return _problem_workflow_to_dict(row)
 
+    def _problem_workflow_row(self, conn: Any, workflow_id: str):
+        return conn.execute(
+            "SELECT * FROM problem_workflows WHERE id = ?",
+            (workflow_id,)).fetchone()
+
+    def _problem_workflow_share_for(self, conn: Any, workflow_id: str,
+                                     user_id: str):
+        return conn.execute(
+            "SELECT * FROM workflow_shares WHERE workflow_id = ? AND user_id = ?",
+            (workflow_id, user_id)).fetchone()
+
+    def _problem_workflow_share_rows(self, conn: Any,
+                                      workflow_id: str) -> list:
+        return conn.execute(
+            "SELECT * FROM workflow_shares WHERE workflow_id = ? "
+            "ORDER BY created_at ASC, id ASC",
+            (workflow_id,)).fetchall()
+
+    def _require_problem_workflow_read(self, conn: Any, row: Any,
+                                        actor_id: Optional[str]) -> None:
+        if actor_id is not None and (
+                actor_id == row["actor_id"] or
+                self._problem_workflow_share_for(
+                    conn, row["id"], actor_id) is not None):
+            return
+        if row["visibility"] == "project":
+            try:
+                self._require_project_role(
+                    conn, row["project_id"], actor_id, "viewer")
+            except Exception:
+                raise NotFoundError("problem workflow not found")
+        else:
+            raise NotFoundError("problem workflow not found")
+
+    def _require_problem_workflow_sharer(self, conn: Any, row: Any,
+                                          actor_id: Optional[str]) -> None:
+        if actor_id != row["actor_id"]:
+            self._require_project_role(
+                conn, row["project_id"], actor_id, "admin")
+
     def get_problem_workflow(
             self, actor_id: Optional[str], workflow_id: str) -> Dict[str, Any]:
         with self.db.transaction() as conn:
-            row = conn.execute(
-                "SELECT * FROM problem_workflows WHERE id = ?",
-                (workflow_id,)).fetchone()
+            row = self._problem_workflow_row(conn, workflow_id)
             if row is None:
                 raise NotFoundError("problem workflow not found")
-            data = _problem_workflow_to_dict(row)
-            try:
-                self._require_project_role(
-                    conn, data["project_id"], actor_id, "viewer")
-            except Exception:
+            self._require_problem_workflow_read(conn, row, actor_id)
+            return _problem_workflow_to_dict(row)
+
+    def share_problem_workflow(
+            self, actor_id: Optional[str], workflow_id: str,
+            target_user_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._problem_workflow_row(conn, workflow_id)
+            if row is None:
                 raise NotFoundError("problem workflow not found")
-            return data
+            self._require_problem_workflow_sharer(conn, row, actor_id)
+            target = conn.execute(
+                "SELECT * FROM users WHERE id = ?",
+                (target_user_id,)).fetchone()
+            if target is None:
+                raise NotFoundError("user not found")
+            if target_user_id == row["actor_id"]:
+                raise ForbiddenError(
+                    "a problem workflow cannot be shared with its creator")
+            now = self.now_iso()
+            conn.execute(
+                "INSERT INTO workflow_shares(id, workflow_id, user_id, "
+                "permission, shared_by, created_at) VALUES (?, ?, ?, "
+                "'view', ?, ?) "
+                "ON CONFLICT(workflow_id, user_id) DO UPDATE SET "
+                "permission=excluded.permission, "
+                "shared_by=excluded.shared_by",
+                (self.new_id(), workflow_id, target_user_id, actor_id, now))
+            conn.execute(
+                "UPDATE problem_workflows SET shared_at = ? WHERE id = ?",
+                (now, workflow_id))
+            share = self._problem_workflow_share_for(
+                conn, workflow_id, target_user_id)
+            return _workflow_share_to_dict(share)
+
+    def revoke_problem_workflow_share(
+            self, actor_id: Optional[str], workflow_id: str,
+            target_user_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._problem_workflow_row(conn, workflow_id)
+            if row is None:
+                raise NotFoundError("problem workflow not found")
+            self._require_problem_workflow_sharer(conn, row, actor_id)
+            share = self._problem_workflow_share_for(
+                conn, workflow_id, target_user_id)
+            if share is None:
+                raise NotFoundError("workflow share not found")
+            conn.execute(
+                "DELETE FROM workflow_shares "
+                "WHERE workflow_id = ? AND user_id = ?",
+                (workflow_id, target_user_id))
+            conn.execute(
+                "UPDATE problem_workflows SET shared_at = NULL WHERE id = ?",
+                (workflow_id,))
+            return {"workflow_id": workflow_id,
+                    "user_id": target_user_id, "revoked": True}
+
+    def list_problem_workflow_shares(
+            self, actor_id: Optional[str], workflow_id: str
+    ) -> List[Dict[str, Any]]:
+        with self.db.transaction() as conn:
+            row = self._problem_workflow_row(conn, workflow_id)
+            if row is None:
+                raise NotFoundError("problem workflow not found")
+            self._require_problem_workflow_read(conn, row, actor_id)
+            shares = self._problem_workflow_share_rows(conn, workflow_id)
+            return [_workflow_share_to_dict(share) for share in shares]
+
+    def set_problem_workflow_visibility(
+            self, actor_id: Optional[str], workflow_id: str,
+            visibility: str) -> Dict[str, Any]:
+        if visibility not in ("project", "private"):
+            raise ValidationError(
+                "visibility must be 'project' or 'private'")
+        with self.db.transaction() as conn:
+            row = self._problem_workflow_row(conn, workflow_id)
+            if row is None:
+                raise NotFoundError("problem workflow not found")
+            self._require_problem_workflow_sharer(conn, row, actor_id)
+            conn.execute(
+                "UPDATE problem_workflows SET visibility = ? WHERE id = ?",
+                (visibility, workflow_id))
+            row = self._problem_workflow_row(conn, workflow_id)
+            return _problem_workflow_to_dict(row)

@@ -1014,4 +1014,25 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         );
         """,
     ),
+
+    (
+        16,
+        "phase 12 problem workflow sharing",
+        """
+        ALTER TABLE problem_workflows ADD COLUMN visibility TEXT NOT NULL DEFAULT 'project';
+        ALTER TABLE problem_workflows ADD COLUMN shared_at TEXT;
+
+        CREATE TABLE IF NOT EXISTS workflow_shares (
+            id TEXT PRIMARY KEY,
+            workflow_id TEXT NOT NULL REFERENCES problem_workflows(id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            permission TEXT NOT NULL DEFAULT 'view',
+            shared_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(workflow_id, user_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_workflow_shares_workflow_id ON workflow_shares(workflow_id);
+        """,
+    ),
 ]
