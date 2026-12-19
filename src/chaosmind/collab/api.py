@@ -360,6 +360,14 @@ class PlatformAPI:
         r("POST", r"/api/organizations/(?P<org>[^/]+)/transfer-ownership", "required", self._h_transfer_org)
         r("POST", r"/api/organizations/(?P<org>[^/]+)/teams", "required", self._h_create_team)
         r("GET", r"/api/organizations/(?P<org>[^/]+)/teams", "required", self._h_list_teams)
+        r("POST", r"/api/organizations/(?P<organization_id>[^/]+)/workspaces", "required", self._h_create_workspace)
+        r("GET", r"/api/organizations/(?P<organization_id>[^/]+)/workspaces", "required", self._h_list_workspaces)
+        r("GET", r"/api/workspaces/(?P<workspace_id>[^/]+)", "required", self._h_get_workspace)
+        r("PATCH", r"/api/workspaces/(?P<workspace_id>[^/]+)", "required", self._h_update_workspace)
+        r("POST", r"/api/workspaces/(?P<workspace_id>[^/]+)/archive", "required", self._h_archive_workspace)
+        r("GET", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects", "required", self._h_list_workspace_projects)
+        r("POST", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects", "required", self._h_add_workspace_project)
+        r("DELETE", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects/(?P<project_id>[^/]+)", "required", self._h_remove_workspace_project)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1279,6 +1287,66 @@ class PlatformAPI:
         asset = self.service.publish_problem_workflow(
             ctx["actor_id"], workflow_id, visibility)
         return 201, asset
+
+    def _h_create_workspace(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        organization_id = p.get("organization_id")
+        name = d.get("name")
+        if not isinstance(name, str) or not name:
+            raise ValidationError("name is required")
+        result = self.service.create_workspace(
+            ctx["actor_id"], organization_id, name,
+            d.get("description"), d.get("slug"))
+        return 201, result
+
+    def _h_list_workspaces(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_workspaces(
+            ctx["actor_id"], p.get("organization_id"))
+        return 200, result
+
+    def _h_get_workspace(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_workspace(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_update_workspace(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        result = self.service.update_workspace(
+            ctx["actor_id"], p.get("workspace_id"),
+            d.get("name"), d.get("description"))
+        return 200, result
+
+    def _h_archive_workspace(self, ctx):
+        p = ctx["params"] or {}
+        self.service.archive_workspace(ctx["actor_id"], p.get("workspace_id"))
+        return 200, {"archived": True}
+
+    def _h_list_workspace_projects(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_workspace_projects(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_add_workspace_project(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        workspace_id = p.get("workspace_id")
+        project_id = d.get("project_id")
+        if not isinstance(project_id, str) or not project_id:
+            raise ValidationError("project_id is required")
+        result = self.service.add_workspace_project(
+            ctx["actor_id"], workspace_id, project_id)
+        return 201, result
+
+    def _h_remove_workspace_project(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_workspace_project(
+            ctx["actor_id"], p.get("workspace_id"), p.get("project_id"))
+        return 200, result
 
     def _h_update_project(self, ctx):
         d = ctx["data"] or {}

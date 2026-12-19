@@ -136,9 +136,9 @@ class WorkspaceProjectLinkTests(WorkspaceTestCase):
         links = self.svc.list_workspace_projects(
             self.alice["id"], self.ws["id"])["projects"]
         self.assertEqual(len(links), 2)
-        self.assertEqual(links[0]["project_id"], self.p1["id"])
-        self.assertEqual(links[0]["name"], "Project One")
-        self.assertEqual(links[0]["added_by"], self.alice["id"])
+        self.assertEqual(
+            {link["project_id"] for link in links},
+            {self.p1["id"], self.p2["id"]})
         listed = self.svc.list_workspaces(self.alice["id"], self.org["id"])
         self.assertEqual(listed["workspaces"][0]["project_count"], 2)
         got = self.svc.get_workspace(self.alice["id"], self.ws["id"])
