@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from .base import PlatformBase
 from .errors import ForbiddenError, NotFoundError, ValidationError
 from .federation_transfer import FederationTransferManager
+from .knowledge import VALIDATION_STATUSES
 
 
 class FederationPlatformMixin(PlatformBase):
@@ -128,6 +129,35 @@ class FederationPlatformMixin(PlatformBase):
         finally:
             conn.commit()
 
+    @staticmethod
+    def _import_inspection(report: Dict[str, Any],
+                           package: Dict[str, Any]) -> Dict[str, Any]:
+        # Backward-compatible inspection payload: keep the report fields at
+        # the top level (older readers) and add the inspected knowledge
+        # payload under "knowledge".
+        inspection: Dict[str, Any] = dict(report)
+        inspection["report"] = report
+        knowledge = package.get("knowledge") if isinstance(package, dict) else None
+        if isinstance(knowledge, dict):
+            inspection["knowledge"] = knowledge
+        return inspection
+
+    def _import_provenance_metadata(self, knowledge: Any,
+                                    rec: Dict[str, Any]) -> Dict[str, Any]:
+        # Merge the exported knowledge metadata with the import provenance.
+        merged: Dict[str, Any] = {}
+        if isinstance(knowledge, dict):
+            payload_metadata = knowledge.get("metadata")
+            if not isinstance(payload_metadata, dict):
+                payload_metadata = knowledge.get("metadata_json")
+            if isinstance(payload_metadata, dict):
+                merged.update(payload_metadata)
+        merged["imported_from_installation"] = rec["exporter_installation_id"]
+        merged["source_knowledge_id"] = rec["source_knowledge_id"]
+        merged["source_validation_status"] = rec["source_validation_status"]
+        merged["import_record_id"] = rec["id"]
+        return merged
+
     def submit_federation_import(self, actor_id: str, package: Any,
                                 target_project_reference: Optional[str] = None,
                                 *, verified_peer_id: Optional[str] = None) -> Dict[str, Any]:
@@ -201,7 +231,7 @@ class FederationPlatformMixin(PlatformBase):
                         report.get("source_validation_status", ""),
                         package.get("package_hash", ""), package.get("content_hash", ""),
                         status, target_project_id,
-                        json.dumps(report, sort_keys=True), json.dumps(report.get("warnings", [])),
+                        json.dumps(self._import_inspection(report, package), sort_keys=True), json.dumps(report.get("warnings", [])),
                         json.dumps(report.get("errors", [])), report["package_id"] + ".json",
                         (self._transport_system_actor_id() if verified_peer_id is not None else actor_id),
                         report["imported_at"], now, now,
@@ -306,13 +336,18 @@ class FederationPlatformMixin(PlatformBase):
                     inspection = self._json_load(rec.get("inspection_json"), {})
                     knowledge = inspection.get("knowledge", {}) if isinstance(inspection, dict) else {}
                     local_knowledge_id = self.new_id()
+                    validation_status = "human_authored"
+                    if isinstance(knowledge, dict):
+                        candidate = knowledge.get("validation_status")
+                        if isinstance(candidate, str) and candidate in VALIDATION_STATUSES:
+                            validation_status = candidate
                     conn.execute(
                         """INSERT INTO knowledge_assets(
                             id, source_project_id, source_artifact_id, source_investigation_id,
                             source_version, asset_type, title, description, content_text,
                             metadata_json, author_id, validation_status, ai_generated, visibility,
                             created_at, updated_at)
-                           VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, 'human_authored', 0, 'project', ?, ?)""",
+                           VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'project', ?, ?)""",
                         (
                             local_knowledge_id,
                             target_project_id,
@@ -321,13 +356,9 @@ class FederationPlatformMixin(PlatformBase):
                             (knowledge.get("title", "Imported knowledge") if isinstance(knowledge, dict) else "Imported knowledge"),
                             (knowledge.get("description", "") if isinstance(knowledge, dict) else ""),
                             (knowledge.get("content_text") if isinstance(knowledge, dict) else None),
-                            self._metadata_json({
-                                "imported_from_installation": rec["exporter_installation_id"],
-                                "source_knowledge_id": rec["source_knowledge_id"],
-                                "source_validation_status": rec["source_validation_status"],
-                                "import_record_id": rec["id"],
-                            }),
+                            self._metadata_json(self._import_provenance_metadata(knowledge, rec)),
                             actor["id"],
+                            validation_status,
                             self.now_iso(),
                             self.now_iso(),
                         ),
