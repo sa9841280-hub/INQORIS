@@ -45,24 +45,27 @@ class Phase13KnowledgePromotionTests(WorkspaceTestCase):
         metadata = asset["metadata"]
         self.assertEqual(set(metadata.keys()), {
             "investigation_id", "execution_id", "project_id", "artifact_id",
-            "finding_id", "investigation_validation_status", "promoted_by"})
+            "finding_id", "investigation_validation_status",
+            "derived_from_validation_status", "promoted_by"})
         self.assertEqual(metadata["investigation_id"], self.rec["id"])
         self.assertEqual(metadata["project_id"], self.project["id"])
         self.assertEqual(metadata["promoted_by"], self.alice["id"])
         self.assertEqual(metadata["investigation_validation_status"],
                          "unvalidated")
+        self.assertEqual(metadata["derived_from_validation_status"],
+                         "unvalidated")
 
-    def test_evaluator_validated_investigation_yields_stronger_status(self):
+    def test_evaluator_validated_investigation_stays_human_authored(self):
         self._set_investigation(validation_status="evaluator_validated")
         asset = self._promote(title="Validated finding")
         self.assertTrue(asset["created"])
-        non_ai = [s for s in VALIDATION_STATUSES if s != "ai_generated"]
-        self.assertEqual(asset["validation_status"], non_ai[-1])
-        self.assertEqual(asset["validation_status"],
-                         "independently_validated")
+        self.assertEqual(asset["validation_status"], "human_authored")
         self.assertFalse(asset["ai_generated"])
         self.assertEqual(
             asset["metadata"]["investigation_validation_status"],
+            "evaluator_validated")
+        self.assertEqual(
+            asset["metadata"]["derived_from_validation_status"],
             "evaluator_validated")
 
     def test_ai_assisted_investigation_yields_weakest_status(self):
@@ -72,6 +75,9 @@ class Phase13KnowledgePromotionTests(WorkspaceTestCase):
         self.assertTrue(asset["created"])
         self.assertEqual(asset["validation_status"], "ai_generated")
         self.assertTrue(asset["ai_generated"])
+        self.assertEqual(
+            asset["metadata"]["derived_from_validation_status"],
+            "evaluator_validated")
 
     def test_same_title_twice_returns_existing_asset(self):
         first = self._promote(title="Repeated finding")

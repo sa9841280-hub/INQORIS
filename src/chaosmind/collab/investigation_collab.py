@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .base import ROLE_RANK, _max_role
 from .errors import ForbiddenError, NotFoundError, ValidationError
-from .knowledge import KNOWLEDGE_ASSET_TYPES, VALIDATION_STATUSES
+from .knowledge import KNOWLEDGE_ASSET_TYPES
 from .security import clean_text
 
 INVESTIGATION_MEMBER_ROLES = ("viewer", "contributor", "admin")
@@ -449,13 +449,11 @@ class InvestigationCollabMixin:
     @staticmethod
     def _promotion_validation_status(row: Any) -> str:
         # The knowledge table allows only the four real VALIDATION_STATUSES
-        # values; "unvalidated" is not one of them. The weakest non-AI
-        # value is human_authored and the weakest AI value is ai_generated.
+        # values; "unvalidated" is not one of them. An automatic evaluator
+        # is not independent validation, so promoted findings stay at the
+        # weakest honest state.
         if bool(row["ai_assisted"]):
             return "ai_generated"
-        if row["validation_status"] == "evaluator_validated":
-            non_ai = [s for s in VALIDATION_STATUSES if s != "ai_generated"]
-            return non_ai[-1]
         return "human_authored"
 
     def promote_investigation_finding(
@@ -488,6 +486,7 @@ class InvestigationCollabMixin:
                 "artifact_id": row["artifact_id"],
                 "finding_id": finding_id,
                 "investigation_validation_status": row["validation_status"],
+                "derived_from_validation_status": row["validation_status"],
                 "promoted_by": actor["id"],
             }
             asset = self.publish_knowledge(
