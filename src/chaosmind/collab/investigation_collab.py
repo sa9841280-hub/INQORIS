@@ -510,3 +510,37 @@ class InvestigationCollabMixin:
             asset = dict(asset)
             asset["created"] = True
             return asset
+
+    def list_investigation_knowledge(self, actor_id: Optional[str],
+                                     investigation_id: str
+                                     ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row_for(
+                conn, investigation_id, actor_id, "viewer")
+            rows = conn.execute(
+                "SELECT DISTINCT k.* FROM knowledge_assets k "
+                "LEFT JOIN investigation_refs r ON "
+                "r.target_type = 'knowledge' AND r.target_id = k.id "
+                "AND r.investigation_id = ? "
+                "WHERE r.id IS NOT NULL OR k.source_investigation_id = ? "
+                "ORDER BY k.created_at ASC, k.id ASC",
+                (row["id"], row["id"])).fetchall()
+            items: List[Dict[str, Any]] = []
+            for r in rows:
+                item: Dict[str, Any] = {
+                    "id": r["id"],
+                    "title": r["title"],
+                    "asset_type": r["asset_type"],
+                    "validation_status": r["validation_status"],
+                    "visibility": r["visibility"],
+                    "created_at": r["created_at"],
+                }
+                metadata = self._json_load(r["metadata_json"], {})
+                if isinstance(metadata, dict):
+                    for key in ("investigation_validation_status",
+                                "derived_from_validation_status"):
+                        if key in metadata:
+                            item[key] = metadata[key]
+                items.append(item)
+            return {"investigation_id": row["id"], "items": items,
+                    "total": len(items)}
