@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
+from .base import ROLE_RANK
 from .errors import NotFoundError, ValidationError
 from .security import clean_text
 
@@ -121,10 +122,8 @@ class InvestigationModelMixin:
             row = self._investigation_model_row(conn, investigation_id)
             if row is None:
                 raise NotFoundError("investigation not found")
-            try:
-                self._require_project_role(
-                    conn, row["project_id"], actor_id, "viewer")
-            except Exception:
+            role = self._investigation_effective_role(conn, row, actor_id)
+            if role is None or ROLE_RANK.get(role, 0) < ROLE_RANK["viewer"]:
                 # Hide investigation existence from unauthorized callers.
                 raise NotFoundError("investigation not found")
             return self._investigation_model_dict(conn, row)
