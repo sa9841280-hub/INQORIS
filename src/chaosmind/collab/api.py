@@ -380,6 +380,9 @@ class PlatformAPI:
         r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions", "required", self._h_list_investigation_decisions)
         r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions", "required", self._h_record_investigation_decision)
         r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions/(?P<decision_id>[^/]+)", "required", self._h_get_investigation_decision)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/refs", "required", self._h_list_investigation_refs)
+        r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/refs", "required", self._h_add_investigation_ref)
+        r("DELETE", r"/api/investigation-records/(?P<record_id>[^/]+)/refs/(?P<ref_id>[^/]+)", "required", self._h_remove_investigation_ref)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1449,6 +1452,28 @@ class PlatformAPI:
         p = ctx["params"] or {}
         result = self.service.get_investigation_decision(
             ctx["actor_id"], p.get("record_id"), p.get("decision_id"))
+        return 200, result
+
+    def _h_list_investigation_refs(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_investigation_refs(
+            ctx["actor_id"], p.get("record_id"),
+            target_type=self._q(q, "target_type"))
+        return 200, result
+
+    def _h_add_investigation_ref(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.add_investigation_ref(
+            ctx["actor_id"], p.get("record_id"), d.get("target_type"),
+            d.get("target_id"), label=d.get("label"), note=d.get("note"))
+        return 201, result
+
+    def _h_remove_investigation_ref(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_investigation_ref(
+            ctx["actor_id"], p.get("record_id"), p.get("ref_id"))
         return 200, result
 
     def _h_update_project(self, ctx):
