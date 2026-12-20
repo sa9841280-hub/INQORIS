@@ -511,9 +511,9 @@ class InvestigationCollabMixin:
             asset["created"] = True
             return asset
 
-    def list_investigation_knowledge(self, actor_id: Optional[str],
-                                     investigation_id: str
-                                     ) -> Dict[str, Any]:
+    def list_promoted_investigation_knowledge(self, actor_id: Optional[str],
+                                              investigation_id: str
+                                              ) -> Dict[str, Any]:
         with self.db.transaction() as conn:
             row = self._investigation_row_for(
                 conn, investigation_id, actor_id, "viewer")

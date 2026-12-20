@@ -384,7 +384,7 @@ class PlatformAPI:
         r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/refs", "required", self._h_add_investigation_ref)
         r("DELETE", r"/api/investigation-records/(?P<record_id>[^/]+)/refs/(?P<ref_id>[^/]+)", "required", self._h_remove_investigation_ref)
         r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/promote", "required", self._h_promote_investigation_finding)
-        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/knowledge", "required", self._h_list_investigation_knowledge)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/knowledge", "required", self._h_list_promoted_investigation_knowledge)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1489,9 +1489,9 @@ class PlatformAPI:
             finding_id=d.get("finding_id"))
         return 201, result
 
-    def _h_list_investigation_knowledge(self, ctx):
+    def _h_list_promoted_investigation_knowledge(self, ctx):
         p = ctx["params"] or {}
-        result = self.service.list_investigation_knowledge(
+        result = self.service.list_promoted_investigation_knowledge(
             ctx["actor_id"], p.get("record_id"))
         return 200, result
 
