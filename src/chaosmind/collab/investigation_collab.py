@@ -9,6 +9,10 @@ from .errors import ForbiddenError, NotFoundError, ValidationError
 from .security import clean_text
 
 INVESTIGATION_MEMBER_ROLES = ("viewer", "contributor", "admin")
+INVESTIGATION_REF_TARGET_TYPES = (
+    "artifact", "workflow", "knowledge", "decision", "evidence",
+    "hypothesis", "experiment", "validation", "external",
+)
 
 
 class InvestigationCollabMixin:
@@ -280,3 +284,160 @@ class InvestigationCollabMixin:
                 "comments": self._comments_for(
                     conn, "investigation", row["id"]),
             }
+
+    # ------------------------------------------------------------------
+    # References to related work
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _investigation_ref_dict(row: Any) -> Dict[str, Any]:
+        return {
+            "id": row["id"],
+            "investigation_id": row["investigation_id"],
+            "target_type": row["target_type"],
+            "target_id": row["target_id"],
+            "label": row["label"],
+            "note": row["note"],
+            "linked_by": row["linked_by"],
+            "created_at": row["created_at"],
+        }
+
+    def _check_investigation_ref_target(self, conn: Any, row: Any,
+                                        target_type: str,
+                                        target_id: str) -> None:
+        project_id = row["project_id"]
+        if target_type == "artifact":
+            target = conn.execute(
+                "SELECT id, project_id FROM artifacts WHERE id = ?",
+                (target_id,)).fetchone()
+            if target is None or target["project_id"] != project_id:
+                raise NotFoundError("artifact not found")
+        elif target_type == "knowledge":
+            target = conn.execute(
+                "SELECT id, source_project_id FROM knowledge_assets "
+                "WHERE id = ?", (target_id,)).fetchone()
+            if target is None or target["source_project_id"] != project_id:
+                raise NotFoundError("knowledge asset not found")
+        elif target_type == "workflow":
+            target = conn.execute(
+                "SELECT id, project_id FROM problem_workflows WHERE id = ?",
+                (target_id,)).fetchone()
+            if target is None or target["project_id"] != project_id:
+                raise NotFoundError("problem workflow not found")
+        elif target_type == "decision":
+            target = conn.execute(
+                "SELECT id, investigation_id FROM investigation_decisions "
+                "WHERE id = ?", (target_id,)).fetchone()
+            if target is None or target["investigation_id"] != row["id"]:
+                raise NotFoundError("investigation decision not found")
+
+    def add_investigation_ref(self, actor_id: Optional[str],
+                              investigation_id: str, target_type: str,
+                              target_id: str, label: Optional[str] = None,
+                              note: Optional[str] = None) -> Dict[str, Any]:
+        if target_type not in INVESTIGATION_REF_TARGET_TYPES:
+            raise ValidationError(
+                "target_type must be artifact, workflow, knowledge, "
+                "decision, evidence, hypothesis, experiment, validation "
+                "or external")
+        target_id = clean_text(target_id, "target_id", max_length=2000)
+        if label is not None:
+            label = clean_text(
+                label, "label", max_length=200, allow_empty=True) or None
+        if note is not None:
+            note = clean_text(
+                note, "note", max_length=2000, allow_empty=True) or None
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._investigation_row_for(
+                conn, investigation_id, actor["id"], "contributor")
+            self._check_investigation_ref_target(
+                conn, row, target_type, target_id)
+            existing = conn.execute(
+                "SELECT * FROM investigation_refs WHERE investigation_id = ? "
+                "AND target_type = ? AND target_id = ?",
+                (row["id"], target_type, target_id)).fetchone()
+            if existing is not None:
+                new_label = label if label else existing["label"]
+                new_note = note if note else existing["note"]
+                conn.execute(
+                    "UPDATE investigation_refs SET label = ?, note = ? "
+                    "WHERE id = ?",
+                    (new_label, new_note, existing["id"]))
+                ref = conn.execute(
+                    "SELECT * FROM investigation_refs WHERE id = ?",
+                    (existing["id"],)).fetchone()
+                return self._investigation_ref_dict(ref)
+            ref_id = self.new_id()
+            conn.execute(
+                "INSERT INTO investigation_refs(id, investigation_id, "
+                "target_type, target_id, label, note, linked_by, "
+                "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (ref_id, row["id"], target_type, target_id, label, note,
+                 actor["id"], self.now_iso()))
+            ref = conn.execute(
+                "SELECT * FROM investigation_refs WHERE id = ?",
+                (ref_id,)).fetchone()
+            return self._investigation_ref_dict(ref)
+
+    def remove_investigation_ref(self, actor_id: Optional[str],
+                                 investigation_id: str, ref_id: str
+                                 ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._investigation_row_for(
+                conn, investigation_id, actor["id"], "contributor")
+            ref = conn.execute(
+                "SELECT * FROM investigation_refs "
+                "WHERE id = ? AND investigation_id = ?",
+                (ref_id, row["id"])).fetchone()
+            if ref is None:
+                raise NotFoundError("investigation ref not found")
+            allowed = actor["id"] == row["initiator_id"]
+            if not allowed:
+                project = self._project_row(conn, row["project_id"])
+                role = (self._project_role(conn, project, actor["id"])
+                        if project is not None else None)
+                if ROLE_RANK.get(role or "", 0) >= ROLE_RANK["admin"]:
+                    allowed = True
+            if not allowed and ref["linked_by"] == actor["id"]:
+                allowed = True
+            if not allowed:
+                member_role = self._investigation_member_role(
+                    conn, row["id"], actor["id"])
+                if member_role == "admin":
+                    allowed = True
+            if not allowed:
+                raise ForbiddenError("insufficient investigation permission")
+            conn.execute("DELETE FROM investigation_refs WHERE id = ?",
+                         (ref_id,))
+            return {"removed": True, "id": ref_id}
+
+    def list_investigation_refs(self, actor_id: Optional[str],
+                                investigation_id: str,
+                                target_type: Optional[str] = None
+                                ) -> Dict[str, Any]:
+        if (target_type is not None
+                and target_type not in INVESTIGATION_REF_TARGET_TYPES):
+            raise ValidationError(
+                "target_type must be artifact, workflow, knowledge, "
+                "decision, evidence, hypothesis, experiment, validation "
+                "or external")
+        with self.db.transaction() as conn:
+            row = self._investigation_row_for(
+                conn, investigation_id, actor_id, "viewer")
+            if target_type is None:
+                rows = conn.execute(
+                    "SELECT * FROM investigation_refs "
+                    "WHERE investigation_id = ? "
+                    "ORDER BY created_at ASC, id ASC",
+                    (row["id"],)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM investigation_refs "
+                    "WHERE investigation_id = ? AND target_type = ? "
+                    "ORDER BY created_at ASC, id ASC",
+                    (row["id"], target_type)).fetchall()
+            items: List[Dict[str, Any]] = [
+                self._investigation_ref_dict(r) for r in rows]
+            return {"investigation_id": row["id"], "items": items,
+                    "total": len(items)}
