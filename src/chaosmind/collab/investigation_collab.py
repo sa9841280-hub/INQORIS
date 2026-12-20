@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .base import ROLE_RANK, _max_role
 from .errors import ForbiddenError, NotFoundError, ValidationError
+from .knowledge import KNOWLEDGE_ASSET_TYPES, VALIDATION_STATUSES
 from .security import clean_text
 
 INVESTIGATION_MEMBER_ROLES = ("viewer", "contributor", "admin")
@@ -441,3 +442,72 @@ class InvestigationCollabMixin:
                 self._investigation_ref_dict(r) for r in rows]
             return {"investigation_id": row["id"], "items": items,
                     "total": len(items)}
+
+    # ------------------------------------------------------------------
+    # Promoting findings to reusable knowledge
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _promotion_validation_status(row: Any) -> str:
+        # The knowledge table allows only the four real VALIDATION_STATUSES
+        # values; "unvalidated" is not one of them. The weakest non-AI
+        # value is human_authored and the weakest AI value is ai_generated.
+        if bool(row["ai_assisted"]):
+            return "ai_generated"
+        if row["validation_status"] == "evaluator_validated":
+            non_ai = [s for s in VALIDATION_STATUSES if s != "ai_generated"]
+            return non_ai[-1]
+        return "human_authored"
+
+    def promote_investigation_finding(
+            self, actor_id: Optional[str], investigation_id: str,
+            title: str, asset_type: str = "research_finding",
+            description: str = "", content_text: Optional[str] = None,
+            finding_id: Optional[str] = None) -> Dict[str, Any]:
+        if asset_type not in KNOWLEDGE_ASSET_TYPES:
+            raise ValidationError("invalid knowledge asset type")
+        title = clean_text(title, "title", max_length=200)
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._investigation_row_for(
+                conn, investigation_id, actor["id"], "contributor")
+            existing = conn.execute(
+                "SELECT * FROM knowledge_assets "
+                "WHERE source_investigation_id = ? AND source_project_id = ? "
+                "AND title = ? ORDER BY created_at ASC, id ASC LIMIT 1",
+                (row["id"], row["project_id"], title)).fetchone()
+            if existing is not None:
+                asset = self._knowledge_dict(conn, existing)
+                asset["created"] = False
+                return asset
+            validation_status = self._promotion_validation_status(row)
+            ai_generated = bool(row["ai_assisted"])
+            metadata = {
+                "investigation_id": row["id"],
+                "execution_id": row["execution_id"],
+                "project_id": row["project_id"],
+                "artifact_id": row["artifact_id"],
+                "finding_id": finding_id,
+                "investigation_validation_status": row["validation_status"],
+                "promoted_by": actor["id"],
+            }
+            asset = self.publish_knowledge(
+                actor["id"], row["project_id"], asset_type, title,
+                description=description, content_text=content_text,
+                source_investigation_id=row["id"], source_version=None,
+                validation_status=validation_status,
+                ai_generated=ai_generated, metadata=metadata,
+                visibility="project")
+            self.add_investigation_ref(
+                actor["id"], row["id"], "knowledge", asset["id"],
+                label="promoted finding")
+            project = self._project_row(conn, row["project_id"])
+            org_id = project["org_id"] if project is not None else None
+            self._activity(conn, actor["id"],
+                           "investigation.knowledge_promoted",
+                           project_id=row["project_id"], org_id=org_id,
+                           target_type="investigation", target_id=row["id"],
+                           summary="promoted investigation finding to knowledge",
+                           metadata={"knowledge_id": asset["id"]})
+            asset = dict(asset)
+            asset["created"] = True
+            return asset
