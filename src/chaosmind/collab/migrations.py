@@ -1066,4 +1066,20 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_workspace_projects_workspace_id ON workspace_projects(workspace_id);
         """
     ),
+
+    (
+        18,
+        "phase 13 investigation model",
+        """
+        ALTER TABLE investigations ADD COLUMN title TEXT;
+        ALTER TABLE investigations ADD COLUMN question TEXT;
+        ALTER TABLE investigations ADD COLUMN description TEXT;
+        ALTER TABLE investigations ADD COLUMN objectives_json TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE investigations ADD COLUMN lifecycle_state TEXT NOT NULL DEFAULT 'draft';
+        ALTER TABLE investigations ADD COLUMN archived_at TEXT;
+        UPDATE investigations SET lifecycle_state = 'concluded' WHERE status = 'completed';
+        UPDATE investigations SET lifecycle_state = 'active' WHERE status <> 'completed';
+        CREATE INDEX IF NOT EXISTS idx_investigations_project_lifecycle ON investigations(project_id, lifecycle_state);
+        """
+    ),
 ]

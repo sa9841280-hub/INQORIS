@@ -57,10 +57,10 @@ class Phase7KnowledgeEvolutionTestCase(unittest.TestCase):
             visibility=visibility)
 
     def test_schema_version_6(self):
-        self.assertEqual(self.svc.db.schema_version(), 17)
+        self.assertEqual(self.svc.db.schema_version(), 18)
         db2 = Database(self.db_path)
         self.assertEqual(db2.migrate(), [])
-        self.assertEqual(db2.schema_version(), 17)
+        self.assertEqual(db2.schema_version(), 18)
         db2.close()
 
     def test_validation_lifecycle_transitions(self):
