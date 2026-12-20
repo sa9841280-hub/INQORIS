@@ -109,6 +109,12 @@ class InvestigationCollabMixin:
                     "user_id, role, added_by, joined_at) "
                     "VALUES (?, ?, ?, ?, ?)",
                     (row["id"], user_id, role, actor["id"], self.now_iso()))
+            self._activity(conn, actor["id"], "investigation.member_added",
+                           project_id=project["id"],
+                           org_id=project["org_id"],
+                           target_type="investigation", target_id=row["id"],
+                           summary="added investigation member with role " + role,
+                           metadata={"member_user_id": user_id, "role": role})
             member = conn.execute(
                 "SELECT * FROM investigation_members "
                 "WHERE investigation_id = ? AND user_id = ?",
@@ -136,6 +142,13 @@ class InvestigationCollabMixin:
                 "DELETE FROM investigation_members "
                 "WHERE investigation_id = ? AND user_id = ?",
                 (row["id"], user_id))
+            project = self._project_row(conn, row["project_id"])
+            org_id = project["org_id"] if project is not None else None
+            self._activity(conn, actor["id"], "investigation.member_removed",
+                           project_id=row["project_id"], org_id=org_id,
+                           target_type="investigation", target_id=row["id"],
+                           summary="removed investigation member " + user_id,
+                           metadata={"member_user_id": user_id})
             return {"investigation_id": row["id"], "user_id": user_id,
                     "removed": True}
 
@@ -197,6 +210,14 @@ class InvestigationCollabMixin:
                 "updated_at) VALUES (?, ?, ?, ?, 'recorded', ?, ?, ?)",
                 (decision_id, row["id"], summary, rationale, actor["id"],
                  now, now))
+            project = self._project_row(conn, row["project_id"])
+            org_id = project["org_id"] if project is not None else None
+            self._activity(conn, actor["id"],
+                           "investigation.decision_recorded",
+                           project_id=row["project_id"], org_id=org_id,
+                           target_type="investigation", target_id=row["id"],
+                           summary=summary,
+                           metadata={"decision_id": decision_id})
             decision = conn.execute(
                 "SELECT * FROM investigation_decisions WHERE id = ?",
                 (decision_id,)).fetchone()
@@ -230,3 +251,32 @@ class InvestigationCollabMixin:
             if decision is None:
                 raise NotFoundError("investigation decision not found")
             return self._investigation_decision_dict(decision)
+
+    # ------------------------------------------------------------------
+    # Comments for investigation members
+    # ------------------------------------------------------------------
+    def add_investigation_comment(self, actor_id: Optional[str],
+                                  investigation_id: str, body: str,
+                                  parent_id: Optional[str] = None
+                                  ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._investigation_row_for(
+                conn, investigation_id, actor["id"], "contributor")
+            return self._insert_comment_row(
+                conn, actor["id"], "investigation", row["id"], body,
+                parent_id)
+
+    def list_investigation_comments(self, actor_id: Optional[str],
+                                    investigation_id: str
+                                    ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row_for(
+                conn, investigation_id, actor_id, "viewer")
+            return {
+                "target_type": "investigation",
+                "target_id": row["id"],
+                "project_id": row["project_id"],
+                "comments": self._comments_for(
+                    conn, "investigation", row["id"]),
+            }
