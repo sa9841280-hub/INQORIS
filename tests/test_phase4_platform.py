@@ -61,7 +61,7 @@ class Phase4TestCase(unittest.TestCase):
         return self.svc.accept_invitation(user["id"], inv["token"])
 
     def test_schema_version_3(self):
-        self.assertEqual(self.svc.db.schema_version(), 19)
+        self.assertEqual(self.svc.db.schema_version(), 20)
 
     def test_contribution_workflow(self):
         owner = self.reg("owner")
