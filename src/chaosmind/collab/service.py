@@ -8,6 +8,7 @@ from .base import PlatformBase
 from .collab import CollabMixin
 from .contributions import ContributionMixin
 from .investigations import InvestigationMixin
+from .investigation_model import InvestigationModelMixin
 from .knowledge import KnowledgeMixin
 from .knowledge_evolution import KnowledgeEvolutionMixin
 from .orgs import OrgMixin
@@ -33,6 +34,7 @@ class PlatformService(
     CollabMixin,
     ContributionMixin,
     InvestigationMixin,
+    InvestigationModelMixin,
     KnowledgeMixin,
     KnowledgeEvolutionMixin,
     ResearchMixin,
