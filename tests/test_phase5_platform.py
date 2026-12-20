@@ -52,16 +52,16 @@ class Phase5PlatformTestCase(unittest.TestCase):
         return self.svc.accept_invitation(user["id"], inv["token"])
 
     def test_schema_version_4_and_migration_idempotency(self):
-        self.assertEqual(self.svc.db.schema_version(), 18)
+        self.assertEqual(self.svc.db.schema_version(), 19)
         db2 = Database(self.db_path)
         self.assertEqual(db2.migrate(), [])
-        self.assertEqual(db2.schema_version(), 18)
+        self.assertEqual(db2.schema_version(), 19)
         db2.close()
         # Reopening preserves the database and schema.
         self.svc.close()
         reopened = PlatformService(self.db_path, self.storage_dir,
                                    clock=lambda: self.now[0])
-        self.assertEqual(reopened.db.schema_version(), 18)
+        self.assertEqual(reopened.db.schema_version(), 19)
         reopened.close()
         self.svc = PlatformService(self.db_path, self.storage_dir,
                                    clock=lambda: self.now[0])

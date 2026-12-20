@@ -1082,4 +1082,32 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_investigations_project_lifecycle ON investigations(project_id, lifecycle_state);
         """
     ),
+
+    (
+        19,
+        "phase 13 investigation collaboration",
+        """
+        CREATE TABLE IF NOT EXISTS investigation_members (
+            investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK (role IN ('admin','contributor','viewer')),
+            added_by TEXT NOT NULL REFERENCES users(id),
+            joined_at TEXT NOT NULL,
+            PRIMARY KEY (investigation_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_investigation_members_user_id ON investigation_members(user_id);
+
+        CREATE TABLE IF NOT EXISTS investigation_decisions (
+            id TEXT PRIMARY KEY,
+            investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            summary TEXT NOT NULL,
+            rationale TEXT,
+            status TEXT NOT NULL DEFAULT 'recorded',
+            decided_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_investigation_decisions_investigation_id ON investigation_decisions(investigation_id);
+        """
+    ),
 ]
