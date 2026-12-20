@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .base import ROLE_RANK, _max_role
 from .errors import ForbiddenError, NotFoundError, ValidationError
+from .security import clean_text
 
 INVESTIGATION_MEMBER_ROLES = ("viewer", "contributor", "admin")
 
@@ -159,3 +160,73 @@ class InvestigationCollabMixin:
             ]
             return {"investigation_id": row["id"], "items": items,
                     "total": len(items)}
+
+    # ------------------------------------------------------------------
+    # Decisions
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _investigation_decision_dict(row: Any) -> Dict[str, Any]:
+        return {
+            "id": row["id"],
+            "investigation_id": row["investigation_id"],
+            "summary": row["summary"],
+            "rationale": row["rationale"],
+            "status": row["status"],
+            "decided_by": row["decided_by"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def record_investigation_decision(self, actor_id: Optional[str],
+                                      investigation_id: str, summary: str,
+                                      rationale: Optional[str] = None
+                                      ) -> Dict[str, Any]:
+        summary = clean_text(summary, "summary", max_length=500)
+        if rationale is not None:
+            rationale = clean_text(
+                rationale, "rationale", max_length=4000, allow_empty=True)
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._investigation_row_for(
+                conn, investigation_id, actor["id"], "contributor")
+            decision_id = self.new_id()
+            now = self.now_iso()
+            conn.execute(
+                "INSERT INTO investigation_decisions(id, investigation_id, "
+                "summary, rationale, status, decided_by, created_at, "
+                "updated_at) VALUES (?, ?, ?, ?, 'recorded', ?, ?, ?)",
+                (decision_id, row["id"], summary, rationale, actor["id"],
+                 now, now))
+            decision = conn.execute(
+                "SELECT * FROM investigation_decisions WHERE id = ?",
+                (decision_id,)).fetchone()
+            return self._investigation_decision_dict(decision)
+
+    def list_investigation_decisions(self, actor_id: Optional[str],
+                                     investigation_id: str
+                                     ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row_for(
+                conn, investigation_id, actor_id, "viewer")
+            rows = conn.execute(
+                "SELECT * FROM investigation_decisions "
+                "WHERE investigation_id = ? ORDER BY created_at ASC, id ASC",
+                (row["id"],)).fetchall()
+            items: List[Dict[str, Any]] = [
+                self._investigation_decision_dict(r) for r in rows]
+            return {"investigation_id": row["id"], "items": items,
+                    "total": len(items)}
+
+    def get_investigation_decision(self, actor_id: Optional[str],
+                                   investigation_id: str, decision_id: str
+                                   ) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row_for(
+                conn, investigation_id, actor_id, "viewer")
+            decision = conn.execute(
+                "SELECT * FROM investigation_decisions "
+                "WHERE id = ? AND investigation_id = ?",
+                (decision_id, row["id"])).fetchone()
+            if decision is None:
+                raise NotFoundError("investigation decision not found")
+            return self._investigation_decision_dict(decision)
