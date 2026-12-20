@@ -304,12 +304,16 @@ class WorkspaceMixin:
             data: Dict[str, Any] = {
                 "workspace": workspace,
                 "projects": [],
+                "active_investigations": [],
+                "participants": [],
+                "findings_ready_for_reuse": [],
             }
             links = conn.execute(
                 "SELECT * FROM workspace_projects WHERE workspace_id = ? "
                 "ORDER BY created_at ASC, id ASC",
                 (row["id"],),
             ).fetchall()
+            states: List[Dict[str, Any]] = []
             for link in links:
                 project = self._project_row(conn, link["project_id"])
                 entry: Dict[str, Any] = {
@@ -325,6 +329,52 @@ class WorkspaceMixin:
                         entry["accessible"] = True
                     except Exception:
                         entry["accessible"] = False
+                inv_rows: List[Any] = []
+                if entry["accessible"]:
+                    inv_rows = conn.execute(
+                        "SELECT * FROM investigations WHERE project_id = ?",
+                        (project["id"],),
+                    ).fetchall()
+                states.append({"entry": entry, "project": project,
+                               "inv_rows": inv_rows})
+            authorized_ids: List[str] = []
+            for state in states:
+                if not state["entry"]["accessible"]:
+                    continue
+                for r in state["inv_rows"]:
+                    if r["archived_at"] is None:
+                        authorized_ids.append(r["id"])
+            member_counts: Dict[str, int] = {}
+            decision_counts: Dict[str, int] = {}
+            ref_counts: Dict[str, int] = {}
+            promoted_counts: Dict[str, int] = {}
+            if authorized_ids:
+                marks = ",".join("?" for _ in authorized_ids)
+                for table in ("investigation_members",
+                              "investigation_decisions",
+                              "investigation_refs"):
+                    counts: Dict[str, int] = {}
+                    for cr in conn.execute(
+                            "SELECT investigation_id, COUNT(*) AS n FROM " +
+                            table + " WHERE investigation_id IN (" + marks +
+                            ") GROUP BY investigation_id", authorized_ids):
+                        counts[cr["investigation_id"]] = int(cr["n"])
+                    if table == "investigation_members":
+                        member_counts = counts
+                    elif table == "investigation_decisions":
+                        decision_counts = counts
+                    else:
+                        ref_counts = counts
+                for cr in conn.execute(
+                        "SELECT source_investigation_id, COUNT(*) AS n "
+                        "FROM knowledge_assets WHERE source_investigation_id "
+                        "IN (" + marks + ") GROUP BY source_investigation_id",
+                        authorized_ids):
+                    promoted_counts[cr["source_investigation_id"]] = int(cr["n"])
+            active_rows: List[Dict[str, Any]] = []
+            for state in states:
+                entry = state["entry"]
+                project = state["project"]
                 if not entry["accessible"]:
                     data["projects"].append(entry)
                     continue
@@ -349,18 +399,87 @@ class WorkspaceMixin:
                 workflows.sort(key=lambda w: (w["created_at"], w["id"]),
                                reverse=True)
                 entry["workflows"] = workflows
-                inv_rows = conn.execute(
-                    "SELECT * FROM investigations WHERE project_id = ?",
-                    (project["id"],),
-                ).fetchall()
                 inv_rows = sorted(
-                    inv_rows,
+                    state["inv_rows"],
                     key=lambda r: (r["created_at"], r["id"]),
                     reverse=True,
                 )
-                entry["investigations"] = [
-                    {"id": r["id"], "title": r["id"], "status": r["status"]}
-                    for r in inv_rows
-                ]
+                inv_items: List[Dict[str, Any]] = []
+                for r in inv_rows:
+                    if r["archived_at"] is not None:
+                        continue
+                    config = self._json_load(r["config_json"], {})
+                    title = r["title"] if "title" in r.keys() else None
+                    if not title and isinstance(config, dict):
+                        title = config.get("title")
+                    if not title:
+                        title = r["domain"]
+                    lifecycle = (r["lifecycle_state"]
+                                 if "lifecycle_state" in r.keys() else "draft")
+                    item = {
+                        "id": r["id"],
+                        "title": title,
+                        "question": (r["question"]
+                                     if "question" in r.keys() else None),
+                        "lifecycle_state": lifecycle,
+                        "initiator_id": r["initiator_id"],
+                        "created_at": r["created_at"],
+                        "member_count": member_counts.get(r["id"], 0),
+                        "decision_count": decision_counts.get(r["id"], 0),
+                        "ref_count": ref_counts.get(r["id"], 0),
+                        "promoted_knowledge_count": promoted_counts.get(r["id"], 0),
+                        "status": r["status"],
+                    }
+                    inv_items.append(item)
+                    if lifecycle == "active":
+                        active_rows.append({"item": item, "row": r})
+                entry["investigations"] = inv_items
                 data["projects"].append(entry)
+            active_rows.sort(
+                key=lambda x: (x["row"]["created_at"], x["row"]["id"]),
+                reverse=True,
+            )
+            data["active_investigations"] = [
+                {
+                    "id": x["row"]["id"],
+                    "title": x["item"]["title"],
+                    "project_id": x["row"]["project_id"],
+                    "lifecycle_state": x["item"]["lifecycle_state"],
+                    "member_count": x["item"]["member_count"],
+                    "decision_count": x["item"]["decision_count"],
+                }
+                for x in active_rows[:50]
+            ]
+            active_ids = [x["row"]["id"] for x in active_rows]
+            if active_ids:
+                marks = ",".join("?" for _ in active_ids)
+                participants: List[Dict[str, Any]] = []
+                for pr in conn.execute(
+                        "SELECT im.user_id AS user_id, u.display_name AS display_name, "
+                        "COUNT(DISTINCT im.investigation_id) AS n "
+                        "FROM investigation_members im "
+                        "JOIN users u ON u.id = im.user_id "
+                        "WHERE im.investigation_id IN (" + marks + ") "
+                        "GROUP BY im.user_id, u.display_name "
+                        "ORDER BY n DESC, im.user_id ASC", active_ids):
+                    participants.append({
+                        "user_id": pr["user_id"],
+                        "display_name": pr["display_name"],
+                        "investigation_count": int(pr["n"]),
+                    })
+                data["participants"] = participants
+                findings: List[Dict[str, Any]] = []
+                for fr in conn.execute(
+                        "SELECT * FROM knowledge_assets "
+                        "WHERE source_investigation_id IN (" + marks + ") "
+                        "ORDER BY created_at DESC, id DESC LIMIT 50",
+                        active_ids):
+                    findings.append({
+                        "id": fr["id"],
+                        "title": fr["title"],
+                        "asset_type": fr["asset_type"],
+                        "validation_status": fr["validation_status"],
+                        "source_investigation_id": fr["source_investigation_id"],
+                    })
+                data["findings_ready_for_reuse"] = findings
             return data
