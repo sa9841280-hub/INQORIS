@@ -374,6 +374,12 @@ class PlatformAPI:
         r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)", "required", self._h_get_investigation_record)
         r("PATCH", r"/api/investigation-records/(?P<record_id>[^/]+)", "required", self._h_update_investigation_record)
         r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/archive", "required", self._h_archive_investigation_record)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/members", "required", self._h_list_investigation_members)
+        r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/members", "required", self._h_add_investigation_member)
+        r("DELETE", r"/api/investigation-records/(?P<record_id>[^/]+)/members/(?P<user_id>[^/]+)", "required", self._h_remove_investigation_member)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions", "required", self._h_list_investigation_decisions)
+        r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions", "required", self._h_record_investigation_decision)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/decisions/(?P<decision_id>[^/]+)", "required", self._h_get_investigation_decision)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1403,6 +1409,46 @@ class PlatformAPI:
         p = ctx["params"] or {}
         result = self.service.archive_investigation_record(
             ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_list_investigation_members(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_members(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_add_investigation_member(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.add_investigation_member(
+            ctx["actor_id"], p.get("record_id"), d.get("user_id"),
+            d.get("role", "contributor"))
+        return 201, result
+
+    def _h_remove_investigation_member(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_investigation_member(
+            ctx["actor_id"], p.get("record_id"), p.get("user_id"))
+        return 200, result
+
+    def _h_list_investigation_decisions(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_decisions(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_record_investigation_decision(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.record_investigation_decision(
+            ctx["actor_id"], p.get("record_id"), d.get("summary"),
+            d.get("rationale"))
+        return 201, result
+
+    def _h_get_investigation_decision(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_investigation_decision(
+            ctx["actor_id"], p.get("record_id"), p.get("decision_id"))
         return 200, result
 
     def _h_update_project(self, ctx):
