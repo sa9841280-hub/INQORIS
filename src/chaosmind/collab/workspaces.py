@@ -149,6 +149,8 @@ class WorkspaceMixin:
             row = self._require_workspace(conn, workspace_id)
             self._require_org_role(conn, row["organization_id"],
                                    actor_id, "admin")
+            if row["archived_at"] is not None:
+                raise NotFoundError("workspace not found")
             updates: List[str] = []
             params: List[Any] = []
             if name is not None:
@@ -201,6 +203,8 @@ class WorkspaceMixin:
             row = self._require_workspace(conn, workspace_id)
             self._require_org_role(conn, row["organization_id"],
                                    actor_id, "admin")
+            if row["archived_at"] is not None:
+                raise NotFoundError("workspace not found")
             project = self._require_project_view(conn, project_id, actor_id)
             if (project["org_id"] is not None
                     and project["org_id"] != row["organization_id"]):
