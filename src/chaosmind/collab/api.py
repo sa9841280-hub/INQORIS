@@ -369,6 +369,11 @@ class PlatformAPI:
         r("POST", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects", "required", self._h_add_workspace_project)
         r("DELETE", r"/api/workspaces/(?P<workspace_id>[^/]+)/projects/(?P<project_id>[^/]+)", "required", self._h_remove_workspace_project)
         r("GET", r"/api/workspaces/(?P<workspace_id>[^/]+)/overview", "required", self._h_workspace_overview)
+        r("POST", r"/api/projects/(?P<project_id>[^/]+)/investigation-records", "required", self._h_create_investigation_record)
+        r("GET", r"/api/projects/(?P<project_id>[^/]+)/investigation-records", "required", self._h_list_investigation_records)
+        r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)", "required", self._h_get_investigation_record)
+        r("PATCH", r"/api/investigation-records/(?P<record_id>[^/]+)", "required", self._h_update_investigation_record)
+        r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/archive", "required", self._h_archive_investigation_record)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1353,6 +1358,51 @@ class PlatformAPI:
         p = ctx["params"] or {}
         result = self.service.remove_workspace_project(
             ctx["actor_id"], p.get("workspace_id"), p.get("project_id"))
+        return 200, result
+
+    def _h_create_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.create_investigation_record(
+            ctx["actor_id"], p.get("project_id"),
+            d.get("title"), d.get("question"),
+            domain=d.get("domain"), description=d.get("description"),
+            objectives=d.get("objectives"),
+            lifecycle_state=d.get("lifecycle_state"))
+        return 201, result
+
+    def _h_list_investigation_records(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_investigation_records(
+            ctx["actor_id"], p.get("project_id"),
+            lifecycle_state=self._q(q, "lifecycle_state"),
+            limit=self._qint(q, "limit", 20),
+            offset=self._qint(q, "offset", 0))
+        return 200, result
+
+    def _h_get_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_investigation_record(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_update_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        kwargs = {}
+        for key in ("title", "question", "domain", "description",
+                    "objectives", "lifecycle_state"):
+            if key in d:
+                kwargs[key] = d[key]
+        result = self.service.update_investigation_record(
+            ctx["actor_id"], p.get("record_id"), **kwargs)
+        return 200, result
+
+    def _h_archive_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.archive_investigation_record(
+            ctx["actor_id"], p.get("record_id"))
         return 200, result
 
     def _h_update_project(self, ctx):
