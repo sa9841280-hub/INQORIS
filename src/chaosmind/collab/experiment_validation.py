@@ -456,6 +456,35 @@ class ExperimentValidationMixin:
             return self._validation_dict(row)
 
     # ------------------------------------------------------------------
+    # Validation reads
+    # ------------------------------------------------------------------
+    def list_experiment_validations(self, actor_id: Optional[str],
+                                    experiment_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            exp = self._experiment_row(conn, experiment_id)
+            if exp is None:
+                raise NotFoundError("experiment not found")
+            self._require_project_role(
+                conn, exp["project_id"], actor_id, "viewer")
+            rows = conn.execute(
+                "SELECT * FROM experiment_validations WHERE experiment_id = ? "
+                "ORDER BY created_at ASC, id ASC",
+                (experiment_id,)).fetchall()
+            items = [self._validation_dict(r) for r in rows]
+            return {"experiment_id": experiment_id, "items": items,
+                    "total": len(items)}
+
+    def get_experiment_validation(self, actor_id: Optional[str],
+                                  validation_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._validation_row(conn, validation_id)
+            if row is None:
+                raise NotFoundError("experiment validation not found")
+            self._require_project_role(
+                conn, row["project_id"], actor_id, "viewer")
+            return self._validation_dict(row)
+
+    # ------------------------------------------------------------------
     # Human review and independent verification (insert new rows only)
     # ------------------------------------------------------------------
     def record_human_review(self, actor_id: Optional[str],

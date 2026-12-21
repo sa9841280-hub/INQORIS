@@ -390,6 +390,23 @@ class PlatformAPI:
         r("POST", r"/api/experiments/(?P<experiment_id>[^/]+)/runs", "required", self._h_start_experiment_run)
         r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)/runs", "required", self._h_list_experiment_runs)
         r("GET", r"/api/experiment-runs/(?P<run_id>[^/]+)", "required", self._h_get_experiment_run)
+        r("POST", r"/api/projects/(?P<project_id>[^/]+)/experiments", "required", self._h_create_experiment)
+        r("GET", r"/api/projects/(?P<project_id>[^/]+)/experiments", "required", self._h_list_experiments)
+        r("POST", r"/api/projects/(?P<project_id>[^/]+)/experiment-comparisons", "required", self._h_compare_experiment_runs)
+        r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)", "required", self._h_get_experiment)
+        r("PATCH", r"/api/experiments/(?P<experiment_id>[^/]+)", "required", self._h_update_experiment)
+        r("POST", r"/api/experiments/(?P<experiment_id>[^/]+)/transition", "required", self._h_transition_experiment)
+        r("POST", r"/api/experiments/(?P<experiment_id>[^/]+)/archive", "required", self._h_archive_experiment)
+        r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)/state-events", "required", self._h_list_experiment_state_events)
+        r("POST", r"/api/experiments/(?P<experiment_id>[^/]+)/dependencies", "required", self._h_add_experiment_dependency)
+        r("DELETE", r"/api/experiments/(?P<experiment_id>[^/]+)/dependencies/(?P<depends_on_id>[^/]+)", "required", self._h_remove_experiment_dependency)
+        r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)/dependencies", "required", self._h_list_experiment_dependencies)
+        r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)/validations", "required", self._h_list_experiment_validations)
+        r("GET", r"/api/experiment-validations/(?P<validation_id>[^/]+)", "required", self._h_get_experiment_validation)
+        r("POST", r"/api/experiment-validations/(?P<validation_id>[^/]+)/human-review", "required", self._h_record_human_review)
+        r("POST", r"/api/experiment-validations/(?P<validation_id>[^/]+)/independent-verification", "required", self._h_record_independent_verification)
+        r("POST", r"/api/experiment-runs/(?P<run_id>[^/]+)/evidence", "required", self._h_link_run_evidence)
+        r("GET", r"/api/experiment-runs/(?P<run_id>[^/]+)/evidence", "required", self._h_list_run_evidence)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1455,6 +1472,175 @@ class PlatformAPI:
     def _h_get_experiment_run(self, ctx):
         p = ctx["params"] or {}
         result = self.service.get_experiment_run(
+            ctx["actor_id"], p.get("run_id"))
+        return 200, result
+
+    @staticmethod
+    def _validate_body(data, required=(), optional=()):
+        if data is None:
+            data = {}
+        if not isinstance(data, dict):
+            raise ValidationError("request body must be an object")
+        allowed = set(required) | set(optional)
+        unknown = sorted(k for k in data if k not in allowed)
+        if unknown:
+            raise ValidationError(
+                "unknown body field: " + ", ".join(unknown))
+        missing = [k for k in required if k not in data]
+        if missing:
+            raise ValidationError(
+                "missing required body field: " + ", ".join(missing))
+        return data
+
+    def _qbool(self, q, key):
+        value = self._q(q, key)
+        if value is None:
+            return False
+        return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+    def _h_create_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"],
+            required=("investigation_id", "title"),
+            optional=("objective", "hypothesis_id", "group_id",
+                      "strategy", "execution_mode", "inputs", "parameters",
+                      "constraints", "success_criteria", "metrics"))
+        result = self.service.create_experiment(
+            ctx["actor_id"], p.get("project_id"), d["investigation_id"],
+            d["title"], objective=d.get("objective"),
+            hypothesis_id=d.get("hypothesis_id"),
+            group_id=d.get("group_id"),
+            strategy=d.get("strategy", "manual"),
+            execution_mode=d.get("execution_mode", "simulated"),
+            inputs=d.get("inputs"), parameters=d.get("parameters"),
+            constraints=d.get("constraints"),
+            success_criteria=d.get("success_criteria"),
+            metrics=d.get("metrics"))
+        return 201, result
+
+    def _h_list_experiments(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_experiments(
+            ctx["actor_id"], p.get("project_id"),
+            investigation_id=self._q(q, "investigation_id"),
+            group_id=self._q(q, "group_id"),
+            state=self._q(q, "state"),
+            include_archived=self._qbool(q, "include_archived"))
+        return 200, result
+
+    def _h_get_experiment(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_update_experiment(self, ctx):
+        p = ctx["params"] or {}
+        allowed = ("title", "objective", "hypothesis_id", "group_id",
+                   "strategy", "inputs", "parameters", "constraints",
+                   "success_criteria", "metrics", "base_version")
+        d = self._validate_body(ctx["data"], optional=allowed)
+        kwargs = {k: v for k, v in d.items()}
+        result = self.service.update_experiment(
+            ctx["actor_id"], p.get("experiment_id"), **kwargs)
+        return 200, result
+
+    def _h_transition_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("to_state",), optional=("reason",))
+        result = self.service.transition_experiment(
+            ctx["actor_id"], p.get("experiment_id"), d["to_state"],
+            reason=d.get("reason"))
+        return 200, result
+
+    def _h_archive_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], required=("reason",))
+        result = self.service.archive_experiment(
+            ctx["actor_id"], p.get("experiment_id"), d["reason"])
+        return 200, result
+
+    def _h_list_experiment_state_events(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_state_events(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_add_experiment_dependency(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("depends_on_id",))
+        result = self.service.add_experiment_dependency(
+            ctx["actor_id"], p.get("experiment_id"), d["depends_on_id"])
+        return 201, result
+
+    def _h_remove_experiment_dependency(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_experiment_dependency(
+            ctx["actor_id"], p.get("experiment_id"),
+            p.get("depends_on_id"))
+        return 200, result
+
+    def _h_list_experiment_dependencies(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_dependencies(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_compare_experiment_runs(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("run_ids",), optional=("metrics",))
+        comparison = self.service.compare_experiment_runs(
+            ctx["actor_id"], p.get("project_id"), d["run_ids"],
+            metrics=d.get("metrics"))
+        payload = dict(comparison)
+        payload["report_markdown"] = \
+            self.service.render_experiment_comparison_report(comparison)
+        return 200, payload
+
+    def _h_list_experiment_validations(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_validations(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_get_experiment_validation(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment_validation(
+            ctx["actor_id"], p.get("validation_id"))
+        return 200, result
+
+    def _h_record_human_review(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], optional=("notes",))
+        result = self.service.record_human_review(
+            ctx["actor_id"], p.get("validation_id"), notes=d.get("notes"))
+        return 201, result
+
+    def _h_record_independent_verification(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], optional=("notes",))
+        result = self.service.record_independent_verification(
+            ctx["actor_id"], p.get("validation_id"), notes=d.get("notes"))
+        return 201, result
+
+    def _h_link_run_evidence(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("hypothesis_id", "relation"),
+            optional=("note",))
+        result = self.service.link_run_evidence(
+            ctx["actor_id"], p.get("run_id"), d["hypothesis_id"],
+            d["relation"], note=d.get("note"))
+        return 201, result
+
+    def _h_list_run_evidence(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_run_evidence(
             ctx["actor_id"], p.get("run_id"))
         return 200, result
 

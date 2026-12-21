@@ -335,9 +335,6 @@ class InvestigationCollabMixin:
                               investigation_id: str, target_type: str,
                               target_id: str, label: Optional[str] = None,
                               note: Optional[str] = None) -> Dict[str, Any]:
-        if target_type == "evidence":
-            raise ValidationError(
-                "evidence links are append-only; use link_run_evidence")
         if target_type not in INVESTIGATION_REF_TARGET_TYPES:
             raise ValidationError(
                 "target_type must be artifact, workflow, knowledge, "
@@ -356,6 +353,14 @@ class InvestigationCollabMixin:
                 conn, investigation_id, actor["id"], "contributor")
             self._check_investigation_ref_target(
                 conn, row, target_type, target_id)
+            if target_type == "evidence":
+                run_row = conn.execute(
+                    "SELECT id FROM experiment_runs WHERE id = ?",
+                    (target_id,)).fetchone()
+                if run_row is not None:
+                    raise ValidationError(
+                        "evidence links for experiment runs are append-only; "
+                        "use link_run_evidence")
             existing = conn.execute(
                 "SELECT * FROM investigation_refs WHERE investigation_id = ? "
                 "AND target_type = ? AND target_id = ?",
@@ -397,8 +402,13 @@ class InvestigationCollabMixin:
             if ref is None:
                 raise NotFoundError("investigation ref not found")
             if ref["target_type"] == "evidence":
-                raise ValidationError(
-                    "evidence links are append-only and cannot be removed")
+                run_row = conn.execute(
+                    "SELECT id FROM experiment_runs WHERE id = ?",
+                    (ref["target_id"],)).fetchone()
+                if run_row is not None:
+                    raise ValidationError(
+                        "evidence links for experiment runs are append-only "
+                        "and cannot be removed")
             allowed = actor["id"] == row["initiator_id"]
             if not allowed:
                 project = self._project_row(conn, row["project_id"])

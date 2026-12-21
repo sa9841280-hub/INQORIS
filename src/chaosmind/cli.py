@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -408,6 +409,97 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_json_option(value):
+    if value is None:
+        return None
+    if isinstance(value, str) and value.startswith("@"):
+        path = value[1:]
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                return json.load(handle)
+        except OSError as exc:
+            raise ValueError(
+                "cannot read JSON file %s: %s" % (path, exc)) from exc
+        except ValueError as exc:
+            raise ValueError(
+                "invalid JSON in %s: %s" % (path, exc)) from exc
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid JSON value: %s" % exc) from exc
+
+
+def cmd_experiment(args: argparse.Namespace) -> int:
+    from chaosmind.collab.errors import PlatformError
+    from chaosmind.collab.service import PlatformService
+    actor = getattr(args, "actor", None)
+    if not actor:
+        print("Error: --actor is required for experiment commands",
+              file=sys.stderr)
+        return 2
+    db_path = (getattr(args, "db", None)
+               or os.environ.get("CHAOSMIND_PLATFORM_DB")
+               or "chaosmind_platform.db")
+    action = getattr(args, "experiment_action", None)
+    service = PlatformService(db_path=db_path)
+    try:
+        if action == "create":
+            result = service.create_experiment(
+                actor, args.project, args.investigation, args.title,
+                objective=args.objective,
+                hypothesis_id=args.hypothesis,
+                group_id=args.group,
+                strategy=args.strategy or "manual",
+                execution_mode=args.execution_mode or "simulated",
+                inputs=_load_json_option(args.inputs),
+                parameters=_load_json_option(args.parameters),
+                success_criteria=_load_json_option(args.criteria),
+                metrics=_load_json_option(args.metrics))
+        elif action == "list":
+            result = service.list_experiments(
+                actor, args.project,
+                investigation_id=args.investigation,
+                group_id=args.group, state=args.state,
+                include_archived=bool(args.include_archived))
+        elif action == "show":
+            result = service.get_experiment(actor, args.experiment_id)
+        elif action == "transition":
+            result = service.transition_experiment(
+                actor, args.experiment_id, args.to_state,
+                reason=args.reason)
+        elif action == "run":
+            result = service.start_experiment_run(
+                actor, args.experiment_id, adapter_id=args.adapter,
+                timeout_seconds=args.timeout)
+        elif action == "runs":
+            result = service.list_experiment_runs(actor, args.experiment_id)
+        elif action == "compare":
+            result = service.compare_experiment_runs(
+                actor, args.project, args.run_ids,
+                metrics=_load_json_option(args.metrics))
+        elif action == "validate":
+            result = service.evaluate_experiment_run(actor, args.run_id)
+        elif action == "evidence":
+            result = service.link_run_evidence(
+                actor, args.run_id, args.hypothesis, args.relation,
+                note=args.note)
+        else:
+            print("Error: unknown experiment action: %s" % action,
+                  file=sys.stderr)
+            return 2
+        print(json.dumps(result, indent=2, default=str))
+        return 0
+    except PlatformError as exc:
+        print("Error: [%s] %s" % (exc.code, exc.message),
+              file=sys.stderr)
+        return 1
+    except (ValueError, TypeError, OSError) as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        service.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="chaosmind",
@@ -528,6 +620,85 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument("--database-url", default=None)
     serve_parser.add_argument("--storage-backend", default=None)
     serve_parser.set_defaults(func=cmd_serve)
+
+    experiment_parser = subparsers.add_parser(
+        "experiment",
+        help="Manage Phase 14 experiments through the platform service.")
+    experiment_parser.add_argument(
+        "--actor", default=None, help="Acting user id.")
+    experiment_parser.add_argument(
+        "--db", default=None, help="Platform SQLite database path.")
+    exp_sub = experiment_parser.add_subparsers(
+        dest="experiment_action", required=True)
+
+    def _exp_common(leaf):
+        leaf.add_argument("--actor", default=argparse.SUPPRESS,
+                          help="Acting user id.")
+        leaf.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+        leaf.set_defaults(func=cmd_experiment)
+        return leaf
+
+    exp_create = _exp_common(
+        exp_sub.add_parser("create", help="Create an experiment."))
+    exp_create.add_argument("--project", required=True)
+    exp_create.add_argument("--investigation", required=True)
+    exp_create.add_argument("--title", required=True)
+    exp_create.add_argument("--objective", default=None)
+    exp_create.add_argument("--hypothesis", default=None)
+    exp_create.add_argument("--group", default=None)
+    exp_create.add_argument("--strategy", default=None)
+    exp_create.add_argument("--execution-mode", default=None)
+    exp_create.add_argument("--inputs", default=None)
+    exp_create.add_argument("--parameters", default=None)
+    exp_create.add_argument("--criteria", default=None)
+    exp_create.add_argument("--metrics", default=None)
+
+    exp_list = _exp_common(
+        exp_sub.add_parser("list", help="List experiments in a project."))
+    exp_list.add_argument("--project", required=True)
+    exp_list.add_argument("--investigation", default=None)
+    exp_list.add_argument("--group", default=None)
+    exp_list.add_argument("--state", default=None)
+    exp_list.add_argument("--include-archived", action="store_true")
+
+    exp_show = _exp_common(
+        exp_sub.add_parser("show", help="Show one experiment."))
+    exp_show.add_argument("experiment_id")
+
+    exp_transition = _exp_common(
+        exp_sub.add_parser("transition", help="Transition an experiment."))
+    exp_transition.add_argument("experiment_id")
+    exp_transition.add_argument("--to-state", required=True)
+    exp_transition.add_argument("--reason", default=None)
+
+    exp_run = _exp_common(
+        exp_sub.add_parser("run", help="Start an experiment run."))
+    exp_run.add_argument("experiment_id")
+    exp_run.add_argument("--adapter", default=None)
+    exp_run.add_argument("--timeout", type=float, default=None)
+
+    exp_runs = _exp_common(
+        exp_sub.add_parser("runs", help="List runs for an experiment."))
+    exp_runs.add_argument("experiment_id")
+
+    exp_compare = _exp_common(
+        exp_sub.add_parser("compare", help="Compare completed runs."))
+    exp_compare.add_argument("--project", required=True)
+    exp_compare.add_argument("run_ids", nargs="+")
+    exp_compare.add_argument("--metrics", default=None)
+
+    exp_validate = _exp_common(
+        exp_sub.add_parser("validate", help="Evaluate run criteria."))
+    exp_validate.add_argument("run_id")
+
+    exp_evidence = _exp_common(
+        exp_sub.add_parser("evidence", help="Link a run to a hypothesis."))
+    exp_evidence.add_argument("run_id")
+    exp_evidence.add_argument("--hypothesis", required=True)
+    exp_evidence.add_argument("--relation", required=True,
+                              choices=("supports", "contradicts"))
+    exp_evidence.add_argument("--note", default=None)
 
     return parser
 
