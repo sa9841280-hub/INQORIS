@@ -385,6 +385,8 @@ class PlatformAPI:
         r("DELETE", r"/api/investigation-records/(?P<record_id>[^/]+)/refs/(?P<ref_id>[^/]+)", "required", self._h_remove_investigation_ref)
         r("POST", r"/api/investigation-records/(?P<record_id>[^/]+)/promote", "required", self._h_promote_investigation_finding)
         r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/knowledge", "required", self._h_list_promoted_investigation_knowledge)
+        r("POST", r"/api/projects/(?P<project_id>[^/]+)/investigation-records/(?P<investigation_id>[^/]+)/transition", "required", self._h_transition_investigation_record)
+        r("GET", r"/api/investigation-records/(?P<investigation_id>[^/]+)/lifecycle-events", "required", self._h_list_investigation_lifecycle_events)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1412,8 +1414,23 @@ class PlatformAPI:
 
     def _h_archive_investigation_record(self, ctx):
         p = ctx["params"] or {}
+        d = ctx["data"] or {}
         result = self.service.archive_investigation_record(
-            ctx["actor_id"], p.get("record_id"))
+            ctx["actor_id"], p.get("record_id"), reason=d.get("reason"))
+        return 200, result
+
+    def _h_transition_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.transition_investigation_record(
+            p.get("investigation_id"), p.get("project_id"), ctx["actor_id"],
+            d.get("to_state"), reason=d.get("reason"))
+        return 200, result
+
+    def _h_list_investigation_lifecycle_events(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_lifecycle_events(
+            ctx["actor_id"], p.get("investigation_id"))
         return 200, result
 
     def _h_list_investigation_members(self, ctx):

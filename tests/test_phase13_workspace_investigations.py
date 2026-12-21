@@ -81,7 +81,7 @@ class Phase13WorkspaceInvestigationTests(WorkspaceTestCase):
             self.alice["id"], project["id"], "Archived Study",
             "Archived question?", lifecycle_state="active")
         self.svc.archive_investigation_record(
-            self.alice["id"], archived["id"])
+            self.alice["id"], archived["id"], reason="no longer needed")
         concluded = self.svc.create_investigation_record(
             self.alice["id"], project["id"], "Concluded Study",
             "Concluded question?", lifecycle_state="concluded")

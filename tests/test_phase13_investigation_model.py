@@ -83,14 +83,20 @@ class Phase13InvestigationModelTests(WorkspaceTestCase):
         with self.assertRaises(ValidationError):
             self.svc.update_investigation_record(
                 self.alice["id"], rec["id"], title="  ")
+        with self.assertRaises(ValidationError):
+            self.svc.update_investigation_record(
+                self.alice["id"], rec["id"], lifecycle_state="active")
         updated = self.svc.update_investigation_record(
             self.alice["id"], rec["id"], title="New title",
-            description="New description", objectives=["one"],
-            lifecycle_state="active")
+            description="New description", objectives=["one"])
         self.assertEqual(updated["title"], "New title")
         self.assertEqual(updated["description"], "New description")
         self.assertEqual(updated["objectives"], ["one"])
+        self.assertEqual(updated["lifecycle_state"], "draft")
+        updated = self.svc.transition_investigation_record(
+            rec["id"], self.project["id"], self.alice["id"], "active")
         self.assertEqual(updated["lifecycle_state"], "active")
+        self.assertEqual(updated["status"], "active")
         self.assertEqual(updated["question"], rec["question"])
         self.assertEqual(updated["created_at"], rec["created_at"])
 
@@ -100,7 +106,8 @@ class Phase13InvestigationModelTests(WorkspaceTestCase):
         active2 = self._create(title="Active two", lifecycle_state="active")
         archived = self._create(title="Archived one",
                                 lifecycle_state="active")
-        self.svc.archive_investigation_record(self.alice["id"], archived["id"])
+        self.svc.archive_investigation_record(
+            self.alice["id"], archived["id"], reason="no longer needed")
         default = self.svc.list_investigation_records(
             self.alice["id"], self.project["id"])
         self.assertEqual(default["total"], 3)
@@ -121,11 +128,11 @@ class Phase13InvestigationModelTests(WorkspaceTestCase):
     def test_archive_is_idempotent_and_blocks_later_update(self):
         rec = self._create()
         first = self.svc.archive_investigation_record(
-            self.alice["id"], rec["id"])
+            self.alice["id"], rec["id"], reason="no longer needed")
         self.assertEqual(first["lifecycle_state"], "archived")
         self.assertIsNotNone(first["archived_at"])
         second = self.svc.archive_investigation_record(
-            self.alice["id"], rec["id"])
+            self.alice["id"], rec["id"], reason="no longer needed")
         self.assertEqual(second, first)
         with self.assertRaises(NotFoundError):
             self.svc.update_investigation_record(

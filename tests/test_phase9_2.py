@@ -173,14 +173,14 @@ class Phase92Jobs(unittest.TestCase):
         self.assertEqual(second, 0)
 
     def test_migration_version(self):
-        self.assertEqual(self.db.schema_version(), 20)
+        self.assertEqual(self.db.schema_version(), 21)
 
 
 class TestMigrationUpgrade(unittest.TestCase):
     def test_fresh_db_has_new_columns(self):
         tmp = tempfile.TemporaryDirectory()
         db = Database(os.path.join(tmp.name, "fresh.db"))
-        self.assertEqual(db.schema_version(), 20)
+        self.assertEqual(db.schema_version(), 21)
         with db.transaction() as conn:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(background_jobs)")}
         self.assertIn("lease_token", cols)

@@ -112,7 +112,7 @@ class Phase13KnowledgePromotionTests(WorkspaceTestCase):
 
     def test_archived_investigation_is_refused(self):
         self.svc.archive_investigation_record(
-            self.alice["id"], self.rec["id"])
+            self.alice["id"], self.rec["id"], reason="no longer needed")
         with self.assertRaises(NotFoundError):
             self._promote(title="Archived finding")
 

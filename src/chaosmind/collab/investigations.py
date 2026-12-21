@@ -1,0 +1,386 @@
+"""Project-linked CHAOSMIND investigations with provenance and access control."""
+
+from __future__ import annotations
+
+import json
+import math
+from typing import Any, Dict, List, Optional
+
+from .errors import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    PlatformError,
+    ValidationError,
+)
+from .investigation_model import lifecycle_status_pair
+from .security import MAX_TEXT_CHARS, clean_text
+
+
+class InvestigationMixin:
+
+    def _investigation_config(self, domain: str, seed: Any,
+                              n_candidates: Any, adaptive: Any,
+                              tolerance: Any, model: Any, title: Optional[str],
+                              parent_ids: List[str],
+                              knowledge_asset_ids: Optional[List[str]] = None) -> Dict[str, Any]:
+        from chaosmind.unified.registry import list_domains
+        domains = {row["name"] for row in list_domains()}
+        if domain not in domains:
+            raise ValidationError("unknown domain; choose one of: " + ", ".join(sorted(domains)))
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise ValidationError("seed must be an integer")
+        if n_candidates is not None:
+            if isinstance(n_candidates, bool) or not isinstance(n_candidates, int):
+                raise ValidationError("n_candidates must be an integer or null")
+            if n_candidates < 1 or n_candidates > 500:
+                raise ValidationError("n_candidates must be between 1 and 500")
+        if not isinstance(adaptive, bool):
+            raise ValidationError("adaptive must be a boolean")
+        if tolerance is not None:
+            if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)):
+                raise ValidationError("tolerance must be a number or null")
+            if not math.isfinite(float(tolerance)) or float(tolerance) < 0:
+                raise ValidationError("tolerance must be finite and non-negative")
+            tolerance = float(tolerance)
+        if model is not None:
+            if not isinstance(model, str) or model not in ("local", "mock"):
+                raise ValidationError("model must be null, 'local' or 'mock'")
+        if title is not None:
+            title = clean_text(title, "title", max_length=200)
+        return {
+            "domain": domain, "seed": seed, "n_candidates": n_candidates,
+            "adaptive": bool(adaptive), "tolerance": tolerance,
+            "model": model, "title": title,
+            "parent_investigation_ids": list(parent_ids),
+            "knowledge_asset_ids": list(knowledge_asset_ids or []),
+        }
+
+    @staticmethod
+    def _validation_status(result: Dict[str, Any]) -> str:
+        final = result.get("final") or {}
+        best = final.get("best")
+        abstain = bool(final.get("abstain"))
+        contradictions = list((result.get("evidence") or {}).get("contradictions") or [])
+        if abstain:
+            return "abstained"
+        if best and best.get("feasible") and not contradictions:
+            return "evaluator_validated"
+        return "unvalidated"
+
+    def _investigation_row(self, conn: Any, investigation_id: str) -> Any:
+        return conn.execute("SELECT * FROM investigations WHERE id = ?",
+                            (investigation_id,)).fetchone()
+
+    def _investigation_summary(self, conn: Any, row: Any) -> Dict[str, Any]:
+        return {
+            "id": row["id"],
+            "project_id": row["project_id"],
+            "initiator": self._user_brief(conn, row["initiator_id"]),
+            "execution_id": row["execution_id"],
+            "domain": row["domain"],
+            "config": self._json_load(row["config_json"], {}),
+            "status": row["status"],
+            "validation_status": row["validation_status"],
+            "ai_assisted": bool(row["ai_assisted"]),
+            "shared_public": bool(row["shared_public"]),
+            "parent_investigation_ids": self._json_load(row["parent_ids_json"], []),
+            "artifact_id": row["artifact_id"],
+            "template_id": row["template_id"] if "template_id" in row.keys() else None,
+            "template_version": row["template_version"] if "template_version" in row.keys() else None,
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def _investigation_detail(self, conn: Any, row: Any) -> Dict[str, Any]:
+        data = self._investigation_summary(conn, row)
+        data["result"] = self._json_load(row["result_json"], {})
+        data["evidence"] = self._json_load(row["evidence_json"], {})
+        parent_ids = data["parent_investigation_ids"]
+        parents = []
+        for parent_id in parent_ids:
+            parent = self._investigation_row(conn, parent_id)
+            if parent is not None and parent["project_id"] == row["project_id"]:
+                parents.append(self._investigation_summary(conn, parent))
+        data["parents"] = parents
+        if row["artifact_id"]:
+            artifact = conn.execute(
+                "SELECT * FROM artifacts WHERE id = ? AND deleted_at IS NULL",
+                (row["artifact_id"],),
+            ).fetchone()
+            if artifact is not None:
+                data["artifact"] = self._artifact_summary(conn, artifact)
+        return data
+
+    def run_investigation(self, actor_id: Optional[str], project_reference: str,
+                          domain: str, seed: int = 0,
+                          n_candidates: Optional[int] = None,
+                          adaptive: bool = False,
+                          tolerance: Optional[float] = None,
+                          model: Optional[str] = None,
+                          title: Optional[str] = None,
+                          parent_investigation_ids: Optional[List[str]] = None,
+                          knowledge_asset_ids: Optional[List[str]] = None,
+                          template_id: Optional[str] = None,
+                          template_version: Optional[int] = None) -> Dict[str, Any]:
+        parent_ids = list(parent_investigation_ids or [])
+        if not isinstance(parent_investigation_ids, (list, type(None))):
+            raise ValidationError("parent_investigation_ids must be a list")
+        knowledge_ids = list(knowledge_asset_ids or [])
+        if not isinstance(knowledge_asset_ids, (list, type(None))):
+            raise ValidationError("knowledge_asset_ids must be a list")
+        with self.db.transaction() as conn:
+            project = self._require_project_role(conn, project_reference, actor_id,
+                                                 "contributor")
+            config = self._investigation_config(
+                domain, seed, n_candidates, adaptive, tolerance, model, title,
+                parent_ids, knowledge_ids)
+            for parent_id in parent_ids:
+                if not isinstance(parent_id, str):
+                    raise ValidationError("parent investigation ids must be strings")
+                parent = self._investigation_row(conn, parent_id)
+                if parent is None or parent["project_id"] != project["id"]:
+                    raise NotFoundError("parent investigation not found in this project")
+            for kid in knowledge_ids:
+                if not isinstance(kid, str):
+                    raise ValidationError("knowledge asset ids must be strings")
+                krow = conn.execute("SELECT * FROM knowledge_assets WHERE id = ?", (kid,)).fetchone()
+                if krow is None or not self._can_view_knowledge(conn, krow, actor_id):
+                    raise NotFoundError("knowledge asset not found")
+            project_id = project["id"]
+            org_id = project["org_id"]
+
+        # Run outside the database lock so long investigations do not block
+        # other platform requests.
+        from chaosmind.unified.runner import run_domain
+        try:
+            result = run_domain(
+                domain, seed=seed, n_candidates=n_candidates,
+                adaptive=bool(adaptive), tolerance=config["tolerance"],
+                model=model,
+            )
+        except ValueError as exc:
+            raise ValidationError("investigation configuration is invalid: " + str(exc)) from exc
+        except PlatformError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise PlatformError("investigation execution failed: " + str(exc),
+                                code="investigation_failed", status=500) from exc
+
+        result_json = json.dumps(result, indent=2, default=str)
+        validation_status = self._validation_status(result)
+        extensions = result.get("extensions") or {}
+        model_info = extensions.get("model") or {}
+        ai_assisted = bool(model_info.get("executed"))
+        evidence_payload = {
+            "evidence": result.get("evidence", {}),
+            "final": result.get("final", {}),
+            "limitations": result.get("limitations", []),
+            "analysis": result.get("analysis", {}),
+        }
+        evidence_json = json.dumps(evidence_payload, indent=2, default=str)
+
+        with self.db.transaction() as conn:
+            project = self._require_project_role(conn, project_id, actor_id,
+                                                 "contributor")
+            investigation_id = self.new_id()
+            run_id = str(result.get("run_id") or investigation_id)
+            now = self.now_iso()
+            lifecycle_state, lifecycle_status = lifecycle_status_pair(
+                "concluded", "completed")
+            conn.execute(
+                "INSERT INTO investigations(id, project_id, initiator_id, execution_id, "
+                "domain, config_json, status, validation_status, ai_assisted, "
+                "shared_public, parent_ids_json, result_json, evidence_json, "
+                "artifact_id, template_id, template_version, created_at, updated_at, "
+                "lifecycle_state) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?, ?, ?, ?)",
+                (investigation_id, project["id"], actor_id, run_id, domain,
+                 json.dumps(config, sort_keys=True), lifecycle_status,
+                 validation_status,
+                 1 if ai_assisted else 0, json.dumps(parent_ids), result_json,
+                 evidence_json, template_id, template_version, now, now,
+                 lifecycle_state),
+            )
+            # Create a linked report artifact containing the evidence summary.
+            artifact_title = title or ("Investigation result: " + domain)
+            summary_text = json.dumps({
+                "investigation_id": investigation_id,
+                "execution_id": run_id,
+                "domain": domain,
+                "validation_status": validation_status,
+                "ai_assisted": ai_assisted,
+                "final": result.get("final", {}),
+                "evidence": result.get("evidence", {}),
+                "limitations": result.get("limitations", []),
+            }, indent=2, default=str)
+            if len(summary_text) > MAX_TEXT_CHARS:
+                summary_text = json.dumps({
+                    "investigation_id": investigation_id,
+                    "execution_id": run_id,
+                    "domain": domain,
+                    "validation_status": validation_status,
+                    "final": result.get("final", {}),
+                    "limitations": result.get("limitations", []),
+                }, indent=2, default=str)
+            metadata_json = self._metadata_json({
+                "investigation_id": investigation_id,
+                "execution_id": run_id,
+                "domain": domain,
+                "validation_status": validation_status,
+                "ai_assisted": ai_assisted,
+            })
+            artifact_id = self.new_id()
+            conn.execute(
+                "INSERT INTO artifacts(id, project_id, author_id, artifact_type, "
+                "title, description, metadata_json, current_version, created_at, "
+                "updated_at) VALUES (?, ?, ?, 'report', ?, ?, ?, 1, ?, ?)",
+                (artifact_id, project["id"], actor_id, artifact_title,
+                 "Auto-generated report for investigation " + run_id,
+                 metadata_json, now, now),
+            )
+            conn.execute(
+                "INSERT INTO artifact_versions(id, artifact_id, version, author_id, "
+                "created_at, title, description, content_text, metadata_json, "
+                "file_id, filename, checksum, size_bytes, change_message) "
+                "VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?)",
+                (self.new_id(), artifact_id, actor_id, now, artifact_title,
+                 "Auto-generated report for investigation " + run_id,
+                 summary_text, metadata_json, "initial investigation report"),
+            )
+            conn.execute("UPDATE investigations SET artifact_id = ? WHERE id = ?",
+                         (artifact_id, investigation_id))
+            self._activity(conn, actor_id, "investigation.completed",
+                           project_id=project["id"], org_id=project["org_id"],
+                           target_type="investigation", target_id=investigation_id,
+                           summary="completed %s investigation (%s)" % (
+                               domain, validation_status),
+                           metadata={"execution_id": run_id,
+                                     "domain": domain,
+                                     "validation_status": validation_status,
+                                     "ai_assisted": ai_assisted,
+                                     "artifact_id": artifact_id})
+            self._activity(conn, actor_id, "artifact.created",
+                           project_id=project["id"], org_id=project["org_id"],
+                           target_type="artifact", target_id=artifact_id,
+                           summary="created investigation report artifact: " + artifact_title)
+            row = self._investigation_row(conn, investigation_id)
+            detail = self._investigation_detail(conn, row)
+            return detail
+
+    def list_investigations(self, actor_id: Optional[str], project_reference: str,
+                            limit: int = 50, offset: int = 0) -> Dict[str, Any]:
+        limit = max(1, min(int(limit), 100))
+        offset = max(0, int(offset))
+        with self.db.transaction() as conn:
+            project = self._require_project_role(conn, project_reference, actor_id,
+                                                 "viewer")
+            total = conn.execute(
+                "SELECT COUNT(*) AS n FROM investigations WHERE project_id = ?",
+                (project["id"],),
+            ).fetchone()["n"]
+            rows = conn.execute(
+                "SELECT * FROM investigations WHERE project_id = ? "
+                "ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                (project["id"], limit, offset),
+            ).fetchall()
+            return {"project_id": project["id"],
+                    "investigations": [self._investigation_summary(conn, r)
+                                       for r in rows],
+                    "total": total, "limit": limit, "offset": offset}
+
+    def get_investigation(self, actor_id: Optional[str],
+                          investigation_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row(conn, investigation_id)
+            if row is None:
+                raise NotFoundError("investigation not found")
+            try:
+                self._require_project_role(conn, row["project_id"], actor_id, "viewer")
+            except Exception:
+                # Hide private investigation existence from unauthorized callers.
+                raise NotFoundError("investigation not found")
+            return self._investigation_detail(conn, row)
+
+    def share_investigation(self, actor_id: Optional[str], investigation_id: str,
+                            share_public: bool) -> Dict[str, Any]:
+        if not isinstance(share_public, bool):
+            raise ValidationError("share_public must be a boolean")
+        with self.db.transaction() as conn:
+            row = self._investigation_row(conn, investigation_id)
+            if row is None:
+                raise NotFoundError("investigation not found")
+            project = self._project_row(conn, row["project_id"])
+            if project is None:
+                raise NotFoundError("investigation not found")
+            self._require_project_role(conn, project["id"], actor_id, "admin")
+            if share_public and (project["visibility"] != "public"
+                                 or project["status"] != "active"):
+                raise ForbiddenError(
+                    "public sharing requires an active public project; private projects cannot leak")
+            now = self.now_iso()
+            conn.execute(
+                "UPDATE investigations SET shared_public = ?, updated_at = ? WHERE id = ?",
+                (1 if share_public else 0, now, investigation_id),
+            )
+            self._activity(conn, actor_id,
+                           "investigation.shared" if share_public else "investigation.unshared",
+                           project_id=project["id"], org_id=project["org_id"],
+                           target_type="investigation", target_id=investigation_id,
+                           summary=("made investigation results public"
+                                    if share_public else "removed public investigation share"))
+            updated = self._investigation_row(conn, investigation_id)
+            return self._investigation_detail(conn, updated)
+
+    def get_public_investigation(self, investigation_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._investigation_row(conn, investigation_id)
+            if row is None or not row["shared_public"]:
+                raise NotFoundError("public investigation not found")
+            project = self._project_row(conn, row["project_id"])
+            if project is None or project["visibility"] != "public" \
+                    or project["status"] != "active":
+                raise NotFoundError("public investigation not found")
+            result = self._json_load(row["result_json"], {})
+            extensions = result.get("extensions") or {}
+            assistance = extensions.get("ai_assistance") or {}
+            model_info = extensions.get("model") or {}
+            return {
+                "id": row["id"],
+                "project": self._project_summary(conn, project),
+                "initiator": self._user_brief(conn, row["initiator_id"]),
+                "execution_id": row["execution_id"],
+                "domain": row["domain"],
+                "config": self._json_load(row["config_json"], {}),
+                "status": row["status"],
+                "validation_status": row["validation_status"],
+                "ai_assisted": bool(row["ai_assisted"]),
+                "parent_investigation_ids": self._json_load(row["parent_ids_json"], []),
+                "problem": result.get("problem", {}),
+                "analysis": result.get("analysis", {}),
+                "final": result.get("final", {}),
+                "evidence": result.get("evidence", {}),
+                "limitations": result.get("limitations", []),
+                "ai_assistance": {
+                    "provider": assistance.get("provider"),
+                    "model": assistance.get("model"),
+                    "real_inference": assistance.get("real_inference"),
+                    "mock": assistance.get("mock"),
+                    "authority": "advisory",
+                    "verified_by_domain": False,
+                    "stage_summary": assistance.get("stage_summary"),
+                    "final_report": assistance.get("final_report"),
+                    "model_claims_are_authoritative": False,
+                } if assistance else None,
+                "model": {
+                    "status": model_info.get("status"),
+                    "provider": model_info.get("provider"),
+                    "model": model_info.get("model"),
+                    "executed": model_info.get("executed"),
+                    "real_inference": model_info.get("real_inference"),
+                    "mock": model_info.get("mock"),
+                } if model_info else None,
+                "artifact_id": row["artifact_id"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }

@@ -84,7 +84,7 @@ class Phase13InvestigationAPITests(WorkspaceAPITests):
             {"title": "Nope"}, token=self.alice_token)
         st, _, raw = self._post(
             f"/api/investigation-records/{created['id']}/archive",
-            {}, token=self.alice_token)
+            {"reason": "no longer needed"}, token=self.alice_token)
         self.assertEqual(st, 200)
         archived = json.loads(raw.decode("utf-8"))
         self.assertEqual(archived["lifecycle_state"], "archived")

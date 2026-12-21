@@ -1130,4 +1130,27 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_investigation_refs_target ON investigation_refs(target_type, target_id);
         """
     ),
+
+    (
+        21,
+        "phase 14 investigation lifecycle history",
+        """
+        INSERT OR IGNORE INTO users (id, username, email, display_name, bio, password_hash, password_salt, password_iterations, is_active, created_at, updated_at) VALUES ('system:migration-21', 'migration-21', 'system@migration-21.invalid', 'Migration 21 system principal', '', '', '', 0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+
+        CREATE TABLE IF NOT EXISTS investigation_lifecycle_events (
+            id TEXT PRIMARY KEY,
+            investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            from_state TEXT NOT NULL,
+            to_state TEXT NOT NULL,
+            actor_id TEXT NOT NULL REFERENCES users(id),
+            reason TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_investigation_lifecycle_events_investigation_id ON investigation_lifecycle_events(investigation_id, created_at);
+
+        INSERT INTO investigation_lifecycle_events (id, investigation_id, from_state, to_state, actor_id, reason, metadata_json, created_at)
+        SELECT 'lifecycle-backfill-' || id, id, 'draft', lifecycle_state, 'system:migration-21', 'backfilled at migration 21', '{"backfilled": true, "migration": 21}', strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00' FROM investigations;
+        """
+    ),
 ]
