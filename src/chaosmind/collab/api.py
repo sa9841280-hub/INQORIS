@@ -387,6 +387,9 @@ class PlatformAPI:
         r("GET", r"/api/investigation-records/(?P<record_id>[^/]+)/knowledge", "required", self._h_list_promoted_investigation_knowledge)
         r("POST", r"/api/projects/(?P<project_id>[^/]+)/investigation-records/(?P<investigation_id>[^/]+)/transition", "required", self._h_transition_investigation_record)
         r("GET", r"/api/investigation-records/(?P<investigation_id>[^/]+)/lifecycle-events", "required", self._h_list_investigation_lifecycle_events)
+        r("POST", r"/api/experiments/(?P<experiment_id>[^/]+)/runs", "required", self._h_start_experiment_run)
+        r("GET", r"/api/experiments/(?P<experiment_id>[^/]+)/runs", "required", self._h_list_experiment_runs)
+        r("GET", r"/api/experiment-runs/(?P<run_id>[^/]+)", "required", self._h_get_experiment_run)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_get_team)
         r("PATCH", r"/api/teams/(?P<team_id>[^/]+)", "required", self._h_update_team)
         r("GET", r"/api/teams/(?P<team_id>[^/]+)/members", "required", self._h_team_members)
@@ -1431,6 +1434,28 @@ class PlatformAPI:
         p = ctx["params"] or {}
         result = self.service.list_investigation_lifecycle_events(
             ctx["actor_id"], p.get("investigation_id"))
+        return 200, result
+
+    def _h_start_experiment_run(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.start_experiment_run(
+            ctx["actor_id"], p.get("experiment_id"),
+            adapter_id=d.get("adapter_id"),
+            timeout_seconds=d.get("timeout_seconds"),
+            parent_run_id=d.get("parent_run_id"))
+        return 201, result
+
+    def _h_list_experiment_runs(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_runs(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_get_experiment_run(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment_run(
+            ctx["actor_id"], p.get("run_id"))
         return 200, result
 
     def _h_list_investigation_members(self, ctx):

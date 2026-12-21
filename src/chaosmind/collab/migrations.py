@@ -1204,4 +1204,37 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_experiment_state_events_experiment_id ON experiment_state_events(experiment_id, created_at);
         """
     ),
+
+    (
+        23,
+        "phase 14 experiment execution runs",
+        """
+        CREATE TABLE IF NOT EXISTS experiment_runs (
+            id TEXT PRIMARY KEY,
+            experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+            run_number INTEGER NOT NULL,
+            adapter_id TEXT NOT NULL,
+            adapter_version TEXT NOT NULL,
+            execution_mode TEXT NOT NULL CHECK (execution_mode IN ('simulated','automated')),
+            status TEXT NOT NULL CHECK (status IN ('running','completed','failed','timeout','cancelled')),
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            duration_ms INTEGER,
+            seed INTEGER NOT NULL,
+            inputs_json TEXT NOT NULL,
+            parameters_json TEXT NOT NULL,
+            config_fingerprint TEXT NOT NULL,
+            output_json TEXT NOT NULL DEFAULT '{}',
+            metrics_json TEXT NOT NULL DEFAULT '{}',
+            warnings_json TEXT NOT NULL DEFAULT '[]',
+            error_json TEXT,
+            parent_run_id TEXT REFERENCES experiment_runs(id),
+            created_by TEXT NOT NULL REFERENCES users(id),
+            real_world_claim INTEGER NOT NULL DEFAULT 0 CHECK (real_world_claim = 0),
+            UNIQUE (experiment_id, run_number)
+        );
+        CREATE INDEX IF NOT EXISTS idx_experiment_runs_experiment_run ON experiment_runs(experiment_id, run_number);
+        CREATE INDEX IF NOT EXISTS idx_experiment_runs_status ON experiment_runs(status);
+        """
+    ),
 ]

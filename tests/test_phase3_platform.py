@@ -103,10 +103,10 @@ class PlatformTestCase(unittest.TestCase):
 
 class TestPersistenceAndStorage(PlatformTestCase):
     def test_schema_migrations_are_idempotent_and_persistent(self):
-        self.assertEqual(self.svc.db.schema_version(), 22)
+        self.assertEqual(self.svc.db.schema_version(), 23)
         db2 = Database(self.db_path)
         self.assertEqual(db2.migrate(), [])
-        self.assertEqual(db2.schema_version(), 22)
+        self.assertEqual(db2.schema_version(), 23)
         db2.close()
         tables = set()
         with self.svc.db.transaction() as conn:
@@ -1332,7 +1332,7 @@ class TestAPIAndHTTPWorkflow(PlatformTestCase):
         status, data, headers = self.call("GET", "/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["status"], "ok")
-        self.assertEqual(data["schema_version"], 22)
+        self.assertEqual(data["schema_version"], 23)
         self.assertIn("Content-Security-Policy", headers)
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         status, domains, _ = self.call("GET", "/api/domains")

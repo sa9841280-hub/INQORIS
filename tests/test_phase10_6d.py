@@ -49,7 +49,7 @@ class Phase106DPlatformIntegration(unittest.TestCase):
         self.b_tmp.cleanup()
 
     def test_db_schema_version(self):
-        self.assertEqual(self.a_svc.db.schema_version(), 22)
+        self.assertEqual(self.a_svc.db.schema_version(), 23)
 
     def test_admin_bootstrap(self):
         conn = self.a_svc.db.connect()

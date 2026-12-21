@@ -3,15 +3,26 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+import math
+import threading
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
-from chaosmind.reproducibility.seeding import config_fingerprint
+from chaosmind.reproducibility.seeding import config_fingerprint, derive_seed
 
 from .errors import (
     ConflictError,
     NotFoundError,
     ValidationError,
     VersionConflictError,
+)
+from .execution_adapters import (
+    DEFAULT_TIMEOUT_SECONDS,
+    MAX_INPUT_BYTES,
+    MAX_TIMEOUT_SECONDS,
+    ExecutionOutcome,
+    ExecutionRequest,
+    get_adapter,
 )
 from .security import clean_text
 
@@ -403,6 +414,12 @@ class ExperimentMixin:
             if row["archived_at"] is not None:
                 raise ValidationError(
                     "archived experiment cannot change execution_mode")
+            existing_run = conn.execute(
+                "SELECT 1 FROM experiment_runs WHERE experiment_id = ? "
+                "LIMIT 1", (experiment_id,)).fetchone()
+            if existing_run is not None:
+                raise ValidationError(
+                    "execution_mode cannot change after a run exists")
             current_version = int(row["version"])
             if base_version is not None and base_version != current_version:
                 raise VersionConflictError(
@@ -662,3 +679,291 @@ class ExperimentMixin:
                 metadata={"experiment_id": row["id"], "reason": cleaned})
             return self._experiment_dict(
                 self._experiment_row(conn, row["id"]))
+
+    # ------------------------------------------------------------------
+    # Execution runs (Phase 14 package C)
+    # Finished runs are immutable. There is no update or delete method.
+    # ------------------------------------------------------------------
+    def _experiment_run_row(self, conn: Any, run_id: str) -> Any:
+        return conn.execute(
+            "SELECT * FROM experiment_runs WHERE id = ?", (run_id,)
+        ).fetchone()
+
+    def _experiment_run_dict(self, row: Any) -> Dict[str, Any]:
+        return {
+            "id": row["id"],
+            "experiment_id": row["experiment_id"],
+            "run_number": int(row["run_number"]),
+            "adapter_id": row["adapter_id"],
+            "adapter_version": row["adapter_version"],
+            "execution_mode": row["execution_mode"],
+            "status": row["status"],
+            "started_at": row["started_at"],
+            "finished_at": row["finished_at"],
+            "duration_ms": (int(row["duration_ms"])
+                            if row["duration_ms"] is not None else None),
+            "seed": int(row["seed"]),
+            "inputs": self._json_load(row["inputs_json"], {}),
+            "parameters": self._json_load(row["parameters_json"], {}),
+            "config_fingerprint": row["config_fingerprint"],
+            "output": self._json_load(row["output_json"], {}),
+            "metrics": self._json_load(row["metrics_json"], {}),
+            "warnings": self._json_load(row["warnings_json"], []),
+            "error": self._json_load(row["error_json"], None),
+            "parent_run_id": row["parent_run_id"],
+            "created_by": row["created_by"],
+            "real_world_claim": bool(row["real_world_claim"]),
+        }
+
+    @staticmethod
+    def _execute_adapter_with_timeout(
+            adapter: Any, request: ExecutionRequest
+    ) -> Tuple[ExecutionOutcome, int, bool]:
+        """Run the adapter in a daemon thread with a join timeout.
+
+        A Python thread cannot be killed. On timeout the worker may keep
+        running; it is a daemon thread and its result is discarded.
+        """
+        box: Dict[str, Any] = {}
+
+        def worker() -> None:
+            try:
+                box["outcome"] = adapter.execute(request)
+            except BaseException as exc:  # noqa: BLE001 - stored on the run
+                box["error"] = exc
+
+        thread = threading.Thread(
+            target=worker, name="chaosmind-experiment-adapter", daemon=True)
+        started = time.perf_counter()
+        thread.start()
+        thread.join(float(request.timeout_seconds))
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        try:
+            deterministic = bool(
+                adapter.capabilities().get("deterministic", False))
+        except Exception:
+            deterministic = False
+        if thread.is_alive():
+            outcome = ExecutionOutcome(
+                status="failed", output={}, metrics={}, warnings=[],
+                error={"code": "timeout", "type": "TimeoutError",
+                       "message": "execution timed out after %s seconds"
+                                  % request.timeout_seconds},
+                adapter_id=adapter.adapter_id,
+                adapter_version=adapter.adapter_version,
+                duration_ms=elapsed_ms, deterministic=deterministic)
+            return outcome, elapsed_ms, True
+        if "error" in box:
+            exc = box["error"]
+            outcome = ExecutionOutcome(
+                status="failed", output={}, metrics={}, warnings=[],
+                error={
+                    "code": getattr(exc, "code", "adapter_error")
+                            or "adapter_error",
+                    "type": type(exc).__name__, "message": str(exc)},
+                adapter_id=adapter.adapter_id,
+                adapter_version=adapter.adapter_version,
+                duration_ms=elapsed_ms, deterministic=deterministic)
+            return outcome, elapsed_ms, False
+        outcome = box.get("outcome")
+        if not isinstance(outcome, ExecutionOutcome):
+            outcome = ExecutionOutcome(
+                status="failed", output={}, metrics={}, warnings=[],
+                error={"code": "invalid_outcome",
+                       "type": "InvalidOutcome",
+                       "message": "adapter returned no ExecutionOutcome"},
+                adapter_id=adapter.adapter_id,
+                adapter_version=adapter.adapter_version,
+                duration_ms=elapsed_ms, deterministic=False)
+        return outcome, elapsed_ms, False
+
+    def start_experiment_run(
+            self, actor_id: Optional[str], experiment_id: str,
+            adapter_id: Optional[str] = None,
+            timeout_seconds: Optional[float] = None,
+            parent_run_id: Optional[str] = None) -> Dict[str, Any]:
+        if timeout_seconds is not None:
+            if (isinstance(timeout_seconds, bool)
+                    or not isinstance(timeout_seconds, (int, float))):
+                raise ValidationError(
+                    "timeout_seconds must be a positive number")
+            if (not math.isfinite(float(timeout_seconds))
+                    or float(timeout_seconds) <= 0.0):
+                raise ValidationError(
+                    "timeout_seconds must be a positive number")
+        clamp_warnings: List[str] = []
+        if timeout_seconds is None:
+            effective_timeout = float(DEFAULT_TIMEOUT_SECONDS)
+        else:
+            effective_timeout = float(timeout_seconds)
+            if effective_timeout > MAX_TIMEOUT_SECONDS:
+                effective_timeout = float(MAX_TIMEOUT_SECONDS)
+                clamp_warnings.append(
+                    "timeout clamped to %d seconds" % MAX_TIMEOUT_SECONDS)
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            row = self._experiment_row(conn, experiment_id)
+            if row is None:
+                raise NotFoundError("experiment not found")
+            self._require_project_role(
+                conn, row["project_id"], actor["id"], "contributor")
+            if row["archived_at"] is not None:
+                raise ValidationError(
+                    "archived experiment cannot start a run")
+            initial_state = row["state"]
+            if initial_state not in ("planned", "failed"):
+                raise ValidationError(
+                    "experiment must be in planned or failed state to start "
+                    "a run (state %s)" % initial_state)
+            mode = row["execution_mode"]
+            if mode == "external":
+                raise ValidationError(
+                    "no external adapter is installed for execution_mode "
+                    "'external'")
+            if mode not in ("simulated", "automated"):
+                raise ValidationError(
+                    "no execution adapter supports execution_mode %r" % mode)
+            if adapter_id is None:
+                default_id = ("deterministic_simulation"
+                              if mode == "simulated" else "solver_workflow")
+                adapter = get_adapter(default_id)
+            else:
+                adapter = get_adapter(adapter_id)
+            if mode not in adapter.supported_modes:
+                raise ValidationError(
+                    "adapter %s does not support execution_mode %r"
+                    % (adapter.adapter_id, mode))
+            for field_name, label in (("inputs_json", "inputs"),
+                                      ("parameters_json", "parameters")):
+                encoded = (row[field_name] or "{}").encode("utf-8")
+                if len(encoded) > MAX_INPUT_BYTES:
+                    raise ValidationError(
+                        label + " exceed the 64 KB limit")
+            if parent_run_id is not None:
+                parent = self._experiment_run_row(conn, parent_run_id)
+                if (parent is None
+                        or parent["experiment_id"] != experiment_id):
+                    raise NotFoundError("parent experiment run not found")
+            max_row = conn.execute(
+                "SELECT COALESCE(MAX(run_number), 0) AS n "
+                "FROM experiment_runs WHERE experiment_id = ?",
+                (experiment_id,)).fetchone()
+            run_number = int(max_row["n"]) + 1
+            inputs_obj = self._json_load(row["inputs_json"], {})
+            parameters_obj = self._json_load(row["parameters_json"], {})
+            metrics_obj = self._json_load(row["metrics_json"], [])
+            fingerprint = row["config_fingerprint"] or \
+                self._experiment_fingerprint(inputs_obj, parameters_obj)
+            seed = derive_seed(experiment_id, fingerprint, run_number)
+            actor_id_value = actor["id"]
+        if initial_state == "planned":
+            self.transition_experiment(actor_id_value, experiment_id, "queued")
+        else:
+            self.transition_experiment(
+                actor_id_value, experiment_id, "queued",
+                reason="start experiment run")
+        self.transition_experiment(actor_id_value, experiment_id, "running")
+        run_id = self.new_id()
+        started_at = self.now_iso()
+        with self.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO experiment_runs (id, experiment_id, "
+                "run_number, adapter_id, adapter_version, execution_mode, "
+                "status, started_at, finished_at, duration_ms, seed, "
+                "inputs_json, parameters_json, config_fingerprint, "
+                "output_json, metrics_json, warnings_json, error_json, "
+                "parent_run_id, created_by, real_world_claim) VALUES "
+                "(?, ?, ?, ?, ?, ?, 'running', ?, NULL, NULL, ?, ?, ?, ?, "
+                "'{}', '{}', '[]', NULL, ?, ?, 0)",
+                (run_id, experiment_id, run_number, adapter.adapter_id,
+                 adapter.adapter_version, mode, started_at, seed,
+                 self._experiment_json_text(inputs_obj),
+                 self._experiment_json_text(parameters_obj), fingerprint,
+                 parent_run_id, actor_id_value))
+        request = ExecutionRequest(
+            experiment_id=experiment_id, inputs=inputs_obj,
+            parameters=parameters_obj, metrics=metrics_obj,
+            timeout_seconds=effective_timeout, seed=seed,
+            execution_mode=mode)
+        outcome, elapsed_ms, timed_out = self._execute_adapter_with_timeout(
+            adapter, request)
+        warnings = list(clamp_warnings)
+        if timed_out:
+            run_status = "timeout"
+            warnings.append(
+                "execution timed out; the daemon worker thread cannot be "
+                "killed and its result is discarded")
+        else:
+            warnings.extend(list(outcome.warnings or []))
+            run_status = ("completed" if outcome.status == "completed"
+                          else "failed")
+        duration_ms = (elapsed_ms if timed_out
+                       else int(outcome.duration_ms)
+                       if outcome.duration_ms is not None else elapsed_ms)
+        finished_at = self.now_iso()
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE experiment_runs SET status = ?, finished_at = ?, "
+                "duration_ms = ?, output_json = ?, metrics_json = ?, "
+                "warnings_json = ?, error_json = ? WHERE id = ?",
+                (run_status, finished_at, duration_ms,
+                 self._experiment_json_text(outcome.output or {}),
+                 self._experiment_json_text(outcome.metrics or {}),
+                 self._experiment_json_text(warnings),
+                 (self._experiment_json_text(outcome.error)
+                  if outcome.error is not None else None), run_id))
+        if run_status == "completed":
+            self.transition_experiment(
+                actor_id_value, experiment_id, "completed")
+        else:
+            reason = ("execution timed out" if run_status == "timeout"
+                      else "execution failed")
+            self.transition_experiment(
+                actor_id_value, experiment_id, "failed", reason=reason)
+        with self.db.transaction() as conn:
+            return self._experiment_run_dict(
+                self._experiment_run_row(conn, run_id))
+
+    def list_experiment_runs(self, actor_id: Optional[str],
+                             experiment_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            exp = self._experiment_row(conn, experiment_id)
+            if exp is None:
+                raise NotFoundError("experiment not found")
+            self._require_project_role(
+                conn, exp["project_id"], actor_id, "viewer")
+            rows = conn.execute(
+                "SELECT * FROM experiment_runs WHERE experiment_id = ? "
+                "ORDER BY run_number ASC", (experiment_id,)).fetchall()
+            items = [self._experiment_run_dict(r) for r in rows]
+            return {"experiment_id": experiment_id, "items": items,
+                    "total": len(items)}
+
+    def get_experiment_run(self, actor_id: Optional[str],
+                           run_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            row = self._experiment_run_row(conn, run_id)
+            if row is None:
+                raise NotFoundError("experiment run not found")
+            exp = self._experiment_row(conn, row["experiment_id"])
+            if exp is None:
+                raise NotFoundError("experiment run not found")
+            self._require_project_role(
+                conn, exp["project_id"], actor_id, "viewer")
+            return self._experiment_run_dict(row)
+
+    def get_latest_experiment_run(self, actor_id: Optional[str],
+                                  experiment_id: str) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            exp = self._experiment_row(conn, experiment_id)
+            if exp is None:
+                raise NotFoundError("experiment not found")
+            self._require_project_role(
+                conn, exp["project_id"], actor_id, "viewer")
+            row = conn.execute(
+                "SELECT * FROM experiment_runs WHERE experiment_id = ? "
+                "ORDER BY run_number DESC LIMIT 1",
+                (experiment_id,)).fetchone()
+            if row is None:
+                raise NotFoundError("no experiment runs found")
+            return self._experiment_run_dict(row)
