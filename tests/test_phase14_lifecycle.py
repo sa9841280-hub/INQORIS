@@ -349,6 +349,19 @@ class LifecycleServiceTests(WorkspaceTestCase):
                 "AND target_id = ?", (rec["id"],)).fetchone()["n"]
             self.assertEqual(activity, len(steps))
 
+    def test_create_investigation_writes_activity(self):
+        rec = self._create(title="Activity study")
+        with self.svc.db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("investigation.created", rec["id"])).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.alice["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+        self.assertEqual(rows[0]["target_type"], "investigation")
+
     def test_update_refuses_direct_lifecycle_change(self):
         rec = self._create()
         with self.assertRaises(ValidationError) as ctx:

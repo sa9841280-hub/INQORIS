@@ -209,6 +209,14 @@ class InvestigationModelMixin:
                  status, now, now, title, question, description,
                  json.dumps(objectives_list), lifecycle_state),
             )
+            self._activity(
+                conn, actor_id, "investigation.created",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="investigation", target_id=investigation_id,
+                summary="created investigation: " + title,
+                metadata={"investigation_id": investigation_id,
+                          "lifecycle_state": lifecycle_state,
+                          "status": status, "project_id": project["id"]})
             row = self._investigation_model_row(conn, investigation_id)
             return self._investigation_model_dict(conn, row)
 

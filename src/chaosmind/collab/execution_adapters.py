@@ -31,11 +31,6 @@ DEFAULT_SIMULATION_BUDGET = 100.0
 _FAMILY_BY_NAME = {family.name: family for family in FAMILIES}
 
 
-class ExecutionError(PlatformError):
-    status = 500
-    code = "execution_error"
-
-
 class AdapterNotFoundError(PlatformError):
     status = 404
     code = "adapter_not_found"
@@ -63,19 +58,6 @@ class ExecutionOutcome:
     adapter_version: str = "1"
     duration_ms: int = 0
     deterministic: bool = False
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "status": self.status,
-            "output": self.output,
-            "metrics": self.metrics,
-            "warnings": list(self.warnings),
-            "error": self.error,
-            "adapter_id": self.adapter_id,
-            "adapter_version": self.adapter_version,
-            "duration_ms": self.duration_ms,
-            "deterministic": self.deterministic,
-        }
 
 
 def _canonical_json(value: Any) -> str:

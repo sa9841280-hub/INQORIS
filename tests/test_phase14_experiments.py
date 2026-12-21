@@ -487,6 +487,50 @@ class ExperimentServiceTests(WorkspaceTestCase):
         with self.assertRaises(NotFoundError):
             self._events(exp, actor=dave)
 
+    def test_outsider_on_completed_experiment_gets_not_found_not_validation(self):
+        exp = self._in_state("completed")
+        dave = self._reg("dave")
+        with self.assertRaises(NotFoundError):
+            self._move(exp, "planned", actor=dave)
+        with self.assertRaises(NotFoundError):
+            self._move(exp, "cancelled", reason="cancel it", actor=dave)
+        stored = self.svc.get_experiment(self.alice["id"], exp["id"])
+        self.assertEqual(stored["state"], "completed")
+
+    def test_dependency_added_writes_activity(self):
+        a = self._create(title="A")
+        b = self._create(title="B")
+        self._join_project(self.bob, "contributor")
+        self.svc.add_experiment_dependency(
+            self.bob["id"], a["id"], b["id"])
+        with self.svc.db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.dependency_added", a["id"])).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.bob["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+
+    def test_dependency_removed_writes_activity(self):
+        a = self._create(title="A")
+        b = self._create(title="B")
+        self.svc.add_experiment_dependency(
+            self.alice["id"], a["id"], b["id"])
+        self._join_project(self.bob, "contributor")
+        self.svc.remove_experiment_dependency(
+            self.bob["id"], a["id"], b["id"])
+        with self.svc.db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.dependency_removed", a["id"])).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.bob["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+
     def test_archive_rules(self):
         exp = self._create(title="Archive me")
         self._join_project(self.bob, "contributor")

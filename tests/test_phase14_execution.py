@@ -27,6 +27,7 @@ from chaosmind.collab.execution_adapters import (
     register_adapter,
 )
 from chaosmind.collab.migrations import MIGRATIONS
+from chaosmind.collab.service import PlatformService
 from chaosmind.core.workflow import WorkflowError
 from tests.test_phase12_workspace_api import WorkspaceAPITests
 from tests.test_phase12_workspaces import WorkspaceTestCase
@@ -207,6 +208,61 @@ class ExecutionAdapterUnitTests(unittest.TestCase):
         self.assertNotIn("external",
                          get_adapter("deterministic_simulation")
                          .supported_modes)
+
+
+class ExecutionReproducibilityTests(unittest.TestCase):
+    def _run_on_new_database(self, parameters):
+        with tempfile.TemporaryDirectory() as td:
+            svc = PlatformService(
+                db_path=os.path.join(td, "platform.db"),
+                storage_dir=os.path.join(td, "uploads"))
+            try:
+                alice = svc.register(
+                    "alice", "alice@example.com", "password123")["user"]["id"]
+                project = svc.create_project(alice, "Repro Project")
+                inv = svc.create_investigation_record(
+                    alice, project["id"], "Repro study",
+                    "Is the output stable?")
+                svc.transition_investigation_record(
+                    inv["id"], project["id"], alice, "active")
+                exp = svc.create_experiment(
+                    alice, project["id"], inv["id"], "Repro experiment",
+                    group_id="repro-group", inputs={"x": 1},
+                    parameters=parameters)
+                svc.transition_experiment(alice, exp["id"], "planned")
+                run = svc.start_experiment_run(alice, exp["id"])
+                return {
+                    "experiment_id": exp["id"],
+                    "run_number": run["run_number"],
+                    "seed": run["seed"],
+                    "digest": run["output"]["digest"],
+                    "run_fingerprint": run["config_fingerprint"],
+                    "experiment_fingerprint": exp["config_fingerprint"],
+                }
+            finally:
+                svc.close()
+
+    def test_same_config_on_two_databases_gives_same_seed_and_digest(self):
+        params = {"family": "easy", "strategy": "all"}
+        first = self._run_on_new_database(params)
+        second = self._run_on_new_database(params)
+        self.assertNotEqual(first["experiment_id"], second["experiment_id"])
+        self.assertEqual(first["run_number"], 1)
+        self.assertEqual(first["seed"], second["seed"])
+        self.assertEqual(first["run_fingerprint"], second["run_fingerprint"])
+        self.assertEqual(first["experiment_fingerprint"],
+                         second["experiment_fingerprint"])
+        self.assertEqual(first["digest"], second["digest"])
+
+    def test_changed_config_parameter_changes_seed_and_digest(self):
+        base = self._run_on_new_database(
+            {"family": "easy", "strategy": "all"})
+        changed = self._run_on_new_database(
+            {"family": "easy", "strategy": "first_k:2"})
+        self.assertNotEqual(base["experiment_fingerprint"],
+                            changed["experiment_fingerprint"])
+        self.assertNotEqual(base["seed"], changed["seed"])
+        self.assertNotEqual(base["digest"], changed["digest"])
 
 
 class ExecutionServiceTests(WorkspaceTestCase):
@@ -415,6 +471,53 @@ class ExecutionServiceTests(WorkspaceTestCase):
         exp2 = self._planned()
         with self.assertRaises(ForbiddenError):
             self._run(exp2, actor=self.bob)
+
+    def test_run_started_and_completed_write_activity_rows(self):
+        exp = self._planned(
+            inputs={"x": 1},
+            parameters={"family": "easy", "strategy": "all"})
+        run = self._run(exp)
+        with self.svc.db.transaction() as conn:
+            started = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.run_started", run["id"])).fetchall()
+            completed = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.run_completed", run["id"])).fetchall()
+        self.assertEqual(len(started), 1)
+        self.assertEqual(len(completed), 1)
+        for row in (started[0], completed[0]):
+            self.assertEqual(row["actor_id"], self.alice["id"])
+            self.assertEqual(row["project_id"], self.project["id"])
+            self.assertEqual(row["org_id"], self.org["id"])
+            self.assertEqual(row["target_type"], "experiment_run")
+
+    def test_failed_run_writes_run_failed_activity_row(self):
+        _ensure_adapter(_RaisingAdapter("test_raising_adapter"))
+        exp = self._planned()
+        run = self._run(exp, adapter_id="test_raising_adapter")
+        self.assertEqual(run["status"], "failed")
+        with self.svc.db.transaction() as conn:
+            failed = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.run_failed", run["id"])).fetchall()
+            completed = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.run_completed", run["id"])).fetchall()
+            started = conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?",
+                ("experiment.run_started", run["id"])).fetchall()
+        self.assertEqual(len(failed), 1)
+        self.assertEqual(len(completed), 0)
+        self.assertEqual(len(started), 1)
+        self.assertEqual(failed[0]["actor_id"], self.alice["id"])
+        self.assertEqual(failed[0]["project_id"], self.project["id"])
+        self.assertEqual(failed[0]["org_id"], self.org["id"])
 
     def test_set_execution_mode_refused_after_run_exists(self):
         exp = self._planned()

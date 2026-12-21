@@ -25,8 +25,6 @@ from .security import clean_text
 
 METRIC_DIRECTIONS = ("higher_is_better", "lower_is_better")
 CRITERIA_OPERATORS = (">=", "<=", ">", "<", "==", "within_tolerance")
-VALIDATION_KINDS = ("automated", "human_review", "independent_verification")
-VALIDATION_OVERALLS = ("met", "not_met", "insufficient_data")
 EVIDENCE_RELATIONS = ("supports", "contradicts")
 
 
@@ -240,6 +238,12 @@ class ExperimentValidationMixin:
                 if exp is None:
                     raise NotFoundError("experiment run not found")
                 if exp["project_id"] != project["id"]:
+                    other_project = self._project_row(
+                        conn, exp["project_id"])
+                    if (other_project is None
+                            or not self._can_view_project(
+                                conn, other_project, actor_id)):
+                        raise NotFoundError("experiment run not found")
                     raise ValidationError(
                         "comparison refused: all runs must be in the same "
                         "project; run %s belongs to a different project"
@@ -373,7 +377,7 @@ class ExperimentValidationMixin:
             exp = self._experiment_row(conn, run["experiment_id"])
             if exp is None:
                 raise NotFoundError("experiment run not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, exp["project_id"], actor["id"], "contributor")
             if run["status"] != "completed":
                 raise ValidationError(
@@ -452,6 +456,15 @@ class ExperimentValidationMixin:
                 "?, ?, NULL, ?, ?)",
                 (validation_id, exp["id"], run["id"], exp["project_id"],
                  overall, _json_text(results), actor["id"], now))
+            self._activity(
+                conn, actor["id"], "experiment.validation_recorded",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment_validation",
+                target_id=validation_id,
+                summary="recorded automated experiment validation",
+                metadata={"validation_id": validation_id,
+                          "experiment_id": exp["id"], "run_id": run["id"],
+                          "kind": "automated", "overall": overall})
             row = self._validation_row(conn, validation_id)
             return self._validation_dict(row)
 
@@ -501,12 +514,21 @@ class ExperimentValidationMixin:
             exp = self._experiment_row(conn, base["experiment_id"])
             if exp is None:
                 raise NotFoundError("experiment validation not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, base["project_id"], actor["id"], "admin")
             if base["kind"] != "automated":
                 raise ValidationError(
                     "human review can only be recorded from an automated "
                     "validation")
+            run = self._experiment_run_row(conn, base["run_id"])
+            if actor["id"] == exp["created_by"]:
+                raise ForbiddenError(
+                    "human review must be recorded by an admin who is not "
+                    "the experiment creator")
+            if run is not None and actor["id"] == run["created_by"]:
+                raise ForbiddenError(
+                    "human review must be recorded by an admin who is not "
+                    "the run starter")
             new_id = self.new_id()
             now = self.now_iso()
             conn.execute(
@@ -517,6 +539,16 @@ class ExperimentValidationMixin:
                 (new_id, base["experiment_id"], base["run_id"],
                  base["project_id"], base["overall"], base["criteria_json"],
                  notes, actor["id"], now))
+            self._activity(
+                conn, actor["id"], "experiment.review_recorded",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment_validation", target_id=new_id,
+                summary="recorded human review for experiment validation",
+                metadata={"validation_id": new_id,
+                          "base_validation_id": validation_id,
+                          "experiment_id": base["experiment_id"],
+                          "run_id": base["run_id"], "kind": "human_review",
+                          "overall": base["overall"]})
             return self._validation_dict(self._validation_row(conn, new_id))
 
     def record_independent_verification(
@@ -533,7 +565,7 @@ class ExperimentValidationMixin:
             exp = self._experiment_row(conn, base["experiment_id"])
             if exp is None:
                 raise NotFoundError("experiment validation not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, base["project_id"], actor["id"], "admin")
             if base["kind"] == "independent_verification":
                 raise ValidationError(
@@ -566,6 +598,17 @@ class ExperimentValidationMixin:
                 (new_id, base["experiment_id"], base["run_id"],
                  base["project_id"], base["overall"], base["criteria_json"],
                  notes, actor["id"], now))
+            self._activity(
+                conn, actor["id"], "experiment.verification_recorded",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment_validation", target_id=new_id,
+                summary="recorded independent verification",
+                metadata={"validation_id": new_id,
+                          "base_validation_id": validation_id,
+                          "experiment_id": base["experiment_id"],
+                          "run_id": base["run_id"],
+                          "kind": "independent_verification",
+                          "overall": base["overall"]})
             return self._validation_dict(self._validation_row(conn, new_id))
 
     # ------------------------------------------------------------------
@@ -591,7 +634,7 @@ class ExperimentValidationMixin:
             exp = self._experiment_row(conn, run["experiment_id"])
             if exp is None:
                 raise NotFoundError("experiment run not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, exp["project_id"], actor["id"], "contributor")
             if run["status"] != "completed":
                 raise ValidationError(
@@ -624,6 +667,16 @@ class ExperimentValidationMixin:
             row = conn.execute(
                 "SELECT * FROM investigation_refs WHERE id = ?",
                 (ref_id,)).fetchone()
+            self._activity(
+                conn, actor["id"], "experiment.evidence_linked",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment_run", target_id=run_id,
+                summary="linked evidence for experiment run",
+                metadata={"evidence_ref_id": ref_id,
+                          "hypothesis_id": hypothesis_id,
+                          "relation": relation,
+                          "investigation_id": exp["investigation_id"],
+                          "run_id": run_id})
             return {
                 "id": row["id"],
                 "investigation_id": row["investigation_id"],

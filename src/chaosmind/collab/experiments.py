@@ -458,7 +458,7 @@ class ExperimentMixin:
             exp = self._experiment_row(conn, experiment_id)
             if exp is None:
                 raise NotFoundError("experiment not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, exp["project_id"], actor["id"], "contributor")
             if exp["archived_at"] is not None:
                 raise ValidationError(
@@ -494,6 +494,13 @@ class ExperimentMixin:
                 "INSERT INTO experiment_dependencies(experiment_id, "
                 "depends_on_id, created_at) VALUES (?, ?, ?)",
                 (experiment_id, depends_on_id, now))
+            self._activity(
+                conn, actor["id"], "experiment.dependency_added",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment", target_id=experiment_id,
+                summary="added experiment dependency",
+                metadata={"experiment_id": experiment_id,
+                          "depends_on_id": depends_on_id})
             return {"experiment_id": experiment_id,
                     "depends_on_id": depends_on_id,
                     "created_at": now}
@@ -506,7 +513,7 @@ class ExperimentMixin:
             exp = self._experiment_row(conn, experiment_id)
             if exp is None:
                 raise NotFoundError("experiment not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, exp["project_id"], actor["id"], "contributor")
             if exp["archived_at"] is not None:
                 raise ValidationError(
@@ -521,6 +528,13 @@ class ExperimentMixin:
                 "DELETE FROM experiment_dependencies "
                 "WHERE experiment_id = ? AND depends_on_id = ?",
                 (experiment_id, depends_on_id))
+            self._activity(
+                conn, actor["id"], "experiment.dependency_removed",
+                project_id=project["id"], org_id=project["org_id"],
+                target_type="experiment", target_id=experiment_id,
+                summary="removed experiment dependency",
+                metadata={"experiment_id": experiment_id,
+                          "depends_on_id": depends_on_id})
             return {"experiment_id": experiment_id,
                     "depends_on_id": depends_on_id, "removed": True}
 
@@ -559,19 +573,19 @@ class ExperimentMixin:
             row = self._experiment_row(conn, experiment_id)
             if row is None:
                 raise NotFoundError("experiment not found")
-            if row["archived_at"] is not None:
-                raise ValidationError(
-                    "archived experiment cannot change state")
             current = row["state"]
-            if to_state not in EXPERIMENT_TRANSITIONS.get(current, ()):
-                raise ValidationError(
-                    "transition from %r to %r is not allowed"
-                    % (current, to_state))
             cancel = to_state == "cancelled"
             retry = current == "failed" and to_state == "queued"
             minimum_role = "admin" if (cancel or retry) else "contributor"
             project = self._require_project_role(
                 conn, row["project_id"], actor["id"], minimum_role)
+            if row["archived_at"] is not None:
+                raise ValidationError(
+                    "archived experiment cannot change state")
+            if to_state not in EXPERIMENT_TRANSITIONS.get(current, ()):
+                raise ValidationError(
+                    "transition from %r to %r is not allowed"
+                    % (current, to_state))
             if cancel or retry:
                 action = "cancel an experiment" if cancel else (
                     "retry a failed experiment")
@@ -805,7 +819,7 @@ class ExperimentMixin:
             row = self._experiment_row(conn, experiment_id)
             if row is None:
                 raise NotFoundError("experiment not found")
-            self._require_project_role(
+            project = self._require_project_role(
                 conn, row["project_id"], actor["id"], "contributor")
             if row["archived_at"] is not None:
                 raise ValidationError(
@@ -854,8 +868,10 @@ class ExperimentMixin:
             metrics_obj = self._json_load(row["metrics_json"], [])
             fingerprint = row["config_fingerprint"] or \
                 self._experiment_fingerprint(inputs_obj, parameters_obj)
-            seed = derive_seed(experiment_id, fingerprint, run_number)
+            seed = derive_seed(fingerprint, run_number)
             actor_id_value = actor["id"]
+            project_id_value = project["id"]
+            org_id_value = project["org_id"]
         if initial_state == "planned":
             self.transition_experiment(actor_id_value, experiment_id, "queued")
         else:
@@ -880,6 +896,15 @@ class ExperimentMixin:
                  self._experiment_json_text(inputs_obj),
                  self._experiment_json_text(parameters_obj), fingerprint,
                  parent_run_id, actor_id_value))
+            self._activity(
+                conn, actor_id_value, "experiment.run_started",
+                project_id=project_id_value, org_id=org_id_value,
+                target_type="experiment_run", target_id=run_id,
+                summary="started experiment run",
+                metadata={"experiment_id": experiment_id, "run_id": run_id,
+                          "run_number": run_number,
+                          "adapter_id": adapter.adapter_id,
+                          "execution_mode": mode, "seed": seed})
         request = ExecutionRequest(
             experiment_id=experiment_id, inputs=inputs_obj,
             parameters=parameters_obj, metrics=metrics_obj,
@@ -912,6 +937,17 @@ class ExperimentMixin:
                  self._experiment_json_text(warnings),
                  (self._experiment_json_text(outcome.error)
                   if outcome.error is not None else None), run_id))
+            finish_action = ("experiment.run_completed"
+                             if run_status == "completed"
+                             else "experiment.run_failed")
+            self._activity(
+                conn, actor_id_value, finish_action,
+                project_id=project_id_value, org_id=org_id_value,
+                target_type="experiment_run", target_id=run_id,
+                summary="experiment run finished with status " + run_status,
+                metadata={"experiment_id": experiment_id, "run_id": run_id,
+                          "run_number": run_number, "status": run_status,
+                          "duration_ms": duration_ms})
         if run_status == "completed":
             self.transition_experiment(
                 actor_id_value, experiment_id, "completed")

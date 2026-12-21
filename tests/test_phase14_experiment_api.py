@@ -411,15 +411,19 @@ class ExperimentAPITests(WorkspaceAPITests):
                                "value": 0.8, "required": True}])
         auto2 = self.svc.evaluate_experiment_run(
             self.alice_id, run2["id"])
-        alice_review = self.svc.record_human_review(
-            self.alice_id, auto2["id"], "alice human review")
+        erin_id, _ = self._member("erin", "admin")
+        second_review = self.svc.record_human_review(
+            erin_id, auto2["id"], "erin human review")
+        self.assertNotEqual(second_review["id"], auto2["id"])
+        self.assertEqual(second_review["kind"], "human_review")
+        self.assertEqual(second_review["validated_by"], erin_id)
         st, _, raw = self._post(
-            f"/api/experiment-validations/{alice_review['id']}"
+            f"/api/experiment-validations/{second_review['id']}"
             "/independent-verification", {"notes": "extra", "bogus": 1},
             token=carol_token)
         self.assertEqual(st, 400)
         st, _, raw = self._post(
-            f"/api/experiment-validations/{alice_review['id']}"
+            f"/api/experiment-validations/{second_review['id']}"
             "/independent-verification",
             {"notes": "independent check"}, token=carol_token)
         self.assertEqual(st, 201)
@@ -428,7 +432,7 @@ class ExperimentAPITests(WorkspaceAPITests):
         self.assertEqual(verified["overall"], auto2["overall"])
         self.assertEqual(verified["run_id"], run2["id"])
         st, _, raw = self._post(
-            f"/api/experiment-validations/{alice_review['id']}"
+            f"/api/experiment-validations/{second_review['id']}"
             "/independent-verification", {"notes": "creator"},
             token=self.alice_token)
         self.assertEqual(st, 403)

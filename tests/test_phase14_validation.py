@@ -154,6 +154,17 @@ class ValidationServiceTests(WorkspaceTestCase):
             self.alice["id"], self.project["id"], user["email"], role)
         self.svc.accept_invitation(user["id"], inv["token"])
 
+    def _org_admin(self, username):
+        user = self._reg(username)
+        self._join_org(self.org["id"], self.alice["id"], user, "admin")
+        return user
+
+    def _activity_rows(self, action, target_id):
+        with self.svc.db.transaction() as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT * FROM activity_events WHERE action = ? "
+                "AND target_id = ?", (action, target_id)).fetchall()]
+
     def _experiment(self, output=None, *, group_id="grp-a", metrics=None,
                     success_criteria=None, project=None,
                     investigation=None):
@@ -430,8 +441,9 @@ class ValidationServiceTests(WorkspaceTestCase):
             self.svc.record_human_review(
                 self.dave["id"], auto["id"], "outsider")
         reviewed = self.svc.record_human_review(
-            self.alice["id"], auto["id"], "checked values")
+            self.carol["id"], auto["id"], "checked values")
         self.assertNotEqual(reviewed["id"], auto["id"])
+        self.assertEqual(reviewed["validated_by"], self.carol["id"])
         self.assertEqual(reviewed["kind"], "human_review")
         self.assertEqual(reviewed["overall"], auto["overall"])
         self.assertEqual(reviewed["run_id"], auto["run_id"])
@@ -442,10 +454,12 @@ class ValidationServiceTests(WorkspaceTestCase):
 
     def test_independent_verification_requires_different_admin(self):
         self._join_project(self.bob, "contributor")
+        erin = self._org_admin("erin")
         run = self._run({"accuracy": 0.9})
         auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
         reviewed = self.svc.record_human_review(
-            self.alice["id"], auto["id"], "alice human review")
+            erin["id"], auto["id"], "erin human review")
+        self.assertEqual(reviewed["validated_by"], erin["id"])
         with self.assertRaises(ForbiddenError) as cm:
             self.svc.record_independent_verification(
                 self.alice["id"], reviewed["id"], "creator cannot verify")
@@ -475,6 +489,113 @@ class ValidationServiceTests(WorkspaceTestCase):
         with self.assertRaises(ForbiddenError):
             self.svc.record_independent_verification(
                 self.bob["id"], carol_review["id"], "not admin")
+
+    def test_human_review_refused_for_experiment_creator(self):
+        run = self._run({"accuracy": 0.9})
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        with self.assertRaises(ForbiddenError) as cm:
+            self.svc.record_human_review(
+                self.alice["id"], auto["id"], "creator cannot review")
+        self.assertIn("creator", str(cm.exception).lower())
+        listed = self.svc.list_experiment_validations(
+            self.alice["id"], run["experiment_id"])
+        self.assertEqual(listed["total"], 1)
+
+    def test_human_review_refused_for_run_starter(self):
+        exp = self._experiment({"accuracy": 0.9})
+        run = self.svc.start_experiment_run(
+            self.carol["id"], exp["id"], adapter_id="test_metric_adapter")
+        self.assertEqual(run["created_by"], self.carol["id"])
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        with self.assertRaises(ForbiddenError) as cm:
+            self.svc.record_human_review(
+                self.carol["id"], auto["id"], "starter cannot review")
+        self.assertIn("starter", str(cm.exception).lower())
+        listed = self.svc.list_experiment_validations(
+            self.alice["id"], run["experiment_id"])
+        self.assertEqual(listed["total"], 1)
+
+    def test_human_review_allowed_for_independent_admin(self):
+        erin = self._org_admin("erin")
+        run = self._run({"accuracy": 0.9})
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        reviewed = self.svc.record_human_review(
+            erin["id"], auto["id"], "independent admin review")
+        self.assertNotEqual(reviewed["id"], auto["id"])
+        self.assertEqual(reviewed["kind"], "human_review")
+        self.assertEqual(reviewed["validated_by"], erin["id"])
+        self.assertEqual(reviewed["overall"], auto["overall"])
+        listed = self.svc.list_experiment_validations(
+            self.alice["id"], run["experiment_id"])
+        self.assertEqual(listed["total"], 2)
+
+    def test_compare_hidden_project_run_is_not_found_and_group_mismatch_is_validation_error(self):
+        run_a = self._run({"accuracy": 0.9}, group_id="grp-a")
+        dave_project = self.svc.create_project(
+            self.dave["id"], "Dave Project")
+        with self.assertRaises(NotFoundError) as missing:
+            self.svc.compare_experiment_runs(
+                self.dave["id"], dave_project["id"], ["missing-run"])
+        with self.assertRaises(NotFoundError) as hidden:
+            self.svc.compare_experiment_runs(
+                self.dave["id"], dave_project["id"], [run_a["id"]])
+        self.assertEqual(str(missing.exception), str(hidden.exception))
+        run_b = self._run({"accuracy": 0.8}, group_id="grp-b")
+        with self.assertRaises(ValidationError) as cm:
+            self.svc.compare_experiment_runs(
+                self.alice["id"], self.project["id"],
+                [run_a["id"], run_b["id"]])
+        self.assertIn("group", str(cm.exception).lower())
+
+    def test_validation_recorded_activity(self):
+        run = self._run({"accuracy": 0.9})
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        rows = self._activity_rows("experiment.validation_recorded", auto["id"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.alice["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+
+    def test_human_review_recorded_activity(self):
+        erin = self._org_admin("erin")
+        run = self._run({"accuracy": 0.9})
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        review = self.svc.record_human_review(
+            erin["id"], auto["id"], "activity review")
+        rows = self._activity_rows("experiment.review_recorded", review["id"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], erin["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+
+    def test_independent_verification_recorded_activity(self):
+        erin = self._org_admin("erin")
+        run = self._run({"accuracy": 0.9})
+        auto = self.svc.evaluate_experiment_run(self.alice["id"], run["id"])
+        review = self.svc.record_human_review(
+            erin["id"], auto["id"], "activity review")
+        verified = self.svc.record_independent_verification(
+            self.carol["id"], review["id"], "activity verification")
+        rows = self._activity_rows(
+            "experiment.verification_recorded", verified["id"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.carol["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
+
+    def test_evidence_linked_activity(self):
+        self.svc.add_investigation_ref(
+            self.alice["id"], self.investigation["id"], "hypothesis",
+            "hyp-activity", label="H")
+        run = self._run({"accuracy": 0.9})
+        self.svc.link_run_evidence(
+            self.alice["id"], run["id"], "hyp-activity", "supports",
+            "activity note")
+        rows = self._activity_rows("experiment.evidence_linked", run["id"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor_id"], self.alice["id"])
+        self.assertEqual(rows[0]["project_id"], self.project["id"])
+        self.assertEqual(rows[0]["org_id"], self.org["id"])
 
     def test_no_update_or_delete_methods_for_runs_validations_evidence(self):
         names = [n for n in dir(self.svc) if any(
