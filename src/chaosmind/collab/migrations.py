@@ -1237,4 +1237,25 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_experiment_runs_status ON experiment_runs(status);
         """
     ),
+
+    (
+        24,
+        "phase 14 experiment validations",
+        """
+        CREATE TABLE IF NOT EXISTS experiment_validations (
+            id TEXT PRIMARY KEY,
+            experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+            run_id TEXT NOT NULL REFERENCES experiment_runs(id) ON DELETE CASCADE,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL CHECK (kind IN ('automated','human_review','independent_verification')),
+            overall TEXT NOT NULL CHECK (overall IN ('met','not_met','insufficient_data')),
+            criteria_json TEXT NOT NULL,
+            notes TEXT,
+            validated_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_experiment_validations_experiment_id ON experiment_validations(experiment_id);
+        CREATE INDEX IF NOT EXISTS idx_experiment_validations_run_id ON experiment_validations(run_id);
+        """
+    ),
 ]

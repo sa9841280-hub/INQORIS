@@ -558,14 +558,14 @@ class ExperimentMigrationTests(unittest.TestCase):
         payload = json.dumps(rows, sort_keys=True, default=str).encode("utf-8")
         return len(rows), hashlib.sha256(payload).hexdigest()
 
-    def test_fresh_database_reaches_version_23(self):
+    def test_fresh_database_reaches_version_24(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 23)
+            self.assertEqual(db.schema_version(), 24)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 24)))
+            self.assertEqual(versions, list(range(1, 25)))
             self.assertEqual(len(versions), len(set(versions)))
             experiment_columns = [r[1] for r in conn.execute(
                 "PRAGMA table_info(experiments)")]
@@ -657,7 +657,7 @@ class ExperimentMigrationTests(unittest.TestCase):
         self.assertGreater(before["investigation_lifecycle_events"][0], 0)
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 23)
+            self.assertEqual(db.schema_version(), 24)
             conn = db.connect()
             after = {table: self._digest(conn, table) for table in (
                 "projects", "investigations",
@@ -681,7 +681,7 @@ class ExperimentMigrationTests(unittest.TestCase):
                  "created_at", "updated_at", "archived_at", "version"])
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 23)
+                .fetchone()[0], 24)
         finally:
             db.close()
 

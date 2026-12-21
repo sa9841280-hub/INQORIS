@@ -335,6 +335,9 @@ class InvestigationCollabMixin:
                               investigation_id: str, target_type: str,
                               target_id: str, label: Optional[str] = None,
                               note: Optional[str] = None) -> Dict[str, Any]:
+        if target_type == "evidence":
+            raise ValidationError(
+                "evidence links are append-only; use link_run_evidence")
         if target_type not in INVESTIGATION_REF_TARGET_TYPES:
             raise ValidationError(
                 "target_type must be artifact, workflow, knowledge, "
@@ -393,6 +396,9 @@ class InvestigationCollabMixin:
                 (ref_id, row["id"])).fetchone()
             if ref is None:
                 raise NotFoundError("investigation ref not found")
+            if ref["target_type"] == "evidence":
+                raise ValidationError(
+                    "evidence links are append-only and cannot be removed")
             allowed = actor["id"] == row["initiator_id"]
             if not allowed:
                 project = self._project_row(conn, row["project_id"])

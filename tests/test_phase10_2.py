@@ -140,7 +140,7 @@ class Phase102Templates(unittest.TestCase):
         st, _, body = self.api.dispatch("GET", "/api/health")
         self.assertEqual(st, 200)
         data = json.loads(body)
-        self.assertEqual(data["schema_version"], 23)
+        self.assertEqual(data["schema_version"], 24)
 
 
 if __name__ == "__main__":
