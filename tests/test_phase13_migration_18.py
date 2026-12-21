@@ -54,15 +54,15 @@ class Phase13Migration18Tests(unittest.TestCase):
     def test_fresh_database_reaches_version_18(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 21)
+            self.assertEqual(db.schema_version(), 22)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 22)))
+            self.assertEqual(versions, list(range(1, 23)))
             self.assertEqual(len(versions), len(set(versions)))
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 21)
+                .fetchone()[0], 22)
         finally:
             db.close()
 
@@ -112,7 +112,7 @@ class Phase13Migration18Tests(unittest.TestCase):
         self.assertEqual(set(snapshot.keys()), {"inv-done", "inv-run"})
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 21)
+            self.assertEqual(db.schema_version(), 22)
             conn = db.connect()
             rows = conn.execute(
                 "SELECT id, status, lifecycle_state FROM investigations "
@@ -134,7 +134,7 @@ class Phase13Migration18Tests(unittest.TestCase):
     def test_new_columns_accept_values(self):
         db = Database(self._path("columns.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 21)
+            self.assertEqual(db.schema_version(), 22)
             with db.transaction() as conn:
                 conn.execute(USER_SQL)
                 conn.execute(PROJECT_SQL)

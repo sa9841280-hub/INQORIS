@@ -24,6 +24,7 @@ from .knowledge_analytics import KnowledgeNetworkAnalyticsMixin
 from .federation import FederationMixin
 from .federation_platform import FederationPlatformMixin
 from .workflows import WorkflowMixin
+from .experiments import ExperimentMixin
 
 
 class PlatformService(
@@ -48,6 +49,7 @@ class PlatformService(
     FederationPlatformMixin,
     FederationMixin,
     WorkflowMixin,
+    ExperimentMixin,
     PlatformBase,
 ):
     """One coherent service combining identity, organizations, projects,

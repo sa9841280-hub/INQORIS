@@ -1153,4 +1153,55 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         SELECT 'lifecycle-backfill-' || id, id, 'draft', lifecycle_state, 'system:migration-21', 'backfilled at migration 21', '{"backfilled": true, "migration": 21}', strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00' FROM investigations;
         """
     ),
+
+    (
+        22,
+        "phase 14 experiment model and orchestration",
+        """
+        CREATE TABLE IF NOT EXISTS experiments (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            investigation_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+            group_id TEXT,
+            title TEXT NOT NULL,
+            objective TEXT,
+            hypothesis_id TEXT,
+            strategy TEXT NOT NULL DEFAULT 'manual',
+            state TEXT NOT NULL DEFAULT 'draft' CHECK (state IN ('draft','planned','queued','running','completed','failed','cancelled')),
+            execution_mode TEXT NOT NULL DEFAULT 'simulated' CHECK (execution_mode IN ('simulated','automated','external')),
+            inputs_json TEXT NOT NULL DEFAULT '{}',
+            parameters_json TEXT NOT NULL DEFAULT '{}',
+            constraints_json TEXT NOT NULL DEFAULT '{}',
+            success_criteria_json TEXT NOT NULL DEFAULT '[]',
+            metrics_json TEXT NOT NULL DEFAULT '[]',
+            config_fingerprint TEXT,
+            created_by TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            archived_at TEXT,
+            version INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE INDEX IF NOT EXISTS idx_experiments_project_state ON experiments(project_id, state);
+        CREATE INDEX IF NOT EXISTS idx_experiments_investigation_id ON experiments(investigation_id);
+        CREATE INDEX IF NOT EXISTS idx_experiments_group_id ON experiments(group_id);
+
+        CREATE TABLE IF NOT EXISTS experiment_dependencies (
+            experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+            depends_on_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (experiment_id, depends_on_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS experiment_state_events (
+            id TEXT PRIMARY KEY,
+            experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+            from_state TEXT NOT NULL,
+            to_state TEXT NOT NULL,
+            actor_id TEXT NOT NULL REFERENCES users(id),
+            reason TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_experiment_state_events_experiment_id ON experiment_state_events(experiment_id, created_at);
+        """
+    ),
 ]
