@@ -24,3 +24,9 @@ experiments/phase1/pilot-*/
 
 # Generated demo outputs (reproducible; do not commit)
 demos/**/out/
+
+# Local scratch output. It holds throwaway databases, server databases and
+# generated federation private keys, so it must never be committed.
+scratchpad/
+*.db-wal
+*.db-shm

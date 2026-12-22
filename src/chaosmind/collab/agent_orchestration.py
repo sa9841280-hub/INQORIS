@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -94,6 +95,14 @@ def _elapsed_seconds(start_iso: Optional[str]) -> float:
     if start.tzinfo is None:
         start = start.replace(tzinfo=timezone.utc)
     return max(0.0, (datetime.now(timezone.utc) - start).total_seconds())
+
+
+def _timeout_outcome(timeout_seconds: int) -> Dict[str, Any]:
+    """Outcome for a task whose adapter did not finish inside its timeout."""
+    return {"status": "timeout",
+            "error": {"code": "task_timeout",
+                      "message": "agent exceeded the task timeout"},
+            "duration_ms": int(timeout_seconds * 1000)}
 
 
 def _run_adapter(adapter: Any, brief: Dict[str, Any],
@@ -592,19 +601,32 @@ class AgentOrchestrationMixin:
         limits = self._json_load(run["limits_json"], DEFAULT_LIMITS)
         workers = min(int(limits.get("max_concurrency", 1)), len(prepared))
         outcomes: Dict[str, Dict[str, Any]] = {}
-        if workers > 1 and all(item[2].thread_safe for item in prepared):
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = {
-                    pool.submit(_run_adapter, item[2], item[3],
-                                int(item[0]["timeout_seconds"])): item[0]["id"]
-                    for item in prepared
-                }
-                for future, task_id in futures.items():
-                    outcomes[task_id] = future.result()
-        else:
-            for task, agent, adapter, brief in prepared:
-                outcomes[task["id"]] = _run_adapter(
-                    adapter, brief, int(task["timeout_seconds"]))
+        # A worker thread cannot be killed from Python. The scheduler therefore
+        # waits no longer than each task timeout, records a timeout outcome and
+        # stops waiting for the rest. A non-cooperative adapter thread can keep
+        # running in the background; its result is discarded and never stored.
+        pool = ThreadPoolExecutor(max_workers=max(1, workers))
+        started = time.monotonic()
+        try:
+            futures = {
+                pool.submit(_run_adapter, item[2], item[3],
+                            int(item[0]["timeout_seconds"])): item[0]
+                for item in prepared
+            }
+            for future, task in futures.items():
+                timeout_seconds = int(task["timeout_seconds"])
+                remaining = timeout_seconds - (time.monotonic() - started)
+                if remaining <= 0:
+                    future.cancel()
+                    outcomes[task["id"]] = _timeout_outcome(timeout_seconds)
+                    continue
+                try:
+                    outcomes[task["id"]] = future.result(timeout=remaining)
+                except FuturesTimeoutError:
+                    future.cancel()
+                    outcomes[task["id"]] = _timeout_outcome(timeout_seconds)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
         for task, agent, adapter, brief in prepared:
             self._persist_task_outcome(
                 conn, run, self._agent_task_row(conn, task["id"]), agent,

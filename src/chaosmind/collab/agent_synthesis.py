@@ -59,6 +59,41 @@ def _finding_sort_key_full(finding: Dict[str, Any]):
             json.dumps(challenges, sort_keys=True))
 
 
+def _provider_note(contributions: List[Dict[str, Any]]) -> str:
+    """Describe the providers that ran, using only adapter-reported facts.
+
+    A provider is never called deterministic or non-deterministic from its
+    name. Each adapter identity reports its own flag, and that report is
+    quoted, not verified here.
+    """
+    groups: Dict[str, Dict[str, Any]] = {}
+    for item in contributions:
+        provider = str(item.get("provider") or "unknown")
+        entry = groups.setdefault(provider, {"tasks": 0, "flags": set()})
+        entry["tasks"] += 1
+        entry["flags"].add(bool(item.get("deterministic")))
+    if not groups:
+        return "No agent task ran, so no provider is reported."
+    if set(groups) == {"deterministic"} and all(
+            entry["flags"] == {True} for entry in groups.values()):
+        return ("Only deterministic adapters ran in this environment. "
+                "No language-model provider was called.")
+    parts = []
+    for provider in sorted(groups):
+        entry = groups[provider]
+        if entry["flags"] == {True}:
+            kind = "adapter reports determinism"
+        elif entry["flags"] == {False}:
+            kind = "adapter reports non-determinism"
+        else:
+            kind = "adapters disagree on determinism"
+        parts.append("%s (%d task(s); %s)"
+                     % (provider, entry["tasks"], kind))
+    return ("Adapters used: %s. No determinism claim is verified here; each "
+            "adapter identity reports its own flag."
+            % "; ".join(parts))
+
+
 def _dedupe_challenges(challenges: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Keep one challenge per content key, preserving content order.
 
@@ -296,12 +331,15 @@ class AgentSynthesisMixin:
                  for row in evidence_rows
                  if "type" in row.keys() and "source" in row.keys()],
                 key=lambda item: item["id"]),
-            "needs_human": [
-                {"claim_id": item.get("claim_id"),
-                 "statement": item.get("statement"),
-                 "reason": "a finding needs a human decision"}
-                for item in buckets["needs_human"]
-            ],
+            # Sorted by content: the bucket order follows database rows, which
+            # use generated ids, so it must never decide the stored order.
+            "needs_human": sorted(
+                [{"claim_id": item.get("claim_id"),
+                  "statement": item.get("statement"),
+                  "reason": "a finding needs a human decision"}
+                 for item in buckets["needs_human"]],
+                key=lambda item: (str(item["claim_id"]),
+                                  str(item["statement"]))),
             "insufficient_evidence": sorted(
                 [{k: v for k, v in item.items()
                   if k in ("claim_id", "statement", "classification",
@@ -350,9 +388,7 @@ class AgentSynthesisMixin:
                            "uncertainty", "traceable", "challenges")}
                  for finding in classified],
                 key=_finding_sort_key_full),
-            "provider_note": (
-                "Only deterministic adapters ran in this environment. No "
-                "language-model provider was called."),
+            "provider_note": _provider_note(contributions),
         }
         # Challenges raised by the orchestrator itself record how a prior
         # finding changed. They are kept in the execution history and in the
@@ -516,8 +552,7 @@ class AgentSynthesisMixin:
                                  for item in result.get("agents", []))
                      or "none")
         lines.append("- Determined by: %s"
-                     % "deterministic specialist adapters; no language-model "
-                       "provider was called")
+                     % result.get("provider_note", "not recorded"))
         lines.append("")
         run_time = result.get("run_created_at") or "not recorded"
         lines.append("Run time: " + str(run_time))

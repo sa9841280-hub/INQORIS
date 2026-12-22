@@ -314,10 +314,15 @@ class DeterministicSpecialistAdapter(AgentAdapter):
         out = self._base(brief, "analyst")
         claims = self._claims(brief)
         evidence_ids: Dict[str, List[str]] = {}
+        # Direction of each evidence item, so a shared item is never reported
+        # as supporting a claim that the record says it contradicts.
+        directions: Dict[str, set] = {}
         for claim in claims:
             for item in claim["evidence"]:
                 if item["id"]:
                     evidence_ids.setdefault(item["id"], []).append(claim["id"])
+                    directions.setdefault(item["id"], set()).add(
+                        item["direction"])
         for claim in claims:
             support, against = self._split(claim)
             if support and against:
@@ -338,32 +343,58 @@ class DeterministicSpecialistAdapter(AgentAdapter):
                     "limitations": ["causal ordering is not established"],
                 })
             if len(claim["evidence"]) == 1:
-                out["findings"].append({
-                    "claim_id": claim["id"],
-                    "statement": (
-                        "The conclusion for claim %s rests on a single "
-                        "observation, so a replicate is needed." % claim["id"]),
-                    "confidence": 0.4,
-                    "evidence_support": [
-                        {"type": "evidence", "id": e["id"], "label": e["summary"]}
-                        for e in claim["evidence"] if e["id"]],
-                    "evidence_contradict": [],
-                    "assumptions": [],
-                    "limitations": ["single observation, no replicate"],
-                })
+                # One observation is not automatically support. The direction
+                # recorded for the item decides which side it is filed under.
+                single = claim["evidence"][0]
+                single_ref = ([{"type": "evidence", "id": single["id"],
+                                "label": single["summary"]}]
+                              if single["id"] else [])
+                if single["direction"] == "contradicts":
+                    out["findings"].append({
+                        "claim_id": claim["id"],
+                        "statement": (
+                            "Claim %s rests on a single contradicting "
+                            "observation, so it cannot be accepted and a "
+                            "replicate is needed." % claim["id"]),
+                        "confidence": 0.45,
+                        "evidence_support": [],
+                        "evidence_contradict": single_ref,
+                        "assumptions": [],
+                        "limitations": [
+                            "single observation, no replicate",
+                            "no supporting evidence was recorded",
+                        ],
+                    })
+                else:
+                    out["findings"].append({
+                        "claim_id": claim["id"],
+                        "statement": (
+                            "The conclusion for claim %s rests on a single "
+                            "supporting observation, so a replicate is needed."
+                            % claim["id"]),
+                        "confidence": 0.4,
+                        "evidence_support": single_ref,
+                        "evidence_contradict": [],
+                        "assumptions": [],
+                        "limitations": ["single observation, no replicate"],
+                    })
         shared = sorted({eid for eid, cids in evidence_ids.items()
                          if len(cids) > 1})
         if shared:
+            chosen = shared[:5]
+            # Only an item recorded as support may sit in the support list.
             out["findings"].append({
                 "claim_id": None,
                 "statement": (
-                    "Evidence %s supports more than one claim, so the claims are "
-                    "not independent comparisons." % ", ".join(shared[:5])),
+                    "Evidence %s is used by more than one claim, so the claims "
+                    "are not independent comparisons." % ", ".join(chosen)),
                 "confidence": 0.6,
                 "evidence_support": [
                     {"type": "evidence", "id": eid, "label": ""}
-                    for eid in shared[:5]],
-                "evidence_contradict": [],
+                    for eid in chosen if directions.get(eid) == {"supports"}],
+                "evidence_contradict": [
+                    {"type": "evidence", "id": eid, "label": ""}
+                    for eid in chosen if directions.get(eid) == {"contradicts"}],
                 "assumptions": ["evidence can be reused across claims"],
                 "limitations": ["shared evidence weakens independence"],
             })
@@ -414,10 +445,13 @@ class DeterministicSpecialistAdapter(AgentAdapter):
                     "A controlled comparison is the smallest experiment that "
                     "can separate the evidence for claim %s." % claim["id"]),
                 "confidence": 0.5,
+                # File each evidence item under its recorded direction only.
                 "evidence_support": [
                     {"type": "evidence", "id": e["id"], "label": e["summary"]}
-                    for e in claim["evidence"] if e["id"]],
-                "evidence_contradict": [],
+                    for e in support if e["id"]],
+                "evidence_contradict": [
+                    {"type": "evidence", "id": e["id"], "label": e["summary"]}
+                    for e in against if e["id"]],
                 "assumptions": ["the factor can be varied independently"],
                 "limitations": ["experiment not executed in this environment"],
             })

@@ -178,8 +178,7 @@ class DeterministicExecutionTests(Phase15Case):
         report = self.svc.orchestration_report(self.actor_id, run_id)
         self.assertIn("multi-agent investigation report", report["markdown"])
         self.assertIn(
-            "Determined by: deterministic specialist adapters; "
-            "no language-model provider was called",
+            "Determined by: " + result["provider_note"],
             report["markdown"],
         )
         self.assertIn("Run time:", report["markdown"])
