@@ -503,6 +503,114 @@ def cmd_experiment(args: argparse.Namespace) -> int:
         service.close()
 
 
+def cmd_agent(args: argparse.Namespace) -> int:
+    from chaosmind.collab.errors import PlatformError
+    from chaosmind.collab.service import PlatformService
+    actor = getattr(args, "actor", None)
+    if not actor:
+        print("Error: --actor is required for agent commands",
+              file=sys.stderr)
+        return 2
+    db_path = (getattr(args, "db", None)
+               or os.environ.get("CHAOSMIND_PLATFORM_DB")
+               or "chaosmind_platform.db")
+    action = getattr(args, "agent_action", None)
+    service = PlatformService(db_path=db_path)
+    try:
+        if action == "register":
+            result = service.register_agent(
+                actor, args.name, args.role, version=args.agent_version,
+                description=args.description,
+                capabilities=args.capabilities,
+                task_types=args.task_types,
+                domains=args.domains,
+                adapter_id=args.adapter,
+                permissions=args.permissions,
+                limits=_load_json_option(args.limits),
+                model_id=args.model_id)
+        elif action == "list":
+            result = service.list_agents(actor, role=args.role_filter,
+                                         status=args.status)
+        elif action == "show":
+            result = service.get_agent(actor, args.agent_id)
+        elif action == "match":
+            result = service.match_agents(
+                actor, args.task_type, domain=args.domain,
+                required_capabilities=args.capabilities, role=args.role_filter)
+        elif action == "orchestrate":
+            result = service.create_orchestration(
+                actor, args.project, args.objective,
+                investigation_id=args.investigation,
+                context=_load_json_option(args.context),
+                evidence=_load_json_option(args.evidence),
+                claims=_load_json_option(args.claims),
+                seed=args.seed,
+                limits=_load_json_option(args.limits),
+                domain=args.domain,
+                auto_synthesize=not args.no_synthesis)
+        elif action == "runs":
+            result = service.list_orchestrations(
+                actor, project_reference=args.project, status=args.status)
+        elif action == "run":
+            result = service.run_orchestration(actor, args.run_id,
+                                               max_steps=args.max_steps)
+        elif action == "step":
+            result = service.step_orchestration(actor, args.run_id)
+        elif action == "status":
+            result = service.get_orchestration(actor, args.run_id)
+        elif action == "tasks":
+            result = service.list_orchestration_tasks(actor, args.run_id)
+        elif action == "events":
+            result = service.orchestration_events(actor, args.run_id)
+        elif action == "messages":
+            result = service.list_agent_messages(actor, args.run_id,
+                                                kind=args.kind,
+                                                task_id=args.task)
+        elif action == "message":
+            result = service.post_agent_message(
+                actor, args.run_id, args.kind,
+                payload=_load_json_option(args.payload),
+                task_id=args.task, sender_type=args.sender_type,
+                sender_id=args.sender_id)
+        elif action == "findings":
+            result = service.list_run_findings(actor, args.run_id,
+                                               status=args.status)
+        elif action == "challenges":
+            result = service.list_run_challenges(actor, args.run_id,
+                                                 status=args.status)
+        elif action == "resolve":
+            result = service.resolve_challenge(
+                actor, args.challenge_id, args.decision, args.resolution,
+                evidence_refs=_load_json_option(args.evidence))
+        elif action == "cancel":
+            result = service.cancel_orchestration(actor, args.run_id,
+                                                  reason=args.reason)
+        elif action == "resume":
+            result = service.resume_orchestration(actor, args.run_id,
+                                                  reason=args.reason)
+        elif action == "synthesize":
+            result = service.synthesize_orchestration(actor, args.run_id)
+        elif action == "result":
+            result = service.get_orchestration_result(actor, args.run_id)
+        elif action == "report":
+            result = service.orchestration_report(actor, args.run_id)
+        else:
+            print("Error: unknown agent action: %s" % action,
+                  file=sys.stderr)
+            return 2
+        print(json.dumps(result, indent=2, default=str))
+        return 0
+    except PlatformError as exc:
+        print("Error: [%s] %s" % (exc.code, exc.message),
+              file=sys.stderr)
+        return 1
+    except (ValueError, TypeError, OSError) as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        service.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inqoris",
@@ -705,6 +813,147 @@ def build_parser() -> argparse.ArgumentParser:
     exp_evidence.add_argument("--relation", required=True,
                               choices=("supports", "contradicts"))
     exp_evidence.add_argument("--note", default=None)
+
+    agent_parser = subparsers.add_parser(
+        "agent",
+        help="Register agents and run Phase 15 orchestrations.")
+    agent_parser.add_argument("--actor", default=None, help="Acting user id.")
+    agent_parser.add_argument("--db", default=None,
+                              help="Platform SQLite database path.")
+    agent_sub = agent_parser.add_subparsers(dest="agent_action",
+                                            required=True)
+
+    def _agent_common(leaf):
+        leaf.add_argument("--actor", default=argparse.SUPPRESS,
+                          help="Acting user id.")
+        leaf.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+        leaf.set_defaults(func=cmd_agent)
+        return leaf
+
+    a_register = _agent_common(agent_sub.add_parser(
+        "register", help="Register a specialist agent."))
+    a_register.add_argument("--name", required=True)
+    a_register.add_argument("--role", required=True,
+                            choices=("researcher", "analyst", "experimenter",
+                                     "critic", "synthesizer"))
+    a_register.add_argument("--agent-version", default="1")
+    a_register.add_argument("--description", default=None)
+    a_register.add_argument("--capabilities", nargs="*", default=None)
+    a_register.add_argument("--task-types", nargs="*", default=None)
+    a_register.add_argument("--domains", nargs="*", default=None)
+    a_register.add_argument("--permissions", nargs="*", default=None)
+    a_register.add_argument("--adapter", default=None)
+    a_register.add_argument("--model-id", default=None)
+    a_register.add_argument("--limits", default=None)
+
+    a_list = _agent_common(agent_sub.add_parser("list", help="List agents."))
+    a_list.add_argument("--role", dest="role_filter", default=None)
+    a_list.add_argument("--status", default=None)
+
+    a_show = _agent_common(agent_sub.add_parser("show", help="Show one agent."))
+    a_show.add_argument("agent_id")
+
+    a_match = _agent_common(agent_sub.add_parser(
+        "match", help="Match agents to a task type."))
+    a_match.add_argument("--task-type", required=True)
+    a_match.add_argument("--domain", default=None)
+    a_match.add_argument("--role", dest="role_filter", default=None)
+    a_match.add_argument("--capabilities", nargs="*", default=None)
+
+    a_orch = _agent_common(agent_sub.add_parser(
+        "orchestrate", help="Create a multi-agent orchestration run."))
+    a_orch.add_argument("--project", required=True)
+    a_orch.add_argument("--objective", required=True)
+    a_orch.add_argument("--investigation", default=None)
+    a_orch.add_argument("--context", default=None)
+    a_orch.add_argument("--evidence", default=None)
+    a_orch.add_argument("--claims", default=None)
+    a_orch.add_argument("--domain", default=None)
+    a_orch.add_argument("--seed", type=int, default=0)
+    a_orch.add_argument("--limits", default=None)
+    a_orch.add_argument("--no-synthesis", action="store_true")
+
+    a_runs = _agent_common(agent_sub.add_parser(
+        "runs", help="List orchestration runs."))
+    a_runs.add_argument("--project", default=None)
+    a_runs.add_argument("--status", default=None)
+
+    a_run = _agent_common(agent_sub.add_parser(
+        "run", help="Execute a run to completion."))
+    a_run.add_argument("run_id")
+    a_run.add_argument("--max-steps", type=int, default=None)
+
+    a_step = _agent_common(agent_sub.add_parser(
+        "step", help="Execute one scheduling step."))
+    a_step.add_argument("run_id")
+
+    a_status = _agent_common(agent_sub.add_parser(
+        "status", help="Show one orchestration run."))
+    a_status.add_argument("run_id")
+
+    a_tasks = _agent_common(agent_sub.add_parser(
+        "tasks", help="List tasks of a run."))
+    a_tasks.add_argument("run_id")
+
+    a_events = _agent_common(agent_sub.add_parser(
+        "events", help="List the append-only execution history."))
+    a_events.add_argument("run_id")
+
+    a_messages = _agent_common(agent_sub.add_parser(
+        "messages", help="List structured messages of a run."))
+    a_messages.add_argument("run_id")
+    a_messages.add_argument("--kind", default=None)
+    a_messages.add_argument("--task", default=None)
+
+    a_message = _agent_common(agent_sub.add_parser(
+        "message", help="Post a structured message to a run."))
+    a_message.add_argument("run_id")
+    a_message.add_argument("--kind", required=True)
+    a_message.add_argument("--payload", default=None)
+    a_message.add_argument("--task", default=None)
+    a_message.add_argument("--sender-type", default="user")
+    a_message.add_argument("--sender-id", default=None)
+
+    a_findings = _agent_common(agent_sub.add_parser(
+        "findings", help="List findings of a run."))
+    a_findings.add_argument("run_id")
+    a_findings.add_argument("--status", default=None)
+
+    a_challenges = _agent_common(agent_sub.add_parser(
+        "challenges", help="List challenges of a run."))
+    a_challenges.add_argument("run_id")
+    a_challenges.add_argument("--status", default=None)
+
+    a_resolve = _agent_common(agent_sub.add_parser(
+        "resolve", help="Resolve a challenge with a decision."))
+    a_resolve.add_argument("challenge_id")
+    a_resolve.add_argument("--decision", required=True,
+                          choices=("accepted", "rejected", "unresolved"))
+    a_resolve.add_argument("--resolution", required=True)
+    a_resolve.add_argument("--evidence", default=None)
+
+    a_cancel = _agent_common(agent_sub.add_parser(
+        "cancel", help="Cancel a run."))
+    a_cancel.add_argument("run_id")
+    a_cancel.add_argument("--reason", default=None)
+
+    a_resume = _agent_common(agent_sub.add_parser(
+        "resume", help="Resume a paused or failed run."))
+    a_resume.add_argument("run_id")
+    a_resume.add_argument("--reason", default=None)
+
+    a_synth = _agent_common(agent_sub.add_parser(
+        "synthesize", help="Rebuild the synthesized result."))
+    a_synth.add_argument("run_id")
+
+    a_result = _agent_common(agent_sub.add_parser(
+        "result", help="Show the structured result."))
+    a_result.add_argument("run_id")
+
+    a_report = _agent_common(agent_sub.add_parser(
+        "report", help="Show the human-readable report."))
+    a_report.add_argument("run_id")
 
     return parser
 

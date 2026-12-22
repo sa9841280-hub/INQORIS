@@ -26,6 +26,10 @@ from .federation_platform import FederationPlatformMixin
 from .workflows import WorkflowMixin
 from .experiments import ExperimentMixin
 from .experiment_validation import ExperimentValidationMixin
+from .agent_registry import AgentRegistryMixin
+from .agent_communication import AgentCommunicationMixin
+from .agent_synthesis import AgentSynthesisMixin
+from .agent_orchestration import AgentOrchestrationMixin
 
 
 class PlatformService(
@@ -52,6 +56,10 @@ class PlatformService(
     WorkflowMixin,
     ExperimentMixin,
     ExperimentValidationMixin,
+    AgentRegistryMixin,
+    AgentCommunicationMixin,
+    AgentSynthesisMixin,
+    AgentOrchestrationMixin,
     PlatformBase,
 ):
     """One coherent service combining identity, organizations, projects,

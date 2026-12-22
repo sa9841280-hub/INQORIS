@@ -293,6 +293,31 @@ HANDLER_MAP: Dict[str, Tuple[Optional[str], int]] = {
     "get_job": ("get_job", 200),
     "list_jobs": ("list_jobs", 200),
     "cancel_job": ("cancel_job", 200),
+    # Phase 15 multi-agent orchestration
+    "agent_adapters": ("list_agent_adapters", 200),
+    "register_agent": ("register_agent", 201),
+    "list_agents": ("list_agents", 200),
+    "get_agent": ("get_agent", 200),
+    "deactivate_agent": ("deactivate_agent", 200),
+    "activate_agent": ("activate_agent", 200),
+    "match_agents": ("match_agents", 200),
+    "create_orchestration": ("create_orchestration", 201),
+    "list_orchestrations": ("list_orchestrations", 200),
+    "get_orchestration": ("get_orchestration", 200),
+    "list_orchestration_tasks": ("list_orchestration_tasks", 200),
+    "orchestration_events": ("orchestration_events", 200),
+    "run_orchestration": ("run_orchestration", 200),
+    "step_orchestration": ("step_orchestration", 200),
+    "cancel_orchestration": ("cancel_orchestration", 200),
+    "resume_orchestration": ("resume_orchestration", 200),
+    "post_agent_message": ("post_agent_message", 201),
+    "list_agent_messages": ("list_agent_messages", 200),
+    "list_run_findings": ("list_run_findings", 200),
+    "list_run_challenges": ("list_run_challenges", 200),
+    "resolve_challenge": ("resolve_challenge", 200),
+    "synthesize_orchestration": ("synthesize_orchestration", 200),
+    "get_orchestration_result": ("get_orchestration_result", 200),
+    "orchestration_report": ("orchestration_report", 200),
 }
 
 
@@ -627,6 +652,33 @@ class PlatformAPI:
         r("GET", r"/api/jobs", "required", self._h_list_jobs)
         r("GET", r"/api/jobs/(?P<job_id>[^/]+)", "required", self._h_get_job)
         r("POST", r"/api/jobs/(?P<job_id>[^/]+)/cancel", "required", self._h_cancel_job)
+        # Phase 15 multi-agent orchestration
+        r("GET", r"/api/agents/adapters", "required", self._h_agent_adapters)
+        r("POST", r"/api/agents", "required", self._h_register_agent)
+        r("GET", r"/api/agents", "required", self._h_list_agents)
+        r("GET", r"/api/agents/match", "required", self._h_match_agents)
+        r("GET", r"/api/agents/(?P<agent_id>[^/]+)", "required", self._h_get_agent)
+        r("POST", r"/api/agents/(?P<agent_id>[^/]+)/deactivate", "required", self._h_deactivate_agent)
+        r("POST", r"/api/agents/(?P<agent_id>[^/]+)/activate", "required", self._h_activate_agent)
+        r("POST", r"/api/projects/(?P<project>[^/]+)/orchestrations", "required", self._h_create_orchestration)
+        r("GET", r"/api/projects/(?P<project>[^/]+)/orchestrations", "required", self._h_list_orchestrations)
+        r("GET", r"/api/orchestrations", "required", self._h_list_orchestrations)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)", "required", self._h_get_orchestration)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/tasks", "required", self._h_list_orchestration_tasks)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/events", "required", self._h_orchestration_events)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/run", "required", self._h_run_orchestration)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/step", "required", self._h_step_orchestration)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/cancel", "required", self._h_cancel_orchestration)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/resume", "required", self._h_resume_orchestration)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/messages", "required", self._h_post_agent_message)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/messages", "required", self._h_list_agent_messages)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/findings", "required", self._h_list_run_findings)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/challenges", "required", self._h_list_run_challenges)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/challenges/(?P<challenge_id>[^/]+)/resolve",
+          "required", self._h_resolve_challenge)
+        r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/synthesize", "required", self._h_synthesize_orchestration)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/result", "required", self._h_get_orchestration_result)
+        r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/report", "required", self._h_orchestration_report)
 
     def __getattr__(self, name: str):
         if name.startswith("_h_"):
