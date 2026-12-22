@@ -110,9 +110,9 @@ after the transition and recorded in the final validation report.
   `780bc81ecc1aa8d8f99c02f51c7178ead20123216515310ef3f229f41058a183`.
   Size and modification time are unchanged.
 - Old-name audit before changes: 2945 case-insensitive occurrences in 632
-  text files. After changes: 2886 occurrences in 620 files. The remaining
+  text files. After changes: 2889 occurrences in 620 files. The remaining
   occurrences classify as historical 1742, technical legacy 1087,
-  intentional previous identity or remote 29, transition record 18, and
+  intentional previous identity or remote 29, transition record 21, and
   intentional test reference 10. Unresolved active-branding defects: 0.
 
 ## Untracked backup files
