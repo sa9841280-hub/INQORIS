@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "case_id": "case_01",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "category": "argument_swap"
+    },
+    {
+      "case_id": "case_02",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "category": "call_binding"
+    },
+    {
+      "case_id": "case_03",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "verify",
+      "category": "constant_condition"
+    },
+    {
+      "case_id": "case_04",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "scan",
+      "category": "unreachable"
+    },
+    {
+      "case_id": "case_05",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "classify",
+      "category": "missing_return"
+    },
+    {
+      "case_id": "case_06",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "selection",
+      "category": "return_type"
+    },
+    {
+      "case_id": "case_07",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "encode",
+      "category": "reassignment"
+    },
+    {
+      "case_id": "case_08",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "valid",
+      "category": "self_comparison"
+    },
+    {
+      "case_id": "case_09",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "route",
+      "category": "duplicate_branch"
+    },
+    {
+      "case_id": "case_10",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "combine",
+      "category": "constant_expression"
+    },
+    {
+      "case_id": "case_11",
+      "kind": "clean",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "clean"
+    },
+    {
+      "case_id": "case_12",
+      "kind": "ambiguous",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "ambiguous"
+    },
+    {
+      "case_id": "case_13",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "adjust",
+      "category": "undetectable"
+    }
+  ]
+}

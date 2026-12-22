@@ -1,0 +1,490 @@
+{
+  "cases": [
+    {
+      "case_id": "v01_defaults_variadic",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v02_keyword_only",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v03_wrapper_star",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v04_decorated",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v05_import_alias",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v06_same_names",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v07_reordered_symmetric",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v08_numeric_conversion",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v09_optional_explicit",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v10_annotated_union",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v11_inheritance_duck",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v12_generic",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v13_compatible_reassignment",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v14_relative_import",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v15_reexport",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v16_circular",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v17_star_import",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v18_dynamic_optional",
+      "kind": "clean",
+      "category": "imports",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v19_constant_conditions",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v20_unreachable_defensive",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v21_exception_flow",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v22_early_returns",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v23_three_module_flow",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v24_conversion_before_use",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v25_text_repeat",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v26_comparison_across_types",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v27_container_flow",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v28_conditional_import",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v29_keyword_reorder",
+      "kind": "clean",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v30_star_call",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v31_unannotated_union",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v32_duplicate_branch",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v33_nan_check",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v34_implicit_optional",
+      "kind": "clean",
+      "category": "types",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v35_dead_guard",
+      "kind": "clean",
+      "category": "control_flow",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "v36_posonly_keyword",
+      "kind": "clean",
+      "category": "calls",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "d01_missing_argument",
+      "kind": "defect",
+      "category": "call_binding",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d02_keyword_typo",
+      "kind": "defect",
+      "category": "call_binding",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d03_posonly_keyword",
+      "kind": "defect",
+      "category": "call_binding",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d04_cross_binding",
+      "kind": "defect",
+      "category": "call_binding",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d05_cross_return_type",
+      "kind": "defect",
+      "category": "type_use",
+      "defect_file": "logic.py",
+      "defect_function": "total",
+      "expected": "detect",
+      "expected_class": "inferred"
+    },
+    {
+      "case_id": "d06_cross_argument_swap",
+      "kind": "defect",
+      "category": "argument_swap",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "heuristic"
+    },
+    {
+      "case_id": "d07_cross_reassignment",
+      "kind": "defect",
+      "category": "reassignment",
+      "defect_file": "logic.py",
+      "defect_function": "total",
+      "expected": "detect",
+      "expected_class": "inferred"
+    },
+    {
+      "case_id": "d08_cross_import_type",
+      "kind": "defect",
+      "category": "type_use",
+      "defect_file": "logic.py",
+      "defect_function": "total",
+      "expected": "detect",
+      "expected_class": "inferred"
+    },
+    {
+      "case_id": "d09_constant_condition",
+      "kind": "defect",
+      "category": "control_flow",
+      "defect_file": "logic.py",
+      "defect_function": "choose",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d10_duplicate_branch",
+      "kind": "defect",
+      "category": "control_flow",
+      "defect_file": "logic.py",
+      "defect_function": "route",
+      "expected": "detect",
+      "expected_class": "heuristic"
+    },
+    {
+      "case_id": "d11_self_comparison",
+      "kind": "defect",
+      "category": "comparison",
+      "defect_file": "logic.py",
+      "defect_function": "check",
+      "expected": "detect",
+      "expected_class": "heuristic"
+    },
+    {
+      "case_id": "d12_missing_return",
+      "kind": "defect",
+      "category": "return",
+      "defect_file": "logic.py",
+      "defect_function": "rate",
+      "expected": "detect",
+      "expected_class": "inferred"
+    },
+    {
+      "case_id": "d13_reassignment_type",
+      "kind": "defect",
+      "category": "reassignment",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "expected": "detect",
+      "expected_class": "inferred"
+    },
+    {
+      "case_id": "d14_unreachable_assignment",
+      "kind": "defect",
+      "category": "control_flow",
+      "defect_file": "logic.py",
+      "defect_function": "clean",
+      "expected": "detect",
+      "expected_class": "direct"
+    },
+    {
+      "case_id": "d15_same_type_return",
+      "kind": "ambiguous",
+      "category": "return",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "d16_same_type_transform",
+      "kind": "ambiguous",
+      "category": "cross_file",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "d17_wrong_comparison",
+      "kind": "ambiguous",
+      "category": "comparison",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    },
+    {
+      "case_id": "d18_reordered_names",
+      "kind": "ambiguous",
+      "category": "argument_swap",
+      "defect_file": null,
+      "defect_function": null,
+      "expected": "abstain",
+      "expected_class": null
+    }
+  ]
+}

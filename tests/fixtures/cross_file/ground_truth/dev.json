@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "case_id": "case_01",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "category": "return_type_use"
+    },
+    {
+      "case_id": "case_02",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "apply",
+      "category": "argument_swap"
+    },
+    {
+      "case_id": "case_03",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "apply",
+      "category": "call_binding"
+    },
+    {
+      "case_id": "case_04",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "category": "return_type_use"
+    },
+    {
+      "case_id": "case_05",
+      "kind": "defect",
+      "defect_file": "logic.py",
+      "defect_function": "run",
+      "category": "imported_reassignment"
+    },
+    {
+      "case_id": "case_06",
+      "kind": "clean",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "clean"
+    },
+    {
+      "case_id": "case_07",
+      "kind": "clean",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "clean"
+    },
+    {
+      "case_id": "case_08",
+      "kind": "clean",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "clean"
+    },
+    {
+      "case_id": "case_09",
+      "kind": "ambiguous",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "ambiguous"
+    },
+    {
+      "case_id": "case_10",
+      "kind": "clean",
+      "defect_file": null,
+      "defect_function": null,
+      "category": "clean"
+    }
+  ]
+}

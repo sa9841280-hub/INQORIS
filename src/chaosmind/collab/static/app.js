@@ -1,0 +1,1879 @@
+/* INQORIS collaborative platform web client.
+ * Functional single-page app over the documented JSON API.
+ * All user content is inserted with textContent to avoid HTML injection.
+ */
+(function () {
+  "use strict";
+
+  var TOKEN_KEY = "chaosmind_platform_token";
+  var state = {
+    token: sessionStorage.getItem(TOKEN_KEY) || null,
+    user: null,
+    orgs: [],
+    project: null,
+    discussion: null,
+    replyTo: null,
+    domains: [],
+    artifactVersions: {}
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "class") node.className = attrs[k];
+        else if (k === "text") node.textContent = attrs[k];
+        else if (k === "href") node.setAttribute("href", attrs[k]);
+        else if (k.indexOf("on") === 0 && typeof attrs[k] === "function") {
+          node.addEventListener(k.slice(2), attrs[k]);
+        } else if (attrs[k] !== null && attrs[k] !== undefined) {
+          node.setAttribute(k, attrs[k]);
+        }
+      });
+    }
+    (children || []).forEach(function (child) {
+      if (child === null || child === undefined) return;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  function message(text, isError) {
+    var box = $("global-message");
+    box.textContent = text;
+    box.className = "message" + (isError ? " error-box" : "");
+    box.classList.remove("hidden");
+    if (!isError) {
+      window.setTimeout(function () { box.classList.add("hidden"); }, 4000);
+    }
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = options.headers || {};
+    headers["Accept"] = "application/json";
+    if (options.body !== undefined && !(options.body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (state.token) headers["Authorization"] = "Bearer " + state.token;
+    return fetch(path, {
+      method: options.method || "GET",
+      headers: headers,
+      body: options.body === undefined ? undefined :
+        (typeof options.body === "string" ? options.body : JSON.stringify(options.body))
+    }).then(function (res) {
+      if (res.status === 401 && state.token) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        state.token = null;
+        state.user = null;
+        showAuth();
+        throw new Error("Session expired. Please sign in again.");
+      }
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
+        if (!res.ok) {
+          var msg = data && data.error ? data.error.message : ("Request failed (" + res.status + ")");
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function showAuth() {
+    $("auth-panel").classList.remove("hidden");
+    $("app-panel").classList.add("hidden");
+    $("logout-btn").classList.add("hidden");
+    $("whoami").textContent = "Not signed in";
+  }
+
+  function showApp() {
+    $("auth-panel").classList.add("hidden");
+    $("app-panel").classList.remove("hidden");
+    $("logout-btn").classList.remove("hidden");
+    $("whoami").textContent = "Signed in as " + state.user.username;
+    showView("discover");
+    loadDiscover();
+    loadUnread();
+  }
+
+  function showView(name) {
+    ["discover", "projects", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project"].forEach(function (v) {
+      var node = $("view-" + v);
+      if (node) node.classList.add("hidden");
+    });
+    $("view-" + name).classList.remove("hidden");
+    document.querySelectorAll("#main-tabs button").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-view") === name);
+    });
+  }
+
+  function setSession(data) {
+    state.token = data.token;
+    state.user = data.user;
+    sessionStorage.setItem(TOKEN_KEY, data.token);
+    showApp();
+  }
+
+  function initials(project) {
+    return (project.slug || project.name || "").slice(0, 3);
+  }
+
+  function renderProjectCard(project, showOpen) {
+    var tags = (project.tags || []).map(function (t) { return el("span", {class: "tag", text: t}); });
+    var children = [
+      el("h4", {text: project.name}),
+      el("div", {class: "meta", text: "by " + (project.owner ? project.owner.username : "unknown") +
+        " · " + project.visibility + " · " + (project.status || "active") +
+        (project.category ? " · " + project.category : "") +
+        (project.org ? " · org: " + project.org.name : "") +
+        (project.team ? " · team: " + project.team.name : "")}),
+      el("p", {text: project.description || ""})
+    ];
+    if (tags.length) children.push(el("div", {class: "tags"}, tags));
+    if (showOpen) {
+      children.push(el("div", {class: "row"}, [
+        el("button", {class: "small", text: "Open project", onclick: function () { openProject(project.slug); }})
+      ]));
+    }
+    return el("div", {class: "item"}, children);
+  }
+
+  /* ---------------- Auth ---------------- */
+  $("login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    $("login-error").textContent = "";
+    api("/api/auth/login", {
+      method: "POST",
+      body: {identifier: fd.get("identifier"), password: fd.get("password")}
+    }).then(setSession).catch(function (err) { $("login-error").textContent = err.message; });
+  });
+
+  $("register-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    $("register-error").textContent = "";
+    api("/api/auth/register", {
+      method: "POST",
+      body: {
+        username: fd.get("username"), email: fd.get("email"),
+        display_name: fd.get("display_name") || undefined,
+        password: fd.get("password")
+      }
+    }).then(setSession).catch(function (err) { $("register-error").textContent = err.message; });
+  });
+
+  $("logout-btn").addEventListener("click", function () {
+    api("/api/auth/logout", {method: "POST", body: {}}).finally(function () {
+      sessionStorage.removeItem(TOKEN_KEY);
+      state.token = null;
+      state.user = null;
+      showAuth();
+    });
+  });
+
+  /* ---------------- Navigation ---------------- */
+  document.querySelectorAll("#main-tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var view = btn.getAttribute("data-view");
+      showView(view);
+      if (view === "discover") loadDiscover();
+      if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
+      if (view === "organizations") loadOrganizations();
+      if (view === "autonomous") loadAutonomous();
+      if (view === "knowledge") loadKnowledge();
+      if (view === "templates") loadTemplates();
+      if (view === "relationships") loadRelationships();
+      if (view === "reviews") loadReviews();
+      if (view === "network") loadNetwork();
+      if (view === "federation") loadFederation();
+      if (view === "invitations") loadInvitations();
+      if (view === "notifications") loadNotifications();
+    });
+  });
+
+  document.querySelectorAll("#project-tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var tab = btn.getAttribute("data-ptab");
+      ["profile", "artifacts", "discussions", "tasks", "investigations", "contributions", "lineage", "members", "activity", "research"].forEach(function (t) {
+        $("ptab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll("#project-tabs button").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+    });
+  });
+
+  $("back-to-projects-btn").addEventListener("click", function () {
+    state.project = null;
+    showView("projects");
+    loadProjects();
+  });
+
+  /* ---------------- Discover ---------------- */
+  function loadDiscover() {
+    var params = new URLSearchParams();
+    var q = $("discover-q").value.trim();
+    var cat = $("discover-category").value.trim();
+    var tag = $("discover-tag").value.trim();
+    if (q) params.set("q", q);
+    if (cat) params.set("category", cat);
+    if (tag) params.set("tag", tag);
+    api("/api/discover/projects?" + params.toString()).then(function (data) {
+      var box = $("discover-results");
+      clear(box);
+      if (!data.projects.length) {
+        box.appendChild(el("p", {class: "meta", text: "No public projects found."}));
+        return;
+      }
+      data.projects.forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
+    }).catch(function (err) { message(err.message, true); });
+  }
+  $("discover-btn").addEventListener("click", loadDiscover);
+
+  /* ---------------- Organizations ---------------- */
+  function loadOrganizations() {
+    api("/api/organizations").then(function (data) {
+      state.orgs = data.organizations;
+      var box = $("orgs-list");
+      clear(box);
+      if (!data.organizations.length) {
+        box.appendChild(el("p", {class: "meta", text: "You are not a member of any organization yet."}));
+      }
+      data.organizations.forEach(function (org) {
+        box.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: org.name}),
+          el("div", {class: "meta", text: "slug: " + org.slug + " · your role: " + org.role}),
+          el("p", {text: org.description || ""}),
+          el("div", {class: "row"}, [
+            el("button", {class: "small", text: "Open organization", onclick: function () { openOrganization(org.slug); }})
+          ])
+        ]));
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  $("create-org-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    api("/api/organizations", {
+      method: "POST",
+      body: {name: fd.get("name"), description: fd.get("description") || ""}
+    }).then(function (org) {
+      e.target.reset();
+      message("Organization created.");
+      loadOrganizations();
+      openOrganization(org.slug);
+    }).catch(function (err) { message(err.message, true); });
+  });
+
+  function openOrganization(slug) {
+    api("/api/organizations/" + encodeURIComponent(slug)).then(function (org) {
+      var box = $("org-detail");
+      clear(box);
+      box.classList.remove("hidden");
+      box.appendChild(el("h3", {text: org.name}));
+      box.appendChild(el("p", {class: "meta", text: "Slug: " + org.slug + " · Your role: " + org.role}));
+      box.appendChild(el("p", {text: org.description || ""}));
+
+      var memberList = el("div", {class: "list"});
+      org.members.forEach(function (m) {
+        memberList.appendChild(el("div", {class: "item"}, [
+          el("strong", {text: m.user.display_name + " (@" + m.user.username + ")"}),
+          el("span", {class: "meta", text: " — " + m.role})
+        ]));
+      });
+      box.appendChild(el("h4", {text: "Members"}));
+      box.appendChild(memberList);
+
+      var emailInput = el("input", {placeholder: "email@example.com", type: "email"});
+      var roleSelect = el("select");
+      ["viewer", "contributor", "admin"].forEach(function (r) {
+        roleSelect.appendChild(el("option", {value: r, text: r}));
+      });
+      var inviteStatus = el("div", {class: "meta"});
+      var inviteBtn = el("button", {class: "small", text: "Create organization invitation", onclick: function () {
+        api("/api/organizations/" + encodeURIComponent(org.id) + "/invitations", {
+          method: "POST",
+          body: {email: emailInput.value, role: roleSelect.value}
+        }).then(function (data) {
+          clear(inviteStatus);
+          inviteStatus.appendChild(el("div", {class: "token-box", text: data.token}));
+          inviteStatus.appendChild(el("div", {class: "meta", text: "Share this token with the invitee. It is shown once."}));
+        }).catch(function (err) { message(err.message, true); });
+      }});
+      box.appendChild(el("h4", {text: "Invite organization member"}));
+      box.appendChild(el("div", {class: "row"}, [emailInput, roleSelect, inviteBtn]));
+      box.appendChild(inviteStatus);
+
+      var teamList = el("div", {class: "list"});
+      org.teams.forEach(function (t) {
+        teamList.appendChild(el("div", {class: "item"}, [
+          el("strong", {text: t.name}),
+          el("span", {class: "meta", text: " — slug: " + t.slug + " · owner: " + (t.owner ? t.owner.username : "")})
+        ]));
+      });
+      box.appendChild(el("h4", {text: "Teams"}));
+      box.appendChild(teamList);
+
+      var teamName = el("input", {placeholder: "Team name"});
+      var teamDesc = el("input", {placeholder: "Description"});
+      var teamStatus = el("div", {class: "meta"});
+      box.appendChild(el("div", {class: "row"}, [
+        teamName, teamDesc,
+        el("button", {class: "small", text: "Create team", onclick: function () {
+          api("/api/organizations/" + encodeURIComponent(org.id) + "/teams", {
+            method: "POST",
+            body: {name: teamName.value, description: teamDesc.value}
+          }).then(function (team) {
+            teamName.value = ""; teamDesc.value = "";
+            message("Team created: " + team.name);
+            openOrganization(slug);
+          }).catch(function (err) { message(err.message, true); });
+        }})
+      ]));
+      box.appendChild(el("p", {class: "meta", text: "Team invites and project sharing are available through the API and the project forms."}));
+
+      // Phase 5 research workspace summary
+      api("/api/organizations/" + encodeURIComponent(org.id) + "/dashboard").then(function (dash) {
+        var dbox = el("div", {class: "card"});
+        dbox.appendChild(el("h4", {text: "Research dashboard"}));
+        var ul = el("ul");
+        Object.keys(dash).forEach(function (k) {
+          if (typeof dash[k] === "number" || typeof dash[k] === "string") {
+            ul.appendChild(el("li", {text: k + ": " + dash[k]}));
+          }
+        });
+        dbox.appendChild(ul);
+        box.appendChild(dbox);
+      }).catch(function () {});
+      api("/api/organizations/" + encodeURIComponent(org.id) + "/programmes").then(function (data) {
+        var pbox = el("div", {class: "card"});
+        pbox.appendChild(el("h4", {text: "Research programmes"}));
+        if (!data.programmes || !data.programmes.length) {
+          pbox.appendChild(el("p", {class: "meta", text: "No research programmes yet."}));
+        } else {
+          data.programmes.forEach(function (p) {
+            pbox.appendChild(el("div", {class: "item"}, [
+              el("strong", {text: p.name}),
+              el("span", {class: "meta", text: " — " + (p.status || "")})
+            ]));
+          });
+        }
+        box.appendChild(pbox);
+      }).catch(function () {});
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Projects ---------------- */
+  function loadOrgsForProjectForm() {
+    api("/api/organizations").then(function (data) {
+      state.orgs = data.organizations;
+      var select = $("project-org-select");
+      clear(select);
+      select.appendChild(el("option", {value: "", text: "None"}));
+      data.organizations.forEach(function (org) {
+        select.appendChild(el("option", {value: org.id, text: org.name + " (" + org.role + ")"}));
+      });
+      loadTeamsForProjectForm();
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadTeamsForProjectForm() {
+    var orgId = $("project-org-select").value;
+    var select = $("project-team-select");
+    clear(select);
+    select.appendChild(el("option", {value: "", text: "None"}));
+    if (!orgId) return;
+    api("/api/organizations/" + encodeURIComponent(orgId) + "/teams").then(function (data) {
+      data.teams.forEach(function (team) {
+        select.appendChild(el("option", {value: team.id, text: team.name}));
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+  $("project-org-select").addEventListener("change", loadTeamsForProjectForm);
+
+  function loadProjects() {
+    api("/api/projects?scope=accessible").then(function (data) {
+      var box = $("projects-list");
+      clear(box);
+      if (!data.projects.length) {
+        box.appendChild(el("p", {class: "meta", text: "No accessible projects yet. Create one above."}));
+      }
+      data.projects.forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  $("refresh-projects-btn").addEventListener("click", loadProjects);
+
+  $("create-project-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var body = {
+      name: fd.get("name"), description: fd.get("description") || "",
+      visibility: fd.get("visibility"), category: fd.get("category") || undefined,
+      tags: fd.get("tags") || undefined
+    };
+    if (fd.get("org_id")) body.org_id = fd.get("org_id");
+    if (fd.get("team_id")) body.team_id = fd.get("team_id");
+    api("/api/projects", {method: "POST", body: body}).then(function (project) {
+      e.target.reset();
+      message("Project created: " + project.name);
+      loadProjects();
+      openProject(project.slug);
+    }).catch(function (err) { message(err.message, true); });
+  });
+
+  function openProject(slug) {
+    api("/api/projects/" + encodeURIComponent(slug)).then(function (project) {
+      state.project = project;
+      state.discussion = null;
+      state.replyTo = null;
+      showView("project");
+      renderProjectHeader(project);
+      loadProfile();
+      loadArtifacts();
+      loadDiscussions();
+      loadTasks();
+      loadInvestigations();
+      loadContributions();
+      loadLineage();
+      loadMembers();
+      loadActivity();
+      loadResearch();
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function renderProjectHeader(project) {
+    var box = $("project-header");
+    clear(box);
+    $("project-visibility-badge").textContent = project.visibility + " · " + project.status;
+    box.appendChild(el("h2", {text: project.name}));
+    box.appendChild(el("p", {class: "meta", text: "Slug: " + project.slug +
+      " · Owner: " + (project.owner ? project.owner.username : "") +
+      " · Your role: " + (project.permissions && project.permissions.role ? project.permissions.role : "public viewer")}));
+    box.appendChild(el("p", {text: project.description || ""}));
+
+    if (project.permissions && project.permissions.can_manage) {
+      var select = el("select");
+      ["private", "public", "organization", "team"].forEach(function (v) {
+        var opt = el("option", {value: v, text: v});
+        if (v === project.visibility) opt.selected = true;
+        select.appendChild(opt);
+      });
+      var actions = el("div", {class: "row"}, [
+        select,
+        el("button", {class: "small", text: "Update visibility", onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id), {
+            method: "PATCH", body: {visibility: select.value}
+          }).then(function (updated) {
+            state.project = updated;
+            renderProjectHeader(updated);
+            message("Visibility updated.");
+          }).catch(function (err) { message(err.message, true); });
+        }})
+      ]);
+      if (project.status === "active") {
+        actions.appendChild(el("button", {class: "small secondary", text: "Archive", onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id) + "/archive", {method: "POST", body: {}})
+            .then(function (updated) { state.project = updated; renderProjectHeader(updated); message("Project archived."); })
+            .catch(function (err) { message(err.message, true); });
+        }}));
+      } else {
+        actions.appendChild(el("button", {class: "small secondary", text: "Restore", onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id) + "/restore", {method: "POST", body: {}})
+            .then(function (updated) { state.project = updated; renderProjectHeader(updated); message("Project restored."); })
+            .catch(function (err) { message(err.message, true); });
+        }}));
+      }
+      box.appendChild(actions);
+    }
+  }
+
+  /* ---------------- Project profile ---------------- */
+  function loadProfile() {
+    var project = state.project;
+    if (!project) return;
+    api("/api/projects/" + encodeURIComponent(project.id) + "/profile").then(function (data) {
+      var box = $("ptab-profile");
+      clear(box);
+      var p = data.project;
+      box.appendChild(el("h3", {text: p.name}));
+      box.appendChild(el("div", {class: "meta", text: "Slug: " + p.slug + " · Visibility: " + p.visibility +
+        " · Status: " + p.status + " · Owner: " + (p.owner ? p.owner.username : "")}));
+      box.appendChild(el("p", {text: p.description || ""}));
+      var counts = el("div", {class: "meta", text:
+        "Artifacts: " + (p.artifact_count || 0) + " · Members: " + (p.member_count || 0) +
+        " · Investigations: " + (p.investigation_count || 0) + " · Discussions: " + (p.discussion_count || 0)});
+      box.appendChild(counts);
+      box.appendChild(el("h4", {text: "Public activity"}));
+      var act = el("div", {class: "list"});
+      if (!data.activity.length) act.appendChild(el("p", {class: "meta", text: "No public activity yet."}));
+      data.activity.forEach(function (e) {
+        act.appendChild(el("div", {class: "item"}, [
+          el("div", {class: "meta", text: (e.actor ? e.actor.username : "") + " · " + e.action + " · " + e.created_at}),
+          el("div", {text: e.summary || ""})
+        ]));
+      });
+      box.appendChild(act);
+      box.appendChild(el("h4", {text: "Public investigations"}));
+      var invList = el("div", {class: "list"});
+      if (!data.public_investigations.length) invList.appendChild(el("p", {class: "meta", text: "No public investigations."}));
+      data.public_investigations.forEach(function (inv) {
+        invList.appendChild(el("div", {class: "item"}, [el("p", {text: inv.domain + " · " + inv.validation_status})]));
+      });
+      box.appendChild(invList);
+      box.appendChild(el("h4", {text: "Related projects"}));
+      var relList = el("div", {class: "list"});
+      if (!data.related_projects.length) relList.appendChild(el("p", {class: "meta", text: "No related public projects."}));
+      data.related_projects.forEach(function (rp) {
+        relList.appendChild(el("div", {class: "item"}, [
+          el("strong", {text: rp.name}),
+          el("button", {class: "small", text: "Open", onclick: function () { openProject(rp.slug); }})
+        ]));
+      });
+      box.appendChild(relList);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Artifacts ---------------- */
+  function loadArtifacts() {
+    var project = state.project;
+    api("/api/projects/" + encodeURIComponent(project.id) + "/artifacts").then(function (data) {
+      var box = $("ptab-artifacts");
+      clear(box);
+      var canWrite = project.permissions && project.permissions.can_contribute;
+      if (canWrite) {
+        var typeSelect = el("select");
+        ["document", "research_note", "source_ref", "file", "dataset",
+         "experimental_result", "problem_spec", "hypothesis", "evidence", "report",
+         "ai_result", "validation_record", "design_doc", "link"].forEach(function (t) {
+          typeSelect.appendChild(el("option", {value: t, text: t}));
+        });
+        var titleInput = el("input", {placeholder: "Artifact title"});
+        var descInput = el("input", {placeholder: "Description"});
+        var textArea = el("textarea", {placeholder: "Text content (optional for files)", rows: "2"});
+        var fileInput = el("input", {type: "file"});
+        var form = el("form", {class: "card inline-form", onsubmit: function (e) {
+          e.preventDefault();
+          var body = {
+            artifact_type: typeSelect.value, title: titleInput.value,
+            description: descInput.value, content_text: textArea.value || null
+          };
+          var file = fileInput.files && fileInput.files[0];
+          var finish = function () {
+            api("/api/projects/" + encodeURIComponent(project.id) + "/artifacts", {
+              method: "POST", body: body
+            }).then(function () {
+              message("Artifact created.");
+              loadArtifacts();
+              loadActivity();
+            }).catch(function (err) { message(err.message, true); });
+          };
+          if (file) {
+            var reader = new FileReader();
+            reader.onload = function () {
+              var result = String(reader.result || "");
+              var idx = result.indexOf(",");
+              body.filename = file.name;
+              body.content_base64 = idx >= 0 ? result.slice(idx + 1) : result;
+              finish();
+            };
+            reader.readAsDataURL(file);
+          } else {
+            finish();
+          }
+        }}, [
+          el("h3", {text: "Create artifact"}),
+          el("div", {class: "row wrap"}, [typeSelect, titleInput, descInput]),
+          textArea,
+          el("div", {class: "row"}, [fileInput, el("button", {type: "submit", text: "Create"})])
+        ]);
+        box.appendChild(form);
+      }
+      var list = el("div", {class: "list"});
+      if (!data.artifacts.length) {
+        list.appendChild(el("p", {class: "meta", text: "No artifacts yet."}));
+      }
+      data.artifacts.forEach(function (a) {
+        var actions = el("div", {class: "row"});
+        actions.appendChild(el("button", {class: "small secondary", text: "Versions / history", onclick: function () {
+          loadVersions(a);
+        }}));
+        if (a.file) {
+          actions.appendChild(el("button", {class: "small secondary", text: "Download " + a.file.filename, onclick: function () {
+            downloadFile(a.file.id);
+          }}));
+        }
+        if (canWrite) {
+          actions.appendChild(el("button", {class: "small secondary", text: "New version", onclick: function () {
+            var newTitle = window.prompt("New title (leave empty to keep)", a.title);
+            if (newTitle === null) return;
+            var newText = window.prompt("Append/update text content (leave empty to keep)", a.current && a.current.content_text || "");
+            if (newText === null) return;
+            var base = a.current_version;
+            var body = {base_version: base};
+            if (newTitle) body.title = newTitle;
+            if (newText !== ((a.current && a.current.content_text) || "")) body.content_text = newText;
+            if (Object.keys(body).length === 1) { message("No change supplied.", true); return; }
+            api("/api/artifacts/" + encodeURIComponent(a.id), {method: "PATCH", body: body})
+              .then(function () { message("New version created."); loadArtifacts(); })
+              .catch(function (err) { message(err.message, true); });
+          }}));
+        }
+        actions.appendChild(el("button", {class: "small secondary", text: "Comments", onclick: function () {
+          loadItemComments("artifact", a.id, "ptab-artifacts");
+        }}));
+        var detail = el("div", {class: "meta", text: "Version " + a.current_version +
+          " · by " + (a.author ? a.author.username : "") +
+          " · updated " + a.updated_at +
+          (a.file ? " · file: " + a.file.filename + " (" + a.file.size_bytes + " bytes)" : "")});
+        list.appendChild(el("div", {class: "item", id: "artifact-" + a.id}, [
+          el("h4", {text: a.title + " [" + a.artifact_type + "]"}),
+          detail,
+          el("p", {text: a.description || ""}),
+          actions
+        ]));
+      });
+      box.appendChild(el("h3", {text: "Artifacts"}));
+      box.appendChild(list);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadVersions(artifact) {
+    api("/api/artifacts/" + encodeURIComponent(artifact.id) + "/versions").then(function (data) {
+      var host = $("artifact-" + artifact.id);
+      var old = document.getElementById("versions-" + artifact.id);
+      if (old) old.remove();
+      var wrap = el("div", {class: "card", id: "versions-" + artifact.id});
+      wrap.appendChild(el("h4", {text: "Version history (current " + data.current_version + ")"}));
+      wrap.appendChild(el("button", {class: "small secondary", text: "Close", onclick: function () { wrap.remove(); }}));
+      data.versions.forEach(function (v) {
+        var row = el("div", {class: "item"}, [
+          el("strong", {text: "v" + v.version + " — " + v.title}),
+          el("div", {class: "meta", text: (v.author ? v.author.username : "") + " · " + v.created_at +
+            " · " + (v.change_message || "")}),
+          el("pre", {text: v.content_text || "(no text content)"})
+        ]);
+        var actions = el("div", {class: "row"});
+        if (v.version !== data.current_version) {
+          actions.appendChild(el("button", {class: "small", text: "Compare with current", onclick: function () {
+            api("/api/artifacts/" + encodeURIComponent(artifact.id) + "/versions/compare?v1=" +
+                v.version + "&v2=" + data.current_version).then(function (cmp) {
+              message("Comparison v" + v.version + " -> v" + data.current_version + ":\n" +
+                (cmp.text_diff || "(no text difference)").slice(0, 500), false);
+            }).catch(function (err) { message(err.message, true); });
+          }}));
+          actions.appendChild(el("button", {class: "small secondary", text: "Restore as new version", onclick: function () {
+            api("/api/artifacts/" + encodeURIComponent(artifact.id) + "/restore", {
+              method: "POST",
+              body: {version: v.version, base_version: data.current_version}
+            }).then(function () {
+              message("Version restored as a new version.");
+              loadArtifacts();
+            }).catch(function (err) { message(err.message, true); });
+          }}));
+        }
+        row.appendChild(actions);
+        wrap.appendChild(row);
+      });
+      host.appendChild(wrap);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function downloadFile(fileId) {
+    fetch("/api/files/" + encodeURIComponent(fileId) + "/download", {
+      headers: state.token ? {Authorization: "Bearer " + state.token} : {}
+    }).then(function (res) {
+      if (!res.ok) throw new Error("Download failed");
+      return res.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "download";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadItemComments(targetType, targetId, containerId) {
+    api("/api/comments?target_type=" + encodeURIComponent(targetType) + "&target_id=" + encodeURIComponent(targetId))
+      .then(function (data) {
+        var container = $(containerId);
+        var existing = document.getElementById("comments-box-" + targetId);
+        if (existing) existing.remove();
+        var box = el("div", {class: "card", id: "comments-box-" + targetId});
+        box.appendChild(el("h4", {text: "Comments"}));
+        if (!data.comments.length) box.appendChild(el("p", {class: "meta", text: "No comments yet."}));
+        data.comments.forEach(function (c) {
+          box.appendChild(el("div", {class: "comment" + (c.parent_id ? " reply" : "")}, [
+            el("div", {class: "meta", text: (c.author ? c.author.username : "") + " · " + c.created_at + (c.edited_at ? " (edited)" : "")}),
+            el("div", {text: c.body})
+          ]));
+        });
+        var input = el("input", {placeholder: "Add comment"});
+        box.appendChild(el("div", {class: "row"}, [input, el("button", {class: "small", text: "Post comment", onclick: function () {
+          api("/api/comments", {method: "POST", body: {target_type: targetType, target_id: targetId, body: input.value}})
+            .then(function () { input.value = ""; loadItemComments(targetType, targetId, containerId); })
+            .catch(function (err) { message(err.message, true); });
+        }})]));
+        container.appendChild(box);
+      }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Discussions ---------------- */
+  function loadDiscussions() {
+    var project = state.project;
+    api("/api/projects/" + encodeURIComponent(project.id) + "/discussions").then(function (data) {
+      var box = $("ptab-discussions");
+      clear(box);
+      var canWrite = project.permissions && project.permissions.can_contribute;
+      if (canWrite) {
+        var title = el("input", {placeholder: "Discussion title"});
+        var body = el("textarea", {placeholder: "Describe the idea, question or finding. Use @username to mention.", rows: "3"});
+        box.appendChild(el("form", {class: "card inline-form", onsubmit: function (e) {
+          e.preventDefault();
+          api("/api/projects/" + encodeURIComponent(project.id) + "/discussions", {
+            method: "POST", body: {title: title.value, body: body.value}
+          }).then(function () {
+            e.target.reset(); message("Discussion created."); loadDiscussions(); loadActivity();
+          }).catch(function (err) { message(err.message, true); });
+        }}, [el("h3", {text: "Start a discussion"}), title, body, el("button", {type: "submit", text: "Post discussion"})]));
+      }
+      var list = el("div", {class: "list"});
+      if (!data.discussions.length) list.appendChild(el("p", {class: "meta", text: "No discussions yet."}));
+      data.discussions.forEach(function (d) {
+        list.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: d.title}),
+          el("div", {class: "meta", text: "by " + (d.author ? d.author.username : "") +
+            " · " + d.created_at + " · " + d.comment_count + " comment(s)"}),
+          el("div", {class: "row"}, [
+            el("button", {class: "small", text: "Open discussion", onclick: function () { openDiscussion(d.id); }})
+          ])
+        ]));
+      });
+      box.appendChild(el("h3", {text: "Discussions"}));
+      box.appendChild(list);
+      box.appendChild(el("div", {id: "discussion-detail"}));
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function openDiscussion(discussionId) {
+    api("/api/discussions/" + encodeURIComponent(discussionId)).then(function (d) {
+      var host = $("discussion-detail");
+      clear(host);
+      var box = el("div", {class: "card"});
+      box.appendChild(el("h3", {text: d.title}));
+      box.appendChild(el("div", {class: "meta", text: "by " + (d.author ? d.author.username : "") + " · " + d.created_at}));
+      box.appendChild(el("p", {text: d.body}));
+      box.appendChild(el("h4", {text: "Comments"}));
+      if (!d.comments.length) box.appendChild(el("p", {class: "meta", text: "No comments yet."}));
+      d.comments.forEach(function (c) {
+        var row = el("div", {class: "comment" + (c.parent_id ? " reply" : "")}, [
+          el("div", {class: "meta", text: (c.author ? c.author.username : "") + " · " + c.created_at}),
+          el("div", {text: c.body})
+        ]);
+        if (state.project.permissions && state.project.permissions.can_contribute) {
+          row.appendChild(el("button", {class: "small secondary", text: "Reply", onclick: function () {
+            state.replyTo = c.id;
+            message("Replying to " + (c.author ? c.author.username : "comment"));
+          }}));
+        }
+        box.appendChild(row);
+      });
+      var input = el("input", {placeholder: "Write a comment"});
+      var post = el("button", {class: "small", text: "Post comment", onclick: function () {
+        var body = {target_type: "discussion", target_id: d.id, body: input.value};
+        if (state.replyTo) body.parent_id = state.replyTo;
+        api("/api/comments", {method: "POST", body: body}).then(function () {
+          state.replyTo = null; input.value = ""; openDiscussion(d.id); loadDiscussions();
+        }).catch(function (err) { message(err.message, true); });
+      }});
+      box.appendChild(el("div", {class: "row"}, [input, post]));
+      host.appendChild(box);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Tasks ---------------- */
+  function loadTasks() {
+    var project = state.project;
+    Promise.all([
+      api("/api/projects/" + encodeURIComponent(project.id) + "/tasks"),
+      api("/api/projects/" + encodeURIComponent(project.id) + "/members").catch(function () { return {members: []}; })
+    ]).then(function (results) {
+      var data = results[0];
+      var members = results[1].members || [];
+      var box = $("ptab-tasks");
+      clear(box);
+      var memberSelect = function (selectedId) {
+        var select = el("select");
+        select.appendChild(el("option", {value: "", text: "Unassigned"}));
+        members.forEach(function (m) {
+          var opt = el("option", {value: m.user.id, text: m.user.username});
+          if (m.user.id === selectedId) opt.selected = true;
+          select.appendChild(opt);
+        });
+        return select;
+      };
+      var canWrite = project.permissions && project.permissions.can_contribute;
+      if (canWrite) {
+        var title = el("input", {placeholder: "Task title"});
+        var desc = el("input", {placeholder: "Description"});
+        var assignee = memberSelect(null);
+        box.appendChild(el("form", {class: "card inline-form", onsubmit: function (e) {
+          e.preventDefault();
+          var payload = {title: title.value, description: desc.value};
+          if (assignee.value) payload.assignee_id = assignee.value;
+          api("/api/projects/" + encodeURIComponent(project.id) + "/tasks", {
+            method: "POST", body: payload
+          }).then(function () {
+            e.target.reset(); message("Task created."); loadTasks(); loadActivity();
+          }).catch(function (err) { message(err.message, true); });
+        }}, [el("h3", {text: "Create task"}), el("div", {class: "row"}, [title, desc, assignee, el("button", {type: "submit", text: "Create"})])]));
+      }
+      var list = el("div", {class: "list"});
+      if (!data.tasks.length) list.appendChild(el("p", {class: "meta", text: "No tasks yet."}));
+      data.tasks.forEach(function (t) {
+        var status = el("select");
+        ["open", "in_progress", "review", "done", "cancelled"].forEach(function (s) {
+          var opt = el("option", {value: s, text: s});
+          if (s === t.status) opt.selected = true;
+          status.appendChild(opt);
+        });
+        var taskAssignee = memberSelect(t.assignee ? t.assignee.id : null);
+        var actions = el("div", {class: "row"}, [
+          status,
+          el("button", {class: "small", text: "Update status", onclick: function () {
+            api("/api/tasks/" + encodeURIComponent(t.id), {method: "PATCH", body: {status: status.value}})
+              .then(function () { message("Task updated."); loadTasks(); })
+              .catch(function (err) { message(err.message, true); });
+          }}),
+          taskAssignee,
+          el("button", {class: "small secondary", text: "Update assignee", onclick: function () {
+            api("/api/tasks/" + encodeURIComponent(t.id), {method: "PATCH",
+              body: {assignee_id: taskAssignee.value || null}})
+              .then(function () { message("Task assignee updated."); loadTasks(); })
+              .catch(function (err) { message(err.message, true); });
+          }})
+        ]);
+        list.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: t.title}),
+          el("div", {class: "meta", text: "Status: " + t.status +
+            " · assignee: " + (t.assignee ? t.assignee.username : "unassigned") +
+            " · created by " + (t.created_by ? t.created_by.username : "")}),
+          el("p", {text: t.description || ""}),
+          actions
+        ]));
+      });
+      box.appendChild(el("h3", {text: "Tasks"}));
+      box.appendChild(list);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Investigations ---------------- */
+  function loadDomains() {
+    if (state.domains.length) return Promise.resolve(state.domains);
+    return api("/api/domains").then(function (data) {
+      state.domains = data.domains;
+      return data.domains;
+    });
+  }
+
+  function loadInvestigations() {
+    var project = state.project;
+    loadDomains().then(function (domains) {
+      return api("/api/projects/" + encodeURIComponent(project.id) + "/investigations")
+        .then(function (data) { return {domains: domains, investigations: data.investigations}; });
+    }).then(function (result) {
+      var box = $("ptab-investigations");
+      clear(box);
+      var canWrite = project.permissions && project.permissions.can_contribute;
+      if (canWrite) {
+        var domainSelect = el("select");
+        result.domains.forEach(function (d) {
+          domainSelect.appendChild(el("option", {value: d.name, text: d.name + " — " + d.description}));
+        });
+        var modelSelect = el("select");
+        [["", "No model"], ["local", "Local model (advisory)"], ["mock", "Mock test adapter"]].forEach(function (pair) {
+          modelSelect.appendChild(el("option", {value: pair[0], text: pair[1]}));
+        });
+        var seedInput = el("input", {type: "number", value: "1", min: "0"});
+        var nInput = el("input", {type: "number", value: "40", min: "1", max: "500"});
+        var adaptive = el("input", {type: "checkbox"});
+        var titleInput = el("input", {placeholder: "Investigation title (optional)"});
+        box.appendChild(el("form", {class: "card inline-form", onsubmit: function (e) {
+          e.preventDefault();
+          var body = {
+            domain: domainSelect.value,
+            seed: parseInt(seedInput.value || "0", 10),
+            n_candidates: parseInt(nInput.value || "40", 10),
+            adaptive: adaptive.checked,
+            title: titleInput.value || undefined
+          };
+          if (modelSelect.value) body.model = modelSelect.value;
+          message("Running investigation...", false);
+          api("/api/projects/" + encodeURIComponent(project.id) + "/investigations", {
+            method: "POST", body: body
+          }).then(function (inv) {
+            message("Investigation completed: " + inv.validation_status);
+            loadInvestigations(); loadArtifacts(); loadActivity();
+            showInvestigation(inv);
+          }).catch(function (err) { message(err.message, true); });
+        }}, [
+          el("h3", {text: "Run INQORIS investigation"}),
+          el("div", {class: "row wrap"}, [domainSelect, modelSelect, seedInput, nInput,
+            el("label", {}, [el("span", {text: "Adaptive"}), adaptive]), titleInput]),
+          el("button", {type: "submit", text: "Run investigation"})
+        ]));
+      }
+      var list = el("div", {class: "list"});
+      if (!result.investigations.length) list.appendChild(el("p", {class: "meta", text: "No investigations yet."}));
+      result.investigations.forEach(function (inv) {
+        var row = el("div", {class: "item"}, [
+          el("h4", {text: (inv.config && inv.config.title) || ("Investigation: " + inv.domain)}),
+          el("div", {class: "meta", text: "Run " + inv.execution_id + " · " + inv.status +
+            " · validation: " + inv.validation_status +
+            " · AI assisted: " + (inv.ai_assisted ? "yes" : "no") +
+            " · by " + (inv.initiator ? inv.initiator.username : "")}),
+          el("div", {class: "row"}, [
+            el("button", {class: "small", text: "View result", onclick: function () {
+              api("/api/investigations/" + encodeURIComponent(inv.id)).then(showInvestigation)
+                .catch(function (err) { message(err.message, true); });
+            }})
+          ])
+        ]);
+        list.appendChild(row);
+      });
+      box.appendChild(el("h3", {text: "Investigations"}));
+      box.appendChild(list);
+      box.appendChild(el("div", {id: "investigation-detail"}));
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadContributions() {
+    var project = state.project;
+    var box = $("ptab-contributions");
+    clear(box);
+    api("/api/projects/" + encodeURIComponent(project.id) + "/contributions").then(function (data) {
+      box.appendChild(el("h3", {text: "Contributions"}));
+      var list = el("div", {class: "list"});
+      if (!data.contributions.length) list.appendChild(el("p", {class: "meta", text: "No contributions yet."}));
+      data.contributions.forEach(function (c) {
+        var row = el("div", {class: "item"}, [
+          el("h4", {text: c.title}),
+          el("div", {class: "meta", text: "Status: " + c.status + " · by " + (c.author ? c.author.username : "") +
+            " · " + c.created_at}),
+          el("p", {text: c.description || ""})
+        ]);
+        if (project.permissions && project.permissions.can_manage) {
+          var actions = el("div", {class: "row"}, [
+            el("button", {class: "small", text: "Approve", onclick: function () {
+              api("/api/contributions/" + encodeURIComponent(c.id) + "/decision", {method: "POST", body: {decision: "approve"}})
+                .then(function () { message("Contribution approved."); loadContributions(); loadArtifacts(); loadActivity(); })
+                .catch(function (err) { message(err.message, true); });
+            }}),
+            el("button", {class: "small", text: "Request changes", onclick: function () {
+              var comment = window.prompt("Comment for requested changes:", "") || "";
+              api("/api/contributions/" + encodeURIComponent(c.id) + "/decision", {method: "POST", body: {decision: "request_changes", comment: comment}})
+                .then(function () { message("Changes requested."); loadContributions(); })
+                .catch(function (err) { message(err.message, true); });
+            }}),
+            el("button", {class: "small", text: "Reject", onclick: function () {
+              api("/api/contributions/" + encodeURIComponent(c.id) + "/decision", {method: "POST", body: {decision: "reject"}})
+                .then(function () { message("Contribution rejected."); loadContributions(); })
+                .catch(function (err) { message(err.message, true); });
+            }})
+          ]);
+          row.appendChild(actions);
+        }
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+      if (project.permissions && project.permissions.can_contribute) {
+        var form = el("div", {class: "card"});
+        var titleInput = el("input", {placeholder: "Contribution title"});
+        var descInput = el("input", {placeholder: "Description"});
+        var targetSelect = el("select");
+        api("/api/projects/" + encodeURIComponent(project.id) + "/artifacts").then(function (d) {
+          (d.artifacts || []).forEach(function (a) {
+            targetSelect.appendChild(el("option", {value: a.id, text: a.title}));
+          });
+        }).catch(function () {});
+        var contentInput = el("textarea", {placeholder: "Proposed content text"});
+        form.appendChild(el("h4", {text: "Submit contribution"}));
+        form.appendChild(titleInput); form.appendChild(descInput); form.appendChild(targetSelect);
+        form.appendChild(contentInput);
+        var submit = el("button", {text: "Submit contribution"});
+        submit.addEventListener("click", function () {
+          var body = {
+            target_type: "artifact",
+            target_id: targetSelect.value,
+            title: titleInput.value || "Contribution",
+            description: descInput.value || "",
+            proposed_content_text: contentInput.value || "",
+            base_version: 1
+          };
+          api("/api/projects/" + encodeURIComponent(project.id) + "/contributions", {method: "POST", body: body})
+            .then(function () { message("Contribution submitted."); titleInput.value = ""; loadContributions(); })
+            .catch(function (err) { message(err.message, true); });
+        });
+        form.appendChild(submit);
+        box.appendChild(form);
+      }
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadLineage() {
+    var project = state.project;
+    var box = $("ptab-lineage");
+    clear(box);
+    api("/api/projects/" + encodeURIComponent(project.id) + "/lineage").then(function (data) {
+      box.appendChild(el("h3", {text: "Project lineage"}));
+      if (data.source) {
+        box.appendChild(el("p", {text: "Forked from: " + data.source.name + " (" + data.source.slug + ")"}));
+      } else {
+        box.appendChild(el("p", {class: "meta", text: "This project is not a fork."}));
+      }
+      if (data.forked_by) box.appendChild(el("p", {text: "Forked by: " + data.forked_by.username}));
+      if (data.derived && data.derived.length) {
+        box.appendChild(el("h4", {text: "Derived projects"}));
+        data.derived.forEach(function (p) {
+          box.appendChild(el("p", {text: p.name + " (" + p.slug + ")"}));
+        });
+      }
+      if (data.original_contributors && data.original_contributors.length) {
+        box.appendChild(el("h4", {text: "Original contributors"}));
+        data.original_contributors.forEach(function (u) {
+          box.appendChild(el("p", {text: u.username}));
+        });
+      }
+      // Fork button
+      if (project.visibility === "public" && project.status === "active") {
+        var btn = el("button", {text: "Fork this project"});
+        btn.addEventListener("click", function () {
+          var name = window.prompt("Name for the fork:", "Fork of " + project.name);
+          if (!name) return;
+          api("/api/projects/" + encodeURIComponent(project.id) + "/fork", {method: "POST", body: {name: name, visibility: "private"}})
+            .then(function (forked) { message("Forked project created."); openProject(forked.slug); })
+            .catch(function (err) { message(err.message, true); });
+        });
+        box.appendChild(btn);
+      }
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function showInvestigation(inv) {
+    var host = document.getElementById("investigation-detail");
+    if (!host) return;
+    clear(host);
+    var result = inv.result || {};
+    var final = inv.final || result.final || {};
+    var evidence = inv.evidence || result.evidence || {};
+    var box = el("div", {class: "card"});
+    box.appendChild(el("h3", {text: "Investigation result"}));
+    box.appendChild(el("div", {class: "meta", text: "Execution ID: " + inv.execution_id +
+      " · Domain: " + inv.domain + " · Status: " + inv.status +
+      " · Validation: " + inv.validation_status +
+      " · ai_assisted: " + (inv.ai_assisted ? "yes" : "no")}));
+    box.appendChild(el("div", {class: "meta", text: "Initiator: " +
+      (inv.initiator ? inv.initiator.username : "") +
+      " · Project: " + (inv.project_id || (state.project && state.project.id))}));
+    if (final.best) {
+      box.appendChild(el("p", {text: "Best candidate: " + final.best.candidate_id +
+        " · objective: " + final.best.objective + " · feasible: " + final.best.feasible}));
+    }
+    box.appendChild(el("p", {text: "Abstain: " + String(final.abstain) + " · " + (final.reason || "")}));
+    if (evidence.uncertainty) {
+      box.appendChild(el("pre", {text: "Evidence uncertainty:\n" + JSON.stringify(evidence.uncertainty, null, 2)}));
+    }
+    if (evidence.contradictions) {
+      box.appendChild(el("pre", {text: "Contradictions:\n" + JSON.stringify(evidence.contradictions, null, 2)}));
+    }
+    var ext = result.extensions || {};
+    if (ext.ai_assistance) {
+      box.appendChild(el("p", {class: "meta", text: "AI assistance is advisory and is not treated as verified. Provider: " +
+        ext.ai_assistance.provider + ", real inference: " + ext.ai_assistance.real_inference}));
+      if (ext.ai_assistance.final_report) {
+        box.appendChild(el("pre", {text: "Advisory AI report:\n" + ext.ai_assistance.final_report.summary}));
+      }
+    }
+    box.appendChild(el("details", {}, [
+      el("summary", {text: "Full stored result JSON"}),
+      el("pre", {text: JSON.stringify(result, null, 2).slice(0, 20000)})
+    ]));
+    host.appendChild(box);
+  }
+
+  /* ---------------- Members ---------------- */
+  function loadMembers() {
+    var project = state.project;
+    api("/api/projects/" + encodeURIComponent(project.id) + "/members").then(function (data) {
+      var box = $("ptab-members");
+      clear(box);
+      var list = el("div", {class: "list"});
+      data.members.forEach(function (m) {
+        list.appendChild(el("div", {class: "item"}, [
+          el("strong", {text: m.user.display_name + " (@" + m.user.username + ")"}),
+          el("span", {class: "meta", text: " — " + m.role})
+        ]));
+      });
+      box.appendChild(el("h3", {text: "Project members"}));
+      box.appendChild(list);
+      if (project.permissions && project.permissions.can_manage) {
+        var email = el("input", {type: "email", placeholder: "email@example.com"});
+        var role = el("select");
+        ["viewer", "contributor", "admin"].forEach(function (r) {
+          role.appendChild(el("option", {value: r, text: r}));
+        });
+        var status = el("div", {class: "meta"});
+        box.appendChild(el("h4", {text: "Invite collaborator"}));
+        box.appendChild(el("div", {class: "row"}, [email, role, el("button", {class: "small", text: "Create invitation", onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id) + "/invitations", {
+            method: "POST", body: {email: email.value, role: role.value}
+          }).then(function (data) {
+            clear(status);
+            status.appendChild(el("div", {class: "token-box", text: data.token}));
+            status.appendChild(el("div", {class: "meta", text: "Share this single-use token with the invitee."}));
+          }).catch(function (err) { message(err.message, true); });
+        }})]));
+        box.appendChild(status);
+      }
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Activity ---------------- */
+  function loadActivity() {
+    api("/api/projects/" + encodeURIComponent(state.project.id) + "/activity").then(function (data) {
+      var box = $("ptab-activity");
+      clear(box);
+      box.appendChild(el("h3", {text: "Project activity"}));
+      var list = el("div", {class: "list"});
+      if (!data.events.length) list.appendChild(el("p", {class: "meta", text: "No activity yet."}));
+      data.events.forEach(function (ev) {
+        list.appendChild(el("div", {class: "item"}, [
+          el("div", {text: ev.action + " — " + (ev.actor ? ev.actor.username : "system")}),
+          el("div", {class: "meta", text: ev.summary + " · " + ev.created_at})
+        ]));
+      });
+      box.appendChild(list);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function loadResearch() {
+    var project = state.project;
+    var box = $("ptab-research");
+    clear(box);
+    box.appendChild(el("h3", {text: "Research operations"}));
+    api("/api/projects/" + encodeURIComponent(project.id) + "/milestones").then(function (data) {
+      box.appendChild(el("h4", {text: "Milestones"}));
+      var list = el("div", {class: "list"});
+      if (!data.milestones || !data.milestones.length) {
+        list.appendChild(el("p", {class: "meta", text: "No milestones yet."}));
+      } else {
+        data.milestones.forEach(function (m) {
+          list.appendChild(el("div", {class: "item"}, [
+            el("strong", {text: m.title}),
+            el("span", {class: "meta", text: " — " + (m.status || "")})
+          ]));
+        });
+      }
+      box.appendChild(list);
+    }).catch(function (err) { message(err.message, true); });
+    api("/api/projects/" + encodeURIComponent(project.id) + "/relationships").then(function (data) {
+      box.appendChild(el("h4", {text: "Project relationships"}));
+      var list = el("div", {class: "list"});
+      if (!data.relationships || !data.relationships.length) {
+        list.appendChild(el("p", {class: "meta", text: "No relationships yet."}));
+      } else {
+        data.relationships.forEach(function (r) {
+          list.appendChild(el("div", {class: "item"}, [
+            el("span", {text: r.relation_type + " → " + r.target_project})
+          ]));
+        });
+      }
+      box.appendChild(list);
+    }).catch(function () {});
+  }
+
+  /* ---------------- Invitations ---------------- */
+  function loadInvitations() {
+    api("/api/invitations/me").then(function (data) {
+      var box = $("invitations-list");
+      clear(box);
+      if (!data.invitations.length) {
+        box.appendChild(el("p", {class: "meta", text: "No pending invitations for your email."}));
+      }
+      data.invitations.forEach(function (inv) {
+        box.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: "Invitation to " + inv.scope_type + ": " + (inv.scope ? inv.scope.name : inv.scope_id)}),
+          el("div", {class: "meta", text: "Role: " + inv.role + " · from " + (inv.created_by ? inv.created_by.username : "") +
+            " · expires " + inv.expires_at}),
+          el("div", {class: "meta", text: "Use the token provided by the inviter in the field above to accept."})
+        ]));
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+  $("accept-invite-btn").addEventListener("click", function () {
+    api("/api/invitations/accept", {method: "POST", body: {token: $("invite-token").value.trim()}})
+      .then(function () { message("Invitation accepted."); $("invite-token").value = ""; loadInvitations(); })
+      .catch(function (err) { message(err.message, true); });
+  });
+  $("reject-invite-btn").addEventListener("click", function () {
+    api("/api/invitations/reject", {method: "POST", body: {token: $("invite-token").value.trim()}})
+      .then(function () { message("Invitation rejected."); $("invite-token").value = ""; loadInvitations(); })
+      .catch(function (err) { message(err.message, true); });
+  });
+
+  /* ---------------- Notifications ---------------- */
+  function loadUnread() {
+    api("/api/notifications?unread=true").then(function (data) {
+      var badge = $("unread-badge");
+      if (data.unread_count > 0) {
+        badge.textContent = String(data.unread_count);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }).catch(function () {});
+  }
+
+  function loadNotifications() {
+    api("/api/notifications").then(function (data) {
+      var box = $("notifications-list");
+      clear(box);
+      if (!data.notifications.length) {
+        box.appendChild(el("p", {class: "meta", text: "No notifications."}));
+      }
+      data.notifications.forEach(function (n) {
+        var row = el("div", {class: "item"}, [
+          el("div", {text: n.message}),
+          el("div", {class: "meta", text: "from " + (n.actor ? n.actor.username : "system") +
+            " · " + n.created_at + (n.read_at ? " · read" : " · unread")})
+        ]);
+        if (!n.read_at) {
+          row.appendChild(el("button", {class: "small secondary", text: "Mark read", onclick: function () {
+            api("/api/notifications/" + encodeURIComponent(n.id) + "/read", {method: "POST", body: {}})
+              .then(function () { loadNotifications(); loadUnread(); })
+              .catch(function (err) { message(err.message, true); });
+          }}));
+        }
+        box.appendChild(row);
+      });
+      loadUnread();
+    }).catch(function (err) { message(err.message, true); });
+  }
+  $("mark-all-read-btn").addEventListener("click", function () {
+    api("/api/notifications/read-all", {method: "POST", body: {}})
+      .then(function () { loadNotifications(); }).catch(function (err) { message(err.message, true); });
+  });
+
+  /* ---------------- Autonomous investigations ---------------- */
+  function loadDomainsForAuto() {
+    if (state.domains && state.domains.length) return Promise.resolve(state.domains);
+    return api("/api/domains").then(function (data) { state.domains = data.domains; return data.domains; });
+  }
+
+  function loadProjectsForAuto() {
+    return api("/api/projects?scope=accessible").then(function (data) { return data.projects || []; });
+  }
+
+  function loadAutonomous() {
+    var box = $("auto-list");
+    if (!box) return;
+    clear(box);
+    // populate project select
+    loadProjectsForAuto().then(function (projects) {
+      var sel = $("auto-project-select");
+      clear(sel);
+      projects.forEach(function (p) {
+        sel.appendChild(el("option", {value: p.id, text: p.name + " (" + p.visibility + ")"}));
+      });
+    }).catch(function () {});
+    loadDomainsForAuto().then(function (domains) {
+      var sel = $("auto-domain");
+      if (sel && !sel.options.length) {
+        domains.forEach(function (d) { sel.appendChild(el("option", {value: d.name, text: d.name})); });
+      }
+    }).catch(function () {});
+    // list autonomous investigations across accessible projects: fetch per project
+    loadProjectsForAuto().then(function (projects) {
+      var all = [];
+      var promises = projects.map(function (p) {
+        return api("/api/projects/" + encodeURIComponent(p.id) + "/autonomous-investigations").then(function (data) {
+          (data.investigations || []).forEach(function (inv) { inv._project = p; all.push(inv); });
+        }).catch(function () {});
+      });
+      Promise.all(promises).then(function () {
+        clear(box);
+        if (!all.length) { box.appendChild(el("p", {class: "meta", text: "No autonomous investigations yet."})); return; }
+        all.forEach(function (inv) {
+          var row = el("div", {class: "item"}, [
+            el("h4", {text: inv.title || ("Investigation " + inv.id)}),
+            el("div", {class: "meta", text: "Status: " + inv.status + " · Domain: " + inv.domain +
+              " · Steps: " + (inv.steps_executed || 0) + " · Budget: " + (inv.budget_consumed || 0) + "/" + (inv.budget_total || 0) +
+              " · Project: " + (inv._project ? inv._project.name : "")}),
+            el("div", {class: "row"}, [
+              el("button", {class: "small", text: "Open", onclick: function () { openAutonomous(inv.id, inv._project ? inv._project.id : null); }})
+            ])
+          ]);
+          box.appendChild(row);
+        });
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function openAutonomous(id, projectId) {
+    var host = $("auto-detail");
+    if (!host) return;
+    host.classList.remove("hidden");
+    clear(host);
+    api("/api/autonomous-investigations/" + encodeURIComponent(id)).then(function (inv) {
+      renderAutonomousDetail(host, inv);
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  function renderAutonomousDetail(host, inv) {
+    clear(host);
+    host.appendChild(el("h3", {text: inv.title || "Autonomous investigation"}));
+    host.appendChild(el("div", {class: "meta", text: "ID: " + inv.id + " · Status: " + inv.status + " · Domain: " + inv.domain}));
+    host.appendChild(el("p", {text: inv.problem_statement || ""}));
+    // state transitions
+    var actions = el("div", {class: "row"});
+    function btn(label, endpoint, body) {
+      var b = el("button", {class: "small", text: label, onclick: function () {
+        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/" + endpoint, {method: "POST", body: body || {}})
+          .then(function (updated) { message(label + " done."); renderAutonomousDetail(host, updated); })
+          .catch(function (err) { message(err.message, true); });
+      }});
+      actions.appendChild(b);
+      return b;
+    }
+    if (inv.status === "draft" || inv.status === "formalized" === false) {}
+    // Formalize
+    actions.appendChild(el("button", {class: "small", text: "Formalize", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/formalize", {method: "POST", body: {}})
+        .then(function (u) { message("Formalized."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+    }}));
+    actions.appendChild(el("button", {class: "small", text: "Generate hypotheses", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/hypotheses", {method: "POST", body: {}})
+        .then(function (u) { message("Hypotheses generated."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+    }}));
+    actions.appendChild(el("button", {class: "small", text: "Analyze gaps", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/gaps", {method: "POST", body: {}})
+        .then(function (u) { message("Gaps analyzed."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+    }}));
+    actions.appendChild(el("button", {class: "small", text: "Plan", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/plan", {method: "POST", body: {}})
+        .then(function (u) { message("Plan created."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+    }}));
+    if (inv.status === "ready" || inv.status === "planned") {
+      actions.appendChild(el("button", {class: "small", text: "Start", onclick: function () {
+        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/start", {method: "POST", body: {}})
+          .then(function (u) { message("Started."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+      }}));
+    }
+    if (inv.status === "running") {
+      actions.appendChild(el("button", {class: "small", text: "Execute step", onclick: function () {
+        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/execute", {method: "POST", body: {}})
+          .then(function (u) { message("Step executed."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+      }}));
+      actions.appendChild(el("button", {class: "small secondary", text: "Pause", onclick: function () {
+        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/pause", {method: "POST", body: {}})
+          .then(function (u) { message("Paused."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+      }}));
+    }
+    if (inv.status === "paused") {
+      actions.appendChild(el("button", {class: "small", text: "Resume", onclick: function () {
+        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/resume", {method: "POST", body: {}})
+          .then(function (u) { message("Resumed."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+      }}));
+    }
+    actions.appendChild(el("button", {class: "small danger", text: "Cancel", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/cancel", {method: "POST", body: {}})
+        .then(function (u) { message("Cancelled."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
+    }}));
+    host.appendChild(actions);
+
+    // hypotheses
+    if (inv.hypotheses && inv.hypotheses.length) {
+      host.appendChild(el("h4", {text: "Hypotheses (" + inv.hypotheses.length + ")"}));
+      inv.hypotheses.forEach(function (h) {
+        host.appendChild(el("div", {class: "item"}, [
+          el("strong", {text: h.id + " — " + (h.statement || "")}),
+          el("div", {class: "meta", text: "confidence: " + (h.confidence !== undefined ? h.confidence : "n/a")})
+        ]));
+      });
+    }
+    // evidence gaps
+    if (inv.evidence_gaps && inv.evidence_gaps.length) {
+      host.appendChild(el("h4", {text: "Evidence gaps (" + inv.evidence_gaps.length + ")"}));
+      inv.evidence_gaps.forEach(function (g) {
+        host.appendChild(el("div", {class: "item"}, [el("div", {text: (g.description || JSON.stringify(g))})]));
+      });
+    }
+    // plan
+    if (inv.plan && inv.plan.length) {
+      host.appendChild(el("h4", {text: "Plan (" + inv.plan.length + ")"}));
+      inv.plan.forEach(function (s, i) {
+        host.appendChild(el("div", {class: "item"}, [el("div", {text: (i+1) + ". " + (s.description || s.action || JSON.stringify(s)) + " [" + (s.status || "") + "]"})]));
+      });
+    }
+    // execution history
+    if (inv.execution_history && inv.execution_history.length) {
+      host.appendChild(el("h4", {text: "Execution history (" + inv.execution_history.length + ")"}));
+      inv.execution_history.forEach(function (e) {
+        host.appendChild(el("div", {class: "item"}, [
+          el("div", {text: (e.step_id || "") + " — " + (e.status || "") + (e.measured ? " (measured)" : " (proposed)")}),
+          el("div", {class: "meta", text: JSON.stringify(e.result || {}).slice(0, 300)})
+        ]));
+      });
+    }
+    // approvals
+    var apprBox = el("div", {class: "card"});
+    apprBox.appendChild(el("h4", {text: "Approvals"}));
+    api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/approvals").then(function (data) {
+      var list = data.approvals || data || [];
+      if (!list.length) apprBox.appendChild(el("p", {class: "meta", text: "No approvals."}));
+      list.forEach(function (a) {
+        var row = el("div", {class: "item"}, [
+          el("strong", {text: a.action || a.id}),
+          el("div", {class: "meta", text: "status: " + a.status + " · risk: " + (a.risk_level || "")})
+        ]);
+        if (a.status === "pending") {
+          row.appendChild(el("button", {class: "small", text: "Approve", onclick: function () {
+            api("/api/autonomous-approvals/" + encodeURIComponent(a.id) + "/approve", {method: "POST", body: {comment: "approved via UI"}})
+              .then(function () { message("Approved."); openAutonomous(inv.id, null); }).catch(function (e) { message(e.message, true); });
+          }}));
+          row.appendChild(el("button", {class: "small secondary", text: "Reject", onclick: function () {
+            api("/api/autonomous-approvals/" + encodeURIComponent(a.id) + "/reject", {method: "POST", body: {comment: "rejected via UI"}})
+              .then(function () { message("Rejected."); openAutonomous(inv.id, null); }).catch(function (e) { message(e.message, true); });
+          }}));
+        }
+        apprBox.appendChild(row);
+      });
+    }).catch(function () {});
+    host.appendChild(apprBox);
+
+    // request approval form
+    var reqForm = el("div", {class: "card inline-form"});
+    reqForm.appendChild(el("h4", {text: "Request approval"}));
+    var aAction = el("input", {placeholder: "Action"});
+    var aReason = el("input", {placeholder: "Reason"});
+    var aRisk = el("select");
+    ["low", "medium", "high", "approval_required"].forEach(function (r) { aRisk.appendChild(el("option", {value: r, text: r})); });
+    reqForm.appendChild(el("div", {class: "row"}, [aAction, aReason, aRisk, el("button", {class: "small", text: "Request", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/approvals", {method: "POST", body: {action: aAction.value, reason: aReason.value, risk_level: aRisk.value}})
+        .then(function () { message("Approval requested."); openAutonomous(inv.id, null); }).catch(function (e) { message(e.message, true); });
+    }})]));
+    host.appendChild(reqForm);
+
+    // report
+    host.appendChild(el("button", {class: "small secondary", text: "Load report", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/report").then(function (data) {
+        var r = data.report || data;
+        var pre = el("pre", {text: JSON.stringify(r, null, 2).slice(0, 20000)});
+        host.appendChild(pre);
+      }).catch(function (e) { message(e.message, true); });
+    }}));
+    // model assist
+    host.appendChild(el("button", {class: "small secondary", text: "Model assist (mock)", onclick: function () {
+      api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/model-assist", {method: "POST", body: {adapter_name: "mock"}})
+        .then(function (data) { message("Model assistance completed (advisory)."); host.appendChild(el("pre", {text: JSON.stringify(data.model_assistance || data, null, 2).slice(0, 8000)})); })
+        .catch(function (e) { message(e.message, true); });
+    }}));
+  }
+
+  $("auto-create-btn").addEventListener("click", function () {
+    var pid = $("auto-project-select").value;
+    var body = {
+      title: $("auto-title").value || undefined,
+      problem_statement: $("auto-problem").value,
+      domain: $("auto-domain").value,
+      max_steps: parseInt($("auto-max-steps").value || "5", 10),
+      budget: parseFloat($("auto-budget").value || "10")
+    };
+    api("/api/projects/" + encodeURIComponent(pid) + "/autonomous-investigations", {method: "POST", body: body})
+      .then(function (inv) { message("Autonomous investigation created."); loadAutonomous(); openAutonomous(inv.id, pid); })
+      .catch(function (e) { $("auto-create-error").textContent = e.message; });
+  });
+  $("auto-refresh-btn").addEventListener("click", loadAutonomous);
+
+  /* ---------------- Network ---------------- */
+  function loadNetwork() {
+    api("/api/knowledge-network").then(function (data) {
+      var box = $("net-results");
+      clear(box);
+      box.appendChild(el("p", {text: "Knowledge: " + data.knowledge_count + " · Orphaned: " + (data.orphaned_knowledge_ids || []).length}));
+      (data.nodes || []).slice(0, 20).forEach(function (n) {
+        box.appendChild(el("div", {class: "item", text: n.title + " (" + n.validation_status + ")"}));
+      });
+    }).catch(function (e) { message(e.message, true); });
+  }
+  var netTrustBtn = $("net-trust-btn");
+  if (netTrustBtn) netTrustBtn.addEventListener("click", function () {
+    var id = $("net-knowledge-id").value.trim();
+    if (!id) { message("Knowledge id is required.", true); return; }
+    api("/api/knowledge/" + encodeURIComponent(id) + "/trust").then(function (data) {
+      message("Trust: " + data.validation_status + ", provenance complete: " + data.provenance_complete);
+    }).catch(function (e) { message(e.message, true); });
+  });
+  var netGapsBtn = $("net-gaps-btn");
+  if (netGapsBtn) netGapsBtn.addEventListener("click", function () {
+    api("/api/knowledge-gaps").then(function (data) {
+      message("Knowledge gaps: " + data.total_knowledge_gaps);
+    }).catch(function (e) { message(e.message, true); });
+  });
+  var netLoadBtn = $("net-load-btn");
+  if (netLoadBtn) netLoadBtn.addEventListener("click", loadNetwork);
+
+  /* ---------------- Federation ---------------- */
+  function loadFederation() {
+    api("/api/federation/identity").then(function (data) {
+      var box = $("fed-identity");
+      clear(box);
+      box.appendChild(el("div", {class: "item", text: "Installation: " + data.installation_id}));
+      box.appendChild(el("div", {class: "item", text: "Fingerprint: " + data.key_fingerprint}));
+      box.appendChild(el("div", {class: "item", text: "Key version: " + data.key_version}));
+    }).catch(function (e) { message(e.message, true); });
+    api("/api/federation/peers").then(function (data) {
+      var box = $("fed-peers");
+      clear(box);
+      (data.peers || []).forEach(function (p) {
+        box.appendChild(el("div", {class: "item", text: p.installation_id + " (" + p.approval_state + ")"}));
+      });
+    }).catch(function () {});
+  }
+  var fedRegister = $("fed-register-peer");
+  if (fedRegister) fedRegister.addEventListener("click", function () {
+    var body = {
+      installation_id: $("fed-peer-installation").value.trim(),
+      public_key: $("fed-peer-key").value.trim(),
+      display_label: $("fed-peer-label").value.trim()
+    };
+    api("/api/federation/peers", {method: "POST", body: body}).then(function (data) {
+      message("Peer registered: " + data.id);
+      loadFederation();
+    }).catch(function (e) { message(e.message, true); });
+  });
+  var fedChallengeBtn = $("fed-challenge-btn");
+  if (fedChallengeBtn) fedChallengeBtn.addEventListener("click", function () {
+    var peerId = $("fed-challenge-peer").value.trim();
+    if (!peerId) { message("Peer id is required.", true); return; }
+    api("/api/federation/challenges", {method: "POST", body: {peer_id: peerId}}).then(function (data) {
+      var box = $("fed-challenge");
+      clear(box);
+      box.appendChild(el("pre", {text: JSON.stringify(data, null, 2)}));
+    }).catch(function (e) { message(e.message, true); });
+  });
+
+  function loadFederationImports() {
+    api("/api/federation/imports").then(function (data) {
+      var box = $("fed-imports");
+      clear(box);
+      (data.imports || []).forEach(function (imp) {
+        box.appendChild(el("div", {class: "item", text: imp.package_id + " (" + imp.status + ")"}));
+      });
+    }).catch(function () {});
+  }
+  var fedImportSubmit = $("fed-import-submit");
+  if (fedImportSubmit) fedImportSubmit.addEventListener("click", function () {
+    var raw = $("fed-import-package").value.trim();
+    if (!raw) { message("Package JSON is required.", true); return; }
+    var pkg;
+    try { pkg = JSON.parse(raw); } catch (e) { message("Invalid JSON.", true); return; }
+    var body = {package: pkg};
+    var project = $("fed-import-project").value.trim();
+    if (project) body.target_project_reference = project;
+    api("/api/federation/imports", {method: "POST", body: body}).then(function (data) {
+      message("Import submitted: " + data.status);
+      loadFederationImports();
+    }).catch(function (e) { message(e.message, true); });
+  });
+  var fedImportRefresh = $("fed-import-refresh");
+  if (fedImportRefresh) fedImportRefresh.addEventListener("click", loadFederationImports);
+
+  /* ---------------- Reviews ---------------- */
+  function loadReviews() {
+    api("/api/knowledge-reviews").then(function (data) {
+      var box = $("reviews-list");
+      clear(box);
+      (data.reviews || []).forEach(function (r) {
+        box.appendChild(el("div", {class: "item", text: r.review_type + " · " + r.status + " · " + (r.summary || "")}));
+      });
+      if (!data.reviews || !data.reviews.length) {
+        box.appendChild(el("p", {class: "meta", text: "No reviews."}));
+      }
+    }).catch(function (e) { message(e.message, true); });
+  }
+  var reviewSubmitBtn = $("review-submit-btn");
+  if (reviewSubmitBtn) reviewSubmitBtn.addEventListener("click", function () {
+    var knowledgeId = $("review-knowledge-id").value.trim();
+    var type = $("review-type").value;
+    var summary = $("review-summary").value.trim();
+    if (!knowledgeId || !summary) { message("Knowledge id and summary are required.", true); return; }
+    api("/api/knowledge/" + encodeURIComponent(knowledgeId) + "/reviews", {method: "POST", body: {review_type: type, summary: summary}})
+      .then(function () { message("Review submitted."); loadReviews(); })
+      .catch(function (e) { message(e.message, true); });
+  });
+
+  /* ---------------- Relationships ---------------- */
+  function loadRelationships() {
+    var type = $("rel-type").value;
+    var id = $("rel-id").value.trim();
+    if (!id) { message("Entity id is required.", true); return; }
+    api("/api/graph?entity_type=" + encodeURIComponent(type) + "&entity_id=" + encodeURIComponent(id) + "&depth=1")
+      .then(function (data) {
+        var box = $("rel-results");
+        clear(box);
+        box.appendChild(el("p", {text: "Nodes: " + data.nodes.length + " · Edges: " + data.edges.length}));
+        data.edges.forEach(function (e) {
+          box.appendChild(el("div", {class: "item", text: e.source.type + ":" + e.source.id + " --" + e.relation_type + "--> " + e.target.type + ":" + e.target.id}));
+        });
+      }).catch(function (e) { message(e.message, true); });
+  }
+  var relLoadBtn = $("rel-load-btn");
+  if (relLoadBtn) relLoadBtn.addEventListener("click", loadRelationships);
+
+  /* ---------------- Templates ---------------- */
+  function loadTemplates() {
+    var q = $("template-q").value.trim();
+    var params = new URLSearchParams();
+    if (q) params.set("q", q);
+    api("/api/templates?" + params.toString()).then(function (data) {
+      var box = $("templates-list");
+      clear(box);
+      if (!data.templates.length) {
+        box.appendChild(el("p", {class: "meta", text: "No templates found."}));
+        return;
+      }
+      data.templates.forEach(function (t) {
+        var actions = el("div", {class: "row"});
+        if (t.permissions && t.permissions.can_publish) {
+          var pub = el("button", {text: "Publish", onclick: function () {
+            api("/api/templates/" + encodeURIComponent(t.slug) + "/publish", {method: "POST", body: {}})
+              .then(function () { message("Template published."); loadTemplates(); })
+              .catch(function (e) { message(e.message, true); });
+          }});
+          actions.appendChild(pub);
+        }
+        var ver = el("button", {class: "secondary", text: "Versions", onclick: function () {
+          api("/api/templates/" + encodeURIComponent(t.slug) + "/versions")
+            .then(function (d) { message("Versions: " + d.versions.map(function (v) { return v.version; }).join(", ")); })
+            .catch(function (e) { message(e.message, true); });
+        }});
+        actions.appendChild(ver);
+        var inst = el("button", {class: "secondary", text: "Instantiate", onclick: function () {
+          var project = window.prompt("Project id or slug");
+          if (!project) return;
+          api("/api/templates/" + encodeURIComponent(t.slug) + "/instantiate", {method: "POST", body: {project: project}})
+            .then(function (inv) { message("Investigation created: " + inv.id); })
+            .catch(function (e) { message(e.message, true); });
+        }});
+        actions.appendChild(inst);
+        box.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: t.name}),
+          el("div", {class: "meta", text: "Domain: " + (t.domain || "none") +
+            " · Visibility: " + t.visibility + " · Status: " + t.status}),
+          el("p", {text: t.description || ""}),
+          actions
+        ]));
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+  var createTemplateForm = $("create-template-form");
+  if (createTemplateForm) {
+    createTemplateForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      api("/api/templates", {method: "POST", body: {
+        name: fd.get("name"), description: fd.get("description") || "",
+        domain: fd.get("domain") || undefined,
+        visibility: fd.get("visibility"),
+        problem_definition: fd.get("problem_definition") || ""
+      }}).then(function () {
+        e.target.reset();
+        message("Template created.");
+        loadTemplates();
+      }).catch(function (err) { message(err.message, true); });
+    });
+  }
+  var templateSearchBtn = $("template-search-btn");
+  if (templateSearchBtn) templateSearchBtn.addEventListener("click", loadTemplates);
+
+  /* ---------------- Knowledge exploration ---------------- */
+  function loadKnowledge() {
+    var box = $("know-results");
+    if (!box) return;
+    clear(box);
+  }
+  function searchKnowledge() {
+    var params = new URLSearchParams();
+    var q = $("know-q").value.trim();
+    var st = $("know-status").value;
+    var dom = $("know-domain").value.trim();
+    if (q) params.set("q", q);
+    if (st) params.set("validation_status", st);
+    if (dom) params.set("domain", dom);
+    api("/api/knowledge/search?" + params.toString()).then(function (data) {
+      var box = $("know-results");
+      clear(box);
+      var items = data.results || data.knowledge || data.assets || [];
+      if (!items.length) { box.appendChild(el("p", {class: "meta", text: "No knowledge found."})); return; }
+      items.forEach(function (k) {
+        var id = k.id || k.asset_id;
+        var row = el("div", {class: "item"}, [
+          el("h4", {text: k.title || id}),
+          el("div", {class: "meta", text: "status: " + (k.validation_status || k.status || "") +
+            " · domain: " + (k.domain || "") + " · type: " + (k.knowledge_type || k.asset_type || "")}),
+          el("p", {text: (k.summary || k.content || "").slice(0, 300)})
+        ]);
+        row.appendChild(el("button", {class: "small", text: "Open", onclick: function () { openKnowledge(id); }}));
+        box.appendChild(row);
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+  $("know-search-btn").addEventListener("click", searchKnowledge);
+
+  function openKnowledge(id) {
+    var host = $("know-detail");
+    if (!host) return;
+    host.classList.remove("hidden");
+    clear(host);
+    api("/api/knowledge/" + encodeURIComponent(id)).then(function (k) {
+      host.appendChild(el("h3", {text: k.title || id}));
+      host.appendChild(el("div", {class: "meta", text: "status: " + (k.validation_status || "") + " · domain: " + (k.domain || "")}));
+      host.appendChild(el("p", {text: k.summary || k.content || ""}));
+      // versions
+      api("/api/knowledge/" + encodeURIComponent(id) + "/versions").then(function (data) {
+        host.appendChild(el("h4", {text: "Versions"}));
+        var vs = data.versions || [];
+        if (!vs.length) host.appendChild(el("p", {class: "meta", text: "No versions."}));
+        vs.forEach(function (v) {
+          host.appendChild(el("div", {class: "item"}, [
+            el("strong", {text: "v" + (v.version || "")}),
+            el("div", {class: "meta", text: (v.created_at || "")}),
+            el("pre", {text: (v.content || v.summary || "").slice(0, 1000)})
+          ]));
+        });
+      }).catch(function () {});
+      // relationships (list)
+      api("/api/knowledge/" + encodeURIComponent(id) + "/relationships").then(function (data) {
+        host.appendChild(el("h4", {text: "Relationships"}));
+        var rs = data.relationships || [];
+        if (!rs.length) host.appendChild(el("p", {class: "meta", text: "No relationships."}));
+        rs.forEach(function (r) {
+          host.appendChild(el("div", {class: "item"}, [
+            el("div", {text: (r.relationship_type || r.relation_type || "") + " → " + (r.target_title || r.target_id || "")})
+          ]));
+        });
+      }).catch(function () {});
+      // add relationship form
+      var tInput = el("input", {placeholder: "Target knowledge id"});
+      var typeSel = el("select");
+      ["supports", "contradicts", "extends", "supersedes", "related"].forEach(function (t) { typeSel.appendChild(el("option", {value: t, text: t})); });
+      host.appendChild(el("div", {class: "row"}, [tInput, typeSel, el("button", {class: "small", text: "Add relationship", onclick: function () {
+        api("/api/knowledge/" + encodeURIComponent(id) + "/relationships", {method: "POST", body: {target_knowledge_id: tInput.value, relationship_type: typeSel.value}})
+          .then(function () { message("Relationship added."); openKnowledge(id); }).catch(function (e) { message(e.message, true); });
+      }})]));
+      // validation actions
+      var vBox = el("div", {class: "row"});
+      function vBtn(label, endpoint, body) {
+        vBox.appendChild(el("button", {class: "small secondary", text: label, onclick: function () {
+          api("/api/knowledge/" + encodeURIComponent(id) + "/" + endpoint, {method: "POST", body: body || {}})
+            .then(function (u) { message(label + " done."); openKnowledge(id); }).catch(function (e) { message(e.message, true); });
+        }}));
+      }
+      vBtn("Propose", "propose", {});
+      vBtn("Submit review", "review", {});
+      vBtn("Evidence support", "evidence-support", {});
+      vBtn("Validate", "validate", {});
+      vBtn("Contradict", "contradict", {});
+      vBtn("Outdated", "outdated", {});
+      vBtn("Withdraw", "withdraw", {});
+      host.appendChild(vBox);
+      // patterns
+      api("/api/knowledge/patterns").then(function (data) {
+        host.appendChild(el("h4", {text: "Patterns"}));
+        var ps = data.patterns || [];
+        if (!ps.length) host.appendChild(el("p", {class: "meta", text: "No patterns."}));
+        ps.forEach(function (p) { host.appendChild(el("div", {class: "item"}, [el("div", {text: (p.pattern_type || "") + " — " + (p.description || "")})])); });
+      }).catch(function () {});
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  /* ---------------- Global search ---------------- */
+  function globalSearch() {
+    var q = $("global-search-q").value.trim();
+    var box = $("global-search-results");
+    clear(box);
+    if (!q) { box.appendChild(el("p", {class: "meta", text: "Enter a query."})); return; }
+    // projects
+    api("/api/discover/projects?q=" + encodeURIComponent(q)).then(function (data) {
+      box.appendChild(el("h4", {text: "Projects"}));
+      (data.projects || []).forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
+      if (!(data.projects || []).length) box.appendChild(el("p", {class: "meta", text: "No projects."}));
+    }).catch(function () {});
+    // knowledge
+    api("/api/knowledge/search?q=" + encodeURIComponent(q)).then(function (data) {
+      box.appendChild(el("h4", {text: "Knowledge"}));
+      var items = data.results || data.knowledge || data.assets || [];
+      if (!items.length) box.appendChild(el("p", {class: "meta", text: "No knowledge."}));
+      items.forEach(function (k) {
+        box.appendChild(el("div", {class: "item"}, [
+          el("h4", {text: k.title || k.id}),
+          el("div", {class: "meta", text: (k.validation_status || "") + " · " + (k.domain || "")})
+        ]));
+      });
+    }).catch(function () {});
+  }
+  $("global-search-btn").addEventListener("click", globalSearch);
+
+  /* ---------------- Reports ---------------- */
+  $("report-load-btn").addEventListener("click", function () {
+    var id = $("report-investigation-id").value.trim();
+    var out = $("report-output");
+    clear(out);
+    api("/api/autonomous-investigations/" + encodeURIComponent(id) + "/report").then(function (data) {
+      var r = data.report || data;
+      out.appendChild(el("pre", {text: JSON.stringify(r, null, 2).slice(0, 30000)}));
+    }).catch(function (e) { message(e.message, true); });
+  });
+
+  /* ---------------- AI assistance ---------------- */
+  $("ai-assist-btn").addEventListener("click", function () {
+    var id = $("ai-investigation-id").value.trim();
+    var adapter = $("ai-adapter").value;
+    var out = $("ai-output");
+    clear(out);
+    api("/api/autonomous-investigations/" + encodeURIComponent(id) + "/model-assist", {method: "POST", body: {adapter_name: adapter}})
+      .then(function (data) {
+        out.appendChild(el("pre", {text: JSON.stringify(data.model_assistance || data, null, 2).slice(0, 20000)}));
+      }).catch(function (e) { message(e.message, true); });
+  });
+
+  /* ---------------- Boot ---------------- */
+  var inviteParam = new URLSearchParams(window.location.search).get("invite");
+  if (inviteParam) $("invite-token").value = inviteParam;
+
+  if (state.token) {
+    api("/api/auth/me").then(function (data) {
+      state.user = data.user;
+      showApp();
+    }).catch(function () {
+      sessionStorage.removeItem(TOKEN_KEY);
+      state.token = null;
+      showAuth();
+    });
+  } else {
+    showAuth();
+  }
+})();

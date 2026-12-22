@@ -1,0 +1,191 @@
+{
+  "accepted_risks": [],
+  "approval": null,
+  "baseline_id": "wsl-exec-example-1",
+  "baseline_version": 1,
+  "bootstrap": {
+    "script_path": "security/baseline/v1/bootstrap.sh",
+    "script_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "checks": [
+    {
+      "category": "host",
+      "description": "WSL version matches the baseline",
+      "id": "host.wsl_version",
+      "mandatory": true
+    },
+    {
+      "category": "host",
+      "description": "Distribution name and registration match",
+      "id": "host.distribution",
+      "mandatory": true
+    },
+    {
+      "category": "host",
+      "description": "BasePath is the approved path",
+      "id": "host.base_path",
+      "mandatory": true
+    },
+    {
+      "category": "host",
+      "description": "VHDX exists",
+      "id": "host.vhdx_present",
+      "mandatory": true
+    },
+    {
+      "category": "host",
+      "description": "VHDX ACL is Administrators and SYSTEM only",
+      "id": "host.vhdx_acl",
+      "mandatory": true
+    },
+    {
+      "category": "host",
+      "description": "No staging distributions remain",
+      "id": "host.staging_leftovers",
+      "mandatory": false
+    },
+    {
+      "category": "guest",
+      "description": "Default user is the execution user",
+      "id": "guest.identity",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Only the execution group is present",
+      "id": "guest.groups",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "No sudo binary, sudoers file or sudo group member",
+      "id": "guest.sudo",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "wsl.conf matches the baseline",
+      "id": "guest.wsl_config",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Interop configuration disabled; registration reported",
+      "id": "guest.interop",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "No forbidden host mount",
+      "id": "guest.mounts",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Device modes match the baseline",
+      "id": "guest.devices",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Network mode and routes match the baseline",
+      "id": "guest.network",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Resolver presence matches the baseline",
+      "id": "guest.resolver",
+      "mandatory": false
+    },
+    {
+      "category": "guest",
+      "description": "Process and listener counts are within policy",
+      "id": "guest.processes",
+      "mandatory": true
+    },
+    {
+      "category": "guest",
+      "description": "Only approved paths are writable",
+      "id": "guest.writables",
+      "mandatory": true
+    },
+    {
+      "category": "cross",
+      "description": "Manifest bytes match the declared hash",
+      "id": "cross.manifest_integrity",
+      "mandatory": true
+    }
+  ],
+  "created_at": "2026-12-14T00:00:00Z",
+  "devices": {
+    "/dev/dri/card0": {
+      "mode": "600",
+      "owner": "root:root"
+    },
+    "/dev/dxg": {
+      "mode": "600",
+      "owner": "root:root"
+    },
+    "/dev/fuse": {
+      "mode": "600",
+      "owner": "root:root"
+    },
+    "/dev/kvm": {
+      "must_be_absent": true
+    }
+  },
+  "distribution": {
+    "base_path": "C:\\WSL\\chaosmind-exec",
+    "name": "chaosmind-exec",
+    "wsl_version": 2
+  },
+  "identity": {
+    "gid": 1000,
+    "groups": [
+      1000
+    ],
+    "password_locked": true,
+    "sudo_absent": true,
+    "uid": 1000,
+    "user": "chaosmind-exec"
+  },
+  "manifest_sha256": "c19e0f1fa6ae63c2f3a46113989ea0a4c4f8ee1db4381445e3fe4501bea70d34",
+  "mounts": {
+    "allowed_paths": [],
+    "forbidden_paths": [
+      "/mnt/c",
+      "/var/run/docker.sock"
+    ],
+    "writable_paths": [
+      "/tmp",
+      "/var/tmp",
+      "/dev/shm",
+      "/run/lock",
+      "/home/chaosmind-exec"
+    ]
+  },
+  "network": {
+    "max_default_routes": 0,
+    "mode": "none",
+    "resolver_present": false
+  },
+  "platform": {
+    "distro": "Ubuntu 24.04.3 LTS",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "version_2_only": true,
+    "wsl_version": "3.0.5.0"
+  },
+  "process_policy": {
+    "max_listeners": 0,
+    "max_processes": 8
+  },
+  "schema_version": 1,
+  "wsl_config": {
+    "automount_enabled": false,
+    "boot_command_sha256": null,
+    "default_user": "chaosmind-exec",
+    "generate_resolv_conf": false,
+    "interop_enabled": false
+  }
+}

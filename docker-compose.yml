@@ -1,0 +1,24 @@
+version: "3.9"
+# INQORIS — Collaborative Problem-Solving Infrastructure
+services:
+  inqoris:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - CHAOSMIND_DB_BACKEND=sqlite
+      - CHAOSMIND_DB_PATH=/data/chaosmind_platform.db
+      - CHAOSMIND_ALLOWED_ORIGINS=http://localhost:8000
+    volumes:
+      - inqoris_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+volumes:
+  inqoris_data:
+    # Keep the existing volume name so stored data stays attached.
+    name: chaosmind_data

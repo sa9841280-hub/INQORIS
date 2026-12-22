@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INQORIS — Collaborative Problem-Solving Infrastructure</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">INQORIS <span>Collaborative Problem-Solving Infrastructure</span></div>
+    <div id="auth-status" class="auth-status">
+      <span id="whoami">Not signed in</span>
+      <button id="logout-btn" class="secondary hidden">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="auth-panel" class="panel">
+      <div class="auth-grid">
+        <form id="login-form" class="card">
+          <h2>Sign in</h2>
+          <label>Username or email <input name="identifier" required autocomplete="username"></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+          <button type="submit">Sign in</button>
+          <p id="login-error" class="error"></p>
+        </form>
+        <form id="register-form" class="card">
+          <h2>Create account</h2>
+          <label>Username <input name="username" required minlength="3" maxlength="32"></label>
+          <label>Email <input name="email" type="email" required></label>
+          <label>Display name <input name="display_name"></label>
+          <label>Password <input name="password" type="password" required minlength="8"></label>
+          <button type="submit">Register</button>
+          <p id="register-error" class="error"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="app-panel" class="hidden">
+      <nav class="tabs" id="main-tabs">
+        <button data-view="discover" class="active">Discover</button>
+        <button data-view="projects">Projects</button>
+        <button data-view="organizations">Organizations</button>
+        <button data-view="autonomous">Autonomous</button>
+        <button data-view="knowledge">Knowledge</button>
+        <button data-view="templates">Templates</button>
+        <button data-view="relationships">Relationships</button>
+        <button data-view="reviews">Reviews</button>
+        <button data-view="network">Network</button>
+        <button data-view="federation">Federation</button>
+        <button data-view="search">Search</button>
+        <button data-view="reports">Reports</button>
+        <button data-view="ai">AI Assist</button>
+        <button data-view="invitations">Invitations</button>
+        <button data-view="notifications">Notifications <span id="unread-badge" class="badge hidden"></span></button>
+      </nav>
+
+      <div id="global-message" class="message hidden"></div>
+
+      <section id="view-discover" class="view">
+        <h2>Public project discovery</h2>
+        <div class="row">
+          <input id="discover-q" placeholder="Search public projects">
+          <input id="discover-category" placeholder="Category">
+          <input id="discover-tag" placeholder="Tag">
+          <button id="discover-btn">Search</button>
+        </div>
+        <div id="discover-results" class="list"></div>
+      </section>
+
+      <section id="view-projects" class="view hidden">
+        <h2>Your projects</h2>
+        <form id="create-project-form" class="card inline-form">
+          <h3>Create project</h3>
+          <div class="row wrap">
+            <label>Name <input name="name" required></label>
+            <label>Visibility
+              <select name="visibility">
+                <option value="private">Private</option>
+                <option value="public">Public</option>
+                <option value="organization">Organization</option>
+                <option value="team">Team</option>
+              </select>
+            </label>
+            <label>Organization <select name="org_id" id="project-org-select"><option value="">None</option></select></label>
+            <label>Team <select name="team_id" id="project-team-select"><option value="">None</option></select></label>
+            <label>Category <input name="category"></label>
+            <label>Tags (comma separated) <input name="tags"></label>
+          </div>
+          <label>Description <textarea name="description" rows="2"></textarea></label>
+          <button type="submit">Create project</button>
+        </form>
+        <div class="row">
+          <button id="refresh-projects-btn" class="secondary">Refresh</button>
+        </div>
+        <div id="projects-list" class="list"></div>
+      </section>
+
+      <section id="view-organizations" class="view hidden">
+        <h2>Organizations</h2>
+        <form id="create-org-form" class="card inline-form">
+          <h3>Create organization</h3>
+          <div class="row wrap">
+            <label>Name <input name="name" required></label>
+            <label>Description <input name="description"></label>
+          </div>
+          <button type="submit">Create organization</button>
+        </form>
+        <div id="orgs-list" class="list"></div>
+        <div id="org-detail" class="card hidden"></div>
+      </section>
+
+      <section id="view-invitations" class="view hidden">
+        <h2>Invitations</h2>
+        <div class="card inline-form">
+          <h3>Accept or reject an invitation</h3>
+          <div class="row">
+            <input id="invite-token" placeholder="Invitation token from the inviter" size="45">
+            <button id="accept-invite-btn">Accept</button>
+            <button id="reject-invite-btn" class="secondary">Reject</button>
+          </div>
+        </div>
+        <div id="invitations-list" class="list"></div>
+      </section>
+
+      <section id="view-notifications" class="view hidden">
+        <h2>Notifications</h2>
+        <button id="mark-all-read-btn" class="secondary">Mark all read</button>
+        <div id="notifications-list" class="list"></div>
+      </section>
+
+      <section id="view-autonomous" class="view hidden">
+        <h2>Autonomous investigation control centre</h2>
+        <div id="global-message" class="hidden"></div>
+        <div class="card inline-form">
+          <h3>Create autonomous investigation</h3>
+          <div class="row wrap">
+            <label>Project <select id="auto-project-select"></select></label>
+            <label>Title <input id="auto-title" placeholder="Investigation title"></label>
+            <label>Domain <select id="auto-domain"></select></label>
+            <label>Max steps <input id="auto-max-steps" type="number" value="5" min="1"></label>
+            <label>Budget <input id="auto-budget" type="number" value="10" min="0" step="0.5"></label>
+          </div>
+          <label>Problem statement <textarea id="auto-problem" rows="2" placeholder="Describe the problem to investigate"></textarea></label>
+          <div class="row"><button id="auto-create-btn">Create investigation</button><button id="auto-refresh-btn" class="secondary">Refresh list</button></div>
+          <p id="auto-create-error" class="error"></p>
+        </div>
+        <div id="auto-list" class="list"></div>
+        <div id="auto-detail" class="card hidden"></div>
+      </section>
+
+      <section id="view-knowledge" class="view hidden">
+        <h2>Knowledge exploration</h2>
+        <div class="row">
+          <input id="know-q" placeholder="Search knowledge">
+          <select id="know-status"><option value="">Any status</option>
+            <option value="proposed">proposed</option><option value="under_review">under_review</option>
+            <option value="evidence_supported">evidence_supported</option>
+            <option value="independently_validated">independently_validated</option>
+            <option value="contradicted">contradicted</option><option value="outdated">outdated</option>
+            <option value="withdrawn">withdrawn</option></select>
+          <input id="know-domain" placeholder="Domain">
+          <button id="know-search-btn">Search</button>
+        </div>
+        <div id="know-results" class="list"></div>
+        <div id="know-detail" class="card hidden"></div>
+      </section>
+
+      <section id="view-templates" class="view hidden">
+        <h2>Investigation templates</h2>
+        <form id="create-template-form" class="card inline-form">
+          <h3>Create template</h3>
+          <div class="row wrap">
+            <label>Name <input name="name" required></label>
+            <label>Domain <input name="domain" placeholder="engineering"></label>
+            <label>Visibility
+              <select name="visibility">
+                <option value="private">Private</option>
+                <option value="public">Public</option>
+              </select>
+            </label>
+          </div>
+          <label>Description <textarea name="description" rows="2"></textarea></label>
+          <label>Problem definition <textarea name="problem_definition" rows="2"></textarea></label>
+          <button type="submit">Create template</button>
+        </form>
+        <div class="row">
+          <input id="template-q" placeholder="Search templates">
+          <button id="template-search-btn">Search</button>
+        </div>
+        <div id="templates-list" class="list"></div>
+      </section>
+
+      <section id="view-relationships" class="view hidden">
+        <h2>Relationship explorer</h2>
+        <div class="row">
+          <select id="rel-type"><option value="project">project</option><option value="investigation">investigation</option><option value="knowledge">knowledge</option><option value="artifact">artifact</option></select>
+          <input id="rel-id" placeholder="Entity id">
+          <button id="rel-load-btn">Load graph</button>
+        </div>
+        <div id="rel-results" class="list"></div>
+      </section>
+
+      <section id="view-reviews" class="view hidden">
+        <h2>Knowledge reviews</h2>
+        <div class="row">
+          <input id="review-knowledge-id" placeholder="Knowledge id">
+          <select id="review-type"><option value="challenge">challenge</option><option value="clarify">clarify</option><option value="support">support</option></select>
+          <input id="review-summary" placeholder="Summary">
+          <button id="review-submit-btn">Submit review</button>
+        </div>
+        <div id="reviews-list" class="list"></div>
+      </section>
+
+      <section id="view-network" class="view hidden">
+        <h2>Knowledge network</h2>
+        <div class="row">
+          <input id="net-knowledge-id" placeholder="Knowledge id for trust">
+          <button id="net-trust-btn">Trust indicators</button>
+          <button id="net-gaps-btn">Detect gaps</button>
+          <button id="net-load-btn">Load network</button>
+        </div>
+        <div id="net-results" class="list"></div>
+      </section>
+
+      <section id="view-federation" class="view hidden">
+        <h2>Federation identity</h2>
+        <div id="fed-identity" class="list"></div>
+        <h3>Peers</h3>
+        <div class="row">
+          <input id="fed-peer-installation" placeholder="Peer installation id">
+          <input id="fed-peer-key" placeholder="Peer public key (hex)">
+          <input id="fed-peer-label" placeholder="Label">
+          <button id="fed-register-peer">Register peer</button>
+        </div>
+        <div id="fed-peers" class="list"></div>
+        <div class="row">
+          <input id="fed-challenge-peer" placeholder="Peer id for challenge">
+          <button id="fed-challenge-btn">Create challenge</button>
+        </div>
+        <div id="fed-challenge" class="list"></div>
+        <h3>Knowledge import quarantine</h3>
+        <div class="row">
+          <textarea id="fed-import-package" rows="6" placeholder="Paste signed package JSON"></textarea>
+        </div>
+        <div class="row">
+          <input id="fed-import-project" placeholder="Target project id (optional)">
+          <button id="fed-import-submit">Submit import</button>
+          <button id="fed-import-refresh" class="secondary">Refresh imports</button>
+        </div>
+        <div id="fed-imports" class="list"></div>
+      </section>
+
+      <section id="view-search" class="view hidden">
+        <h2>Global search</h2>
+        <div class="row">
+          <input id="global-search-q" placeholder="Search across projects, knowledge, investigations">
+          <button id="global-search-btn">Search</button>
+        </div>
+        <div id="global-search-results" class="list"></div>
+      </section>
+
+      <section id="view-reports" class="view hidden">
+        <h2>Report centre</h2>
+        <div class="row">
+          <input id="report-investigation-id" placeholder="Autonomous investigation id">
+          <button id="report-load-btn">Load report</button>
+        </div>
+        <div id="report-output"></div>
+      </section>
+
+      <section id="view-ai" class="view hidden">
+        <h2>AI assistance (advisory)</h2>
+        <div class="card inline-form">
+          <label>Investigation id <input id="ai-investigation-id"></label>
+          <label>Adapter <select id="ai-adapter"><option value="mock">mock</option><option value="local">local</option></select></label>
+          <button id="ai-assist-btn">Run advisory assistance</button>
+        </div>
+        <div id="ai-output"></div>
+      </section>
+
+      <section id="view-project" class="view hidden">
+        <div class="row between">
+          <button id="back-to-projects-btn" class="secondary">&larr; Back to projects</button>
+          <span id="project-visibility-badge"></span>
+        </div>
+        <div id="project-header" class="card"></div>
+        <div class="tabs small" id="project-tabs">
+          <button data-ptab="profile" class="active">Profile</button>
+          <button data-ptab="artifacts">Artifacts</button>
+          <button data-ptab="discussions">Discussions</button>
+          <button data-ptab="tasks">Tasks</button>
+          <button data-ptab="investigations">Investigations</button>
+          <button data-ptab="contributions">Contributions</button>
+          <button data-ptab="lineage">Lineage</button>
+          <button data-ptab="members">Members</button>
+          <button data-ptab="activity">Activity</button>
+          <button data-ptab="research">Research</button>
+        </div>
+        <div id="ptab-profile" class="ptab"></div>
+        <div id="ptab-artifacts" class="ptab hidden"></div>
+        <div id="ptab-discussions" class="ptab hidden"></div>
+        <div id="ptab-tasks" class="ptab hidden"></div>
+        <div id="ptab-investigations" class="ptab hidden"></div>
+        <div id="ptab-contributions" class="ptab hidden"></div>
+        <div id="ptab-lineage" class="ptab hidden"></div>
+        <div id="ptab-members" class="ptab hidden"></div>
+        <div id="ptab-activity" class="ptab hidden"></div>
+        <div id="ptab-research" class="ptab hidden"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
