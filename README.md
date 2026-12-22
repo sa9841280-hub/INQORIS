@@ -4,6 +4,10 @@
 system for discovering, experimenting with and validating engineering
 solutions.
 
+Previous identity: **CHAOSMIND**. See
+[docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md](docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md)
+for compatibility details and retained legacy identifiers.
+
 Status: **research prototype, version 0.1**. Development only. Evaluation
 remains closed. No paid APIs, no cloud services, no external repositories.
 
@@ -28,10 +32,22 @@ reliability. The long-term vision is general-purpose and extensible. See
 - Metrics with bootstrap confidence intervals.
 - A command-line interface (`inqoris`; the legacy `chaosmind` command remains available).
 - A diagnostic evidence layer v2 prototype (`src/chaosmind/evidence_v2/`).
-- A debugging demonstration on a synthetic target with three defects.
+- A debugging demonstration on a synthetic target with three defects. The
+  `SoftwareDebuggingDomain` adapter itself is static-only; dynamic target
+  execution is disabled.
 - A hidden-defect discovery demonstration using a differential oracle.
 - A three-fixture generalization demonstration.
-- 194 automated tests (standard library `unittest` only).
+- A universal problem-solving core (domain-independent) with an engineering
+  optimization demonstration and a parameter-estimation demonstration.
+- Generic static reasoning primitives over source structure (`src/chaosmind/analysis/static_reasoning.py`).
+- A program relationship graph and cross-file data-flow evidence
+  (`src/chaosmind/analysis/program_graph.py`, `cross_file.py`).
+- 776 automated tests (standard library `unittest` only; 54 skips in the default safe run: optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
+- `SoftwareDebuggingDomain` performs static AST/source inspection only. It
+  never imports target modules or executes caller-supplied target code.
+- A fail-closed trust and sandbox layer. External workload execution is
+  **disabled**. Synthetic evidence never establishes production trust and
+  production authorization is disabled (see SECURITY.md).
 
 ## What has been experimentally demonstrated
 
@@ -72,6 +88,10 @@ validated.
 
 ## Install
 
+Use the active command `inqoris`. The legacy `chaosmind` command and the
+`chaosmind` Python import namespace remain available for compatibility. If
+your local checkout folder still uses the old name, use that folder path here.
+
 ```bash
 cd INQORIS
 export PYTHONPATH=src            # Windows cmd: set PYTHONPATH=src
@@ -84,7 +104,7 @@ pip install -e .
 ```bash
 cd INQORIS
 export PYTHONPATH=src
-python -m unittest discover -s tests -t .          # 194 tests
+python -m unittest discover -s tests -t .          # 776 tests, safe default
 python -m inqoris list-tasks
 python -m inqoris run-task --task dev-balanced-00
 python -m inqoris run --splits dev --replicates 5
@@ -149,7 +169,7 @@ committed.
 | `benchmarks/` | Benchmark definitions and harnesses |
 | `docs/` | User and contributor documentation |
 | `src/chaosmind/` | Core Python package |
-| `tests/` | 194 automated tests (`unittest`, standard library only) |
+| `tests/` | 776 automated tests (`unittest`, standard library only; dynamic fixture class is opt-in) |
 | `demos/` | Debugging, discovery and generalization demonstrations |
 | `examples/` | Reserved for runnable examples |
 | `plugins/` | Domain and model plugins |
@@ -186,6 +206,22 @@ Key rules:
   independent confirmation.
 - Abstention is a valid and preferred outcome.
 
+## Cross-file reasoning
+
+`src/chaosmind/analysis/program_graph.py` builds a source-located graph of
+modules, imports, functions, calls, arguments, assignments and returns.
+`src/chaosmind/analysis/cross_file.py` adds import-aware evidence chains and
+reuses the Phase 6.6 evidence and ranking model. Unresolved imports and calls
+stay explicit; no project code is executed.
+
+```bash
+PYTHONPATH=src python -m chaosmind.analysis.cross_file INPUT.json OUTPUT.json
+```
+
+`INPUT.json` must contain exactly `case_id`, `snapshot_root` and
+`source_files`. Design, schema, results and limits are in
+[research/PHASE_6_7_FINAL_REPORT.md](research/PHASE_6_7_FINAL_REPORT.md).
+
 ## Tests
 
 ```bash
@@ -193,13 +229,45 @@ cd INQORIS
 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
 
-Expected: 194 tests collected; 192 pass and 2 optional skips without
-Defects4J, 194 pass when Defects4J is configured via
-CHAOSMIND_DEFECTS4J_DIR (on the current working tree).
+Expected: 776 tests collected; 722 pass and 54 skips in this environment (last independently verified figures; actual counts may differ).
+Skips include Docker integration tests (execution is disabled), Defects4J
+environment tests, optional environment setup, symlink-unavailable tests,
+and 18 dynamic repository-fixture tests in
+`tests/test_diagnosis.py::TestDiagnosisBlind`. The dynamic fixture tests
+execute repository-owned Python fixtures and require an explicit opt-in:
+
+```bash
+CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1 PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+  python -m unittest tests.test_diagnosis.TestDiagnosisBlind -v
+```
+
+The default suite and CI run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`.
+The dynamic class is not execution-free and is not part of security claims.
 
 ## Limitations
 
 - Synthetic fixtures only. No real repository validated.
+- Static analysis is supported where verified. It is bounded by file-size,
+  total-input, line-count, AST-node, depth and project-file limits, and it
+  rejects path/symlink escapes with explicit statuses. Arbitrary target
+execution is disabled: `SoftwareDebuggingDomain` uses AST/source inspection
+  only and never imports or executes target Python.
+- Production workload execution is disabled. `DockerSandbox.run` and
+  `FailClosedSandbox.run` return UNAVAILABLE and start no process. No live
+  host or guest collector exists.
+- `TrustDecision` is always synthetic and `authorizes_workload()` is always
+  False. `AuthorizationGate.authorize` is disabled. Synthetic evidence cannot
+  establish production trust.
+- Manually constructed isolation reports are always unverified. No
+  independently verified isolation boundary currently exists.
+- `SimulatedSandbox` results are explicitly marked `simulated=True` and
+  cannot be treated as production-trusted execution.
+- The custom Ed25519 code is for offline verification only. It is pure Python
+  and is not claimed to be constant-time.
+- In-process checks (grant snapshots, channels, object identity) are
+  application safeguards, not a security boundary against malicious
+  same-process code.
+- The project is not production-ready.
 - Licensed under the Apache License, Version 2.0 (see LICENSE).
 - Continuous integration is configured in `.github/workflows/tests.yml`.
 - Some documentation still describes an earlier design-only phase.
@@ -217,3 +285,11 @@ Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 ## Technical review
 
 Detailed technical review: [research/CHAOSMIND_V0_1_TECHNICAL_REVIEW.md](research/CHAOSMIND_V0_1_TECHNICAL_REVIEW.md).
+
+## Current security status
+
+The authoritative current security status is
+`research/FINAL_REMEDIATION_COMPLETION_DECISION.md`, with supporting reports
+in `research/`. Historical reports are retained for audit history and may
+contain superseded claims; they are not authoritative statements of current
+security status.

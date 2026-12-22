@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class EvidenceState(Enum):
@@ -39,6 +39,11 @@ class EvidenceRecord:
     raw: Dict[str, Any] = field(default_factory=dict)
     unresolved: bool = False
     conflict: bool = False
+    # Optional location evidence.  Static and SBFL records leave these empty;
+    # traceback-derived evidence can carry one location.
+    file_path: Optional[str] = None
+    line_number: Optional[int] = None
+    line_range: Optional[Tuple[int, int]] = None
 
     def provenance(self) -> Provenance:
         return Provenance(

@@ -18,7 +18,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run test suite
+      - name: Run safe test suite
         env:
           PYTHONPATH: src
+          # Safe default: dynamic repository-fixture tests stay skipped.
+          CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS: "0"
         run: python -m unittest discover -s tests -t .

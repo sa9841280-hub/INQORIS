@@ -103,7 +103,8 @@ def posterior_update(prior: Sequence[float], likelihood: Sequence[float]) -> tup
     for p_h, l_h in zip(prior, likelihood):
         if l_h < 0.0 or l_h != l_h:
             raise PosteriorError(f"posterior_update: invalid likelihood {l_h!r}")
-        logs.append(max(math.log(p_h), LOG_FLOOR) + (math.log(l_h) if l_h > 0.0 else LOG_FLOOR))
+        prior_log = math.log(p_h) if p_h > 0.0 else LOG_FLOOR
+        logs.append(max(prior_log, LOG_FLOOR) + (math.log(l_h) if l_h > 0.0 else LOG_FLOOR))
     if max(logs) == -math.inf:
         raise PosteriorError("posterior_update: every hypothesis has zero likelihood")
     return probs_from_log(logs)

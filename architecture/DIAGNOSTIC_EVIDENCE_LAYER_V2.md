@@ -1,6 +1,11 @@
-# Diagnostic evidence layer v2 (design only)
+# Diagnostic evidence layer v2
 
-Status: design specification. No implementation yet. No existing file modified.
+Status: design specification with a prototype implementation in
+`src/chaosmind/evidence_v2/`. Post-remediation execution note: dynamic
+collection from target code is disabled. Static source/AST collection is
+supported; dynamic coverage and SBFL from caller-supplied targets are
+unavailable. No verified isolation boundary exists, and synthetic evidence
+never authorizes production trust. This prototype is not production-ready.
 
 ## 1. Goal
 

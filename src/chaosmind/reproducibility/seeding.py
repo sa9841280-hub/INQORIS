@@ -22,8 +22,18 @@ def derive_seed(*parts: Any) -> int:
 
 
 def config_fingerprint(payload: dict[str, Any]) -> str:
-    """Short hash of a configuration, so two runs can be compared by content."""
-    text = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    """Short hash of a configuration, so two runs can be compared by content.
+
+    Serialization is canonical: keys are sorted and non-finite numeric values
+    are rejected.  Unsupported objects are not silently converted.
+    """
+    text = json.dumps(
+        payload,
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
     return hashlib.sha256(text).hexdigest()[:16]
 
 
