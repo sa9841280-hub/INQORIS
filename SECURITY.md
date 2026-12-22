@@ -1,6 +1,6 @@
 # Security Policy
 
-CHAOSMIND is designed to run experiments automatically. That makes safety part of the
+INQORIS is designed to run experiments automatically. That makes safety part of the
 architecture, not an afterthought.
 
 **Status:** research prototype. Runnable code exists (benchmark, CLI, diagnostic

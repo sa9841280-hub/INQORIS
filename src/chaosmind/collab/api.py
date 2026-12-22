@@ -1,4 +1,4 @@
-"""Stdlib HTTP API for the collaborative CHAOSMIND platform."""
+"""Stdlib HTTP API for the collaborative INQORIS platform."""
 
 from __future__ import annotations
 

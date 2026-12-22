@@ -2,11 +2,14 @@
 
 Five commands, each with a small number of options:
 
-    python -m chaosmind list-tasks
-    python -m chaosmind run-task --task dev-easy-00 --budget-level medium
-    python -m chaosmind run --splits dev,eval --replicates 20
-    python -m chaosmind report --results experiments/phase1/run-XXXX
-    python -m chaosmind order-bias --splits dev,eval --replicates 30
+    python -m inqoris list-tasks
+    python -m inqoris run-task --task dev-easy-00 --budget-level medium
+    python -m inqoris run --splits dev,eval --replicates 20
+    python -m inqoris report --results experiments/phase1/run-XXXX
+    python -m inqoris order-bias --splits dev,eval --replicates 30
+
+The legacy command name ``chaosmind`` remains available as a compatibility
+command.
 
 Nothing here needs a network connection, a GPU, an API key or a language model.
 """
@@ -97,7 +100,7 @@ def cmd_list_tasks(args: argparse.Namespace) -> int:
 def cmd_run_task(args: argparse.Namespace) -> int:
     tasks = _load_tasks(_split_list(args.splits))
     if args.task not in tasks:
-        print(f"unknown task {args.task!r}; try `python -m chaosmind list-tasks`", file=sys.stderr)
+        print(f"unknown task {args.task!r}; try `python -m inqoris list-tasks`", file=sys.stderr)
         return 2
     task = tasks[args.task]
     budget = budget_for(task, args.budget_level)
@@ -151,7 +154,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         f"{result.duration_seconds:.1f} s wall clock"
     )
     print(
-        "Next: python -m chaosmind report --results "
+        "Next: python -m inqoris report --results "
         f"{outdir.as_posix()} --out {outdir.as_posix()}/report.md"
     )
     return 0
@@ -502,8 +505,11 @@ def cmd_experiment(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="chaosmind",
-        description="Synthetic software-diagnosis benchmark for experiment selection.",
+        prog="inqoris",
+        description=("INQORIS — Collaborative Problem-Solving Infrastructure. "
+                     "Synthetic software-diagnosis benchmark for experiment "
+                     "selection."),
+        epilog="Legacy command: chaosmind (compatibility alias).",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

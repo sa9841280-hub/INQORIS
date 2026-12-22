@@ -1,15 +1,15 @@
-# CHAOSMIND
+# INQORIS
 
-**Autonomous engineering discovery infrastructure** — a programmable research
+**Collaborative Problem-Solving Infrastructure** — a programmable research
 system for discovering, experimenting with and validating engineering
 solutions.
 
 Status: **research prototype, version 0.1**. Development only. Evaluation
 remains closed. No paid APIs, no cloud services, no external repositories.
 
-## What CHAOSMIND is
+## What INQORIS is
 
-CHAOSMIND studies one narrow question on controlled tasks:
+INQORIS studies one narrow question on controlled tasks:
 
 > When does information-guided experiment selection outperform logical
 > falsification and simpler selection strategies, under heterogeneous
@@ -26,7 +26,7 @@ reliability. The long-term vision is general-purpose and extensible. See
 - A follow-up `scripted_shuffled` baseline (Phase 1.1, exploratory only).
 - An episode runner with an enforced budget.
 - Metrics with bootstrap confidence intervals.
-- A command-line interface (`chaosmind`).
+- A command-line interface (`inqoris`; the legacy `chaosmind` command remains available).
 - A diagnostic evidence layer v2 prototype (`src/chaosmind/evidence_v2/`).
 - A debugging demonstration on a synthetic target with three defects.
 - A hidden-defect discovery demonstration using a differential oracle.
@@ -73,7 +73,7 @@ validated.
 ## Install
 
 ```bash
-cd CHAOSMIND
+cd INQORIS
 export PYTHONPATH=src            # Windows cmd: set PYTHONPATH=src
 # optional editable install:
 pip install -e .
@@ -82,12 +82,12 @@ pip install -e .
 ## Reproduce the core benchmark
 
 ```bash
-cd CHAOSMIND
+cd INQORIS
 export PYTHONPATH=src
 python -m unittest discover -s tests -t .          # 194 tests
-python -m chaosmind list-tasks
-python -m chaosmind run-task --task dev-balanced-00
-python -m chaosmind run --splits dev --replicates 5
+python -m inqoris list-tasks
+python -m inqoris run-task --task dev-balanced-00
+python -m inqoris run --splits dev --replicates 5
 ```
 
 Reproducibility details: [docs/EXPERIMENT_REPRODUCTION.md](docs/EXPERIMENT_REPRODUCTION.md).
@@ -97,7 +97,7 @@ Reproducibility details: [docs/EXPERIMENT_REPRODUCTION.md](docs/EXPERIMENT_REPRO
 Debugging demonstration:
 
 ```bash
-cd CHAOSMIND/demos/debugging_demo
+cd INQORIS/demos/debugging_demo
 python diagnose.py
 python evaluate.py
 python discover.py
@@ -107,7 +107,7 @@ python evaluate_discovery.py
 Generalization demonstration:
 
 ```bash
-cd CHAOSMIND/demos/generalization_demo
+cd INQORIS/demos/generalization_demo
 python harness.py
 python evaluate.py
 ```
@@ -115,7 +115,7 @@ python evaluate.py
 Evidence Layer V2 tests:
 
 ```bash
-cd CHAOSMIND
+cd INQORIS
 PYTHONPATH=src python -m unittest tests.test_evidence_v2 -v
 ```
 
@@ -189,7 +189,7 @@ Key rules:
 ## Tests
 
 ```bash
-cd CHAOSMIND
+cd INQORIS
 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
 

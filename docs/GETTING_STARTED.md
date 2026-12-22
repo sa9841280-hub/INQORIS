@@ -17,8 +17,8 @@ python --version
 ## Step 1 — get the code
 
 ```bash
-git clone https://github.com/sa9841280-hub/CHAOSMIND.git
-cd CHAOSMIND
+git clone https://github.com/sa9841280-hub/CHAOSMIND.git INQORIS
+cd INQORIS
 ```
 
 ## Step 2 — make the package importable
@@ -42,10 +42,10 @@ $env:PYTHONPATH = "src"
 
 ```bash
 pip install -e .
-chaosmind list-tasks
+inqoris list-tasks
 ```
 
-Option A is enough. Option B also gives you the short `chaosmind` command.
+Option A is enough. Option B also gives you the short `inqoris` command.
 
 ## Step 3 — check that the tests pass
 
@@ -60,7 +60,7 @@ standard-library `unittest` tests.
 ## Step 4 — look at the tasks
 
 ```bash
-python -m chaosmind list-tasks
+python -m inqoris list-tasks
 ```
 
 This prints 48 tasks: 24 on the `dev` split and 24 on the `eval` split. Each row shows the number
@@ -70,7 +70,7 @@ and the medium budget.
 ## Step 5 — run one task
 
 ```bash
-python -m chaosmind run-task --task dev-balanced-00
+python -m inqoris run-task --task dev-balanced-00
 ```
 
 You get one line per policy:
@@ -85,7 +85,7 @@ whether that was right, and how long the policy spent thinking.
 ## Step 6 — run the whole benchmark
 
 ```bash
-python -m chaosmind run --splits dev --replicates 5
+python -m inqoris run --splits dev --replicates 5
 ```
 
 This takes a few seconds. It writes the results to `experiments/phase1/run-<timestamp>/`.
@@ -93,7 +93,7 @@ This takes a few seconds. It writes the results to `experiments/phase1/run-<time
 ## Step 7 — build the report
 
 ```bash
-python -m chaosmind report --results experiments/phase1/run-<timestamp>
+python -m inqoris report --results experiments/phase1/run-<timestamp>
 ```
 
 The report is written next to the results as `report.md`.

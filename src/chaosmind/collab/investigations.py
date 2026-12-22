@@ -1,4 +1,4 @@
-"""Project-linked CHAOSMIND investigations with provenance and access control."""
+"""Project-linked INQORIS investigations with provenance and access control."""
 
 from __future__ import annotations
 

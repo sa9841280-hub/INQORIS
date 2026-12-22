@@ -12,7 +12,7 @@ informally, so knowledge leaves with the people.
 
 ## The goal
 
-CHAOSMIND aims to be infrastructure that runs this loop on purpose:
+INQORIS aims to be infrastructure that runs this loop on purpose:
 
 - Represent an engineering problem in a form a machine can reason about.
 - Collect what is already known, from the repository itself and from literature.

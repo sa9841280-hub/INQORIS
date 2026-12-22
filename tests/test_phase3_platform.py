@@ -1614,7 +1614,7 @@ class TestAPIAndHTTPWorkflow(PlatformTestCase):
             status, headers, body = http_get("/")
             self.assertEqual(status, 200)
             html = body.decode("utf-8")
-            self.assertIn("CHAOSMIND", html)
+            self.assertIn("INQORIS", html)
             self.assertIn("/static/app.js", html)
             self.assertIn("Content-Security-Policy", headers)
             status, headers, js = http_get("/static/app.js")

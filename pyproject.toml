@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "chaosmind"
+name = "inqoris"
 version = "0.1.0"
-description = "Controlled synthetic benchmark for information-guided experiment selection."
+description = "INQORIS — Collaborative Problem-Solving Infrastructure"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -13,6 +13,8 @@ authors = [{ name = "Austin Sakthivel" }]
 dependencies = []
 
 [project.scripts]
+inqoris = "chaosmind.cli:main"
+# Legacy command name retained for compatibility.
 chaosmind = "chaosmind.cli:main"
 
 [tool.setuptools.packages.find]

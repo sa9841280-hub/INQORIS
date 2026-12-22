@@ -7,8 +7,8 @@ laptop.
 
 ```bash
 export PYTHONPATH=src            # Windows cmd: set PYTHONPATH=src
-python -m chaosmind run --splits dev,eval --replicates 30 --out experiments/phase1
-python -m chaosmind report --results experiments/phase1/<run-id>
+python -m inqoris run --splits dev,eval --replicates 30 --out experiments/phase1
+python -m inqoris report --results experiments/phase1/<run-id>
 ```
 
 `<run-id>` is printed at the end of the `run` command and is stored in `manifest.json`.
@@ -32,8 +32,8 @@ Two runs with the same specification produce identical `runs.csv` files. This is
 test suite (`tests/test_runner.py::TestReproducibility`) and can be checked by hand:
 
 ```bash
-python -m chaosmind run --splits dev --replicates 2 --out /tmp/a --run-id a
-python -m chaosmind run --splits dev --replicates 2 --out /tmp/b --run-id b
+python -m inqoris run --splits dev --replicates 2 --out /tmp/a --run-id a
+python -m inqoris run --splits dev --replicates 2 --out /tmp/b --run-id b
 diff /tmp/a/a/runs.csv /tmp/b/b/runs.csv && echo "identical"
 ```
 
@@ -51,7 +51,7 @@ Pick a row of `runs.csv`. It contains the task id, the policy, the budget level 
 is everything needed to replay that exact episode:
 
 ```bash
-python -m chaosmind run-task --task dev-noisy-01 --policy eig_cost_aware --budget-level medium
+python -m inqoris run-task --task dev-noisy-01 --policy eig_cost_aware --budget-level medium
 ```
 
 The `run-task` command derives its seed from the task, the policy, the level and `--seed` (which

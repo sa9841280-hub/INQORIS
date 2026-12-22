@@ -24,7 +24,7 @@ STATIC_FILES = {
 
 
 class PlatformRequestHandler(BaseHTTPRequestHandler):
-    server_version = "CHAOSMINDPlatform/0.1"
+    server_version = "INQORISPlatform/0.1"
 
     def log_message(self, format, *args):  # noqa: A002
         # Keep stdout/stderr quiet during automated tests and server runs.
@@ -185,7 +185,7 @@ def serve(db_path: str = "chaosmind_platform.db",
                                database_url=database_url,
                                storage_backend=storage_backend)
     url = "http://%s:%d" % (host, httpd.server_address[1])
-    print("CHAOSMIND collaborative platform listening on " + url)
+    print("INQORIS collaborative platform listening on " + url)
     print("Database:", os.path.abspath(db_path) if db_path != ":memory:" else db_path)
     print("Storage:", getattr(getattr(svc, "storage", None), "root", "custom"))
     print("Press Ctrl+C to stop.")

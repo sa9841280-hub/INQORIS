@@ -209,7 +209,7 @@ with open(os.path.join(OUT, "diagnosis.json"), "w") as f:
 
 # --- write report ---
 lines = []
-lines.append("# CHAOSMIND debugging demonstration — diagnostic report")
+lines.append("# INQORIS debugging demonstration — diagnostic report")
 lines.append("")
 lines.append("## Test outcomes")
 for t in sorted(test_outcomes):

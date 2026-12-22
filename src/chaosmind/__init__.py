@@ -1,4 +1,4 @@
-"""CHAOSMIND research prototype.
+"""INQORIS research prototype.
 
 A controlled synthetic benchmark for one question:
 
@@ -6,9 +6,11 @@ A controlled synthetic benchmark for one question:
     falsification and simpler selection strategies under heterogeneous
     experiment costs, outcome noise and different computational budgets?
 
-This package is a research prototype. It is not the CHAOSMIND platform, it has
-no language model, and it makes no claim about real software debugging. The
-hypothesis under test is H1' in RESEARCH_CHARTER.md.
+This package is a research prototype. The ``chaosmind`` Python namespace is
+retained as a legacy technical identifier for compatibility. The active
+product identity is INQORIS. The package has no language model and makes no
+claim about real software debugging. The hypothesis under test is H1' in
+RESEARCH_CHARTER.md.
 """
 
 from __future__ import annotations

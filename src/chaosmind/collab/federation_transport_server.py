@@ -86,7 +86,7 @@ def _drain_request(request) -> None:
 
 
 class FederationTransportHTTPHandler(BaseHTTPRequestHandler):
-    server_version = "CHAOSMINDFederationTransport/1"
+    server_version = "INQORISFederationTransport/1"
     timeout = socket_timeout()
 
     def log_message(self, format, *args):  # noqa: A002

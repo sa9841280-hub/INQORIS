@@ -583,7 +583,7 @@ def run_order_bias_study(
         manifest["files"] = ["runs.csv", "summary.json", "manifest.json", "analysis.json", "order_bias.md"]
         manifest["status"] = "exploratory follow-up to Phase 1; not a confirmatory result"
         manifest["rerun_command"] = (
-            "python -m chaosmind order-bias "
+            "python -m inqoris order-bias "
             f"--splits {','.join(spec.splits)} --budgets {','.join(spec.budget_levels)} "
             f"--replicates {spec.replicates}"
         )

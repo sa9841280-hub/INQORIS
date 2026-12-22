@@ -55,6 +55,6 @@ class PlatformService(
     PlatformBase,
 ):
     """One coherent service combining identity, organizations, projects,
-    artifacts, collaboration, versioning and CHAOSMIND investigations."""
+    artifacts, collaboration, versioning and INQORIS investigations."""
 
     pass

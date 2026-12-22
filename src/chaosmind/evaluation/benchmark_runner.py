@@ -485,7 +485,7 @@ def write_results(result: BenchmarkResult, outdir: Path, trace_task: Task | None
         "environment": environment_fingerprint(),
         "files": ["runs.csv", "summary.json", "manifest.json"],
         "rerun_command": (
-            "python -m chaosmind run "
+            "python -m inqoris run "
             f"--splits {','.join(result.spec.splits)} "
             f"--budgets {','.join(result.spec.budget_levels)} "
             f"--replicates {result.spec.replicates} "

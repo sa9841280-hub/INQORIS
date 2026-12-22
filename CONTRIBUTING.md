@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest. CHAOSMIND is in the design phase, so the most useful contributions
+Thanks for your interest. INQORIS is in the design phase, so the most useful contributions
 right now are research and review, not features.
 
 ## Before you start

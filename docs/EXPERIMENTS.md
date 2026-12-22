@@ -226,7 +226,7 @@ Worked examples (use your real ids):
 
 ```bash
 # create: JSON options accept strings or @file
-python -m chaosmind experiment create --actor user-1 --db chaosmind_platform.db \
+python -m inqoris experiment create --actor user-1 --db chaosmind_platform.db \
   --project project-1 --investigation inv-1 --title "Thermal run" \
   --objective "Check the thermal model" --hypothesis hyp-1 --group grp-a \
   --strategy manual --execution-mode simulated \
@@ -235,32 +235,32 @@ python -m chaosmind experiment create --actor user-1 --db chaosmind_platform.db 
   --metrics '[{"name":"x","direction":"higher_is_better","unit":"units"}]'
 
 # list
-python -m chaosmind experiment list --actor user-1 --db chaosmind_platform.db \
+python -m inqoris experiment list --actor user-1 --db chaosmind_platform.db \
   --project project-1 --state planned --include-archived
 
 # show
-python -m chaosmind experiment show --actor user-1 --db chaosmind_platform.db exp-1
+python -m inqoris experiment show --actor user-1 --db chaosmind_platform.db exp-1
 
 # transition
-python -m chaosmind experiment transition --actor user-1 --db chaosmind_platform.db exp-1 \
+python -m inqoris experiment transition --actor user-1 --db chaosmind_platform.db exp-1 \
   --to-state planned --reason "ready for review"
 
 # run
-python -m chaosmind experiment run --actor user-1 --db chaosmind_platform.db exp-1 \
+python -m inqoris experiment run --actor user-1 --db chaosmind_platform.db exp-1 \
   --adapter deterministic_simulation --timeout 30
 
 # runs
-python -m chaosmind experiment runs --actor user-1 --db chaosmind_platform.db exp-1
+python -m inqoris experiment runs --actor user-1 --db chaosmind_platform.db exp-1
 
 # compare
-python -m chaosmind experiment compare --actor user-1 --db chaosmind_platform.db \
+python -m inqoris experiment compare --actor user-1 --db chaosmind_platform.db \
   --project project-1 run-1 run-2 \
   --metrics '[{"name":"x","direction":"higher_is_better","unit":"units"}]'
 
 # validate
-python -m chaosmind experiment validate --actor user-1 --db chaosmind_platform.db run-1
+python -m inqoris experiment validate --actor user-1 --db chaosmind_platform.db run-1
 
 # evidence
-python -m chaosmind experiment evidence --actor user-1 --db chaosmind_platform.db run-1 \
+python -m inqoris experiment evidence --actor user-1 --db chaosmind_platform.db run-1 \
   --hypothesis hyp-1 --relation supports --note "matches H1"
 ```
