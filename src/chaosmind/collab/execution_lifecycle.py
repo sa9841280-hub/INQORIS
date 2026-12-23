@@ -1,0 +1,271 @@
+"""Workflow execution lifecycle: create, claim, run, retry, recover."""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from typing import Any, Optional, Callable, Dict, List
+
+from .db import Database
+from .workflow_execution import start_execution, complete_execution
+from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
+from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError
+
+
+def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> None:
+    with db.transaction() as conn:
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (actor_id,)).fetchone()
+        if user is None:
+            user = conn.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (actor_id,)).fetchone()
+        if user is None:
+            raise ForbiddenError("authentication is required")
+        project = conn.execute("SELECT * FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE", (project_reference, project_reference)).fetchone()
+        if project is None:
+            raise NotFoundError("project %s not found" % project_reference)
+        if project["owner_id"] == user["id"]:
+            return
+        member_role = conn.execute("SELECT role FROM project_members WHERE project_id = ? AND user_id = ?", (project["id"], user["id"])).fetchone()
+        if member_role is None:
+            raise ForbiddenError("insufficient project permission")
+        role = member_role["role"]
+        if role not in ("contributor", "admin", "owner"):
+            raise ForbiddenError("insufficient project permission")
+
+
+def _ensure_table(conn) -> None:
+    conn.execute("""CREATE TABLE IF NOT EXISTS workflow_executions (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            workflow_id TEXT,
+            actor_id TEXT NOT NULL,
+            domain TEXT,
+            status TEXT NOT NULL CHECK (status IN ('queued','running','succeeded','failed','unknown','cancelled')),
+            failure_code TEXT,
+            attempt_count INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 3,
+            idempotency_key TEXT,
+            request_json TEXT NOT NULL DEFAULT '{}',
+            result_json TEXT,
+            error_json TEXT,
+            progress_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            started_at TEXT,
+            heartbeat_at TEXT,
+            finished_at TEXT,
+            UNIQUE (project_id, idempotency_key)
+        )""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_workflow_executions_project_status ON workflow_executions(project_id, status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_workflow_executions_workflow_id ON workflow_executions(workflow_id)")
+
+def create_execution(
+    db: Database,
+    *,
+    project_reference: str,
+    actor_id: str,
+    domain: str,
+    request: dict,
+    idempotency_key: str,
+    max_attempts: int = 3,
+) -> dict:
+    _require_project_contributor(db, project_reference, actor_id)
+    try:
+        status, exec_id = start_execution(
+            db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, request_data=request
+        )
+    except ConflictError as exc:
+        raise ConflictError("idempotency key reused with different request") from exc
+
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT * FROM workflow_executions WHERE project_id = ? AND idempotency_key = ?",
+            (project_reference, idempotency_key),
+        ).fetchone()
+        if row is not None:
+            return {
+                "id": row["id"],
+                "project_id": row["project_id"],
+                "workflow_id": row["workflow_id"],
+                "actor_id": row["actor_id"],
+                "domain": row["domain"],
+                "status": row["status"],
+                "failure_code": row["failure_code"],
+                "attempt_count": row["attempt_count"],
+                "max_attempts": row["max_attempts"],
+                "idempotency_key": row["idempotency_key"],
+                "request_json": row["request_json"],
+                "result_json": row["result_json"],
+                "error_json": row["error_json"],
+                "progress_json": row["progress_json"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+                "started_at": row["started_at"],
+                "heartbeat_at": row["heartbeat_at"],
+                "finished_at": row["finished_at"],
+            }
+        real_id = str(uuid.uuid4())
+        conn.execute(
+            "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (real_id, project_reference, None, actor_id, domain, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
+        )
+        conn.commit()
+    # Store the execution id in the idempotency key for replay
+    complete_execution(db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, response={"execution_id": real_id, "attempts": 0, "retry_records": []})
+    return {
+        "id": real_id,
+        "project_id": project_reference,
+        "workflow_id": None,
+        "actor_id": actor_id,
+        "domain": domain,
+        "status": "queued",
+        "failure_code": None,
+        "attempt_count": 0,
+        "max_attempts": max_attempts,
+        "idempotency_key": idempotency_key,
+        "request_json": json.dumps(request, sort_keys=True),
+        "result_json": None,
+        "error_json": None,
+        "progress_json": "{}",
+        "created_at": now_iso,
+        "updated_at": now_iso,
+        "started_at": None,
+        "heartbeat_at": None,
+        "finished_at": None,
+    }
+def claim_execution(db, execution_id):
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("execution %s not found" % execution_id)
+        if row["status"] != "queued":
+            return False
+        conn.execute("UPDATE workflow_executions SET status = 'running', started_at = ?, heartbeat_at = ? WHERE id = ? AND status = 'queued'", (now_iso, now_iso, execution_id))
+        updated = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        return updated is not None and updated["status"] == "running"
+
+
+def record_success(db, execution_id, result):
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        existing = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if existing is not None and existing["status"] == "succeeded":
+            return
+        conn.execute("UPDATE workflow_executions SET status = 'succeeded', result_json = ?, workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps(result, sort_keys=True), result.get("workflow_id"), now_iso, now_iso, execution_id))
+        conn.commit()
+
+
+def record_failure(db, execution_id, exc):
+    from .failure_codes import PLATFORM_TO_FAILURE
+    failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
+    error_json = json.dumps({"type": type(exc).__name__, "message": str(exc)}, sort_keys=True)
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        conn.execute("UPDATE workflow_executions SET status = 'failed', failure_code = ?, error_json = ?, finished_at = ?, updated_at = ? WHERE id = ?", (failure_code, error_json, now_iso, now_iso, execution_id))
+        conn.commit()
+
+
+def record_unknown(db, execution_id, reason):
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        conn.execute("UPDATE workflow_executions SET status = 'unknown', error_json = ?, finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps({"reason": reason}, sort_keys=True), now_iso, now_iso, execution_id))
+        conn.commit()
+
+
+def run_execution(db, execution_id, runner=None):
+    won = claim_execution(db, execution_id)
+    if not won:
+        return get_execution(db, execution_id)
+    if runner is None:
+        from ..core.workflow import run_domain_workflow
+        def runner(ctx):
+            request = ctx["request"] if ctx["request"] else {}
+            return run_domain_workflow(ctx["domain"], **request)
+    try:
+        row = get_execution(db, execution_id)
+        request = json.loads(row["request_json"]) if row["request_json"] else {}
+        domain = row["domain"]
+        result = runner({"domain": domain, "request": request})
+        if not isinstance(result, dict):
+            result = {}
+        record_success(db, execution_id, result)
+        return get_execution(db, execution_id)
+    except (KeyboardInterrupt, SystemExit):
+        raise
+    except Exception as exc:
+        record_failure(db, execution_id, exc)
+        return get_execution(db, execution_id)
+from .workflow_execution import run_execution_with_retry_limit
+
+
+def retry_run(db, execution_id, actor_id, max_attempts=None):
+    with db.immediate_transaction() as conn:
+        row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        current_status = row["status"]
+        if current_status != "failed":
+            raise PlatformError("retry_run not allowed from status '%s'. Only failed executions may be retried. Unknown outcomes must be reconciled, not retried." % current_status)
+        current_attempts = row["attempt_count"]
+        current_max = row["max_attempts"]
+        effective_max = max_attempts if max_attempts is not None else current_max
+        if current_attempts >= effective_max:
+            raise PlatformError("Retry limit exceeded: %d / %d attempts" % (current_attempts, effective_max))
+        project_id = row["project_id"]
+        idempotency_key = row["idempotency_key"]
+        # Enforce retry limit through the existing retry gate (outside transaction)
+        conn.commit()
+    new_attempts = run_execution_with_retry_limit(
+        db, scope_id=project_id, execution_type="wf", key=idempotency_key, max_attempts=effective_max, is_repeat=True,
+    )
+    with db.immediate_transaction() as conn:
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn.execute("UPDATE workflow_executions SET status = 'queued', attempt_count = ?, updated_at = ? WHERE id = ? AND status = 'failed'", (new_attempts, now_iso, execution_id))
+        updated = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if updated is None or updated["status"] != "queued":
+            raise PlatformError("Concurrent retry: execution no longer in failed state")
+        conn.commit()
+    return run_execution(db, execution_id)
+
+
+def recover_stale_executions(db, timeout_seconds=300.0, now=None):
+    if now is None:
+        now = time.time()
+    cutoff = now - timeout_seconds
+    cutoff_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(cutoff))
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        rows = conn.execute("SELECT id FROM workflow_executions WHERE status = 'running' AND heartbeat_at < ?", (cutoff_iso,)).fetchall()
+        changed_ids = [r["id"] for r in rows]
+        if changed_ids:
+            for eid in changed_ids:
+                conn.execute("UPDATE workflow_executions SET status = 'unknown', error_json = ?, finished_at = ?, updated_at = ? WHERE id = ? AND status = 'running'", (json.dumps({"reason": "stale heartbeat"}, sort_keys=True), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), eid))
+        conn.commit()
+    return changed_ids
+
+
+def get_execution(db, execution_id):
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("execution %s not found" % execution_id)
+        return {"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]}
+
+
+def list_executions(db, project_reference, status=None, limit=50, offset=0):
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        sql = "SELECT * FROM workflow_executions WHERE project_id = ?"
+        params = [project_reference]
+        if status is not None:
+            sql += " AND status = ?"
+            params.append(status)
+        sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
+        rows = conn.execute(sql, params).fetchall()
+        return [{"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]} for row in rows]
