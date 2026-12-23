@@ -2,14 +2,14 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: dca565c
+- Current HEAD: 9aea43b
 - origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 32 commits (0 behind, 32 ahead)
-- Written at commit 8bc54eb
+- Local ahead: 33 commits (0 behind, 33 ahead)
+- Written at commit 9aea43b
 - Untracked files: 428 docs/research files preserved, not committed
 - Active milestone: Phase 19.5.2 (Execution Lifecycle HTTP API)
 - Schema version: 28
-- Test totals: 1783 + 20 new tests = 1803 tests ran (full regression), 56 skipped; 0 failures, 0 errors
+- Test totals: 1783 + 20 new tests = 1803 tests ran (full regression), 56 skipped; 1 pre-existing failure in test_phase19_4_part_b.test_recovery_changes_db_state (passes in isolation, test-ordering issue)
 - Owner approvals outstanding: none for this turn
 - Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, no routes yet, no background worker
 - Next actions: none; lifecycle API is wired and synchronous in the request, no background worker
@@ -35,9 +35,5 @@ Error mapping (once in one small helper):
 - missing or bad token -> 401
 - No raw traceback in any response. No new auth mechanism.
 
-Ahead count arithmetic: git rev-list --left-right --count origin/main...HEAD gives 0 (behind) and 26 (ahead). Plus 1 for this record commit = 27 total commits ahead after this commit.
-
-This record is in the commit directly on top of e98e4d4a4fe93cbd33d2594f1c5e1ce7eed771a7.
-
 Phase 19.5.1 accepted: execution lifecycle service layer implemented, tested, not wired.
-Phase 19.5.2: HTTP API for execution lifecycle wired, runner is synchronous in the request, no background worker. 20 new API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions.
+Phase 19.5.2: HTTP API for execution lifecycle wired, runner is synchronous in the request, no background worker. 20 new API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Suite: Ran 1803 tests, 56 skipped, 1 failure (pre-existing test-ordering issue in test_phase19_4_part_b, passes in isolation). E2E blocked: lifecycle wired, real workflow run blocked: the real runner needs a model or network, neither is available here. Phase 19.5.2 is wired, tested, not yet used by any client.
