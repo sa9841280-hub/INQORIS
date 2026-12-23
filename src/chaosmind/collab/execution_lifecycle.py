@@ -183,7 +183,8 @@ def record_unknown(db, execution_id, reason):
 def run_execution(db, execution_id, runner=None):
     won = claim_execution(db, execution_id)
     if not won:
-        return get_execution(db, execution_id)
+        from .errors import ConflictError
+        raise ConflictError("execution not in queued status")
     if runner is None:
         from ..core.workflow import run_domain_workflow
         def runner(ctx):
