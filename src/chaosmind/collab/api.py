@@ -36,6 +36,13 @@ from .workflow_execution import (
     ReconciliationError,
     RetryLimitExceeded,
 )
+from .execution_lifecycle import (
+    create_execution,
+    get_execution,
+    list_executions,
+    run_execution,
+    retry_run,
+)
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
 from chaosmind.models.registry import list_adapters
@@ -715,6 +722,14 @@ class PlatformAPI:
         r("POST", r"/api/workflow-executions/reconcile", "required", self._h_reconcile_execution)
         r("POST", r"/api/workflow-executions/recover", "required", self._h_run_recovery)
         r("POST", r"/api/workflow-executions/retry", "required", self._h_retry_execution)
+        # Phase 19.5.1 execution lifecycle
+        r("POST", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_create_execution)
+        r("POST", r"/api/executions/(?P<execution_id>[^/]+)/run", "required", self._h_run_execution)
+        r("GET", r"/api/executions/(?P<execution_id>[^/]+)", "required", self._h_get_execution)
+        r("GET", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_list_project_executions)
+        r("POST", r"/api/executions/(?P<execution_id>[^/]+)/retry", "required", self._h_retry_execution_lifecycle)
+        r("POST", r"/api/projects/(?P<project>[^/]+)/executions/reconcile", "required", self._h_lifecycle_reconcile)
+        r("POST", r"/api/projects/(?P<project>[^/]+)/executions/recover", "required", self._h_lifecycle_recover)
 
     def __getattr__(self, name: str):
         if name.startswith("_h_"):
@@ -1233,6 +1248,122 @@ class PlatformAPI:
         # Return the new attempt number
         return 200, {"attempt": attempt, "max_attempts": max_attempts, "detail": "retry executed"}
 
+
+    def _h_create_execution(self, ctx):
+        params = ctx.get("params") or {}
+        data = ctx.get("data") or {}
+        actor_id = ctx.get("actor_id")
+        project = params.get("project")
+        if not project:
+            from .errors import ValidationError
+            raise ValidationError("project parameter required")
+        from .base import _require_project_role
+        _require_project_role(self.service.db, project, actor_id, "contributor")
+        domain = data.get("domain") or data.get("Domain")
+        request = data.get("request") or data.get("Request") or {}
+        idempotency_key = data.get("idempotency_key") or data.get("IdempotencyKey") or ""
+        max_attempts = data.get("max_attempts") or data.get("MaxAttempts") or 3
+        if not domain:
+            from .errors import ValidationError
+            raise ValidationError("domain required")
+        row = create_execution(
+            self.service.db,
+            project_reference=project,
+            actor_id=actor_id,
+            domain=domain,
+            request=request,
+            idempotency_key=idempotency_key,
+            max_attempts=max_attempts,
+        )
+        return 201, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"]}
+
+    def _h_run_execution(self, ctx):
+        params = ctx.get("params") or {}
+        data = ctx.get("data") or {}
+        actor_id = ctx.get("actor_id")
+        execution_id = params.get("execution_id")
+        if not execution_id:
+            from .errors import ValidationError
+            raise ValidationError("execution_id parameter required")
+        row = get_execution(self.service.db, execution_id=execution_id)
+        project = row["project_id"]
+        from .base import _require_project_role
+        _require_project_role(self.service.db, project, actor_id, "contributor")
+        try:
+            result = run_execution(self.service.db, execution_id=execution_id)
+            return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
+        except Exception as e:
+            from .errors import PlatformError
+            raise
+
+    def _h_get_execution(self, ctx):
+        params = ctx.get("params") or {}
+        execution_id = params.get("execution_id")
+        if not execution_id:
+            from .errors import ValidationError
+            raise ValidationError("execution_id parameter required")
+        row = get_execution(self.service.db, execution_id=execution_id)
+        if row is None:
+            from .errors import NotFoundError
+            raise NotFoundError("execution not found")
+        return 200, {"id": row["id"], "status": row["status"], "attempt_count": row["attempt_count"], "project_id": row["project_id"], "domain": row["domain"]}
+
+    def _h_list_project_executions(self, ctx):
+        params = ctx.get("params") or {}
+        project = params.get("project")
+        status_filter = params.get("status")
+        limit = int(params.get("limit") or 50)
+        if limit > 200:
+            limit = 200
+        if limit < 1:
+            limit = 1
+        from .base import _require_project_role
+        _require_project_role(self.service.db, project, ctx.get("actor_id"), "viewer")
+        rows = list_executions(self.service.db, project_reference=project, status=status_filter, limit=limit, offset=0)
+        result = []
+        for row in rows:
+            result.append({"id": row["id"], "status": row["status"], "attempt_count": row["attempt_count"], "created_at": row["created_at"]})
+        return 200, {"results": result, "count": len(result)}
+
+    def _h_retry_execution_lifecycle(self, ctx):
+        params = ctx.get("params") or {}
+        data = ctx.get("data") or {}
+        actor_id = ctx.get("actor_id")
+        execution_id = params.get("execution_id")
+        if not execution_id:
+            from .errors import ValidationError
+            raise ValidationError("execution_id parameter required")
+        row = get_execution(self.service.db, execution_id=execution_id)
+        project = row["project_id"]
+        from .base import _require_project_role
+        _require_project_role(self.service.db, project, actor_id, "contributor")
+        try:
+            result = retry_run(self.service.db, execution_id=execution_id, actor_id=actor_id)
+            return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
+        except PlatformError as e:
+            return 409, {"error": {"message": str(e)}, "status": row["status"]}
+        except Exception as e:
+            from .errors import PlatformError
+            return 500, {"error": {"message": str(e)}}
+
+    def _h_lifecycle_reconcile(self, ctx):
+        params = ctx.get("params") or {}
+        data = ctx.get("data") or {}
+        actor_id = ctx.get("actor_id")
+        project = params.get("project")
+        if not project:
+            from .errors import ValidationError
+            raise ValidationError("project parameter required")
+        from .base import _require_project_role
+        _require_project_role(self.service.db, project, actor_id, "contributor")
+        timeout_seconds = data.get("older_than_seconds", 300.0)
+        now = data.get("now", None)
+        from .execution_lifecycle import recover_stale_executions
+        count = recover_stale_executions(self.service.db, timeout_seconds=timeout_seconds, now=now)
+        return 200, {"count": count, "detail": "executions recovered"}
+
+    def _h_lifecycle_recover(self, ctx):
+        return self._h_lifecycle_reconcile(ctx)
     def dispatch(self, method, path, headers=None, body=None, client_ip=None):
         """Serve a request, resolving the optional public API version prefix.
 
