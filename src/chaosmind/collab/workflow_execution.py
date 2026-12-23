@@ -15,7 +15,7 @@ from typing import Any
 from .db import Database
 from .errors import ConflictError
 
-__all__ = ["start_execution", "complete_execution", "STABLE_CONFLICT_CODE"]
+__all__ = ["start_execution", "complete_execution", "STABLE_CONFLICT_CODE", "recover_executions", "reconcile_execution", "retry_execution", "get_retry_count", "get_retry_records", "ReconciliationError", "RetryLimitExceeded", "run_execution_with_retry_limit"]
 
 
 STABLE_CONFLICT_CODE = "ERR_DIFFERENT_PAYLOAD"
@@ -339,3 +339,34 @@ def get_retry_records(
         except (json.JSONDecodeError, TypeError):
             meta = {}
         return meta.get("retry_records", [])
+
+def run_execution_with_retry_limit(
+    db: Database,
+    *,
+    scope_id: str,
+    execution_type: str,
+    key: str,
+    max_attempts: int = 3,
+    is_repeat: bool = False,
+) -> int:
+    """Run an execution, enforcing the retry limit on repeat runs.
+
+    On a repeat run (is_repeat=True), calls retry_execution to enforce the
+    maximum attempt count before proceeding.  Returns the current attempt
+    number.  Raises RetryLimitExceeded if the limit is reached.
+    """
+    if is_repeat:
+        return retry_execution(
+            db,
+            scope_id=scope_id,
+            execution_type=execution_type,
+            key=key,
+            max_attempts=max_attempts,
+        )
+    return get_retry_count(
+        db,
+        scope_id=scope_id,
+        execution_type=execution_type,
+        key=key,
+    )
+
