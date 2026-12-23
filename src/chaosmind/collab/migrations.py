@@ -1258,4 +1258,139 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_experiment_validations_run_id ON experiment_validations(run_id);
         """
     ),
+
+    (
+        25,
+        "phase 19.2 durable provider infrastructure",
+        """
+        CREATE TABLE IF NOT EXISTS provider_secret_versions (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            secret_name TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            ciphertext TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            created_by TEXT,
+            revoked_at TEXT,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            UNIQUE (tenant_id, provider_id, secret_name, version)
+        );
+        CREATE INDEX IF NOT EXISTS idx_provider_secret_versions_scope
+            ON provider_secret_versions(tenant_id, provider_id, secret_name, is_active);
+
+        CREATE TABLE IF NOT EXISTS provider_usage_ledger (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            model_id TEXT NOT NULL,
+            request_id TEXT NOT NULL,
+            pricing_version INTEGER NOT NULL DEFAULT 1,
+            prompt_tokens INTEGER NOT NULL DEFAULT 0,
+            completion_tokens INTEGER NOT NULL DEFAULT 0,
+            estimated_cost_usd REAL NOT NULL DEFAULT 0,
+            actual_cost_usd REAL,
+            usage_known INTEGER NOT NULL DEFAULT 1,
+            reservation_status TEXT NOT NULL DEFAULT 'reserved'
+                CHECK (reservation_status IN ('reserved','reconciled','unknown','released')),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (tenant_id, provider_id, request_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_provider_usage_ledger_tenant
+            ON provider_usage_ledger(tenant_id, provider_id, created_at);
+
+        CREATE TABLE IF NOT EXISTS provider_unknown_outcomes (
+            id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL,
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            model_id TEXT NOT NULL,
+            attempt INTEGER NOT NULL DEFAULT 1,
+            last_state TEXT NOT NULL DEFAULT 'unknown',
+            estimated_exposure_usd REAL NOT NULL DEFAULT 0,
+            estimated_tokens INTEGER NOT NULL DEFAULT 0,
+            reconciliation_state TEXT NOT NULL DEFAULT 'unresolved'
+                CHECK (reconciliation_state IN ('unresolved','reconciled','dismissed')),
+            evidence_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (request_id, attempt)
+        );
+        CREATE INDEX IF NOT EXISTS idx_provider_unknown_outcomes_state
+            ON provider_unknown_outcomes(reconciliation_state, created_at);
+
+        CREATE TABLE IF NOT EXISTS provider_request_traces (
+            id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL,
+            correlation_id TEXT,
+            tenant_id TEXT,
+            provider_id TEXT,
+            model_id TEXT,
+            event TEXT NOT NULL,
+            outcome TEXT,
+            details_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_provider_request_traces_req
+            ON provider_request_traces(request_id, created_at);
+
+        CREATE TABLE IF NOT EXISTS provider_config_versions (
+            id TEXT PRIMARY KEY,
+            scope TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (scope, version)
+        );
+
+        CREATE TABLE IF NOT EXISTS provider_pricing_versions (
+            id TEXT PRIMARY KEY,
+            model_id TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            input_usd_per_1m REAL NOT NULL,
+            output_usd_per_1m REAL NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (model_id, version)
+        );
+
+        CREATE TABLE IF NOT EXISTS provider_budget_policies (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            max_cost_usd REAL NOT NULL,
+            max_tokens INTEGER NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (tenant_id, provider_id, version)
+        );
+
+        CREATE TABLE IF NOT EXISTS tenant_quota_leases (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            lease_type TEXT NOT NULL,
+            lease_key TEXT NOT NULL,
+            acquired_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            UNIQUE (tenant_id, provider_id, lease_type, lease_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_tenant_quota_leases_expiry
+            ON tenant_quota_leases(expires_at);
+        """,
+    ),
+
+    (
+        26,
+        "phase 19.2 rate limit windows",
+        """
+        CREATE TABLE IF NOT EXISTS provider_rate_windows (
+            tenant_id TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            window_start TEXT NOT NULL,
+            request_count INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (tenant_id, provider_id, window_start)
+        );
+        """,
+    ),
 ]

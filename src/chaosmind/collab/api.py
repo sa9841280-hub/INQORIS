@@ -1083,6 +1083,7 @@ class PlatformAPI:
             required_version=body.get("required_version"),
             timeout_seconds=body.get("timeout_seconds"),
             correlation_id=body.get("correlation_id"),
+            idempotency_key=body.get("idempotency_key"),
         )
         return 200, result
 

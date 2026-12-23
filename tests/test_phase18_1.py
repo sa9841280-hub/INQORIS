@@ -153,3 +153,47 @@ class AgentIdempotencyTests(Phase15Case):
             t.join()
         self.assertTrue(results)
         self.assertTrue(all(x == results[0] for x in results) or errors)
+
+
+import time as _time
+from chaosmind.collab.jobs import BackgroundJobManager
+
+
+class WorkflowJobTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile, os
+        self.tmp = tempfile.TemporaryDirectory(prefix="p181job")
+        from chaosmind.collab.service import PlatformService
+        self.svc = PlatformService(
+            db_path=os.path.join(self.tmp.name, "platform.db"),
+            storage_dir=os.path.join(self.tmp.name, "uploads"),
+        )
+        self.owner = self.svc.register("owner", "owner@example.com", "password123")
+        self.actor_id = self.owner["user"]["id"]
+        self.clock = [2000000000.0]
+        self.jobs = BackgroundJobManager(
+            self.svc.db, lambda: self.clock[0], worker_count=0)
+        self.jobs.register("demo", lambda job: {"ok": True})
+
+    def tearDown(self):
+        self.svc.close()
+        self.tmp.cleanup()
+
+    def test_duplicate_job_submission_reuses_active_job(self):
+        j1 = self.jobs.submit(self.actor_id, "demo", idempotency_key="k1")
+        j2 = self.jobs.submit(self.actor_id, "demo", idempotency_key="k1")
+        self.assertEqual(j1["id"], j2["id"])
+
+    def test_stale_running_job_recovered(self):
+        j = self.jobs.submit(self.actor_id, "demo")
+        # Mark running with expired lease
+        with self.svc.db.transaction() as conn:
+            conn.execute(
+                "UPDATE background_jobs SET status='running', "
+                "lease_expires_at='2000-01-01T00:00:00+00:00', "
+                "heartbeat_at='2000-01-01T00:00:00+00:00' WHERE id=?",
+                (j["id"],))
+        recovered = self.jobs.recover_abandoned(stale_seconds=1)
+        self.assertGreaterEqual(recovered, 1)
+        got = self.jobs.get(j["id"], self.actor_id)
+        self.assertIn(got["status"], ("queued", "failed"))
