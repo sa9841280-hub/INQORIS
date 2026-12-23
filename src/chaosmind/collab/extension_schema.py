@@ -1,18 +1,19 @@
-"""Bootstrap for the Phase 16 extension registry tables.
+"""Bootstrap for the Phase 16/17 extension registry and execution tables.
 
-The extension registry has its own schema version, like the agent schema in
-ADR-014. It does not change the platform schema (24) or the agent schema (1),
-so an existing database upgrades by creating two tables and nothing else.
+The extension registry has its own schema version. It does not change the
+platform schema (24) or the agent schema (1), so an existing database upgrades
+by creating tables and adding columns.
 
-ADR-016 records why the registry uses a separate version table.
+ADR-016 and ADR-017 record the scope.
 """
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
-EXTENSION_SCHEMA_VERSION = 1
+EXTENSION_SCHEMA_VERSION = 2
 EXTENSION_SCHEMA_TABLE = "extension_schema_migrations"
 
 _TABLES_V1 = (
@@ -47,9 +48,71 @@ _TABLES_V1 = (
     "ON extensions(org_id, status)",
 )
 
+_TABLES_V2 = (
+    # Execution records: one row per supervised run.
+    """
+    CREATE TABLE IF NOT EXISTS extension_executions (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        extension_id TEXT NOT NULL,
+        actor_id TEXT,
+        capability TEXT NOT NULL,
+        permission TEXT NOT NULL,
+        status TEXT NOT NULL,
+        correlation_id TEXT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        duration_ms INTEGER,
+        input_bytes INTEGER NOT NULL DEFAULT 0,
+        output_bytes INTEGER NOT NULL DEFAULT 0,
+        worker_pid INTEGER,
+        error_code TEXT,
+        error_message TEXT,
+        result_json TEXT,
+        findings_count INTEGER NOT NULL DEFAULT 0,
+        quota_decision TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ext_exec_org ON extension_executions(org_id)",
+    "CREATE INDEX IF NOT EXISTS idx_ext_exec_ext ON extension_executions(extension_id)",
+    "CREATE INDEX IF NOT EXISTS idx_ext_exec_status ON extension_executions(status)",
+    # Per-organization quota counters (rolling window bookkeeping is done in
+    # memory; this table stores durable limits and last-reset markers).
+    """
+    CREATE TABLE IF NOT EXISTS extension_quotas (
+        org_id TEXT PRIMARY KEY,
+        max_concurrent INTEGER NOT NULL DEFAULT 4,
+        max_per_minute INTEGER NOT NULL DEFAULT 60,
+        max_duration_seconds INTEGER NOT NULL DEFAULT 30,
+        max_input_bytes INTEGER NOT NULL DEFAULT 1048576,
+        max_output_bytes INTEGER NOT NULL DEFAULT 1048576,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    # Trusted signer registry (configuration may also come from env).
+    """
+    CREATE TABLE IF NOT EXISTS extension_trusted_signers (
+        key_id TEXT PRIMARY KEY,
+        secret TEXT NOT NULL,
+        label TEXT,
+        created_at TEXT NOT NULL,
+        revoked_at TEXT
+    )
+    """,
+)
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _add_column(conn: Any, table: str, column: str, decl: str) -> None:
+    try:
+        conn.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, decl))
+    except sqlite3.OperationalError as exc:
+        # Column already exists: safe to ignore.
+        if "duplicate column" not in str(exc).lower():
+            raise
 
 
 def extension_schema_version(db: Any) -> int:
@@ -67,7 +130,7 @@ def extension_schema_version(db: Any) -> int:
 
 
 def ensure_extension_schema(db: Any) -> int:
-    """Create the registry tables once. Safe to call on every request."""
+    """Create the registry/execution tables once. Safe to call on every request."""
     with db.transaction() as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS " + EXTENSION_SCHEMA_TABLE + " "
@@ -77,13 +140,27 @@ def ensure_extension_schema(db: Any) -> int:
             "SELECT MAX(version) AS version FROM " + EXTENSION_SCHEMA_TABLE
         ).fetchone()
         current = 0 if row is None or row["version"] is None else int(row["version"])
-        if current >= EXTENSION_SCHEMA_VERSION:
-            return current
-        for statement in _TABLES_V1:
-            conn.execute(statement)
-        conn.execute(
-            "INSERT INTO " + EXTENSION_SCHEMA_TABLE + " (version, applied_at) "
-            "VALUES (?, ?)",
-            (EXTENSION_SCHEMA_VERSION, _now()),
-        )
-    return EXTENSION_SCHEMA_VERSION
+
+        if current < 1:
+            for statement in _TABLES_V1:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO " + EXTENSION_SCHEMA_TABLE + " (version, applied_at) "
+                "VALUES (?, ?)", (1, _now()),
+            )
+            current = 1
+
+        if current < 2:
+            # Add signature columns to extensions.
+            _add_column(conn, "extensions", "trust_state",
+                        "TEXT NOT NULL DEFAULT 'unsigned'")
+            _add_column(conn, "extensions", "signer_key_id", "TEXT")
+            for statement in _TABLES_V2:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO " + EXTENSION_SCHEMA_TABLE + " (version, applied_at) "
+                "VALUES (?, ?)", (2, _now()),
+            )
+            current = 2
+
+    return current

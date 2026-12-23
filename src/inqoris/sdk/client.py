@@ -353,6 +353,36 @@ class InqorisClient:
             "/extensions/%s/deactivate" % urllib.parse.quote(extension_id),
             {}).get("extension", {}))
 
+    def execute_extension(self, extension_id: str, capability: str,
+                          permission: str, inputs: Optional[Dict[str, Any]] = None,
+                          timeout_seconds: Optional[int] = None,
+                          required_version: Optional[str] = None,
+                          correlation_id: Optional[str] = None) -> Dict[str, Any]:
+        body: Dict[str, Any] = {
+            "capability": capability, "permission": permission,
+            "inputs": inputs or {},
+        }
+        if timeout_seconds is not None:
+            body["timeout_seconds"] = timeout_seconds
+        if required_version is not None:
+            body["required_version"] = required_version
+        if correlation_id is not None:
+            body["correlation_id"] = correlation_id
+        return self.request(
+            "POST", "/extensions/%s/execute" % urllib.parse.quote(extension_id),
+            body)
+
+    def list_extension_executions(self, extension_id: str,
+                                  limit: int = 50) -> List[Dict[str, Any]]:
+        result = self.request(
+            "GET", "/extensions/%s/executions" % urllib.parse.quote(extension_id),
+            params={"limit": limit})
+        return result.get("executions", [])
+
+    def get_extension_execution(self, execution_id: str) -> Dict[str, Any]:
+        return self.request(
+            "GET", "/extension-executions/%s" % urllib.parse.quote(execution_id))
+
 
 __all__ = [
     "InqorisClient",

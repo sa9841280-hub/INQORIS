@@ -90,3 +90,13 @@ report `execution.code_execution = "not_performed"`.
 
 Send a security report to the project owner. Do not open a public issue for a
 suspected vulnerability.
+
+## Phase 17 execution additions
+
+- External work runs in a supervised separate process.
+- Authorization is re-checked at execution time.
+- Quotas are organization-scoped and atomic within the process.
+- Manifests may be signed with HMAC-SHA256.
+- Evidence findings from extensions are marked generated, never verified.
+- Isolation is ordinary process isolation, not an OS sandbox (see
+  `docs/ISOLATION_LIMITATIONS.md`).

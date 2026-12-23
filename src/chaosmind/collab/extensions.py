@@ -27,10 +27,12 @@ from .errors import (
     ForbiddenError,
     NotFoundError,
     PlatformError,
+    SignatureError,
     ValidationError,
 )
 from .extension_schema import ensure_extension_schema, extension_schema_version
 from .security import clean_text
+from . import extension_signatures
 
 MANIFEST_VERSION = "1"
 MAX_MANIFEST_BYTES = 16 * 1024
@@ -63,7 +65,7 @@ ALLOWED_EXTENSION_PERMISSIONS: Tuple[str, ...] = tuple(sorted(
 MANIFEST_KEYS: Tuple[str, ...] = (
     "manifest_version", "name", "version", "kind", "description",
     "capabilities", "permissions", "config", "config_schema", "integration",
-    "metadata",
+    "metadata", "signature",
 )
 
 CONFIG_TYPES: Tuple[str, ...] = (
@@ -288,6 +290,12 @@ def validate_manifest(manifest: Any) -> Dict[str, Any]:
         raise ValidationError("metadata must be a JSON object")
     if len(canonical_manifest(metadata).encode("utf-8")) > MAX_METADATA_BYTES:
         raise ValidationError("metadata is too large")
+    signature = manifest.get("signature")
+    if signature is not None:
+        try:
+            extension_signatures._clean_signature(signature)
+        except Exception as exc:  # noqa: BLE001
+            raise ValidationError("invalid manifest signature: " + str(exc))
     normalised = {
         "manifest_version": MANIFEST_VERSION,
         "name": name,
@@ -300,6 +308,7 @@ def validate_manifest(manifest: Any) -> Dict[str, Any]:
         "config_schema": config_schema,
         "integration": integration,
         "metadata": metadata,
+        "signature": signature,
     }
     return normalised
 
@@ -352,6 +361,10 @@ class ExtensionMixin:
             "integration": self._json_value(row["integration_json"], {}),
             "manifest": self._json_value(row["manifest_json"], {}),
             "manifest_digest": row["manifest_digest"],
+            "trust_state": (row["trust_state"] if "trust_state" in row.keys()
+                           else "unsigned"),
+            "signer_key_id": (row["signer_key_id"] if "signer_key_id" in row.keys()
+                             else None),
             "status": row["status"],
             "created_by": row["created_by"],
             "created_at": row["created_at"],
@@ -385,8 +398,22 @@ class ExtensionMixin:
     # ------------------------------------------------------------------
     def register_extension(self, actor_id: Optional[str],
                            org_reference: str,
-                           manifest: Any) -> Dict[str, Any]:
+                           manifest: Any,
+                           trusted_keys: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         normalised = validate_manifest(manifest)
+        # Signature verification (fail-closed in production).
+        if trusted_keys is None:
+            trusted_keys = extension_signatures.trusted_keys_from_env()
+        ok, trust_state, reason = extension_signatures.verify_manifest_signature(
+            manifest, trusted_keys)
+        signer_key_id = None
+        if normalised.get("signature"):
+            signer_key_id = normalised["signature"].get("key_id")
+        if extension_signatures.require_signed() or extension_signatures.is_production_mode():
+            if trust_state != "signed-trusted":
+                raise SignatureError(
+                    "extension manifest must be signed by a trusted signer in "
+                    "production: " + reason)
         adapter_id = normalised["integration"].get("adapter_id")
         if adapter_id is not None:
             if "agent_adapter" not in normalised["capabilities"]:
@@ -421,8 +448,9 @@ class ExtensionMixin:
                 "capabilities_json, permissions_json, config_json, "
                 "config_schema_json, integration_json, manifest_json, "
                 "manifest_digest, status, created_by, created_at, updated_at, "
-                "activated_at, deactivated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, "
-                "?, ?, ?, ?, ?, ?, ?, 'registered', ?, ?, ?, NULL, NULL)",
+                "activated_at, deactivated_at, trust_state, signer_key_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                "'registered', ?, ?, ?, NULL, NULL, ?, ?)",
                 (
                     extension_id, org["id"], normalised["name"],
                     normalised["version"], normalised["manifest_version"],
@@ -437,6 +465,7 @@ class ExtensionMixin:
                     json.dumps(normalised["integration"], sort_keys=True),
                     json.dumps(normalised, sort_keys=True),
                     digest, actor["id"], now, now,
+                    trust_state, signer_key_id,
                 ),
             )
             self._activity(

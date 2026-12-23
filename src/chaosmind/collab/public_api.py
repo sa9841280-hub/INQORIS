@@ -49,6 +49,9 @@ ERROR_CATALOGUE: Dict[str, Tuple[int, str]] = {
     "payload_too_large": (413, "The request body is too large."),
     "agent_contract_error": (422, "The agent output breaks its contract."),
     "rate_limited": (429, "Too many requests."),
+    "quota_exceeded": (429, "An organization quota was exceeded."),
+    "signature_error": (400, "A manifest signature is invalid or missing."),
+    "execution_error": (500, "An extension execution failed."),
     "internal_error": (500, "The server failed to handle the request."),
     "agent_adapter_error": (500, "The agent adapter failed."),
     "provider_unavailable": (503, "The provider transport is not configured "

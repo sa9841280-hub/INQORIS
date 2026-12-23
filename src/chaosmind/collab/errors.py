@@ -59,3 +59,18 @@ class VersionConflictError(ConflictError):
 class TooLargeError(PlatformError):
     status = 413
     code = "payload_too_large"
+
+
+class QuotaExceededError(PlatformError):
+    status = 429
+    code = "quota_exceeded"
+
+
+class ExecutionError(PlatformError):
+    status = 500
+    code = "execution_error"
+
+
+class SignatureError(PlatformError):
+    status = 400
+    code = "signature_error"

@@ -695,6 +695,11 @@ class PlatformAPI:
         r("GET", r"/api/extensions/(?P<extension_id>[^/]+)", "required", self._h_get_extension)
         r("POST", r"/api/extensions/(?P<extension_id>[^/]+)/activate", "required", self._h_activate_extension)
         r("POST", r"/api/extensions/(?P<extension_id>[^/]+)/deactivate", "required", self._h_deactivate_extension)
+        r("POST", r"/api/extensions/(?P<extension_id>[^/]+)/execute", "required", self._h_execute_extension)
+        r("GET", r"/api/extensions/(?P<extension_id>[^/]+)/executions", "required", self._h_list_extension_executions)
+        r("GET", r"/api/extension-executions/(?P<execution_id>[^/]+)", "required", self._h_get_extension_execution)
+        r("GET", r"/api/organizations/(?P<org>[^/]+)/extension-quota", "required", self._h_get_extension_quota)
+        r("PATCH", r"/api/organizations/(?P<org>[^/]+)/extension-quota", "required", self._h_set_extension_quota)
 
     def __getattr__(self, name: str):
         if name.startswith("_h_"):
@@ -1059,6 +1064,59 @@ class PlatformAPI:
         extension_id = (ctx.get("params") or {}).get("extension_id")
         return 200, self.service.set_extension_status(
             ctx.get("actor_id"), extension_id, "inactive")
+
+    def _h_execute_extension(self, ctx):
+        params = ctx.get("params") or {}
+        extension_id = params.get("extension_id")
+        body = ctx.get("data") or {}
+        if not isinstance(body, dict):
+            body = {}
+        capability = body.get("capability")
+        permission = body.get("permission")
+        if not isinstance(capability, str) or not capability:
+            raise ValidationError("capability is required")
+        if not isinstance(permission, str) or not permission:
+            raise ValidationError("permission is required")
+        result = self.service.execute_extension(
+            ctx.get("actor_id"), extension_id, capability, permission,
+            inputs=body.get("inputs"),
+            required_version=body.get("required_version"),
+            timeout_seconds=body.get("timeout_seconds"),
+            correlation_id=body.get("correlation_id"),
+        )
+        return 200, result
+
+    def _h_list_extension_executions(self, ctx):
+        params = ctx.get("params") or {}
+        extension_id = params.get("extension_id")
+        query = ctx.get("query") or {}
+        limit = query.get("limit")
+        try:
+            limit = int(limit) if limit is not None else 50
+        except (TypeError, ValueError):
+            limit = 50
+        return 200, self.service.list_extension_executions(
+            ctx.get("actor_id"), extension_id, limit=limit)
+
+    def _h_get_extension_execution(self, ctx):
+        params = ctx.get("params") or {}
+        execution_id = params.get("execution_id")
+        return 200, self.service.get_extension_execution(
+            ctx.get("actor_id"), execution_id)
+
+    def _h_get_extension_quota(self, ctx):
+        params = ctx.get("params") or {}
+        org = params.get("org")
+        return 200, self.service.get_extension_quota(ctx.get("actor_id"), org)
+
+    def _h_set_extension_quota(self, ctx):
+        params = ctx.get("params") or {}
+        org = params.get("org")
+        body = ctx.get("data") or {}
+        if not isinstance(body, dict):
+            body = {}
+        return 200, self.service.set_extension_quota(
+            ctx.get("actor_id"), org, **body)
 
     def dispatch(self, method, path, headers=None, body=None, client_ip=None):
         """Serve a request, resolving the optional public API version prefix.

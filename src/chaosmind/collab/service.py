@@ -27,6 +27,7 @@ from .workflows import WorkflowMixin
 from .experiments import ExperimentMixin
 from .experiment_validation import ExperimentValidationMixin
 from .extensions import ExtensionMixin
+from .extension_execution import ExtensionExecutionMixin
 from .agent_registry import AgentRegistryMixin
 from .agent_communication import AgentCommunicationMixin
 from .agent_synthesis import AgentSynthesisMixin
@@ -58,6 +59,7 @@ class PlatformService(
     ExperimentMixin,
     ExperimentValidationMixin,
     ExtensionMixin,
+    ExtensionExecutionMixin,
     AgentRegistryMixin,
     AgentCommunicationMixin,
     AgentSynthesisMixin,
