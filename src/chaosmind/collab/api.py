@@ -1219,9 +1219,13 @@ class PlatformAPI:
                 fr = resolve_code(exc.code)
                 if fr and "retryable" in fr:
                     body["error"]["retryable"] = fr["retryable"]
+                if fr:
+                    body["error"]["failure_code"] = fr["code"]
                 return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
-                return 401, self._json_headers(), json.dumps({"error": {"code": "unauthorized", "message": str(exc)}}).encode()
+                fr = resolve_code("ERR_INTERNAL")
+                body = {"error": {"code": "unauthorized", "failure_code": fr["code"], "message": str(exc)}}
+                return 401, self._json_headers(), json.dumps(body).encode()
             ctx = {
                 "params": params,
                 "query": query,
@@ -1239,10 +1243,12 @@ class PlatformAPI:
                 fr = resolve_code(exc.code)
                 if fr and "retryable" in fr:
                     body["error"]["retryable"] = fr["retryable"]
+                if fr:
+                    body["error"]["failure_code"] = fr["code"]
                 return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
                 fr = resolve_code("ERR_INTERNAL")
-                body = {"error": {"code": fr["code"], "message": str(exc), "retryable": fr["retryable"]}}
+                body = {"error": {"code": "internal_error", "failure_code": fr["code"], "message": str(exc), "retryable": fr["retryable"]}}
                 return 500, self._json_headers(), json.dumps(body).encode()
             # normalize
             if isinstance(result, RawResponse):

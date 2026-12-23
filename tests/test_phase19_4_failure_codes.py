@@ -58,23 +58,27 @@ class TestApiErrorMapping(unittest.TestCase):
         fr = resolve_code(exc.code)
         if fr and "retryable" in fr:
             body["error"]["retryable"] = fr["retryable"]
-        # Verify the code and status
-        self.assertEqual(body["error"]["code"], "validation_error")
+        if fr:
+            body["error"]["failure_code"] = fr["code"]
+        # Verify the failure_code and status
+        self.assertEqual(body["error"]["failure_code"], "ERR_VALIDATION_FAILED")
         self.assertIn("retryable", body["error"])
 
     def test_missing_workflow_returns_err_workflow_not_found_404(self):
         """An API request for a missing workflow returns ERR_WORKFLOW_NOT_FOUND with 404."""
         from chaosmind.collab.errors import NotFoundError
 
-        exc = NotFoundError("workflow not found")
+        exc = NotFoundError("workflow not found", code="ERR_WORKFLOW_NOT_FOUND")
         body = exc.to_dict()
         fr = resolve_code(exc.code)
         if fr and "retryable" in fr:
             body["error"]["retryable"] = fr["retryable"]
-        self.assertEqual(body["error"]["code"], "not_found")
+        if fr:
+            body["error"]["failure_code"] = fr["code"]
+        self.assertEqual(body["error"]["failure_code"], "ERR_WORKFLOW_NOT_FOUND")
         self.assertIn("retryable", body["error"])
 
-    def test_idempotency_conflict_returns_err_idepotency_key_reused_409(self):
+    def test_idempotency_conflict_returns_err_idempotency_key_reused_409(self):
         """Idempotency conflict returns ERR_IDEMPOTENCY_KEY_REUSED with 409."""
         from chaosmind.collab.errors import ConflictError
 
@@ -83,7 +87,9 @@ class TestApiErrorMapping(unittest.TestCase):
         fr = resolve_code(exc.code)
         if fr and "retryable" in fr:
             body["error"]["retryable"] = fr["retryable"]
-        self.assertEqual(body["error"]["code"], "ERR_IDEMPOTENCY_KEY_REUSED")
+        if fr:
+            body["error"]["failure_code"] = fr["code"]
+        self.assertEqual(body["error"]["failure_code"], "ERR_IDEMPOTENCY_KEY_REUSED")
         self.assertEqual(body["error"]["retryable"], False)
 
 
