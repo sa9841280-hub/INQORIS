@@ -85,6 +85,7 @@ def create_execution(
         ).fetchone()
         if row is not None:
             return {
+                "_replay": True,
                 "id": row["id"],
                 "project_id": row["project_id"],
                 "workflow_id": row["workflow_id"],
@@ -114,6 +115,7 @@ def create_execution(
     # Store the execution id in the idempotency key for replay
     complete_execution(db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, response={"execution_id": real_id, "attempts": 0, "retry_records": []})
     return {
+        "_replay": False,
         "id": real_id,
         "project_id": project_reference,
         "workflow_id": None,

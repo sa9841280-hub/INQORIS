@@ -33,7 +33,7 @@ def _call(api: PlatformAPI, method: str, path: str,
     return status, response_headers, payload
 
 
-def _post(api, path, payload, token=None):
+def _post(api, path, payload=None, token=None):
     return _call(api, "POST", path, token=token, data=payload)
 
 

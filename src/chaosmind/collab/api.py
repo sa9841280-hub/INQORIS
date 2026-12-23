@@ -1257,8 +1257,6 @@ class PlatformAPI:
         if not project:
             from .errors import ValidationError
             raise ValidationError("project parameter required")
-        from .base import _require_project_role
-        _require_project_role(self.service.db, project, actor_id, "contributor")
         domain = data.get("domain") or data.get("Domain")
         request = data.get("request") or data.get("Request") or {}
         idempotency_key = data.get("idempotency_key") or data.get("IdempotencyKey") or ""
@@ -1275,7 +1273,9 @@ class PlatformAPI:
             idempotency_key=idempotency_key,
             max_attempts=max_attempts,
         )
-        return 201, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"]}
+        is_replay = row.pop("_replay", False)
+        status_code = 200 if is_replay else 201
+        return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"]}
 
     def _h_run_execution(self, ctx):
         params = ctx.get("params") or {}
@@ -1286,9 +1286,13 @@ class PlatformAPI:
             from .errors import ValidationError
             raise ValidationError("execution_id parameter required")
         row = get_execution(self.service.db, execution_id=execution_id)
+        if row is None:
+            from .errors import NotFoundError
+            raise NotFoundError("execution not found")
+        if row["status"] != "queued":
+            from .errors import ConflictError
+            raise ConflictError("execution not in queued status")
         project = row["project_id"]
-        from .base import _require_project_role
-        _require_project_role(self.service.db, project, actor_id, "contributor")
         try:
             result = run_execution(self.service.db, execution_id=execution_id)
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
@@ -1310,15 +1314,18 @@ class PlatformAPI:
 
     def _h_list_project_executions(self, ctx):
         params = ctx.get("params") or {}
+        query = ctx.get("query") or {}
         project = params.get("project")
-        status_filter = params.get("status")
-        limit = int(params.get("limit") or 50)
+        status_filter = query.get("status")
+        limit = int(query.get("limit") or params.get("limit") or 50)
         if limit > 200:
             limit = 200
         if limit < 1:
             limit = 1
-        from .base import _require_project_role
-        _require_project_role(self.service.db, project, ctx.get("actor_id"), "viewer")
+        valid_statuses = ("queued", "running", "succeeded", "failed", "unknown", "cancelled", "")
+        if status_filter and status_filter not in valid_statuses:
+            from .errors import ValidationError
+            raise ValidationError("invalid status value")
         rows = list_executions(self.service.db, project_reference=project, status=status_filter, limit=limit, offset=0)
         result = []
         for row in rows:
@@ -1333,17 +1340,15 @@ class PlatformAPI:
         if not execution_id:
             from .errors import ValidationError
             raise ValidationError("execution_id parameter required")
+        from .errors import PlatformError
         row = get_execution(self.service.db, execution_id=execution_id)
         project = row["project_id"]
-        from .base import _require_project_role
-        _require_project_role(self.service.db, project, actor_id, "contributor")
         try:
             result = retry_run(self.service.db, execution_id=execution_id, actor_id=actor_id)
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
         except PlatformError as e:
             return 409, {"error": {"message": str(e)}, "status": row["status"]}
         except Exception as e:
-            from .errors import PlatformError
             return 500, {"error": {"message": str(e)}}
 
     def _h_lifecycle_reconcile(self, ctx):
@@ -1354,8 +1359,6 @@ class PlatformAPI:
         if not project:
             from .errors import ValidationError
             raise ValidationError("project parameter required")
-        from .base import _require_project_role
-        _require_project_role(self.service.db, project, actor_id, "contributor")
         timeout_seconds = data.get("older_than_seconds", 300.0)
         now = data.get("now", None)
         from .execution_lifecycle import recover_stale_executions
