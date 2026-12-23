@@ -52,7 +52,7 @@ data and signed or historical records stay valid:
 - Federation installation identifiers, key material, signed payloads,
   signatures, digests and provenance references.
 - Existing Git history and historical report filenames.
-- Remote repository URL and current local checkout path.
+- Current local checkout path (`AR TOOLS GLOBAL/CHAOSMIND`); the remote repository URL is now `https://github.com/sa9841280-hub/INQORIS`.
 - The excluded PDF filename:
   `CHAOSMIND_Complete_Project_Guide_Dec_2026.pdf`.
 

@@ -17,12 +17,12 @@ python --version
 ## Step 1 — get the code
 
 ```bash
-git clone https://github.com/sa9841280-hub/CHAOSMIND.git INQORIS
+git clone https://github.com/sa9841280-hub/INQORIS.git INQORIS
 cd INQORIS
 ```
 
-The remote repository keeps its CHAOSMIND name until the owner approves a
-remote rename. The local checkout uses the active INQORIS identity.
+The remote repository is named INQORIS, matching the active project identity.
+The local checkout also uses the INQORIS identity.
 
 ## Step 2 — make the package importable
 
