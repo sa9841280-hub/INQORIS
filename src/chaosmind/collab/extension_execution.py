@@ -667,6 +667,22 @@ class ExtensionExecutionMixin:
                 (execution_id, org_id, extension_id, execution_id, now, expires),
             )
 
+    def cleanup_stale_quota_leases(self) -> int:
+        """Remove expired quota leases. Returns number removed."""
+        try:
+            ensure_extension_schema(self.db)
+        except Exception:  # noqa: BLE001
+            return 0
+        now = time.time()
+        try:
+            with self.db.transaction() as conn:
+                cur = conn.execute(
+                    "DELETE FROM extension_quota_leases "
+                    "WHERE released_at IS NULL AND expires_at <= ?", (now,))
+                return int(cur.rowcount or 0)
+        except Exception:  # noqa: BLE001
+            return 0
+
     def _release_quota_lease(self, execution_id: str, duration_ms: int) -> None:
         now = time.time()
         try:

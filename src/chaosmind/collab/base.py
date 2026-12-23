@@ -79,6 +79,14 @@ class PlatformBase:
             self.storage = LocalStorage(storage_dir)
         from .agent_schema import ensure_agent_schema
         ensure_agent_schema(self.db)
+        try:
+            from .extension_schema import ensure_extension_schema
+            ensure_extension_schema(self.db)
+            cleanup = getattr(self, "cleanup_stale_quota_leases", None)
+            if callable(cleanup):
+                cleanup()
+        except Exception:  # noqa: BLE001
+            pass
         self._clock = clock or (lambda: datetime.now(timezone.utc).timestamp())
         self.jobs = BackgroundJobManager(self.db, self._clock, worker_count=0)
         self.jobs.register("noop", lambda payload, job_id: {"ok": True})
