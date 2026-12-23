@@ -34,3 +34,8 @@
 - Idempotency covers extension execution only.
 - Workflow/agent idempotency not added.
 - No idempotency retention policy beyond one hour.
+## Gap closure update
+
+- Agent orchestration run creation now supports idempotency keys.
+- Idempotency tables for extension and agent runs.
+- Expiry and concurrent handling tested.

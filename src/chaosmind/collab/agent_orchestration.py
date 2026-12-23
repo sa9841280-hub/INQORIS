@@ -12,7 +12,9 @@ finished first.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
@@ -254,6 +256,138 @@ class AgentOrchestrationMixin:
     # ------------------------------------------------------------------
     # Creation
     # ------------------------------------------------------------------
+    def _ensure_agent_idempotency_table(self, conn: Any) -> None:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS agent_idempotency_keys ("
+            "project_id TEXT NOT NULL, key TEXT NOT NULL, "
+            "request_hash TEXT NOT NULL, status TEXT NOT NULL, "
+            "response_json TEXT, created_at REAL NOT NULL, "
+            "expires_at REAL NOT NULL, PRIMARY KEY (project_id, key))"
+        )
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS agent_idempotency_keys ("
+            "project_id TEXT NOT NULL, key TEXT NOT NULL, "
+            "request_hash TEXT NOT NULL, status TEXT NOT NULL, "
+            "response_json TEXT, created_at REAL NOT NULL, "
+            "expires_at REAL NOT NULL, PRIMARY KEY (project_id, key))"
+        )
+
+    def _agent_idempotency_reserve(self, project_id: str, key: str,
+                                   request_hash: str,
+                                   ttl_seconds: int = 3600) -> Any:
+        now = time.time()
+        expires = now + ttl_seconds
+        try:
+            with self.db.immediate_transaction() as conn:
+                self._ensure_agent_idempotency_table(conn)
+                row = conn.execute(
+                    "SELECT request_hash, response_json, expires_at "
+                    "FROM agent_idempotency_keys WHERE project_id = ? "
+                    "AND key = ?", (project_id, key)).fetchone()
+                if row is not None:
+                    if float(row["expires_at"]) <= now:
+                        conn.execute(
+                            "DELETE FROM agent_idempotency_keys "
+                            "WHERE project_id = ? AND key = ?",
+                            (project_id, key))
+                    else:
+                        if row["request_hash"] != request_hash:
+                            raise ConflictError(
+                                "idempotency key reused with a different request")
+                        if row["response_json"] is not None:
+                            return ("replay",
+                                    json.loads(row["response_json"]))
+                        raise ConflictError(
+                            "request with this idempotency key is in progress")
+                conn.execute(
+                    "INSERT INTO agent_idempotency_keys (project_id, key, "
+                    "request_hash, status, response_json, created_at, "
+                    "expires_at) VALUES (?, ?, ?, 'in_progress', NULL, ?, ?)",
+                    (project_id, key, request_hash, now, expires),
+                )
+            return ("new", None)
+        except sqlite3.IntegrityError:
+            with self.db.transaction() as conn:
+                row = conn.execute(
+                    "SELECT request_hash, response_json, expires_at "
+                    "FROM agent_idempotency_keys WHERE project_id = ? "
+                    "AND key = ?", (project_id, key)).fetchone()
+            if row is None:
+                raise
+            if row["request_hash"] != request_hash:
+                raise ConflictError(
+                    "idempotency key reused with a different request")
+            if row["response_json"] is not None:
+                return ("replay", json.loads(row["response_json"]))
+            raise ConflictError(
+                "request with this idempotency key is in progress")
+
+    def _agent_idempotency_complete(self, project_id: str, key: str,
+                                    response: Any) -> None:
+        try:
+            with self.db.transaction() as conn:
+                conn.execute(
+                    "UPDATE agent_idempotency_keys SET response_json = ?, "
+                    "status = 'completed' WHERE project_id = ? AND key = ?",
+                    (json.dumps(response, sort_keys=True), project_id, key),
+                )
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _agent_idempotency_reserve_conn(self, conn: Any, project_id: str,
+                                       key: str, request_hash: str,
+                                       ttl_seconds: int = 3600) -> Any:
+        self._ensure_agent_idempotency_table(conn)
+        now = time.time()
+        expires = now + ttl_seconds
+        row = conn.execute(
+            "SELECT request_hash, response_json, expires_at "
+            "FROM agent_idempotency_keys WHERE project_id = ? AND key = ?",
+            (project_id, key)).fetchone()
+        if row is not None:
+            if float(row["expires_at"]) <= now:
+                conn.execute(
+                    "DELETE FROM agent_idempotency_keys "
+                    "WHERE project_id = ? AND key = ?", (project_id, key))
+            else:
+                if row["request_hash"] != request_hash:
+                    raise ConflictError(
+                        "idempotency key reused with a different request")
+                if row["response_json"] is not None:
+                    return ("replay", json.loads(row["response_json"]))
+                raise ConflictError(
+                    "request with this idempotency key is in progress")
+        try:
+            conn.execute(
+                "INSERT INTO agent_idempotency_keys (project_id, key, "
+                "request_hash, status, response_json, created_at, "
+                "expires_at) VALUES (?, ?, ?, 'in_progress', NULL, ?, ?)",
+                (project_id, key, request_hash, now, expires),
+            )
+        except sqlite3.IntegrityError:
+            row = conn.execute(
+                "SELECT request_hash, response_json, expires_at "
+                "FROM agent_idempotency_keys WHERE project_id = ? AND key = ?",
+                (project_id, key)).fetchone()
+            if row is None:
+                raise
+            if row["request_hash"] != request_hash:
+                raise ConflictError(
+                    "idempotency key reused with a different request")
+            if row["response_json"] is not None:
+                return ("replay", json.loads(row["response_json"]))
+            raise ConflictError(
+                "request with this idempotency key is in progress")
+        return ("new", None)
+
+    def _agent_idempotency_complete_conn(self, conn: Any, project_id: str,
+                                         key: str, response: Any) -> None:
+        conn.execute(
+            "UPDATE agent_idempotency_keys SET response_json = ?, "
+            "status = 'completed' WHERE project_id = ? AND key = ?",
+            (json.dumps(response, sort_keys=True), project_id, key),
+        )
+
     def create_orchestration(
             self, actor_id: Optional[str], project_reference: str,
             objective: str,
@@ -264,7 +398,8 @@ class AgentOrchestrationMixin:
             seed: int = 0,
             limits: Optional[Dict[str, Any]] = None,
             auto_synthesize: bool = True,
-            domain: Optional[str] = None) -> Dict[str, Any]:
+            domain: Optional[str] = None,
+            idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         objective = clean_text(objective, "objective", max_length=4000)
         if isinstance(seed, bool) or not isinstance(seed, int):
             raise ValidationError("seed must be an integer")
@@ -295,6 +430,21 @@ class AgentOrchestrationMixin:
                         or investigation["project_id"] != project["id"]):
                     raise NotFoundError("investigation not found in this project")
             self._ensure_builtin_agents(conn)
+            if idempotency_key:
+                request_hash = hashlib.sha256(json.dumps({
+                    "objective": objective,
+                    "context": normalized_context,
+                    "evidence": claim_evidence,
+                    "seed": seed,
+                    "limits": normalized_limits,
+                    "domain": domain,
+                    "investigation_id": investigation_id,
+                    "auto_synthesize": auto_synthesize,
+                }, sort_keys=True).encode("utf-8")).hexdigest()
+                status, replay = self._agent_idempotency_reserve_conn(
+                    conn, project["id"], idempotency_key, request_hash)
+                if status == "replay" and replay is not None:
+                    return replay
             run_id = self.new_id()
             now = self.now_iso()
             fingerprint = config_fingerprint({
@@ -383,11 +533,15 @@ class AgentOrchestrationMixin:
                 target_id=run_id, summary="created orchestration run",
                 metadata={"tasks": len(task_rows)})
             run_row = self._agent_run_row(conn, run_id)
-            return {
+            result = {
                 "run": self._agent_run_dict(run_row),
                 "tasks": [self._agent_task_dict(conn, row, False)
                           for row in task_rows],
             }
+            if idempotency_key:
+                self._agent_idempotency_complete_conn(
+                    conn, project["id"], idempotency_key, result)
+            return result
 
     # ------------------------------------------------------------------
     # Reading

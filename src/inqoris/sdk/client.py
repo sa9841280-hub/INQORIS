@@ -295,12 +295,14 @@ class InqorisClient:
                              claims: Optional[List[Dict[str, Any]]] = None,
                              evidence: Optional[List[Dict[str, Any]]] = None,
                              seed: int = 0,
-                             domain: Optional[str] = None) -> Orchestration:
+                             domain: Optional[str] = None,
+                             idempotency_key: Optional[str] = None) -> Orchestration:
         result = self.request(
             "POST",
             "/projects/%s/orchestrations" % urllib.parse.quote(project),
             {"objective": objective, "claims": claims, "evidence": evidence,
-             "seed": seed, "domain": domain})
+             "seed": seed, "domain": domain,
+             "idempotency_key": idempotency_key})
         return Orchestration.from_dict(result.get("run", {}))
 
     def run_orchestration(self, run_id: str,
@@ -357,7 +359,8 @@ class InqorisClient:
                           permission: str, inputs: Optional[Dict[str, Any]] = None,
                           timeout_seconds: Optional[int] = None,
                           required_version: Optional[str] = None,
-                          correlation_id: Optional[str] = None) -> Dict[str, Any]:
+                          correlation_id: Optional[str] = None,
+                          idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         body: Dict[str, Any] = {
             "capability": capability, "permission": permission,
             "inputs": inputs or {},
@@ -368,6 +371,8 @@ class InqorisClient:
             body["required_version"] = required_version
         if correlation_id is not None:
             body["correlation_id"] = correlation_id
+        if idempotency_key is not None:
+            body["idempotency_key"] = idempotency_key
         return self.request(
             "POST", "/extensions/%s/execute" % urllib.parse.quote(extension_id),
             body)

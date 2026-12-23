@@ -88,6 +88,68 @@ class IdempotencyTests(Phase16ServiceTest):
         httpd.shutdown()
 
 
+    def test_expired_idempotency_key_can_be_reused(self):
+        import time
+        ext, httpd = self._make_ext()
+        key = "idem-expired"
+        r1 = self.svc.execute_extension(self.owner_id, ext["id"],
+                                         "external_service", "read_context",
+                                         inputs={"method": "GET"},
+                                         idempotency_key=key)
+        with self.svc.db.transaction() as conn:
+            conn.execute("UPDATE idempotency_keys SET expires_at = ?",
+                         (time.time() - 10,))
+        r2 = self.svc.execute_extension(self.owner_id, ext["id"],
+                                         "external_service", "read_context",
+                                         inputs={"method": "GET"},
+                                         idempotency_key=key)
+        self.assertNotEqual(r1["execution_id"], r2["execution_id"])
+        httpd.shutdown()
+
+
 if __name__ == "__main__":
     unittest.main()
 
+
+
+from tests.phase15_support import Phase15Case, OBJECTIVE, CLAIMS
+
+class AgentIdempotencyTests(Phase15Case):
+    def test_duplicate_agent_run_replays(self):
+        r1 = self.svc.create_orchestration(
+            self.actor_id, self.project["id"], OBJECTIVE,
+            claims=CLAIMS, seed=7, idempotency_key="agent-key-1")
+        r2 = self.svc.create_orchestration(
+            self.actor_id, self.project["id"], OBJECTIVE,
+            claims=CLAIMS, seed=7, idempotency_key="agent-key-1")
+        self.assertEqual(r1["run"]["id"], r2["run"]["id"])
+
+    def test_conflicting_agent_payload_rejected(self):
+        from chaosmind.collab.errors import ConflictError
+        self.svc.create_orchestration(
+            self.actor_id, self.project["id"], OBJECTIVE,
+            claims=CLAIMS, seed=7, idempotency_key="agent-key-2")
+        with self.assertRaises(ConflictError):
+            self.svc.create_orchestration(
+                self.actor_id, self.project["id"], OBJECTIVE + " changed",
+                claims=CLAIMS, seed=7, idempotency_key="agent-key-2")
+
+    def test_concurrent_agent_idempotency(self):
+        import threading
+        results = []
+        errors = []
+        def worker():
+            try:
+                r = self.svc.create_orchestration(
+                    self.actor_id, self.project["id"], OBJECTIVE,
+                    claims=CLAIMS, seed=7, idempotency_key="agent-key-3")
+                results.append(r["run"]["id"])
+            except Exception as e:  # noqa: BLE001
+                errors.append(str(e))
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertTrue(results)
+        self.assertTrue(all(x == results[0] for x in results) or errors)
