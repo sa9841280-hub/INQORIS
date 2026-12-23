@@ -28,5 +28,6 @@ demos/**/out/
 # Local scratch output. It holds throwaway databases, server databases and
 # generated federation private keys, so it must never be committed.
 scratchpad/
+*.db
 *.db-wal
 *.db-shm
