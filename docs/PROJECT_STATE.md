@@ -2,12 +2,13 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: 7695b8c
+- Current HEAD: 251d35e
 - origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 7 commits
-Written at commit 79ee084
+- Local ahead: 9 commits
+Written at commit 251d35e
 - Untracked files: 428 docs/research files preserved, not committed
 - Latest accepted milestone: Phase 19.4 PASS WITH LIMITATIONS (idempotency part)
+- Part A accepted: full suite 1751 OK, 56 skipped
 - Active milestone: Phase 19.4 (Execution Reliability Closure)
 - Pending milestones: none
 - Blockers: none
