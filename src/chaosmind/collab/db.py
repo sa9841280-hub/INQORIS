@@ -86,6 +86,25 @@ class Database:
                 self.conn.rollback()
                 raise
 
+    @contextmanager
+    def immediate_transaction(self) -> Iterator[sqlite3.Connection]:
+        """Transaction that acquires the SQLite write lock up front.
+
+        Use this for read-modify-write sequences that must be atomic across
+        processes (for example quota lease acquisition).
+        """
+        with self._lock:
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+                yield self.conn
+                self.conn.commit()
+            except Exception:
+                try:
+                    self.conn.rollback()
+                except sqlite3.Error:
+                    pass
+                raise
+
     def schema_version(self) -> int:
         with self._lock:
             row = self.conn.execute(

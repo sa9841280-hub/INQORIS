@@ -107,7 +107,14 @@ class ExtensionSupervisor:
                    timeout_seconds: int,
                    max_output_bytes: int) -> Dict[str, Any]:
         """Spawn the worker, send request, return parsed response dict."""
-        env = dict(os.environ)
+        # Minimal environment for the worker: do not leak the host process's
+        # secrets or unrelated configuration into the extension process.
+        allowed_keys = {
+            "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR",
+            "PYTHONPATH", "PYTHONHOME", "LANG", "LC_ALL", "LC_CTYPE",
+        }
+        env = {k: v for k, v in os.environ.items()
+               if k.upper() in allowed_keys}
         src_path = os.path.abspath(os.path.join(
             os.path.dirname(__file__), "..", ".."))
         # ensure src on path
@@ -171,10 +178,26 @@ class ExtensionSupervisor:
 
     @staticmethod
     def _kill(proc: Any) -> None:
+        # Best-effort termination of the worker and any child processes it
+        # may have spawned. Ordinary process termination only; this is not
+        # an OS-enforced sandbox.
         try:
-            proc.kill()
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+            else:
+                try:
+                    os.killpg(proc.pid, 9)
+                except Exception:  # noqa: BLE001
+                    proc.kill()
         except Exception:  # noqa: BLE001
-            pass
+            try:
+                proc.kill()
+            except Exception:  # noqa: BLE001
+                pass
         try:
             proc.wait(timeout=5)
         except Exception:  # noqa: BLE001
@@ -384,6 +407,80 @@ class ExtensionExecutionMixin:
             })
         return cleaned
 
+    def _acquire_quota_lease(self, org_id: str, extension_id: str,
+                            execution_id: str, input_bytes: int,
+                            max_concurrent: int, max_per_minute: int,
+                            max_input_bytes: int, max_duration: int) -> None:
+        """Atomically reserve a cross-process quota slot.
+
+        Uses a SQLite ``BEGIN IMMEDIATE`` transaction so that concurrent
+        processes (and threads) cannot both pass the limit check. The lease
+        expires after ``max_duration`` plus a grace period so that a crashed
+        worker does not permanently consume the quota.
+        """
+        if input_bytes > max_input_bytes:
+            raise QuotaExceededError("input exceeds size limit")
+        ensure_extension_schema(self.db)
+        grace = max(30, max_duration)
+        now = time.time()
+        expires = now + max_duration + grace
+        # Rate-limit window: last 60 seconds.
+        window_start = now - 60.0
+        with self.db.immediate_transaction() as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS extension_quota_leases ("
+                "id TEXT PRIMARY KEY, org_id TEXT NOT NULL, "
+                "extension_id TEXT NOT NULL, execution_id TEXT, "
+                "acquired_at REAL NOT NULL, expires_at REAL NOT NULL, "
+                "released_at REAL, duration_ms INTEGER)"
+            )
+            # Active concurrent leases (not released and not expired).
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM extension_quota_leases "
+                "WHERE org_id = ? AND released_at IS NULL "
+                "AND expires_at > ?", (org_id, now),
+            ).fetchone()
+            if int(row["c"]) >= max_concurrent:
+                raise QuotaExceededError(
+                    "organization concurrent execution limit reached")
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM extension_quota_leases "
+                "WHERE org_id = ? AND extension_id = ? "
+                "AND released_at IS NULL AND expires_at > ?",
+                (org_id, extension_id, now),
+            ).fetchone()
+            if int(row["c"]) >= DEFAULT_MAX_EXTENSION_CONCURRENT:
+                raise QuotaExceededError(
+                    "extension concurrent execution limit reached")
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM extension_quota_leases "
+                "WHERE org_id = ? AND acquired_at >= ?",
+                (org_id, window_start),
+            ).fetchone()
+            if int(row["c"]) >= max_per_minute:
+                raise QuotaExceededError(
+                    "organization execution frequency limit reached")
+            conn.execute(
+                "INSERT INTO extension_quota_leases "
+                "(id, org_id, extension_id, execution_id, acquired_at, "
+                "expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (execution_id, org_id, extension_id, execution_id, now, expires),
+            )
+
+    def _release_quota_lease(self, execution_id: str, duration_ms: int) -> None:
+        now = time.time()
+        try:
+            with self.db.transaction() as conn:
+                conn.execute(
+                    "UPDATE extension_quota_leases SET released_at = ?, "
+                    "duration_ms = ? WHERE execution_id = ? "
+                    "AND released_at IS NULL",
+                    (now, int(duration_ms), execution_id),
+                )
+        except Exception:  # noqa: BLE001
+            # Best-effort release; lease still expires by time.
+            pass
+
     def execute_extension(self, actor_id: Optional[str],
                           extension_id: str,
                           capability: str,
@@ -423,13 +520,6 @@ class ExtensionExecutionMixin:
         validated_inputs = self._validate_inputs(inputs, max_input)
         input_bytes = len(json.dumps(validated_inputs).encode("utf-8"))
 
-        # Quota check (in-memory, atomic).
-        self.extension_supervisor.check_quota(
-            org_id, extension_id, input_bytes, max_duration,
-            max_concurrent=max_concurrent_org, max_per_minute=qrow["max_per_minute"],
-            max_input_bytes=max_input)
-
-        # Signature trust check.
         trust_state = extension.get("trust_state", "unsigned")
         from . import extension_signatures as es
         if es.require_signed() or es.is_production_mode():
@@ -439,10 +529,20 @@ class ExtensionExecutionMixin:
 
         execution_id = self.new_id()
         corr = correlation_id or execution_id
+
+        quota_acquired = False
+        # Quota check + atomic cross-process lease acquisition.
+        self._acquire_quota_lease(
+            org_id, extension_id, execution_id, input_bytes,
+            max_concurrent=max_concurrent_org,
+            max_per_minute=qrow["max_per_minute"],
+            max_input_bytes=max_input,
+            max_duration=max_duration,
+        )
+        quota_acquired = True
+
         started = _now()
         started_ts = time.time()
-
-        self.extension_supervisor.acquire(org_id, extension_id)
 
         # Build request.
         request = {
@@ -477,11 +577,15 @@ class ExtensionExecutionMixin:
             },
         }
 
-        response = self.extension_supervisor.run_worker(
-            request, timeout_seconds, max_output)
-
-        duration_ms = int((time.time() - started_ts) * 1000)
-        self.extension_supervisor.release(org_id, extension_id, duration_ms)
+        duration_ms = 0
+        try:
+            response = self.extension_supervisor.run_worker(
+                request, timeout_seconds, max_output)
+            duration_ms = int((time.time() - started_ts) * 1000)
+        finally:
+            if quota_acquired:
+                self._release_quota_lease(execution_id, duration_ms)
+                quota_acquired = False
 
         status = response.get("status", "failure")
         if status not in ("success", "failure"):

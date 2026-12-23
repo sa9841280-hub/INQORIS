@@ -245,8 +245,8 @@ class RegistryTests(Phase16ServiceTest):
 
     def test_extension_schema_is_version_one_and_idempotent(self):
         self.svc.register_extension(self.owner_id, self.org_id, EXTERNAL_MANIFEST)
-        self.assertEqual(2, self.svc.extension_schema_version())
-        self.assertEqual(2, self.svc.extension_schema_version())
+        self.assertEqual(3, self.svc.extension_schema_version())
+        self.assertEqual(3, self.svc.extension_schema_version())
         self.assertEqual(24, self.svc.db.schema_version())
 
 

@@ -5,7 +5,7 @@
 - Repository: https://github.com/sa9841280-hub/INQORIS
 - Branch: main, HEAD ad49667, synchronized with origin.
 - Platform schema: 24 (unchanged). Agent schema: 1 (unchanged).
-- Extension schema: 2 (was 1). New tables: extension_executions, extension_quotas,
+- Extension schema: 3 (was 1; v3 adds quota leases). New tables: extension_executions, extension_quotas,
   extension_trusted_signers. New columns on extensions: trust_state, signer_key_id.
 - 428 untracked files preserved.
 
@@ -51,7 +51,7 @@ provenance tampering, version incompatibility.
 - No memory cap (rlimit) on Windows.
 - No network namespace isolation.
 - Manifest signatures use HMAC-SHA256 (symmetric); no asymmetric crypto available.
-- Quotas are enforced within a single process.
+- Quotas are enforced across processes that share the same database file via SQLite leases; separate databases do not share quotas.
 
 ## 7. Acceptance matrix
 
@@ -78,5 +78,3 @@ provenance tampering, version incompatibility.
 - PYTHONPATH=src python -m unittest tests.test_phase16_extensions tests.test_phase16_public_api tests.test_phase16_sdk tests.test_phase16_security tests.test_phase17_execution
 - PYTHONPATH=src python examples/phase17/01_external_service.py
 - PYTHONPATH=src python examples/phase17/02_evidence_processor.py
-PYEOF
-echo done

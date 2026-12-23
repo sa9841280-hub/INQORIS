@@ -403,7 +403,11 @@ class ExtensionMixin:
         normalised = validate_manifest(manifest)
         # Signature verification (fail-closed in production).
         if trusted_keys is None:
-            trusted_keys = extension_signatures.trusted_keys_from_env()
+            # Merge DB-backed trusted signers with env-provided keys.
+            try:
+                trusted_keys = self._trusted_keys_map()
+            except Exception:  # noqa: BLE001
+                trusted_keys = extension_signatures.trusted_keys_from_env()
         ok, trust_state, reason = extension_signatures.verify_manifest_signature(
             manifest, trusted_keys)
         signer_key_id = None

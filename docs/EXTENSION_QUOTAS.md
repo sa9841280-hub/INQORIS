@@ -1,6 +1,6 @@
 # INQORIS extension quotas
 
-Quotas are organization-scoped and centrally enforced in the main process.
+Quotas are organization-scoped and enforced in the main process.
 
 ## Limits
 
@@ -13,17 +13,27 @@ Quotas are organization-scoped and centrally enforced in the main process.
 ## Enforcement
 
 - Checked before spawning a worker.
-- Atomic within the process via a lock.
+- Shared across processes via a SQLite lease table
+  (`extension_quota_leases`) with `BEGIN IMMEDIATE` transactions.
+- Atomic across threads and processes on the same database file.
 - Violations raise `quota_exceeded` (HTTP 429).
-- No bypass through retries: each attempt is counted.
+- Each attempt is counted; retries do not bypass limits.
+- Leases expire after `max_duration_seconds` plus a grace period, so a
+  crashed worker does not permanently consume the quota. A crashed worker's
+  lease is reconciled automatically once it expires.
+
+## Process scope
+
+- Enforcement is shared only when all INQORIS processes use the same database
+  file. Separate databases do not share quotas.
+- Enforcement is SQLite-lock based; it is not a distributed lock across hosts.
 
 ## API
 
 - `GET /api/v1/organizations/{org}/extension-quota`
 - `PATCH /api/v1/organizations/{org}/extension-quota`
 
-## Boundary tests
+## Tests
 
-Tests cover boundary conditions and concurrent races.
-PYEOF
-echo done
+- Boundary conditions, concurrent races within one process, and a
+  multi-process lease test are covered in `tests/test_phase17_execution.py`.

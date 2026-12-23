@@ -20,6 +20,7 @@ from chaosmind.collab.errors import (
     ValidationError,
 )
 from chaosmind.collab.extension_signatures import sign_manifest, verify_manifest_signature
+from chaosmind.collab.service import PlatformService
 from tests.phase16_support import (
     EXTERNAL_MANIFEST,
     IN_PROCESS_MANIFEST,
@@ -440,3 +441,125 @@ class SignatureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HardeningTests(Phase16ServiceTest):
+    def test_permission_revocation_before_execute(self):
+        import http.server
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"ok":true}')
+            def log_message(self, *a):
+                pass
+        httpd = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        time.sleep(0.2)
+        port = httpd.server_address[1]
+        manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+        manifest["name"] = "acme.revoked"
+        manifest["config"] = {"endpoint": "http://127.0.0.1:%d/" % port,
+                              "timeout_ms": 5000}
+        ext = self.svc.register_extension(self.owner_id, self.org_id, manifest)["extension"]
+        self.svc.activate_extension(self.owner_id, ext["id"])
+        # revoke all permissions by deactivating
+        self.svc.deactivate_extension(self.owner_id, ext["id"])
+        with self.assertRaises(ConflictError):
+            self.svc.execute_extension(self.owner_id, ext["id"],
+                                       "external_service", "read_context",
+                                       inputs={"method": "GET"})
+        httpd.shutdown()
+
+    def test_invalid_manifest_rejected(self):
+        bad = copy.deepcopy(EXTERNAL_MANIFEST)
+        bad["manifest_version"] = "999"
+        with self.assertRaises(ValidationError):
+            self.svc.register_extension(self.owner_id, self.org_id, bad)
+
+    def test_modified_manifest_signature_invalid(self):
+        import os as _os
+        secret = "test-secret"
+        _os.environ["INQORIS_EXTENSION_TRUSTED_KEYS"] = '{"k1": "%s"}' % secret
+        _os.environ["INQORIS_ENV"] = "production"
+        try:
+            manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+            manifest["name"] = "acme.signed"
+            signed = sign_manifest(manifest, secret, key_id="k1")
+            # tamper after signing
+            signed["description"] = "tampered"
+            with self.assertRaises(SignatureError):
+                self.svc.register_extension(self.owner_id, self.org_id, signed)
+        finally:
+            _os.environ.pop("INQORIS_EXTENSION_TRUSTED_KEYS", None)
+            _os.environ.pop("INQORIS_ENV", None)
+
+    def test_network_allowlist_blocks_http_remote(self):
+        manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+        manifest["name"] = "acme.net"
+        manifest["config"] = {"endpoint": "http://example.com/",
+                              "timeout_ms": 1000}
+        ext = self.svc.register_extension(self.owner_id, self.org_id, manifest)["extension"]
+        self.svc.activate_extension(self.owner_id, ext["id"])
+        res = self.svc.execute_extension(self.owner_id, ext["id"],
+                                         "external_service", "read_context",
+                                         inputs={"method": "GET"})
+        self.assertEqual("failure", res["status"])
+        self.assertEqual("network_denied", res["error"]["code"])
+
+    def test_multi_process_quota(self):
+        import subprocess as _sp
+        db_path = os.path.join(self.tmp.name, "platform.db")
+        # ensure schema
+        self.svc.close()
+        # reopen to keep db file
+        self.svc = PlatformService(db_path=db_path,
+                                   storage_dir=os.path.join(self.tmp.name, "uploads"))
+        org_id = self.org_id
+        ext_id = "ext-mp"
+        exec_a = "exec-mp-a"
+        exec_b = "exec-mp-b"
+        script = (
+            "import os, sys\n"
+            "sys.path.insert(0, os.environ['SRC_PATH'])\n"
+            "from chaosmind.collab.service import PlatformService\n"
+            "svc = PlatformService(db_path=os.environ['DB_PATH'], "
+            "storage_dir=os.environ['STORAGE_PATH'])\n"
+            "try:\n"
+            "    svc._acquire_quota_lease(os.environ['ORG_ID'], os.environ['EXT_ID'], "
+            "os.environ['EXEC_ID'], 10, max_concurrent=1, max_per_minute=100, "
+            "max_input_bytes=1000, max_duration=5)\n"
+            "    print('ACQUIRED')\n"
+            "except Exception as e:\n"
+            "    print('QUOTA' if 'QuotaExceeded' in type(e).__name__ "
+            "or 'limit reached' in str(e) else 'ERROR:' + str(e))\n"
+            "svc.close()\n"
+        )
+        script_path = os.path.join(self.tmp.name, "mp_child.py")
+        with open(script_path, "w") as f:
+            f.write(script)
+        env_base = dict(os.environ)
+        env_base["SRC_PATH"] = os.path.abspath("src")
+        env_base["DB_PATH"] = db_path
+        env_base["STORAGE_PATH"] = os.path.join(self.tmp.name, "uploads")
+        env_base["ORG_ID"] = org_id
+        env_base["EXT_ID"] = ext_id
+        procs = []
+        for eid in (exec_a, exec_b):
+            env = dict(env_base)
+            env["EXEC_ID"] = eid
+            p = _sp.Popen([sys.executable, script_path],
+                          stdout=_sp.PIPE, stderr=_sp.PIPE, env=env,
+                          text=True)
+            procs.append(p)
+        outs = []
+        for p in procs:
+            o, e = p.communicate(timeout=60)
+            outs.append((o.strip(), e.strip()))
+        # At least one acquired, at least one quota-rejected.
+        statuses = [o for o, _ in outs]
+        self.assertTrue(any(s == "ACQUIRED" for s in statuses),
+                        msg=str(outs))
+        self.assertTrue(any(s == "QUOTA" for s in statuses),
+                        msg=str(outs))

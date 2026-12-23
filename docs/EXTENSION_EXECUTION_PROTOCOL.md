@@ -50,5 +50,3 @@ One JSON object on stdout:
 - `evidence_processor` returns findings marked `generated`, never `verified`.
 - Timeouts kill the process. Oversized output is rejected.
 - A process crash becomes a `worker_crash` failure, never a success.
-PYEOF
-echo done

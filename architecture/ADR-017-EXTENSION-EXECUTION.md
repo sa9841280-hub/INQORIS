@@ -59,7 +59,8 @@ two capabilities executable: `external_service` and `evidence_processor`.
 
 - Extensions can now perform real, authorized work.
 - The worker is a single stdlib module with no platform imports.
-- Quotas are org-scoped and enforced atomically within a process.
+- Quotas are org-scoped and enforced atomically across processes that share
+  the same database file via SQLite leases (Phase 17.1).
 - Signature verification is available but defaults to permissive (unsigned
   allowed) outside production mode.
 - Memory/CPU sandboxing on Windows is NOT implemented; documented as a
@@ -71,5 +72,3 @@ two capabilities executable: `external_service` and `evidence_processor`.
 - OS job objects on Windows: deferred; not verified in this environment.
 - Asymmetric signatures: no crypto library available; HMAC-SHA256 chosen from
   stdlib.
-PYEOF
-echo done

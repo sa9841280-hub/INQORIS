@@ -13,7 +13,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
-EXTENSION_SCHEMA_VERSION = 2
+EXTENSION_SCHEMA_VERSION = 3
 EXTENSION_SCHEMA_TABLE = "extension_schema_migrations"
 
 _TABLES_V1 = (
@@ -101,6 +101,26 @@ _TABLES_V2 = (
     """,
 )
 
+_TABLES_V3 = (
+    # Cross-process quota leases: one row per in-flight execution.
+    """
+    CREATE TABLE IF NOT EXISTS extension_quota_leases (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        extension_id TEXT NOT NULL,
+        execution_id TEXT,
+        acquired_at REAL NOT NULL,
+        expires_at REAL NOT NULL,
+        released_at REAL,
+        duration_ms INTEGER
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ext_quota_leases_org "
+    "ON extension_quota_leases(org_id, released_at, expires_at)",
+    "CREATE INDEX IF NOT EXISTS idx_ext_quota_leases_exec "
+    "ON extension_quota_leases(execution_id)",
+)
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -162,5 +182,14 @@ def ensure_extension_schema(db: Any) -> int:
                 "VALUES (?, ?)", (2, _now()),
             )
             current = 2
+
+        if current < 3:
+            for statement in _TABLES_V3:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO " + EXTENSION_SCHEMA_TABLE + " (version, applied_at) "
+                "VALUES (?, ?)", (3, _now()),
+            )
+            current = 3
 
     return current
