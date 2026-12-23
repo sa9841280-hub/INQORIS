@@ -1410,5 +1410,35 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
             UNIQUE (scope_id, execution_type, key)
         );
         """,
+    ),    (
+        28,
+        "phase 19.5.1 workflow execution lifecycle schema",
+        """
+        CREATE TABLE IF NOT EXISTS workflow_executions (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            workflow_id TEXT,
+            actor_id TEXT NOT NULL,
+            domain TEXT,
+            status TEXT NOT NULL CHECK (status IN ('queued','running','succeeded','failed','unknown','cancelled')),
+            failure_code TEXT,
+            attempt_count INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 3,
+            idempotency_key TEXT,
+            request_json TEXT NOT NULL DEFAULT '{}',
+            result_json TEXT,
+            error_json TEXT,
+            progress_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            started_at TEXT,
+            heartbeat_at TEXT,
+            finished_at TEXT,
+            UNIQUE (project_id, idempotency_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_executions_project_status ON workflow_executions(project_id, status);
+        CREATE INDEX IF NOT EXISTS idx_workflow_executions_workflow_id ON workflow_executions(workflow_id);
+        """,
     ),
+
 ]
