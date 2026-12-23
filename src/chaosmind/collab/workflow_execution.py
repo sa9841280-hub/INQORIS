@@ -121,3 +121,221 @@ def complete_execution(
             "WHERE scope_id = ? AND execution_type = ? AND key = ?",
             (json.dumps(response, sort_keys=True), scope_id, execution_type, idempotency_key),
         )
+
+
+# ---------------------------------------------------------------------------
+# Recovery
+# ---------------------------------------------------------------------------
+
+def recover_executions(
+    db: Database,
+    *,
+    timeout_seconds: float = 300.0,
+    now: float | None = None,
+) -> int:
+    """Find executions stuck in ``in_progress`` past *timeout_seconds* and
+    mark them ``abandoned`` with a reason and timestamp.
+
+    Returns the number of executions recovered.  Safe to call twice: the
+    second call finds nothing to recover.
+    """
+    if now is None:
+        now = time.time()
+    cutoff = now - timeout_seconds
+    recovered = 0
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        rows = conn.execute(
+            "SELECT scope_id, execution_type, key, created_at, response_json "
+            "FROM workflow_execution_keys WHERE status = 'in_progress'"
+        ).fetchall()
+        for row in rows:
+            created = float(row["created_at"])
+            if created <= cutoff:
+                reason = "timeout: execution exceeded %s seconds" % timeout_seconds
+                meta = json.dumps(
+                    {"reason": reason, "recovered_at": now, "previous_status": "in_progress"},
+                    sort_keys=True,
+                )
+                conn.execute(
+                    "UPDATE workflow_execution_keys SET status = 'abandoned', "
+                    "response_json = ? WHERE scope_id = ? AND execution_type = ? "
+                    "AND key = ?",
+                    (meta, row["scope_id"], row["execution_type"], row["key"]),
+                )
+                recovered += 1
+    return recovered
+
+
+# ---------------------------------------------------------------------------
+# Unknown-outcome reconciliation
+# ---------------------------------------------------------------------------
+
+class ReconciliationError(Exception):
+    """Raised when reconciliation cannot proceed."""
+
+
+def reconcile_execution(
+    db: Database,
+    *,
+    scope_id: str,
+    execution_type: str,
+    key: str,
+    outcome: str,
+    reconciled_by: str,
+) -> str:
+    """Resolve an execution whose outcome is unknown.
+
+    Returns ``"reconciled"`` on success or ``"already_reconciled"`` if the
+    same outcome was already recorded.  Raises ``ReconciliationError`` if the
+    execution has a final outcome (completed, abandoned, etc.) that cannot
+    be overwritten.
+    """
+    now = time.time()
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT status, response_json FROM workflow_execution_keys "
+            "WHERE scope_id = ? AND execution_type = ? AND key = ?",
+            (scope_id, execution_type, key),
+        ).fetchone()
+        if row is None:
+            raise ReconciliationError("execution not found")
+        status = row["status"]
+        # Final outcomes cannot be overwritten
+        final_statuses = {"completed", "abandoned", "reconciled"}
+        if status in final_statuses and status != "reconciled":
+            raise ReconciliationError(
+                "cannot overwrite final outcome '%s'" % status
+            )
+        # Idempotent: same outcome already reconciled
+        if status == "reconciled":
+            try:
+                meta = json.loads(row["response_json"] or "{}")
+            except (json.JSONDecodeError, TypeError):
+                meta = {}
+            if meta.get("outcome") == outcome:
+                return "already_reconciled"
+            raise ReconciliationError(
+                "cannot overwrite reconciled outcome '%s' with '%s'"
+                % (meta.get("outcome"), outcome)
+            )
+        # Record reconciliation
+        meta = json.dumps(
+            {
+                "outcome": outcome,
+                "reconciled_by": reconciled_by,
+                "reconciled_at": now,
+            },
+            sort_keys=True,
+        )
+        conn.execute(
+            "UPDATE workflow_execution_keys SET status = 'reconciled', "
+            "response_json = ? WHERE scope_id = ? AND execution_type = ? "
+            "AND key = ?",
+            (meta, scope_id, execution_type, key),
+        )
+    return "reconciled"
+
+
+# ---------------------------------------------------------------------------
+# Retry limits
+# ---------------------------------------------------------------------------
+
+class RetryLimitExceeded(Exception):
+    """Raised when the maximum retry count is reached."""
+
+
+def retry_execution(
+    db: Database,
+    *,
+    scope_id: str,
+    execution_type: str,
+    key: str,
+    max_attempts: int = 3,
+) -> int:
+    """Attempt a retry for an execution.
+
+    Returns the new attempt number.  Raises ``RetryLimitExceeded`` if
+    *max_attempts* has already been reached.  Every retry writes a record
+    (stored in ``response_json``) that can be read back.
+    """
+    now = time.time()
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT status, response_json FROM workflow_execution_keys "
+            "WHERE scope_id = ? AND execution_type = ? AND key = ?",
+            (scope_id, execution_type, key),
+        ).fetchone()
+        if row is None:
+            raise ReconciliationError("execution not found")
+        try:
+            meta = json.loads(row["response_json"] or "{}")
+        except (json.JSONDecodeError, TypeError):
+            meta = {}
+        attempts = meta.get("attempts", 0)
+        if attempts >= max_attempts:
+            raise RetryLimitExceeded(
+                "retry limit reached: %d/%d" % (attempts, max_attempts)
+            )
+        attempts += 1
+        records = meta.get("retry_records", [])
+        records.append({"attempt": attempts, "at": now})
+        meta["attempts"] = attempts
+        meta["retry_records"] = records
+        new_meta = json.dumps(meta, sort_keys=True)
+        conn.execute(
+            "UPDATE workflow_execution_keys SET response_json = ? "
+            "WHERE scope_id = ? AND execution_type = ? AND key = ?",
+            (new_meta, scope_id, execution_type, key),
+        )
+    return attempts
+
+
+def get_retry_count(
+    db: Database,
+    *,
+    scope_id: str,
+    execution_type: str,
+    key: str,
+) -> int:
+    """Return the current retry attempt count for an execution."""
+    with db.transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT response_json FROM workflow_execution_keys "
+            "WHERE scope_id = ? AND execution_type = ? AND key = ?",
+            (scope_id, execution_type, key),
+        ).fetchone()
+        if row is None:
+            return 0
+        try:
+            meta = json.loads(row["response_json"] or "{}")
+        except (json.JSONDecodeError, TypeError):
+            meta = {}
+        return meta.get("attempts", 0)
+
+
+def get_retry_records(
+    db: Database,
+    *,
+    scope_id: str,
+    execution_type: str,
+    key: str,
+) -> list:
+    """Return the list of retry attempt records for an execution."""
+    with db.transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT response_json FROM workflow_execution_keys "
+            "WHERE scope_id = ? AND execution_type = ? AND key = ?",
+            (scope_id, execution_type, key),
+        ).fetchone()
+        if row is None:
+            return []
+        try:
+            meta = json.loads(row["response_json"] or "{}")
+        except (json.JSONDecodeError, TypeError):
+            meta = {}
+        return meta.get("retry_records", [])
