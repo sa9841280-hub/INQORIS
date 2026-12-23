@@ -7,7 +7,7 @@ Related: `src/chaosmind/collab/api.py`, `src/chaosmind/collab/public_api.py`.
 ## Context
 
 The platform HTTP API grew from Phase 4 to Phase 15 under one unversioned
-prefix, `/api`. It has 321 registered routes, one shared error envelope and a
+prefix, `/api`. It has 320 registered routes, one shared error envelope and a
 route table that is the only complete description of what the server serves.
 
 External developers need a stable surface. Changing the existing paths would
@@ -35,7 +35,7 @@ speaks `/api`.
 ## Consequences
 
 - A version bump is a new prefix and a new resolver branch, not a rewrite of
-  321 routes. A future `v2` can map a subset of routes and keep the rest on the
+  320 routes. A future `v2` can map a subset of routes and keep the rest on the
   shared handlers.
 - The versioned surface cannot drift from the legacy surface, because it is the
   same code path. A test compares the two surfaces across every route.
@@ -54,7 +54,7 @@ speaks `/api`.
 
 - **Rewrite every route to `/api/v1`.** Rejected: it breaks the web application
   and the existing tests for no functional gain.
-- **Hand-write an OpenAPI file.** Rejected: it duplicates 321 routes and would
+- **Hand-write an OpenAPI file.** Rejected: it duplicates 320 routes and would
   drift from the router.
 - **Content negotiation with an `Accept-Version` header.** Rejected: a path
   prefix is visible in logs, proxies and error messages, and is easier to test.

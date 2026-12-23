@@ -123,7 +123,7 @@ def version_document() -> Dict[str, Any]:
     }
 
 
-def _openapi_path(pattern: str) -> str:
+def openapi_path(pattern: str) -> str:
     """Convert a compiled route pattern back to an OpenAPI path template."""
     path = pattern.lstrip("^").rstrip("$")
     path = re.sub(r"\(\?P<(?P<name>[A-Za-z_][A-Za-z0-9_]*)>\[\^/\]\+\)",
@@ -142,7 +142,7 @@ def openapi_document(api: Any) -> Dict[str, Any]:
     paths: Dict[str, Dict[str, Any]] = {}
     operation_ids: List[str] = []
     for (method, pattern, auth_mode, handler) in api._routes:  # noqa: SLF001
-        path = _openapi_path(pattern.pattern)
+        path = openapi_path(pattern.pattern)
         params = _path_parameters(pattern.pattern)
         handler_name = getattr(handler, "__name__", "handler")
         if handler_name.startswith(_HANDLER_PREFIX):

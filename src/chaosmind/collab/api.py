@@ -571,7 +571,6 @@ class PlatformAPI:
         r("POST", r"/api/knowledge", "required", self._h_publish_knowledge)
         r("POST", r"/api/projects/(?P<project>[^/]+)/knowledge", "required", self._h_publish_knowledge)
         r("GET", r"/api/knowledge", "optional", self._h_list_knowledge)
-        r("POST", r"/api/projects/(?P<project>[^/]+)/fork", "required", self._h_fork_project)
         # Phase 7 knowledge evolution (specific routes before generic asset route)
         r("GET", r"/api/knowledge/search", "optional", self._h_search_knowledge_evolution)
         r("POST", r"/api/knowledge/retrieve", "required", self._h_retrieve_relevant_knowledge)

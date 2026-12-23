@@ -26,7 +26,7 @@ No push, release or deployment was done.
 
 ## 2. What the existing API actually was
 
-- 321 routes in one table in `src/chaosmind/collab/api.py`. One prefix, `/api`,
+- 320 routes in one table in `src/chaosmind/collab/api.py`. One prefix, `/api`,
   no version. One error envelope `{"error": {"code", "message", "details"}}`.
   Seven error classes with fixed statuses. [VERIFIED BY SOURCE INSPECTION]
 - Authentication is a bearer session token, stored hashed, with a TTL and
@@ -74,7 +74,7 @@ ADR-015 records the decision.
   note that the evidence is not re-evaluated on read). [VERIFIED BY EXECUTED
   TEST]
 - Contract test: for every route, the legacy path and the versioned path must
-  return the same status and the same body. 321 routes are compared, more than
+  return the same status and the same body. 320 routes are compared, more than
   100 of them in practice because unauthenticated and unknown-id cases stop at
   the same boundary on both surfaces. [VERIFIED BY EXECUTED TEST]
 

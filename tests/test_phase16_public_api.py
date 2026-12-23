@@ -17,7 +17,7 @@ from chaosmind.collab.api import HANDLER_MAP, PlatformAPI
 from chaosmind.collab.public_api import (
     API_PREFIX,
     API_VERSION,
-    _openapi_path,
+    openapi_path,
     ERROR_CATALOGUE,
     UNIMPLEMENTED_OPERATIONS,
     VERSION_HEADER,
@@ -151,7 +151,7 @@ class OpenApiContractTests(unittest.TestCase):
     def test_every_route_is_in_the_document(self):
         served = set()
         for (method, pattern, _auth, _handler) in self.api._routes:
-            served.add((method.lower(), _openapi_path(pattern.pattern)))
+            served.add((method.lower(), openapi_path(pattern.pattern)))
         documented = {(method, path)
                       for path, item in self.document["paths"].items()
                       for method in item}
