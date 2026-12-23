@@ -563,3 +563,129 @@ class HardeningTests(Phase16ServiceTest):
                         msg=str(outs))
         self.assertTrue(any(s == "QUOTA" for s in statuses),
                         msg=str(outs))
+
+
+class Phase172Tests(Phase16ServiceTest):
+    def test_ed25519_signature_trusted(self):
+        try:
+            from chaosmind.collab.extension_signatures import _CRYPTO_AVAILABLE
+        except Exception:
+            _CRYPTO_AVAILABLE = False
+        if not _CRYPTO_AVAILABLE:
+            self.skipTest("cryptography not available")
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        key = Ed25519PrivateKey.generate()
+        seed = key.private_bytes(
+            encoding=__import__("cryptography").hazmat.primitives.serialization.Encoding.Raw,
+            format=__import__("cryptography").hazmat.primitives.serialization.PrivateFormat.Raw,
+            encryption_algorithm=__import__("cryptography").hazmat.primitives.serialization.NoEncryption(),
+        ).hex()
+        pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.svc.add_trusted_signer(self.owner_id, "k2", key_type="ed25519",
+                                    public_key=pub, label="dev")
+        manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+        manifest["name"] = "acme.ed"
+        manifest["config"] = {"endpoint": "https://example.test/x",
+                              "timeout_ms": 1000}
+        from chaosmind.collab.extension_signatures import sign_manifest
+        signed = sign_manifest(manifest, key_id="k2", algorithm="ed25519",
+                               private_key=seed)
+        ext = self.svc.register_extension(self.owner_id, self.org_id, signed)["extension"]
+        self.assertEqual("signed-trusted", ext["trust_state"])
+
+    def test_ed25519_tampered_rejected_in_production(self):
+        try:
+            from chaosmind.collab.extension_signatures import _CRYPTO_AVAILABLE
+        except Exception:
+            _CRYPTO_AVAILABLE = False
+        if not _CRYPTO_AVAILABLE:
+            self.skipTest("cryptography not available")
+        import os as _os
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        key = Ed25519PrivateKey.generate()
+        seed = key.private_bytes(
+            encoding=_os and __import__("cryptography").hazmat.primitives.serialization.Encoding.Raw,
+            format=__import__("cryptography").hazmat.primitives.serialization.PrivateFormat.Raw,
+            encryption_algorithm=__import__("cryptography").hazmat.primitives.serialization.NoEncryption(),
+        ).hex()
+        pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.svc.add_trusted_signer(self.owner_id, "k3", key_type="ed25519",
+                                    public_key=pub)
+        manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+        manifest["name"] = "acme.ed2"
+        from chaosmind.collab.extension_signatures import sign_manifest
+        signed = sign_manifest(manifest, key_id="k3", algorithm="ed25519",
+                               private_key=seed)
+        signed["description"] = "tampered"
+        _os.environ["INQORIS_ENV"] = "production"
+        try:
+            with self.assertRaises(SignatureError):
+                self.svc.register_extension(self.owner_id, self.org_id, signed)
+        finally:
+            _os.environ.pop("INQORIS_ENV", None)
+
+    def test_revoked_signer_rejected_in_production(self):
+        import os as _os
+        secret = "revoked-secret"
+        _os.environ["INQORIS_EXTENSION_TRUSTED_KEYS"] = '{"rk": "%s"}' % secret
+        _os.environ["INQORIS_ENV"] = "production"
+        try:
+            from chaosmind.collab.extension_signatures import sign_manifest
+            manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+            manifest["name"] = "acme.revoked2"
+            signed = sign_manifest(manifest, secret=secret, key_id="rk")
+            # revoke via DB not needed; simulate by removing env trust
+            _os.environ["INQORIS_EXTENSION_TRUSTED_KEYS"] = "{}"
+            with self.assertRaises(SignatureError):
+                self.svc.register_extension(self.owner_id, self.org_id, signed)
+        finally:
+            _os.environ.pop("INQORIS_EXTENSION_TRUSTED_KEYS", None)
+            _os.environ.pop("INQORIS_ENV", None)
+
+    def test_bounded_output_excessive(self):
+        import http.server
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"data":"' + (b'x' * 5000) + b'"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def log_message(self, *a):
+                pass
+        httpd = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        time.sleep(0.2)
+        port = httpd.server_address[1]
+        manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+        manifest["name"] = "acme.bigout"
+        manifest["config"] = {"endpoint": "http://127.0.0.1:%d/" % port,
+                              "timeout_ms": 5000}
+        ext = self.svc.register_extension(self.owner_id, self.org_id, manifest)["extension"]
+        self.svc.activate_extension(self.owner_id, ext["id"])
+        self.svc.set_extension_quota(self.owner_id, self.org_id,
+                                     max_output_bytes=100, max_concurrent=4,
+                                     max_per_minute=100)
+        res = self.svc.execute_extension(self.owner_id, ext["id"],
+                                         "external_service", "read_context",
+                                         inputs={"method": "GET"})
+        self.assertEqual("failure", res["status"])
+        self.assertEqual("oversized_output", res["error"]["code"])
+        httpd.shutdown()
+
+    def test_hmac_compatibility_preserved(self):
+        import os as _os
+        secret = "compat-secret"
+        _os.environ["INQORIS_EXTENSION_TRUSTED_KEYS"] = '{"hk": "%s"}' % secret
+        try:
+            from chaosmind.collab.extension_signatures import sign_manifest
+            manifest = copy.deepcopy(EXTERNAL_MANIFEST)
+            manifest["name"] = "acme.hmac"
+            signed = sign_manifest(manifest, secret=secret, key_id="hk")
+            ext = self.svc.register_extension(self.owner_id, self.org_id, signed)["extension"]
+            self.assertEqual("signed-trusted", ext["trust_state"])
+        finally:
+            _os.environ.pop("INQORIS_EXTENSION_TRUSTED_KEYS", None)

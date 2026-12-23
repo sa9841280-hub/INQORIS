@@ -19,7 +19,18 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 from .errors import SignatureError, ValidationError
 
+try:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+        Ed25519PrivateKey, Ed25519PublicKey)
+    from cryptography.exceptions import InvalidSignature as _InvalidSignature
+    _CRYPTO_AVAILABLE = True
+except Exception:  # noqa: BLE001
+    _CRYPTO_AVAILABLE = False
+    _InvalidSignature = Exception
+
 SIGNATURE_ALGORITHM = "hmac-sha256"
+ED25519_ALGORITHM = "ed25519"
+SUPPORTED_ALGORITHMS = (SIGNATURE_ALGORITHM, ED25519_ALGORITHM)
 PRODUCTION_ENV_VAR = "INQORIS_REQUIRE_SIGNED_EXTENSIONS"
 TRUSTED_KEYS_ENV_VAR = "INQORIS_EXTENSION_TRUSTED_KEYS"  # JSON: {key_id: secret}
 SIGNING_KEY_ENV_VAR = "INQORIS_EXTENSION_SIGNING_KEY"
@@ -44,8 +55,10 @@ def _clean_signature(signature: Any) -> Dict[str, Any]:
     if not isinstance(signature, dict):
         raise SignatureError("signature must be a JSON object")
     algorithm = signature.get("algorithm")
-    if algorithm != SIGNATURE_ALGORITHM:
+    if algorithm not in SUPPORTED_ALGORITHMS:
         raise SignatureError("unsupported signature algorithm: %r" % algorithm)
+    if algorithm == ED25519_ALGORITHM and not _CRYPTO_AVAILABLE:
+        raise SignatureError("ed25519 support requires the cryptography package")
     key_id = signature.get("key_id")
     if not isinstance(key_id, str) or not key_id.strip():
         raise SignatureError("signature key_id is required")
@@ -60,13 +73,44 @@ def _clean_signature(signature: Any) -> Dict[str, Any]:
             "value": value.strip()}
 
 
-def sign_manifest(manifest: Mapping[str, Any], secret: str,
-                  key_id: str = "default") -> Dict[str, Any]:
-    """Return a copy of *manifest* carrying an HMAC-SHA256 signature."""
-    if not isinstance(secret, str) or not secret:
-        raise SignatureError("signing secret is required")
+def sign_manifest(manifest: Mapping[str, Any], secret: Optional[str] = None,
+                  key_id: str = "default",
+                  algorithm: str = SIGNATURE_ALGORITHM,
+                  private_key: Optional[str] = None) -> Dict[str, Any]:
+    """Return a copy of *manifest* carrying a signature.
+
+    ``algorithm`` is ``"hmac-sha256"`` (default) or ``"ed25519"``.
+    For HMAC, ``secret`` is the shared secret. For Ed25519, ``private_key``
+    (or ``secret``) is a hex-encoded 32-byte private seed.
+    """
     if not isinstance(key_id, str) or not key_id.strip():
         raise SignatureError("key_id is required")
+    if algorithm == ED25519_ALGORITHM:
+        if not _CRYPTO_AVAILABLE:
+            raise SignatureError(
+                "ed25519 support requires the cryptography package")
+        material = private_key if private_key is not None else secret
+        if not isinstance(material, str) or not material:
+            raise SignatureError("private key is required")
+        try:
+            seed = bytes.fromhex(material.strip())
+        except ValueError as exc:
+            raise SignatureError("private key must be hex") from exc
+        if len(seed) != 32:
+            raise SignatureError("ed25519 private key must be 32 bytes")
+        key = Ed25519PrivateKey.from_private_bytes(seed)
+        sig = key.sign(canonical_bytes(manifest))
+        result = dict(manifest)
+        result["signature"] = {
+            "algorithm": ED25519_ALGORITHM,
+            "key_id": key_id.strip(),
+            "value": sig.hex(),
+        }
+        return result
+    if algorithm != SIGNATURE_ALGORITHM:
+        raise SignatureError("unsupported algorithm: %r" % algorithm)
+    if not isinstance(secret, str) or not secret:
+        raise SignatureError("signing secret is required")
     result = dict(manifest)
     mac = hmac.new(secret.encode("utf-8"), canonical_bytes(manifest),
                    hashlib.sha256).hexdigest()
@@ -94,15 +138,35 @@ def verify_manifest_signature(
         cleaned = _clean_signature(signature)
     except SignatureError as exc:
         return (False, "invalid", str(exc))
+    algorithm = cleaned["algorithm"]
     key_id = cleaned["key_id"]
-    secret = trusted_keys.get(key_id)
-    if secret is None:
-        return (False, "signed-untrusted", "signer %s is not trusted" % key_id)
-    expected = hmac.new(secret.encode("utf-8"), canonical_bytes(manifest),
-                        hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, cleaned["value"]):
-        return (False, "invalid", "signature does not match the manifest")
-    return (True, "signed-trusted", "signature verified for signer %s" % key_id)
+    material = trusted_keys.get(key_id)
+    if material is None:
+        return (False, "signed-untrusted",
+                "signer %s is not trusted" % key_id)
+    if algorithm == SIGNATURE_ALGORITHM:
+        expected = hmac.new(material.encode("utf-8"),
+                            canonical_bytes(manifest), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, cleaned["value"]):
+            return (False, "invalid",
+                    "signature does not match the manifest")
+        return (True, "signed-trusted",
+                "hmac-sha256 signature verified for signer %s" % key_id)
+    if algorithm == ED25519_ALGORITHM:
+        if not _CRYPTO_AVAILABLE:
+            return (False, "invalid",
+                    "ed25519 support requires the cryptography package")
+        try:
+            public_bytes = bytes.fromhex(material.strip())
+            public_key = Ed25519PublicKey.from_public_bytes(public_bytes)
+            sig_bytes = bytes.fromhex(cleaned["value"])
+            public_key.verify(sig_bytes, canonical_bytes(manifest))
+        except Exception as exc:  # noqa: BLE001
+            return (False, "invalid",
+                    "ed25519 signature does not match: %s" % exc)
+        return (True, "signed-trusted",
+                "ed25519 signature verified for signer %s" % key_id)
+    return (False, "invalid", "unsupported signature algorithm")
 
 
 def trusted_keys_from_env() -> Dict[str, str]:

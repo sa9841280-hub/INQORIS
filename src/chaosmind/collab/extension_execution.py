@@ -40,6 +40,8 @@ DEFAULT_MAX_INPUT_BYTES = int(os.environ.get("INQORIS_EXT_MAX_INPUT_BYTES", "262
 DEFAULT_MAX_OUTPUT_BYTES = int(os.environ.get("INQORIS_EXT_MAX_OUTPUT_BYTES", "262144"))
 DEFAULT_MAX_EXTENSION_CONCURRENT = int(
     os.environ.get("INQORIS_EXT_MAX_EXTENSION_CONCURRENT", "2"))
+DEFAULT_MAX_STDERR_BYTES = int(
+    os.environ.get("INQORIS_EXT_MAX_STDERR_BYTES", "65536"))
 
 
 class _OrgQuota:
@@ -122,37 +124,141 @@ class ExtensionSupervisor:
         env["PYTHONPATH"] = src_path + (os.pathsep + existing if existing else "")
         worker_module = "chaosmind.collab.extension_worker"
         proc = None
+        job_handle = None
         try:
             proc = subprocess.Popen(
                 [sys.executable, "-m", worker_module],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=env, text=False,
             )
+            if os.name == "nt":
+                job_handle = self._create_windows_job()
+                if job_handle is not None:
+                    self._assign_process_to_job(job_handle, proc.pid)
             payload = (json.dumps(request, separators=(",", ":")) + "\n").encode(
                 "utf-8")
             if len(payload) > DEFAULT_MAX_INPUT_BYTES + 4096:
+                self._kill(proc)
                 raise QuotaExceededError("request payload too large")
+
+            # Write the request, then close stdin so the worker sees EOF.
             try:
-                stdout, stderr = proc.communicate(input=payload,
-                                                  timeout=timeout_seconds)
+                proc.stdin.write(payload)
+                proc.stdin.close()
+            except (BrokenPipeError, OSError):
+                try:
+                    proc.stdin.close()
+                except Exception:  # noqa: BLE001
+                    pass
+
+            stderr_limit = min(max_output_bytes,
+                               DEFAULT_MAX_STDERR_BYTES)
+            combined_limit = max_output_bytes + stderr_limit
+
+            stdout_chunks: List[bytes] = []
+            stderr_chunks: List[bytes] = []
+            stdout_bytes = 0
+            stderr_bytes = 0
+            exceeded = {"stream": None}
+            state_lock = threading.Lock()
+
+            def _read_stream(pipe: Any, chunks: List[bytes],
+                             is_stdout: bool) -> None:
+                nonlocal stdout_bytes, stderr_bytes
+                try:
+                    while True:
+                        data = pipe.read(4096)
+                        if not data:
+                            break
+                        with state_lock:
+                            if is_stdout:
+                                stdout_bytes += len(data)
+                                over = stdout_bytes > max_output_bytes
+                            else:
+                                stderr_bytes += len(data)
+                                over = stderr_bytes > stderr_limit
+                            total = stdout_bytes + stderr_bytes
+                            combined_over = total > combined_limit
+                        chunks.append(data)
+                        if over or combined_over:
+                            with state_lock:
+                                if exceeded["stream"] is None:
+                                    exceeded["stream"] = (
+                                        "stdout" if is_stdout else "stderr")
+                                    if combined_over and not over:
+                                        exceeded["stream"] = "combined"
+                            self._kill(proc)
+                            break
+                finally:
+                    try:
+                        pipe.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+
+            t_out = threading.Thread(
+                target=_read_stream,
+                args=(proc.stdout, stdout_chunks, True), daemon=True)
+            t_err = threading.Thread(
+                target=_read_stream,
+                args=(proc.stderr, stderr_chunks, False), daemon=True)
+            t_out.start()
+            t_err.start()
+
+            # Wait for both readers to finish or for a timeout.
+            deadline = time.time() + max(1, int(timeout_seconds))
+            timed_out = False
+            while t_out.is_alive() or t_err.is_alive():
+                if time.time() >= deadline:
+                    timed_out = True
+                    self._kill(proc)
+                    break
+                t_out.join(timeout=0.1)
+                t_err.join(timeout=0.1)
+            # Final join to collect remaining output.
+            t_out.join(timeout=5)
+            t_err.join(timeout=5)
+
+            try:
+                proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self._kill(proc)
+                try:
+                    proc.wait(timeout=5)
+                except Exception:  # noqa: BLE001
+                    pass
+
+            stdout = b"".join(stdout_chunks)
+            stderr = b"".join(stderr_chunks)
+
+            if timed_out:
                 return {"status": "failure",
                         "error": {"code": "timeout",
                                   "message": "extension execution timed out"},
                         "result": None, "metrics": {}}
-            if len(stdout) > max_output_bytes:
-                self._kill(proc)
+            if exceeded["stream"] is not None:
                 return {"status": "failure",
                         "error": {"code": "oversized_output",
-                                  "message": "extension output exceeded limit"},
+                                  "message": "extension output exceeded limit (%s)"
+                                  % exceeded["stream"]},
                         "result": None, "metrics": {}}
-            if proc.returncode != 0:
+            if proc.returncode not in (0, None) and proc.returncode != 0:
                 msg = stderr.decode("utf-8", "replace")[:500]
                 return {"status": "failure",
                         "error": {"code": "worker_crash",
                                   "message": "worker exited %d: %s"
                                   % (proc.returncode, msg)},
+                        "result": None, "metrics": {}}
+            if not stdout.strip():
+                if proc.returncode not in (0, None):
+                    msg = stderr.decode("utf-8", "replace")[:500]
+                    return {"status": "failure",
+                            "error": {"code": "worker_crash",
+                                      "message": "worker exited %d: %s"
+                                      % (proc.returncode, msg)},
+                            "result": None, "metrics": {}}
+                return {"status": "failure",
+                        "error": {"code": "invalid_output",
+                                  "message": "worker returned no output"},
                         "result": None, "metrics": {}}
             try:
                 response = json.loads(stdout.decode("utf-8"))
@@ -175,6 +281,88 @@ class ExtensionSupervisor:
                     "error": {"code": "execution_error",
                               "message": str(exc)},
                     "result": None, "metrics": {}}
+        finally:
+            if job_handle is not None:
+                try:
+                    ctypes.windll.kernel32.CloseHandle(job_handle)
+                except Exception:  # noqa: BLE001
+                    pass
+
+    @staticmethod
+    def _create_windows_job() -> Any:
+        if os.name != "nt":
+            return None
+        try:
+            import ctypes
+            from ctypes import wintypes
+            kernel32 = ctypes.windll.kernel32
+            job = kernel32.CreateJobObjectW(None, None)
+            if not job:
+                return None
+            # Configure: kill on close, one active process, memory limit.
+            class _IOCounters(ctypes.Structure):
+                _fields_ = [("ReadOperationCount", ctypes.c_ulonglong),
+                            ("WriteOperationCount", ctypes.c_ulonglong),
+                            ("OtherOperationCount", ctypes.c_ulonglong),
+                            ("ReadTransferCount", ctypes.c_ulonglong),
+                            ("WriteTransferCount", ctypes.c_ulonglong),
+                            ("OtherTransferCount", ctypes.c_ulonglong)]
+            class _BasicLimit(ctypes.Structure):
+                _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong),
+                            ("PerJobUserTimeLimit", ctypes.c_longlong),
+                            ("LimitFlags", ctypes.c_uint32),
+                            ("MinimumWorkingSetSize", ctypes.c_size_t),
+                            ("MaximumWorkingSetSize", ctypes.c_size_t),
+                            ("ActiveProcessLimit", ctypes.c_uint32),
+                            ("Affinity", ctypes.c_size_t),
+                            ("PriorityClass", ctypes.c_uint32),
+                            ("SchedulingClass", ctypes.c_uint32)]
+            class _ExtLimit(ctypes.Structure):
+                _fields_ = [("BasicLimitInformation", _BasicLimit),
+                            ("IoInfo", _IOCounters),
+                            ("ProcessMemoryLimit", ctypes.c_size_t),
+                            ("JobMemoryLimit", ctypes.c_size_t),
+                            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                            ("PeakJobMemoryUsed", ctypes.c_size_t)]
+            limit = _ExtLimit()
+            flags = 0x2000 | 0x8  # KILL_ON_JOB_CLOSE | ACTIVE_PROCESS
+            try:
+                mem_mb = int(os.environ.get(
+                    "INQORIS_EXT_WORKER_MEMORY_LIMIT_MB", "256"))
+            except ValueError:
+                mem_mb = 256
+            limit.BasicLimitInformation.LimitFlags = flags | 0x100  # PROCESS_MEMORY
+            limit.BasicLimitInformation.ActiveProcessLimit = 1
+            limit.ProcessMemoryLimit = mem_mb * 1024 * 1024
+            info_class = 9  # JobObjectExtendedLimitInformation
+            ok = kernel32.SetInformationJobObject(
+                job, info_class, ctypes.byref(limit),
+                ctypes.sizeof(limit))
+            if not ok:
+                kernel32.CloseHandle(job)
+                return None
+            return job
+        except Exception:  # noqa: BLE001
+            return None
+
+    @staticmethod
+    def _assign_process_to_job(job_handle: Any, pid: int) -> bool:
+        if os.name != "nt" or not job_handle:
+            return False
+        try:
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            # Open the process with PROCESS_SET_QUOTA | PROCESS_TERMINATE.
+            handle = kernel32.OpenProcess(0x0200 | 0x0001, False, pid)
+            if not handle:
+                return False
+            try:
+                ok = kernel32.AssignProcessToJobObject(job_handle, handle)
+                return bool(ok)
+            finally:
+                kernel32.CloseHandle(handle)
+        except Exception:  # noqa: BLE001
+            return False
 
     @staticmethod
     def _kill(proc: Any) -> None:
@@ -303,21 +491,33 @@ class ExtensionExecutionMixin:
                  "active": r["revoked_at"] is None} for r in rows]}
 
     def add_trusted_signer(self, actor_id: Optional[str], key_id: str,
-                           secret: str, label: Optional[str] = None) -> Dict[str, Any]:
+                           secret: Optional[str] = None,
+                           label: Optional[str] = None,
+                           key_type: str = "hmac",
+                           public_key: Optional[str] = None) -> Dict[str, Any]:
         if not isinstance(key_id, str) or not key_id.strip():
             raise ValidationError("key_id is required")
-        if not isinstance(secret, str) or not secret:
-            raise ValidationError("secret is required")
+        if key_type not in ("hmac", "ed25519"):
+            raise ValidationError("unsupported key_type")
+        if key_type == "hmac":
+            if not isinstance(secret, str) or not secret:
+                raise ValidationError("secret is required")
+            material = secret
+        else:
+            if not isinstance(public_key, str) or not public_key:
+                raise ValidationError("public_key is required")
+            material = public_key
         ensure_extension_schema(self.db)
         with self.db.transaction() as conn:
             self._require_actor(conn, actor_id)
             now = _now()
             conn.execute(
                 "INSERT INTO extension_trusted_signers (key_id, secret, label, "
-                "created_at, revoked_at) VALUES (?, ?, ?, ?, NULL) "
+                "created_at, revoked_at, key_type) VALUES (?, ?, ?, ?, NULL, ?) "
                 "ON CONFLICT(key_id) DO UPDATE SET secret=excluded.secret, "
-                "label=excluded.label, revoked_at=NULL",
-                (key_id.strip(), secret, (label or "").strip() or None, now),
+                "label=excluded.label, revoked_at=NULL, key_type=excluded.key_type",
+                (key_id.strip(), material, (label or "").strip() or None,
+                 now, key_type),
             )
             self._activity(conn, actor_id, "extension.signer_added",
                            target_type="extension_signer", target_id=key_id.strip(),

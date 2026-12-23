@@ -52,5 +52,24 @@ from chaosmind.collab.extension_signatures import sign_manifest
 signed = sign_manifest(manifest, secret="...", key_id="k1")
 ```
 
+## Asymmetric signatures (optional)
+
+Ed25519 is supported when the optional `cryptography` package is installed:
+
+```
+pip install inqoris[crypto]
+```
+
+```python
+from chaosmind.collab.extension_signatures import sign_manifest
+signed = sign_manifest(manifest, key_id="dev", algorithm="ed25519",
+                       private_key="<32-byte hex seed>")
+```
+
+Operators register the developer's public key with
+`add_trusted_signer(..., key_type="ed25519", public_key="<32-byte hex>")`.
+Verification uses the public key; private keys are never distributed to
+verifiers. HMAC-SHA256 remains supported for backward compatibility.
+
 A valid signature establishes provenance only. It does not make an extension
 safe to run.

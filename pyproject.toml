@@ -12,6 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "Austin Sakthivel" }]
 dependencies = []
 
+[project.optional-dependencies]
+crypto = ["cryptography>=42.0"]
+
 [project.scripts]
 inqoris = "chaosmind.cli:main"
 # Legacy command name retained for compatibility.

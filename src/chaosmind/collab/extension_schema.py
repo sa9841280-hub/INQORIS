@@ -13,7 +13,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
-EXTENSION_SCHEMA_VERSION = 3
+EXTENSION_SCHEMA_VERSION = 4
 EXTENSION_SCHEMA_TABLE = "extension_schema_migrations"
 
 _TABLES_V1 = (
@@ -191,5 +191,14 @@ def ensure_extension_schema(db: Any) -> int:
                 "VALUES (?, ?)", (3, _now()),
             )
             current = 3
+
+        if current < 4:
+            _add_column(conn, "extension_trusted_signers", "key_type",
+                        "TEXT NOT NULL DEFAULT 'hmac'")
+            conn.execute(
+                "INSERT INTO " + EXTENSION_SCHEMA_TABLE + " (version, applied_at) "
+                "VALUES (?, ?)", (4, _now()),
+            )
+            current = 4
 
     return current
