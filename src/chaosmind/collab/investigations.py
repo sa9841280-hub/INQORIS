@@ -56,6 +56,46 @@ class InvestigationMixin:
             "knowledge_asset_ids": list(knowledge_asset_ids or []),
         }
 
+    def list_evidence(self, actor_id: Optional[str],
+                      investigation_id: str) -> Dict[str, Any]:
+        """Return the recorded evidence of one investigation with provenance.
+
+        The evidence is read from the stored investigation record. It is not
+        recomputed, so what a caller reads is what the run recorded.
+        """
+        with self.db.transaction() as conn:
+            row = self._investigation_row(conn, investigation_id)
+            if row is None:
+                raise NotFoundError("investigation not found")
+            try:
+                self._require_project_role(conn, row["project_id"], actor_id,
+                                           "viewer")
+            except PlatformError:
+                raise NotFoundError("investigation not found")
+            payload = self._json_load(row["evidence_json"], {}) or {}
+            evidence = payload.get("evidence", {}) if isinstance(payload, dict) else {}
+            final = payload.get("final", {}) if isinstance(payload, dict) else {}
+            return {
+                "investigation_id": row["id"],
+                "project_id": row["project_id"],
+                "domain": row["domain"],
+                "status": row["status"],
+                "validation_status": row["validation_status"],
+                "evidence": evidence,
+                "final": final,
+                "provenance": {
+                    "source": "investigation_record",
+                    "investigation_id": row["id"],
+                    "execution_id": row["execution_id"],
+                    "artifact_id": row["artifact_id"],
+                    "initiator": self._user_brief(conn, row["initiator_id"]),
+                    "recorded_at": row["updated_at"],
+                    "config": self._json_load(row["config_json"], {}),
+                    "note": ("Evidence recorded by the domain run. It is not "
+                             "re-evaluated when it is read."),
+                },
+            }
+
     @staticmethod
     def _validation_status(result: Dict[str, Any]) -> str:
         final = result.get("final") or {}

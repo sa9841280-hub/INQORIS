@@ -10,6 +10,15 @@ import urllib.parse
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .security import public_user
+from .public_api import (
+    API_VERSION,
+    VERSION_HEADER,
+    openapi_document,
+    resolve_version_path,
+    unsupported_version_error,
+    version_document,
+    UNIMPLEMENTED_OPERATIONS,
+)
 from .errors import (
     NotFoundError,
     PlatformError,
@@ -679,6 +688,14 @@ class PlatformAPI:
         r("POST", r"/api/orchestrations/(?P<run_id>[^/]+)/synthesize", "required", self._h_synthesize_orchestration)
         r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/result", "required", self._h_get_orchestration_result)
         r("GET", r"/api/orchestrations/(?P<run_id>[^/]+)/report", "required", self._h_orchestration_report)
+        # Phase 16 developer platform: public API metadata and extensions
+        r("GET", r"/api/version", "none", self._h_api_version)
+        r("GET", r"/api/openapi.json", "none", self._h_openapi)
+        r("POST", r"/api/organizations/(?P<org>[^/]+)/extensions", "required", self._h_register_extension)
+        r("GET", r"/api/organizations/(?P<org>[^/]+)/extensions", "required", self._h_list_org_extensions)
+        r("GET", r"/api/extensions/(?P<extension_id>[^/]+)", "required", self._h_get_extension)
+        r("POST", r"/api/extensions/(?P<extension_id>[^/]+)/activate", "required", self._h_activate_extension)
+        r("POST", r"/api/extensions/(?P<extension_id>[^/]+)/deactivate", "required", self._h_deactivate_extension)
 
     def __getattr__(self, name: str):
         if name.startswith("_h_"):
@@ -713,7 +730,18 @@ class PlatformAPI:
                     if handler_name == "me":
                         user = self.service.authenticate(ctx["actor_id"] and __import__("chaosmind.collab.security", fromlist=["x"]).hash_token and None)
                         return 200, {"user": user}
+                    reason = UNIMPLEMENTED_OPERATIONS.get(handler_name)
+                    if reason is not None:
+                        raise PlatformError(
+                            reason, code="not_implemented", status=501)
                     raise NotFoundError("unknown endpoint")
+                if not hasattr(self.service, service_method):
+                    reason = UNIMPLEMENTED_OPERATIONS.get(handler_name)
+                    if reason is None:
+                        reason = ("this endpoint has no service method in "
+                                  "this build")
+                    raise PlatformError(reason, code="not_implemented",
+                                        status=501)
                 method = getattr(self.service, service_method)
                 sig = inspect.signature(method)
                 pool: Dict[str, Any] = {}
@@ -988,7 +1016,76 @@ class PlatformAPI:
         d = ctx.get("data") or {}
         return self.service.update_profile(ctx.get("actor_id"), d.get("display_name"), d.get("bio"))
 
+    # ------------------------------------------------------------------
+    # Phase 16 developer platform
+    # ------------------------------------------------------------------
+    def _h_api_version(self, ctx):
+        return 200, version_document()
+
+    def _h_openapi(self, ctx):
+        return 200, openapi_document(self)
+
+    def _h_list_investigations(self, ctx):
+        q = ctx.get("query") or {}
+        project = self._q(q, "project") or self._q(q, "project_reference")
+        if not project:
+            raise ValidationError("the project query parameter is required")
+        return 200, self.service.list_investigations(
+            ctx.get("actor_id"), project,
+            limit=self._qint(q, "limit", 50),
+            offset=self._qint(q, "offset", 0))
+
+    def _h_register_extension(self, ctx):
+        org = (ctx.get("params") or {}).get("org")
+        return 201, self.service.register_extension(
+            ctx.get("actor_id"), org, ctx.get("data") or {})
+
+    def _h_list_org_extensions(self, ctx):
+        org = (ctx.get("params") or {}).get("org")
+        q = ctx.get("query") or {}
+        return 200, self.service.list_extensions(
+            ctx.get("actor_id"), org, capability=self._q(q, "capability"),
+            status=self._q(q, "status"))
+
+    def _h_get_extension(self, ctx):
+        extension_id = (ctx.get("params") or {}).get("extension_id")
+        return 200, self.service.get_extension(ctx.get("actor_id"), extension_id)
+
+    def _h_activate_extension(self, ctx):
+        extension_id = (ctx.get("params") or {}).get("extension_id")
+        return 200, self.service.set_extension_status(
+            ctx.get("actor_id"), extension_id, "active")
+
+    def _h_deactivate_extension(self, ctx):
+        extension_id = (ctx.get("params") or {}).get("extension_id")
+        return 200, self.service.set_extension_status(
+            ctx.get("actor_id"), extension_id, "inactive")
+
     def dispatch(self, method, path, headers=None, body=None, client_ip=None):
+        """Serve a request, resolving the optional public API version prefix.
+
+        ``/api/v1/...`` resolves to ``/api/...`` and the response carries the
+        version header. Legacy paths are unchanged. An unknown version is
+        rejected explicitly so a client cannot mistake it for a missing route.
+        """
+        parsed = urllib.parse.urlsplit(path)
+        resolution = resolve_version_path(parsed.path)
+        if resolution.unsupported:
+            out = json.dumps(unsupported_version_error(resolution.version)).encode()
+            hdrs = self._json_headers()
+            hdrs[VERSION_HEADER] = API_VERSION
+            hdrs["Content-Length"] = str(len(out))
+            return 404, hdrs, out
+        target = path
+        if resolution.versioned:
+            target = urllib.parse.urlunsplit(
+                ("", "", resolution.path, parsed.query, ""))
+        status, out_headers, out_body = self._dispatch(
+            method, target, headers=headers, body=body, client_ip=client_ip)
+        out_headers[VERSION_HEADER] = API_VERSION
+        return status, out_headers, out_body
+
+    def _dispatch(self, method, path, headers=None, body=None, client_ip=None):
         headers = headers or {}
         if self.rate_limiter is not None:
             key = (client_ip or "unknown") + ":" + method.upper() + ":" + path.split("?")[0]
