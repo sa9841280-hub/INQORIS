@@ -7,7 +7,7 @@ import uuid
 from typing import Any, Optional, Callable, Dict, List
 
 from .db import Database
-from .workflow_execution import start_execution, complete_execution, RetryLimitExceeded
+from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
 from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError
 
@@ -201,25 +201,27 @@ def run_execution(db, execution_id, runner=None):
     except Exception as exc:
         record_failure(db, execution_id, exc)
         return get_execution(db, execution_id)
-from .workflow_execution import run_execution_with_retry_limit
 
 
 def retry_run(db, execution_id, actor_id, max_attempts=None):
-    # Atomic decision + write in a single immediate_transaction.
-    # The check (status == failed, attempts < max) and the write
-    # (increment attempt_count, reset to queued) happen in one transaction.
+    # All inside one immediate_transaction. No second transaction, no gate call.
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
         row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        # row missing: clear error
+        if row is None:
+            raise PlatformError("execution %s not found" % execution_id)
         current_status = row["status"]
+        # status not failed: refuse queued, running, succeeded, cancelled; unknown needs reconcile
         if current_status != "failed":
             raise PlatformError("retry_run not allowed from status '%s'. Only failed executions may be retried. Unknown outcomes must be reconciled, not retried." % current_status)
         current_attempts = row["attempt_count"]
         current_max = row["max_attempts"]
         effective_max = max_attempts if max_attempts is not None else current_max
+        # attempt_count >= effective_max: clear refusal with the numbers
         if current_attempts >= effective_max:
             raise PlatformError("Retry limit exceeded: %d / %d attempts" % (current_attempts, effective_max))
-        # Increment and reset atomically with conditional WHERE status='failed'
+        # conditional UPDATE attempt_count = attempt_count + 1, status = queued, WHERE id = ? AND status = 'failed'
         new_attempts = current_attempts + 1
         cursor = conn.execute(
             "UPDATE workflow_executions SET attempt_count = ?, status = 'queued', updated_at = ? WHERE id = ? AND status = 'failed'",
@@ -227,26 +229,9 @@ def retry_run(db, execution_id, actor_id, max_attempts=None):
         )
         if cursor.rowcount == 0:
             raise PlatformError("Concurrent retry: execution no longer in failed state")
-        conn.commit()
-    # Call the existing retry gate outside the transaction to keep
-    # workflow_execution_keys consistent. The execution path uses the
-    # workflow_executions.attempt_count as the single source of truth.
-    try:
-        gate_attempts = run_execution_with_retry_limit(
-            db, scope_id=row["project_id"], execution_type="wf", key=row["idempotency_key"], max_attempts=effective_max, is_repeat=True,
-        )
-    except RetryLimitExceeded:
-        # Gate says limit reached; align attempt_count
-        with db.immediate_transaction() as conn:
-            conn.execute("UPDATE workflow_executions SET attempt_count = ? WHERE id = ?", (effective_max, execution_id))
-            conn.commit()
-        raise
-    # Align attempt_count from the gate result
-    with db.immediate_transaction() as conn:
-        conn.execute("UPDATE workflow_executions SET attempt_count = ? WHERE id = ?", (gate_attempts, execution_id))
-        conn.commit()
+        # one commit through the context manager - nothing written before every check passes
+    # call run_execution outside the transaction, as before
     return run_execution(db, execution_id)
-
 
 def recover_stale_executions(db, timeout_seconds=300.0, now=None):
     if now is None:

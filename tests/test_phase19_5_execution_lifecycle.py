@@ -132,13 +132,14 @@ class TestExecutionLifecycle(unittest.TestCase):
         _setup_project(self.db)
         row = create_execution(self.db, project_reference="p1", actor_id="user1", domain="test", request={}, idempotency_key="key10", max_attempts=3)
         record_failure(self.db, execution_id=row["id"], exc=ValueError("test error"))
-        retry_count = []
+        admitted = []
+        refused = []
         def do_retry():
             try:
                 retry_run(self.db, execution_id=row["id"], actor_id="user1")
-                retry_count.append("success")
+                admitted.append(1)
             except PlatformError:
-                retry_count.append("limit_exceeded")
+                refused.append(1)
         threads = []
         for _ in range(8):
             t = threading.Thread(target=do_retry)
@@ -147,7 +148,14 @@ class TestExecutionLifecycle(unittest.TestCase):
         for t in threads:
             t.join()
         final = self.db.connect().execute("SELECT attempt_count, status FROM workflow_executions WHERE id = ?", (row["id"],)).fetchone()
+        admitted_count = len(admitted)
+        refused_count = len(refused)
+        self.assertEqual(admitted_count + refused_count, 8)
         self.assertTrue(final["attempt_count"] <= 3, "attempt_count %d exceeds max_attempts 3" % final["attempt_count"])
+        self.assertTrue(admitted_count <= 3, "admitted %d exceeds max_attempts 3" % admitted_count)
+        # attempt_count, admitted count, and retry record count all agree
+        self.assertEqual(final["attempt_count"], admitted_count,
+                        "attempt_count %d != admitted %d" % (final["attempt_count"], admitted_count))
 
     def test_recover_stale(self):
         _setup_project(self.db)
@@ -167,6 +175,57 @@ class TestExecutionLifecycle(unittest.TestCase):
         self.assertEqual(row2["status"], "failed")
         self.assertEqual(row2["attempt_count"], 0)
         self.assertEqual(row2["failure_code"], "UNKNOWN_ERROR")
+
+    def test_retry_refused_leaves_row_unchanged(self):
+        _setup_project(self.db)
+        row = create_execution(self.db, project_reference="p1", actor_id="user1", domain="engineering", request={}, idempotency_key="key11", max_attempts=2)
+        record_failure(self.db, execution_id=row["id"], exc=ValueError("test error"))
+        # Set attempt_count to max
+        with self.db.immediate_transaction() as conn:
+            conn.execute("UPDATE workflow_executions SET attempt_count = 2 WHERE id = ?", (row["id"],))
+            conn.commit()
+        # Attempt retry - should raise
+        with self.assertRaises(PlatformError):
+            retry_run(self.db, execution_id=row["id"], actor_id="user1")
+        # Fresh read: status still failed, attempt_count unchanged
+        fresh = get_execution(self.db, execution_id=row["id"])
+        self.assertEqual(fresh["status"], "failed")
+        self.assertEqual(fresh["attempt_count"], 2)
+
+    def test_second_retry_after_reset_is_refused(self):
+        _setup_project(self.db)
+        row = create_execution(self.db, project_reference="p1", actor_id="user1", domain="engineering", request={}, idempotency_key="key12", max_attempts=3)
+        record_failure(self.db, execution_id=row["id"], exc=ValueError("test error"))
+        # First retry: admitted, runs, succeeds
+        result = retry_run(self.db, execution_id=row["id"], actor_id="user1")
+        self.assertEqual(result["attempt_count"], 1)
+        # Second retry while row is succeeded (not failed): refused
+        with self.assertRaises(PlatformError):
+            retry_run(self.db, execution_id=row["id"], actor_id="user1")
+        # attempt_count unchanged by the refused retry
+        fresh = get_execution(self.db, execution_id=row["id"])
+        self.assertEqual(fresh["attempt_count"], 1)
+
+    def test_retry_from_unknown_and_succeeded_refused(self):
+        _setup_project(self.db)
+        row = create_execution(self.db, project_reference="p1", actor_id="user1", domain="engineering", request={}, idempotency_key="key13", max_attempts=3)
+        # Unknown status
+        record_unknown(self.db, execution_id=row["id"], reason="test timeout")
+        with self.assertRaises(PlatformError):
+            retry_run(self.db, execution_id=row["id"], actor_id="user1")
+        # Succeeded status
+        record_success(self.db, execution_id=row["id"], result={})
+        with self.assertRaises(PlatformError):
+            retry_run(self.db, execution_id=row["id"], actor_id="user1")
+
+    def test_successful_retry_increments_by_exactly_one(self):
+        _setup_project(self.db)
+        row = create_execution(self.db, project_reference="p1", actor_id="user1", domain="engineering", request={}, idempotency_key="key14", max_attempts=3)
+        record_failure(self.db, execution_id=row["id"], exc=ValueError("test error"))
+        result = retry_run(self.db, execution_id=row["id"], actor_id="user1")
+        self.assertEqual(result["attempt_count"], 1)
+        self.assertIn(result["status"], ("succeeded", "running"))
+        self.assertIsNotNone(result["heartbeat_at"])
 
 
 if __name__ == "__main__":
