@@ -1,0 +1,146 @@
+# INQORIS public API reference
+
+This document describes the HTTP API that this build serves. The route table in
+`src/chaosmind/collab/api.py` is the source of truth, and
+`GET /api/v1/openapi.json` serves a generated OpenAPI 3.0.3 document for every
+route.
+
+## Versioning
+
+| Surface | Prefix | Behaviour |
+| --- | --- | --- |
+| Public, versioned | `/api/v1/...` | Resolves to the same handler as `/api/...` |
+| Legacy | `/api/...` | Unchanged, still served |
+
+- Every response, success or error, carries `X-Inqoris-API-Version: v1`.
+- `GET /api/v1/version` returns the served version, the supported versions and
+  both prefixes.
+- An unknown version, for example `/api/v2/projects`, returns HTTP 404 with
+  error code `unsupported_api_version` and the supported version list. It is
+  never treated as a missing resource.
+- `GET /api/v1/openapi.json` returns the generated document. It needs no token.
+
+## Authentication
+
+- `POST /api/v1/auth/register` creates a user and returns a session token.
+- `POST /api/v1/auth/login` with `identifier` and `password` returns a session
+  token.
+- Send the token as `Authorization: Bearer <token>`.
+- `POST /api/v1/auth/logout` revokes the current session.
+  `POST /api/v1/auth/logout-all` revokes every session of the user.
+- Tokens are stored hashed. A session expires after the configured TTL (86400
+  seconds by default).
+- Routes declare one of three auth modes: `required`, `optional` or `none`. The
+  OpenAPI document lists the mode of every route through its `security` field.
+
+## Response shapes
+
+- A resource reply is a JSON object. Most create calls return the resource
+  itself; a few return an envelope such as `{"run": {...}}` or
+  `{"extension": {...}}`. The SDK hides that difference.
+- List calls return a named array plus `total` where the service supports
+  paging, for example `{"projects": [...], "total": 3, "limit": 50,
+  "offset": 0}`.
+- Errors always use one envelope:
+
+```json
+{"error": {"code": "validation_error", "message": "name is required",
+           "details": {"field": "name"}}}
+```
+
+`details` is optional and appears only when the service has extra information.
+
+## Error catalogue
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `validation_error` | The request is not valid |
+| 401 | `unauthorized` | Missing, invalid, expired or revoked session |
+| 403 | `forbidden` | Authenticated but not permitted |
+| 404 | `not_found` | Missing, or not visible to this caller |
+| 404 | `unsupported_api_version` | The version prefix is not served |
+| 405 | `method_not_allowed` | The path exists for another method |
+| 409 | `conflict` | Conflicts with current state |
+| 409 | `version_conflict` | Optimistic concurrency clash |
+| 413 | `payload_too_large` | Body or upload too large |
+| 422 | `agent_contract_error` | Agent output breaks its contract |
+| 429 | `rate_limited` | Too many requests |
+| 500 | `internal_error` | The server could not handle the request |
+| 501 | `not_implemented` | The route exists but this build does not serve it |
+| 503 | `provider_unavailable` | No provider transport is configured |
+
+The catalogue lives in `src/chaosmind/collab/public_api.py` as
+`ERROR_CATALOGUE`. A test checks that the status of each error class matches it.
+
+## Rate limiting
+
+The server applies one in-memory token bucket per client address, method and
+path. The default is 120 requests per minute with a burst of 30. A refused
+request returns 429 `rate_limited`. The SDK retries 429 within its retry budget.
+
+## Pagination
+
+`GET /api/v1/projects` and `GET /api/v1/investigations` accept `limit` and
+`offset`. `limit` is clamped to 1..100. `total` in the reply is the full count
+for the query, so a client can page without guessing. `GET
+/api/v1/investigations` also requires `project`.
+
+## Operation groups used by the SDK
+
+All paths below are relative to `/api/v1`. Every one is authenticated except
+where noted.
+
+| Method | Path | Operation |
+| --- | --- | --- |
+| GET | `/version` | Served API version (no auth) |
+| GET | `/openapi.json` | Generated OpenAPI document (no auth) |
+| GET | `/health` | Liveness and schema version (no auth) |
+| POST | `/auth/register` | Create a user and a session (no auth) |
+| POST | `/auth/login` | Sign in (no auth) |
+| POST | `/auth/logout` | Revoke the current session |
+| GET | `/auth/me` | Current user |
+| POST | `/projects` | Create a project (the problem container) |
+| GET | `/projects` | List projects, paged |
+| GET | `/projects/{project}` | Read one project |
+| POST | `/projects/{project}/investigations` | Run an investigation |
+| GET | `/investigations/{id}` | Read an investigation record |
+| GET | `/investigations?project=...` | List investigations, paged |
+| GET | `/investigations/{id}/evidence` | Evidence with provenance |
+| GET | `/agents/adapters` | Registered agent adapters |
+| POST | `/agents` | Register an agent |
+| GET | `/agents` | List agents |
+| POST | `/projects/{project}/orchestrations` | Create an orchestration |
+| POST | `/orchestrations/{id}/run` | Run an orchestration |
+| GET | `/orchestrations/{id}/result` | Stored result and digest |
+| GET | `/orchestrations/{id}/report` | Markdown report |
+| POST | `/organizations/{org}/extensions` | Register an extension manifest |
+| GET | `/organizations/{org}/extensions` | List extensions |
+| GET | `/extensions/{id}` | Read one extension |
+| POST | `/extensions/{id}/activate` | Activate |
+| POST | `/extensions/{id}/deactivate` | Deactivate |
+
+## Tenant boundaries
+
+- A project, an organization, an investigation and an extension belong to one
+  owner and, optionally, one organization.
+- A caller who is not a member gets `not_found` for a private resource, not
+  `forbidden`. The API does not confirm that a private id exists.
+- Extension registry operations require organization membership. Registration,
+  activation and deactivation require the `admin` role.
+
+## Request limits
+
+- JSON bodies must be objects. A non-object body returns 400
+  `validation_error`.
+- The server refuses a body larger than the API maximum, which is derived from
+  the upload limit, with 413 `payload_too_large`.
+- An extension manifest is capped at 16 KiB, its config at 64 KiB and its
+  metadata at 4 KiB.
+
+## Routes that this build does not serve
+
+Three inherited routes have no service method behind them:
+`POST /investigations/{id}/evidence`, `POST /investigations/{id}/findings` and
+`GET /investigations/{id}/findings`. They return 501 `not_implemented` with a
+reason. The set is declared in `public_api.UNIMPLEMENTED_OPERATIONS`. Before
+Phase 16 they raised `AttributeError` and returned 500.
