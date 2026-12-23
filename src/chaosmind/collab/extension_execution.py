@@ -10,8 +10,10 @@ See architecture/ADR-017-EXTENSION-EXECUTION.md.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -683,6 +685,15 @@ class ExtensionExecutionMixin:
         except Exception:  # noqa: BLE001
             return 0
 
+    def recover_stale_executions(self) -> int:
+        """Recover interrupted extension executions.
+
+        Extension execution records are written only after completion, so there
+        are no 'running' rows. This method cleans stale quota leases and
+        returns the number of leases removed.
+        """
+        return self.cleanup_stale_quota_leases()
+
     def _release_quota_lease(self, execution_id: str, duration_ms: int) -> None:
         now = time.time()
         try:
@@ -697,6 +708,81 @@ class ExtensionExecutionMixin:
             # Best-effort release; lease still expires by time.
             pass
 
+    def _ensure_idempotency_table(self, conn: Any) -> None:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS idempotency_keys ("
+            "org_id TEXT NOT NULL, key TEXT NOT NULL, "
+            "request_hash TEXT NOT NULL, status TEXT NOT NULL, "
+            "response_json TEXT, created_at REAL NOT NULL, "
+            "expires_at REAL NOT NULL, PRIMARY KEY (org_id, key))"
+        )
+
+    def _idempotency_reserve(self, org_id: str, key: str,
+                             request_hash: str,
+                             ttl_seconds: int = 3600) -> Any:
+        """Reserve an idempotency key. Returns ('replay', obj) or ('new', None)."""
+        ensure_extension_schema(self.db)
+        now = time.time()
+        expires = now + ttl_seconds
+        try:
+            with self.db.immediate_transaction() as conn:
+                self._ensure_idempotency_table(conn)
+                row = conn.execute(
+                    "SELECT request_hash, response_json, expires_at "
+                    "FROM idempotency_keys WHERE org_id = ? AND key = ?",
+                    (org_id, key),
+                ).fetchone()
+                if row is not None:
+                    if float(row["expires_at"]) <= now:
+                        conn.execute(
+                            "DELETE FROM idempotency_keys "
+                            "WHERE org_id = ? AND key = ?", (org_id, key))
+                    else:
+                        if row["request_hash"] != request_hash:
+                            raise ConflictError(
+                                "idempotency key reused with a different request")
+                        if row["response_json"] is not None:
+                            return ("replay",
+                                    json.loads(row["response_json"]))
+                        raise ConflictError(
+                            "request with this idempotency key is in progress")
+                conn.execute(
+                    "INSERT INTO idempotency_keys (org_id, key, request_hash, "
+                    "status, response_json, created_at, expires_at) "
+                    "VALUES (?, ?, ?, 'in_progress', NULL, ?, ?)",
+                    (org_id, key, request_hash, now, expires),
+                )
+            return ("new", None)
+        except sqlite3.IntegrityError:
+            # Concurrent insert; re-read.
+            with self.db.transaction() as conn:
+                row = conn.execute(
+                    "SELECT request_hash, response_json, expires_at "
+                    "FROM idempotency_keys WHERE org_id = ? AND key = ?",
+                    (org_id, key),
+                ).fetchone()
+            if row is None:
+                raise
+            if row["request_hash"] != request_hash:
+                raise ConflictError(
+                    "idempotency key reused with a different request")
+            if row["response_json"] is not None:
+                return ("replay", json.loads(row["response_json"]))
+            raise ConflictError(
+                "request with this idempotency key is in progress")
+
+    def _idempotency_complete(self, org_id: str, key: str,
+                              response: Any) -> None:
+        try:
+            with self.db.transaction() as conn:
+                conn.execute(
+                    "UPDATE idempotency_keys SET response_json = ?, "
+                    "status = 'completed' WHERE org_id = ? AND key = ?",
+                    (json.dumps(response, sort_keys=True), org_id, key),
+                )
+        except Exception:  # noqa: BLE001
+            pass
+
     def execute_extension(self, actor_id: Optional[str],
                           extension_id: str,
                           capability: str,
@@ -704,7 +790,8 @@ class ExtensionExecutionMixin:
                           inputs: Any = None,
                           required_version: Optional[str] = None,
                           timeout_seconds: Optional[int] = None,
-                          correlation_id: Optional[str] = None) -> Dict[str, Any]:
+                          correlation_id: Optional[str] = None,
+                          idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         ensure_extension_schema(self.db)
 
         # Authorization (membership, capability, permission, active status).
@@ -735,6 +822,19 @@ class ExtensionExecutionMixin:
 
         validated_inputs = self._validate_inputs(inputs, max_input)
         input_bytes = len(json.dumps(validated_inputs).encode("utf-8"))
+
+        if idempotency_key:
+            request_hash = hashlib.sha256(json.dumps({
+                "extension_id": extension_id,
+                "capability": capability,
+                "permission": permission,
+                "inputs": validated_inputs,
+                "required_version": required_version,
+            }, sort_keys=True).encode("utf-8")).hexdigest()
+            status, replay = self._idempotency_reserve(
+                org_id, idempotency_key, request_hash)
+            if status == "replay" and replay is not None:
+                return replay
 
         trust_state = extension.get("trust_state", "unsigned")
         from . import extension_signatures as es
@@ -888,6 +988,8 @@ class ExtensionExecutionMixin:
         else:
             out["error"] = error or {"code": "execution_failed",
                                      "message": "execution failed"}
+        if idempotency_key:
+            self._idempotency_complete(org_id, idempotency_key, out)
         return out
 
     def list_extension_executions(self, actor_id: Optional[str],
