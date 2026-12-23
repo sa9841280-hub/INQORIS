@@ -27,6 +27,15 @@ from .errors import (
     ValidationError,
 )
 from .failure_codes import resolve_code
+from .workflow_execution import (
+    reconcile_execution,
+    recover_executions,
+    retry_execution,
+    get_retry_count,
+    get_retry_records,
+    ReconciliationError,
+    RetryLimitExceeded,
+)
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
 from chaosmind.models.registry import list_adapters
@@ -702,6 +711,11 @@ class PlatformAPI:
         r("GET", r"/api/organizations/(?P<org>[^/]+)/extension-quota", "required", self._h_get_extension_quota)
         r("PATCH", r"/api/organizations/(?P<org>[^/]+)/extension-quota", "required", self._h_set_extension_quota)
 
+        # Phase 19.4 execution reliability
+        r("POST", r"/api/workflow-executions/reconcile", "required", self._h_reconcile_execution)
+        r("POST", r"/api/workflow-executions/recover", "required", self._h_run_recovery)
+        r("POST", r"/api/workflow-executions/retry", "required", self._h_retry_execution)
+
     def __getattr__(self, name: str):
         if name.startswith("_h_"):
             handler_name = name[3:]
@@ -1119,6 +1133,105 @@ class PlatformAPI:
             body = {}
         return 200, self.service.set_extension_quota(
             ctx.get("actor_id"), org, **body)
+
+    def _h_reconcile_execution(self, ctx):
+        """Reconcile a workflow execution with a known outcome."""
+        params = ctx.get("params") or {}
+        body = ctx.get("data") or {}
+        if not isinstance(body, dict):
+            body = {}
+        scope_id = body.get("scope_id")
+        execution_type = body.get("execution_type")
+        key = body.get("key")
+        outcome = body.get("outcome")
+        reconciled_by = body.get("reconciled_by", "api")
+        if not all([scope_id, execution_type, key, outcome]):
+            from .errors import ValidationError
+            raise ValidationError("scope_id, execution_type, key and outcome are required")
+        try:
+            result = reconcile_execution(
+                db=self.service.db,
+                scope_id=scope_id,
+                execution_type=execution_type,
+                key=key,
+                outcome=outcome,
+                reconciled_by=reconciled_by,
+            )
+        except ReconciliationError as exc:
+            from .errors import PlatformError
+            fr = resolve_code(exc.code if hasattr(exc, 'code') else "ERR_INTERNAL")
+            body_err = {"error": {"code": exc.code if hasattr(exc, 'code') else "reconciliation_error",
+                                  "failure_code": fr["code"] if fr else "ERR_INTERNAL",
+                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+            return exc.status if hasattr(exc, 'status') else 400, body_err
+        except Exception as exc:
+            from .errors import PlatformError
+            fr = resolve_code("ERR_INTERNAL")
+            body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
+                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+            return 500, body_err
+        # Return the new status
+        return 200, {"status": result}
+
+    def _h_run_recovery(self, ctx):
+        """Run recovery on stuck workflow executions."""
+        params = ctx.get("params") or {}
+        body = ctx.get("data") or {}
+        if not isinstance(body, dict):
+            body = {}
+        timeout_seconds = body.get("timeout_seconds", 300.0)
+        now = body.get("now", None)
+        try:
+            count = recover_executions(
+                db=self.service.db,
+                timeout_seconds=timeout_seconds,
+                now=now,
+            )
+        except Exception as exc:
+            from .errors import PlatformError
+            fr = resolve_code("ERR_INTERNAL")
+            body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
+                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+            return 500, body_err
+        # Return the count of recovered executions
+        return 200, {"count": count, "detail": "executions recovered"}
+
+    def _h_retry_execution(self, ctx):
+        """Attempt a retry for a workflow execution, enforcing the limit."""
+        params = ctx.get("params") or {}
+        body = ctx.get("data") or {}
+        if not isinstance(body, dict):
+            body = {}
+        scope_id = body.get("scope_id")
+        execution_type = body.get("execution_type")
+        key = body.get("key")
+        max_attempts = body.get("max_attempts", 3)
+        if not all([scope_id, execution_type, key]):
+            from .errors import ValidationError
+            raise ValidationError("scope_id, execution_type and key are required")
+        try:
+            attempt = retry_execution(
+                db=self.service.db,
+                scope_id=scope_id,
+                execution_type=execution_type,
+                key=key,
+                max_attempts=max_attempts,
+            )
+        except RetryLimitExceeded as exc:
+            from .errors import PlatformError
+            fr = resolve_code(exc.code if hasattr(exc, 'code') else "ERR_RETRY_LIMIT")
+            body_err = {"error": {"code": exc.code if hasattr(exc, 'code') else "retry_limit_exceeded",
+                                  "failure_code": fr["code"] if fr else "ERR_RETRY_LIMIT",
+                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+            return exc.status if hasattr(exc, 'status') else 400, body_err
+        except Exception as exc:
+            from .errors import PlatformError
+            fr = resolve_code("ERR_INTERNAL")
+            body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
+                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+            return 500, body_err
+        # Return the new attempt number
+        return 200, {"attempt": attempt, "max_attempts": max_attempts, "detail": "retry executed"}
 
     def dispatch(self, method, path, headers=None, body=None, client_ip=None):
         """Serve a request, resolving the optional public API version prefix.
