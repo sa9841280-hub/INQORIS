@@ -26,6 +26,7 @@ from .federation_platform import FederationPlatformMixin
 from .workflows import WorkflowMixin
 from .experiments import ExperimentMixin
 from .experiment_validation import ExperimentValidationMixin
+from .extensions import ExtensionMixin
 from .agent_registry import AgentRegistryMixin
 from .agent_communication import AgentCommunicationMixin
 from .agent_synthesis import AgentSynthesisMixin
@@ -56,6 +57,7 @@ class PlatformService(
     WorkflowMixin,
     ExperimentMixin,
     ExperimentValidationMixin,
+    ExtensionMixin,
     AgentRegistryMixin,
     AgentCommunicationMixin,
     AgentSynthesisMixin,
