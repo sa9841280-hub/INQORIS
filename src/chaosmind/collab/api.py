@@ -26,6 +26,7 @@ from .errors import (
     UnauthorizedError,
     ValidationError,
 )
+from .failure_codes import resolve_code
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
 from chaosmind.models.registry import list_adapters
@@ -1214,7 +1215,11 @@ class PlatformAPI:
                         actor_id = u["id"]
                         user = u
             except PlatformError as exc:
-                return exc.status, self._json_headers(), json.dumps(exc.to_dict()).encode()
+                body = exc.to_dict()
+                fr = resolve_code(exc.code)
+                if fr and "retryable" in fr:
+                    body["error"]["retryable"] = fr["retryable"]
+                return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
                 return 401, self._json_headers(), json.dumps({"error": {"code": "unauthorized", "message": str(exc)}}).encode()
             ctx = {
@@ -1230,9 +1235,15 @@ class PlatformAPI:
             try:
                 result = handler(ctx)
             except PlatformError as exc:
-                return exc.status, self._json_headers(), json.dumps(exc.to_dict()).encode()
+                body = exc.to_dict()
+                fr = resolve_code(exc.code)
+                if fr and "retryable" in fr:
+                    body["error"]["retryable"] = fr["retryable"]
+                return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
-                return 500, self._json_headers(), json.dumps({"error": {"code": "internal_error", "message": str(exc)}}).encode()
+                fr = resolve_code("ERR_INTERNAL")
+                body = {"error": {"code": fr["code"], "message": str(exc), "retryable": fr["retryable"]}}
+                return 500, self._json_headers(), json.dumps(body).encode()
             # normalize
             if isinstance(result, RawResponse):
                 hdrs = dict(SECURITY_HEADERS)
