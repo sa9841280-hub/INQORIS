@@ -1393,4 +1393,22 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         );
         """,
     ),
+    (
+        27,
+        "phase 19.4 workflow execution idempotency keys",
+        """
+        CREATE TABLE IF NOT EXISTS workflow_execution_keys (
+            id TEXT PRIMARY KEY,
+            scope_id TEXT NOT NULL,
+            execution_type TEXT NOT NULL,
+            key TEXT NOT NULL,
+            request_hash TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            response_json TEXT,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            UNIQUE (scope_id, execution_type, key)
+        );
+        """,
+    ),
 ]

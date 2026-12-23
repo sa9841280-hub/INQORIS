@@ -711,11 +711,11 @@ class ValidationMigrationTests(unittest.TestCase):
     def test_fresh_database_reaches_version_24(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 26)
+            self.assertEqual(db.schema_version(), 27)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 27)))
+            self.assertEqual(versions, list(range(1, 28)))
             columns = [r[1] for r in conn.execute(
                 "PRAGMA table_info(experiment_validations)")]
             self.assertEqual(columns, VALIDATION_COLUMNS)
@@ -774,7 +774,7 @@ class ValidationMigrationTests(unittest.TestCase):
         self.assertEqual(before["experiment_runs"][0], 1)
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 26)
+            self.assertEqual(db.schema_version(), 27)
             conn = db.connect()
             after = {table: self._digest(conn, table) for table in (
                 "projects", "investigations", "experiments",
@@ -793,7 +793,7 @@ class ValidationMigrationTests(unittest.TestCase):
             self.assertEqual(tuple(row), ("run-1", "completed"))
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 26)
+                .fetchone()[0], 27)
         finally:
             db.close()
 
