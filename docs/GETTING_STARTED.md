@@ -162,6 +162,56 @@ execution is disabled globally; production authorization is also disabled
 because no independent trust anchor exists. The command refuses execution
 and writes a trust-unavailable report. No host execution occurs.
 
+## See and run executions from the command line
+
+Use the `executions` command group. Each subcommand takes `--db` (default: `CHAOSMIND_DB_PATH`, then `CHAOSMIND_PLATFORM_DB`, then `chaosmind_platform.db`), the same database as the platform server.
+
+```bash
+python -m chaosmind.cli executions list --project <project-id> [--status queued|running|succeeded|failed|unknown|cancelled] [--limit N] [--db <path>]
+python -m chaosmind.cli executions show <execution-id> [--db <path>]
+python -m chaosmind.cli executions retry <execution-id> [--db <path>]
+python -m chaosmind.cli executions run-once --project <project-id> [--threads N] [--limit N] [--db <path>]
+```
+
+`list` prints one line per row with short id, status, attempt/max, created_at and failure_code (`-` when none). `show` prints the row keys and the request, result and error JSON. `retry` uses the existing retry path on a failed row. `run-once` drains queued rows once and prints the worker stats dict.
+
+Exit codes: `0` success, `1` execution or project not found, `2` invalid input (bad id, bad status, bad number), `3` refused because of a conflict or a retry limit. Errors print one sentence on stderr.
+
+Worked example from a fresh database to a succeeded row (bash):
+
+```bash
+export PYTHONPATH=src
+DB=inqoris_demo.db
+rm -f "$DB"
+read PROJECT EXECUTION <<< "$(python - <<'PY'
+import json
+from chaosmind.collab.api import PlatformAPI
+from chaosmind.collab.service import PlatformService
+svc = PlatformService(db_path="inqoris_demo.db")
+reg = svc.register("demo", "demo@example.com", "password123")
+project = svc.create_project(reg["user"]["id"], "Demo Project", visibility="private")
+api = PlatformAPI(svc)
+status, _, body = api.dispatch(
+    "POST", "/api/projects/%s/executions" % project["id"],
+    headers={"Authorization": "Bearer " + reg["token"],
+             "Content-Type": "application/json"},
+    body=json.dumps({"domain": "software_debugging", "request": {},
+                     "idempotency_key": "demo-1", "max_attempts": 3}).encode())
+execution = json.loads(body.decode())
+print(project["id"], execution["id"])
+svc.close()
+PY
+)"
+python -m chaosmind.cli executions list --project "$PROJECT" --db "$DB"
+# abcdef12  queued     0/3  2026-12-24T00:00:00Z  -
+python -m chaosmind.cli executions run-once --project "$PROJECT" --db "$DB"
+# {"claimed": 1, "failed": 0, "recovered": 0, "skipped": 0, "succeeded": 1, "timed_out": 0}
+python -m chaosmind.cli executions show "$EXECUTION" --db "$DB"
+# status: succeeded, workflow_id: <id>, Request: {}, Result: {...}, Error: -
+```
+
+`retry` applies to failed rows only; a failed row under its attempt limit is accepted and run again. A row in `unknown` state is refused with exit code 3.
+
 ## Where to read next
 
 - [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) — the task model and the metrics in detail.

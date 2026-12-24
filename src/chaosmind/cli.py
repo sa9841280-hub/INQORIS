@@ -401,6 +401,202 @@ def cmd_debug(args: argparse.Namespace) -> int:
 
 
 
+def _executions_db_path(args: argparse.Namespace) -> str:
+    return (getattr(args, "db", None)
+            or os.environ.get("CHAOSMIND_DB_PATH")
+            or os.environ.get("CHAOSMIND_PLATFORM_DB")
+            or "chaosmind_platform.db")
+
+
+def _parse_positive_int(value, name: str) -> int:
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ValueError("%s must be an integer." % name) from None
+    if number < 1:
+        raise ValueError("%s must be a positive integer." % name)
+    return number
+
+
+def _valid_execution_id(value) -> bool:
+    import uuid
+    if not isinstance(value, str) or not value:
+        return False
+    try:
+        uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
+
+def _resolve_execution_project(db, reference: str):
+    try:
+        with db.transaction() as conn:
+            row = conn.execute(
+                "SELECT id FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE",
+                (reference, reference)).fetchone()
+    except Exception:
+        return None
+    return row["id"] if row is not None else None
+
+
+def _pretty_json_value(value) -> str:
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except Exception:
+            return value
+    else:
+        parsed = value
+    return json.dumps(parsed, indent=2, sort_keys=True, default=str)
+
+
+def _print_execution_row(row: dict) -> None:
+    scalar_keys = (
+        "id", "project_id", "workflow_id", "actor_id", "domain", "status",
+        "failure_code", "idempotency_key", "created_at", "updated_at",
+        "started_at", "heartbeat_at", "finished_at",
+    )
+    for key in scalar_keys:
+        value = row.get(key)
+        print("%s: %s" % (key, "-" if value is None else value))
+    print("attempt: %s/%s" % (row.get("attempt_count"), row.get("max_attempts")))
+    print("Request:")
+    print(_pretty_json_value(row.get("request_json")))
+    print("Result:")
+    print(_pretty_json_value(row.get("result_json")))
+    print("Error:")
+    print(_pretty_json_value(row.get("error_json")))
+
+
+def cmd_executions(args: argparse.Namespace) -> int:
+    import threading
+    from chaosmind.collab.db import Database
+    from chaosmind.collab.errors import NotFoundError, PlatformError
+    from chaosmind.collab.execution_lifecycle import (
+        get_execution, list_executions, retry_run)
+    from chaosmind.collab.execution_worker import ExecutionWorker, WorkerConfig
+
+    action = getattr(args, "executions_action", None)
+    db = Database(_executions_db_path(args))
+    try:
+        if action == "list":
+            status = args.status
+            if status is not None and status not in (
+                    "queued", "running", "succeeded", "failed", "unknown", "cancelled"):
+                print("Error: invalid status %r; use queued, running, succeeded, "
+                      "failed, unknown or cancelled." % status, file=sys.stderr)
+                return 2
+            try:
+                limit = _parse_positive_int(args.limit, "--limit")
+            except ValueError as exc:
+                print("Error: %s" % exc, file=sys.stderr)
+                return 2
+            project_id = _resolve_execution_project(db, args.project)
+            if project_id is None:
+                print("Error: project %s not found." % args.project, file=sys.stderr)
+                return 1
+            rows = list_executions(db, project_id, status=status, limit=limit)
+            if not rows:
+                print("no executions")
+                return 0
+            for row in rows:
+                print("%s  %-9s  %5s  %-20s  %s" % (
+                    row["id"][:8], row["status"],
+                    "%s/%s" % (row["attempt_count"], row["max_attempts"]),
+                    row["created_at"] or "-", row["failure_code"] or "-"))
+            return 0
+        if action == "show":
+            eid = args.execution_id
+            if not _valid_execution_id(eid):
+                print("Error: invalid execution id %r; expected a UUID." % eid,
+                      file=sys.stderr)
+                return 2
+            try:
+                row = get_execution(db, eid)
+            except NotFoundError:
+                print("Error: execution %s not found." % eid, file=sys.stderr)
+                return 1
+            _print_execution_row(row)
+            return 0
+        if action == "retry":
+            eid = args.execution_id
+            if not _valid_execution_id(eid):
+                print("Error: invalid execution id %r; expected a UUID." % eid,
+                      file=sys.stderr)
+                return 2
+            try:
+                row = get_execution(db, eid)
+            except NotFoundError:
+                print("Error: execution %s not found." % eid, file=sys.stderr)
+                return 1
+            try:
+                result = retry_run(db, eid, actor_id=row["actor_id"])
+            except NotFoundError:
+                print("Error: execution %s not found." % eid, file=sys.stderr)
+                return 1
+            except PlatformError as exc:
+                print("Error: %s" % exc, file=sys.stderr)
+                return 3
+            print("retried %s  status=%s  attempt=%s/%s" % (
+                result["id"][:8], result["status"],
+                result["attempt_count"], result["max_attempts"]))
+            return 0
+        if action == "run-once":
+            try:
+                threads = None
+                if args.threads is not None:
+                    threads = _parse_positive_int(args.threads, "--threads")
+                limit = None
+                if args.limit is not None:
+                    limit = _parse_positive_int(args.limit, "--limit")
+            except ValueError as exc:
+                print("Error: %s" % exc, file=sys.stderr)
+                return 2
+            project_id = _resolve_execution_project(db, args.project)
+            if project_id is None:
+                print("Error: project %s not found." % args.project, file=sys.stderr)
+                return 1
+            config = WorkerConfig.from_env()
+            config.project = project_id
+            if threads is not None:
+                config.threads = threads
+
+            class _LimitedExecutionWorker(ExecutionWorker):
+                def __init__(self, worker_db, worker_config, claim_limit):
+                    super().__init__(worker_db, config=worker_config)
+                    self._claim_limit = claim_limit
+                    self._claimed_count = 0
+                    self._claim_lock = threading.Lock()
+
+                def _claim_next(self):
+                    with self._claim_lock:
+                        if (self._claim_limit is not None
+                                and self._claimed_count >= self._claim_limit):
+                            return None
+                        eid = super()._claim_next()
+                        if eid is not None:
+                            self._claimed_count += 1
+                        return eid
+
+            worker = _LimitedExecutionWorker(db, config, limit)
+            stats = worker.run_once()
+            print(json.dumps(stats, sort_keys=True))
+            return 0
+        print("Error: unknown executions action: %s" % action, file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
+
+
 def cmd_worker(args: argparse.Namespace) -> int:
     from chaosmind.collab.execution_worker import main as worker_main
     argv = []
@@ -968,6 +1164,40 @@ def build_parser() -> argparse.ArgumentParser:
     a_report = _agent_common(agent_sub.add_parser(
         "report", help="Show the human-readable report."))
     a_report.add_argument("run_id")
+
+    executions_parser = subparsers.add_parser(
+        "executions",
+        help="List, show, retry and run workflow executions from the command line.")
+    executions_parser.add_argument(
+        "--db", default=None, help="Platform SQLite database path.")
+    exec_sub = executions_parser.add_subparsers(
+        dest="executions_action", required=True)
+
+    def _exec_common(leaf):
+        leaf.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+        leaf.set_defaults(func=cmd_executions)
+        return leaf
+
+    ex_list = _exec_common(exec_sub.add_parser(
+        "list", help="List executions in a project."))
+    ex_list.add_argument("--project", required=True)
+    ex_list.add_argument("--status", default=None)
+    ex_list.add_argument("--limit", default="50")
+
+    ex_show = _exec_common(exec_sub.add_parser(
+        "show", help="Show one execution and its request, result and error."))
+    ex_show.add_argument("execution_id")
+
+    ex_retry = _exec_common(exec_sub.add_parser(
+        "retry", help="Retry a failed execution."))
+    ex_retry.add_argument("execution_id")
+
+    ex_run_once = _exec_common(exec_sub.add_parser(
+        "run-once", help="Run the worker once for queued executions."))
+    ex_run_once.add_argument("--project", required=True)
+    ex_run_once.add_argument("--threads", default=None)
+    ex_run_once.add_argument("--limit", default=None)
 
     worker_parser = subparsers.add_parser(
         "worker", help="Run the background workflow execution worker.")
