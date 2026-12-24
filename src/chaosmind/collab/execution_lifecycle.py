@@ -9,7 +9,7 @@ from typing import Any, Optional, Callable, Dict, List
 from .db import Database
 from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
-from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError
+from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError, ValidationError
 
 
 def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> None:
@@ -58,6 +58,81 @@ def _ensure_table(conn) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_workflow_executions_project_status ON workflow_executions(project_id, status)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_workflow_executions_workflow_id ON workflow_executions(workflow_id)")
 
+def _validate_execution_request(request: Any) -> None:
+    if not isinstance(request, dict):
+        raise ValidationError("request must be a JSON object")
+    if "parts" in request and request["parts"] is not None:
+        parts = request["parts"]
+        if not isinstance(parts, list):
+            raise ValidationError("parts must be a list of objects")
+        for item in parts:
+            if not isinstance(item, dict):
+                raise ValidationError("parts entries must be objects with an id")
+    if "seed" in request and request["seed"] is not None:
+        if isinstance(request["seed"], bool) or not isinstance(request["seed"], int):
+            raise ValidationError("seed must be an integer")
+    if "n_candidates" in request and request["n_candidates"] is not None:
+        if isinstance(request["n_candidates"], bool) or not isinstance(request["n_candidates"], int):
+            raise ValidationError("n_candidates must be an integer")
+    if "budget" in request and request["budget"] is not None:
+        if isinstance(request["budget"], bool) or not isinstance(request["budget"], (int, float)):
+            raise ValidationError("budget must be a number")
+    if "tolerance" in request and request["tolerance"] is not None:
+        if isinstance(request["tolerance"], bool) or not isinstance(request["tolerance"], (int, float, list, dict)):
+            raise ValidationError("tolerance must be a number, list or object")
+    if "strategy" in request and request["strategy"] is not None:
+        if not isinstance(request["strategy"], str):
+            raise ValidationError("strategy must be a string")
+
+
+def _save_problem_workflow_row(db: Database, execution_id: str, result: dict) -> None:
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            return
+        project = conn.execute(
+            "SELECT id FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE",
+            (row["project_id"], row["project_id"]),
+        ).fetchone()
+        if project is None:
+            return
+        workflow_id = result.get("workflow_id") or str(uuid.uuid4())
+        result["workflow_id"] = workflow_id
+        validation = result.get("validation")
+        if not isinstance(validation, dict) or "status" not in validation:
+            validation = {"status": "unknown", "reasons": []}
+        validation_status = validation.get("status")
+        if validation_status is None:
+            validation_status = "unknown"
+        try:
+            request = json.loads(row["request_json"]) if row["request_json"] else {}
+        except Exception:
+            request = {}
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn.execute(
+            "INSERT OR IGNORE INTO problem_workflows(id, project_id, actor_id, domain, problem_name, status, validation_status, config_json, decomposition_json, stages_json, validation_json, reusable_json, result_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                workflow_id,
+                project["id"],
+                row["actor_id"],
+                row["domain"],
+                result.get("problem_name") or "",
+                "completed",
+                str(validation_status),
+                json.dumps({"execution_id": row["id"], "request": request}, sort_keys=True, default=str),
+                json.dumps(result.get("decomposition") or {}, sort_keys=True, default=str),
+                json.dumps(result.get("stages") or [], sort_keys=True, default=str),
+                json.dumps(validation, sort_keys=True, default=str),
+                json.dumps(result.get("reusable_result") or {}, sort_keys=True, default=str),
+                json.dumps(result, sort_keys=True, default=str),
+                now_iso,
+                now_iso,
+            ),
+        )
+        conn.commit()
+
+
 def create_execution(
     db: Database,
     *,
@@ -69,6 +144,7 @@ def create_execution(
     max_attempts: int = 3,
 ) -> dict:
     _require_project_contributor(db, project_reference, actor_id)
+    _validate_execution_request(request)
     try:
         status, exec_id = start_execution(
             db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, request_data=request
@@ -197,6 +273,7 @@ def run_execution(db, execution_id, runner=None):
         result = runner({"domain": domain, "request": request})
         if not isinstance(result, dict):
             result = {}
+        _save_problem_workflow_row(db, execution_id, result)
         record_success(db, execution_id, result)
         return get_execution(db, execution_id)
     except (KeyboardInterrupt, SystemExit):

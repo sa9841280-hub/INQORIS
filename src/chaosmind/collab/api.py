@@ -42,6 +42,7 @@ from .execution_lifecycle import (
     list_executions,
     run_execution,
     retry_run,
+    _require_project_contributor,
 )
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
@@ -1250,6 +1251,7 @@ class PlatformAPI:
 
 
     def _h_create_execution(self, ctx):
+        from .errors import ValidationError
         params = ctx.get("params") or {}
         data = ctx.get("data") or {}
         actor_id = ctx.get("actor_id")
@@ -1257,13 +1259,22 @@ class PlatformAPI:
         if not project:
             from .errors import ValidationError
             raise ValidationError("project parameter required")
+        allowed_fields = {"domain", "Domain", "request", "Request",
+                          "idempotency_key", "IdempotencyKey",
+                          "max_attempts", "MaxAttempts"}
+        unexpected = sorted(set(data) - allowed_fields)
+        if unexpected:
+            raise ValidationError("unexpected field: %s" % unexpected[0])
         domain = data.get("domain") or data.get("Domain")
         request = data.get("request") or data.get("Request") or {}
         idempotency_key = data.get("idempotency_key") or data.get("IdempotencyKey") or ""
         max_attempts = data.get("max_attempts") or data.get("MaxAttempts") or 3
-        if not domain:
+        if not isinstance(domain, str) or not domain:
             from .errors import ValidationError
             raise ValidationError("domain required")
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+            from .errors import ValidationError
+            raise ValidationError("max_attempts must be a positive integer")
         row = create_execution(
             self.service.db,
             project_reference=project,
@@ -1289,6 +1300,7 @@ class PlatformAPI:
         if row is None:
             from .errors import NotFoundError
             raise NotFoundError("execution not found")
+        _require_project_contributor(self.service.db, row["project_id"], actor_id)
         if row["status"] != "queued":
             from .errors import ConflictError
             raise ConflictError("execution not in queued status")
@@ -1310,6 +1322,13 @@ class PlatformAPI:
         if row is None:
             from .errors import NotFoundError
             raise NotFoundError("execution not found")
+        from .errors import ForbiddenError
+        with self.service.db.transaction() as conn:
+            project_row = self.service._project_row(conn, row["project_id"])
+            if project_row is None:
+                raise NotFoundError("project not found")
+            if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
+                raise ForbiddenError("insufficient project permission")
         return 200, {"id": row["id"], "status": row["status"], "attempt_count": row["attempt_count"], "project_id": row["project_id"], "domain": row["domain"]}
 
     def _h_list_project_executions(self, ctx):
@@ -1343,6 +1362,7 @@ class PlatformAPI:
         from .errors import PlatformError
         row = get_execution(self.service.db, execution_id=execution_id)
         project = row["project_id"]
+        _require_project_contributor(self.service.db, project, actor_id)
         try:
             result = retry_run(self.service.db, execution_id=execution_id, actor_id=actor_id)
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
@@ -1363,7 +1383,8 @@ class PlatformAPI:
         now = data.get("now", None)
         from .execution_lifecycle import recover_stale_executions
         count = recover_stale_executions(self.service.db, timeout_seconds=timeout_seconds, now=now)
-        return 200, {"count": count, "detail": "executions recovered"}
+        recovered_count = len(count) if isinstance(count, list) else count
+        return 200, {"count": recovered_count, "detail": "executions recovered"}
 
     def _h_lifecycle_recover(self, ctx):
         return self._h_lifecycle_reconcile(ctx)
