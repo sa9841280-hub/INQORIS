@@ -91,6 +91,8 @@ def _save_problem_workflow_row(db: Database, execution_id: str, result: dict) ->
         row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
         if row is None:
             return
+        if row["status"] not in ("queued", "running"):
+            return
         project = conn.execute(
             "SELECT id FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE",
             (row["project_id"], row["project_id"]),
@@ -231,20 +233,21 @@ def record_success(db, execution_id, result):
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
         existing = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
-        if existing is not None and existing["status"] == "succeeded":
+        if existing is not None and existing["status"] in ("succeeded", "failed", "unknown", "cancelled"):
             return
         conn.execute("UPDATE workflow_executions SET status = 'succeeded', result_json = ?, workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps(result, sort_keys=True), result.get("workflow_id"), now_iso, now_iso, execution_id))
         conn.commit()
 
 
-def record_failure(db, execution_id, exc):
+def record_failure(db, execution_id, exc, failure_code=None):
     from .failure_codes import PLATFORM_TO_FAILURE
-    failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
+    if failure_code is None:
+        failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
     error_json = json.dumps({"type": type(exc).__name__, "message": str(exc)}, sort_keys=True)
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
-        conn.execute("UPDATE workflow_executions SET status = 'failed', failure_code = ?, error_json = ?, finished_at = ?, updated_at = ? WHERE id = ?", (failure_code, error_json, now_iso, now_iso, execution_id))
+        conn.execute("UPDATE workflow_executions SET status = 'failed', failure_code = ?, error_json = ?, finished_at = ?, updated_at = ? WHERE id = ? AND NOT (status = 'failed' AND COALESCE(failure_code, '') = 'timeout')", (failure_code, error_json, now_iso, now_iso, execution_id))
         conn.commit()
 
 
@@ -256,11 +259,12 @@ def record_unknown(db, execution_id, reason):
         conn.commit()
 
 
-def run_execution(db, execution_id, runner=None):
-    won = claim_execution(db, execution_id)
-    if not won:
-        from .errors import ConflictError
-        raise ConflictError("execution not in queued status")
+def run_execution(db, execution_id, runner=None, claimed=False):
+    if not claimed:
+        won = claim_execution(db, execution_id)
+        if not won:
+            from .errors import ConflictError
+            raise ConflictError("execution not in queued status")
     if runner is None:
         from ..core.workflow import run_domain_workflow
         def runner(ctx):

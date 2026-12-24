@@ -401,6 +401,20 @@ def cmd_debug(args: argparse.Namespace) -> int:
 
 
 
+def cmd_worker(args: argparse.Namespace) -> int:
+    from chaosmind.collab.execution_worker import main as worker_main
+    argv = []
+    if args.db:
+        argv.extend(["--db", args.db])
+    if args.threads is not None:
+        argv.extend(["--threads", str(args.threads)])
+    if args.project:
+        argv.extend(["--project", args.project])
+    if args.once:
+        argv.append("--once")
+    return worker_main(argv)
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import os
     from chaosmind.collab.server import serve
@@ -954,6 +968,14 @@ def build_parser() -> argparse.ArgumentParser:
     a_report = _agent_common(agent_sub.add_parser(
         "report", help="Show the human-readable report."))
     a_report.add_argument("run_id")
+
+    worker_parser = subparsers.add_parser(
+        "worker", help="Run the background workflow execution worker.")
+    worker_parser.add_argument("--db", default=None)
+    worker_parser.add_argument("--threads", type=int, default=None)
+    worker_parser.add_argument("--project", default=None)
+    worker_parser.add_argument("--once", action="store_true")
+    worker_parser.set_defaults(func=cmd_worker)
 
     return parser
 
