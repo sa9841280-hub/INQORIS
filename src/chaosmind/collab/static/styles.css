@@ -105,6 +105,9 @@ pre {
 .pill.public, .pill.completed, .pill.evaluator_validated, .pill.done, .pill.approved { background: #dcf5e3; color: var(--ok); }
 .pill.private, .pill.archived, .pill.failed { background: #fdecea; color: var(--danger); }
 .token-box { background: #fff8e1; border: 1px solid #f1d58a; padding: 0.5rem; border-radius: 5px; word-break: break-all; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); font-size: 0.85rem; word-break: break-word; }
+.table th { color: var(--muted); font-weight: 600; }
 details summary { cursor: pointer; color: var(--accent); margin: 0.3rem 0; }
 @media (max-width: 720px) {
   .topbar { flex-direction: column; gap: 0.4rem; align-items: flex-start; }

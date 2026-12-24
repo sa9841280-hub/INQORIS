@@ -103,7 +103,7 @@
   }
 
   function showView(name) {
-    ["discover", "projects", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project"].forEach(function (v) {
+    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project"].forEach(function (v) {
       var node = $("view-" + v);
       if (node) node.classList.add("hidden");
     });
@@ -185,6 +185,7 @@
       showView(view);
       if (view === "discover") loadDiscover();
       if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
+      if (view === "executions") loadExecutions();
       if (view === "organizations") loadOrganizations();
       if (view === "autonomous") loadAutonomous();
       if (view === "knowledge") loadKnowledge();
@@ -1859,6 +1860,75 @@
         out.appendChild(el("pre", {text: JSON.stringify(data.model_assistance || data, null, 2).slice(0, 20000)}));
       }).catch(function (e) { message(e.message, true); });
   });
+
+  /* ---------------- Executions ---------------- */
+  function oneLine(text) {
+    return String(text === null || text === undefined ? "" : text).replace(/\s+/g, " ").trim();
+  }
+
+  function setExecutionsMessage(text, isError) {
+    var box = $("executions-message");
+    box.textContent = oneLine(text);
+    box.className = isError ? "error" : "meta";
+  }
+
+  function renderExecutions(rows) {
+    var body = $("executions-body");
+    clear(body);
+    rows.forEach(function (row) {
+      var tr = el("tr");
+      tr.appendChild(el("td", {text: row.id}));
+      tr.appendChild(el("td", {text: row.status}));
+      tr.appendChild(el("td", {text: row.attempt_count === null || row.attempt_count === undefined ? "-" : String(row.attempt_count)}));
+      tr.appendChild(el("td", {text: row.created_at || "-"}));
+      tr.appendChild(el("td", {text: row.failure_code || "-"}));
+      var actionCell = el("td");
+      if (row.status === "failed") {
+        actionCell.appendChild(el("button", {
+          class: "small",
+          text: "Retry",
+          onclick: function () { retryExecution(row.id); }
+        }));
+      }
+      tr.appendChild(actionCell);
+      body.appendChild(tr);
+    });
+  }
+
+  function loadExecutions() {
+    var project = $("executions-project").value.trim();
+    var status = $("executions-status").value;
+    var body = $("executions-body");
+    clear(body);
+    if (!project) {
+      setExecutionsMessage("Enter a project id to list executions.", false);
+      return;
+    }
+    var params = new URLSearchParams();
+    params.set("limit", "50");
+    if (status) params.set("status", status);
+    api("/api/projects/" + encodeURIComponent(project) + "/executions?" + params.toString())
+      .then(function (data) {
+        var rows = (data && data.results) || [];
+        renderExecutions(rows);
+        if (!rows.length) setExecutionsMessage("No executions found for this project.", false);
+        else setExecutionsMessage("", false);
+      })
+      .catch(function (err) {
+        clear(body);
+        setExecutionsMessage(err && err.message ? err.message : "Could not load executions.", true);
+      });
+  }
+
+  function retryExecution(executionId) {
+    api("/api/executions/" + encodeURIComponent(executionId) + "/retry", {method: "POST", body: {}})
+      .then(function () { loadExecutions(); })
+      .catch(function (err) {
+        setExecutionsMessage(err && err.message ? err.message : "Retry was refused.", true);
+      });
+  }
+
+  $("executions-refresh-btn").addEventListener("click", loadExecutions);
 
   /* ---------------- Boot ---------------- */
   var inviteParam = new URLSearchParams(window.location.search).get("invite");

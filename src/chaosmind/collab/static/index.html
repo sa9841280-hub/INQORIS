@@ -41,6 +41,7 @@
       <nav class="tabs" id="main-tabs">
         <button data-view="discover" class="active">Discover</button>
         <button data-view="projects">Projects</button>
+        <button data-view="executions">Executions</button>
         <button data-view="organizations">Organizations</button>
         <button data-view="autonomous">Autonomous</button>
         <button data-view="knowledge">Knowledge</button>
@@ -278,6 +279,41 @@
           <button id="ai-assist-btn">Run advisory assistance</button>
         </div>
         <div id="ai-output"></div>
+      </section>
+
+      <section id="view-executions" class="view hidden">
+        <h2>Executions</h2>
+        <div class="row">
+          <label>Project id <input id="executions-project" placeholder="Project id"></label>
+          <label>Status
+            <select id="executions-status">
+              <option value="">all</option>
+              <option value="queued">queued</option>
+              <option value="running">running</option>
+              <option value="succeeded">succeeded</option>
+              <option value="failed">failed</option>
+              <option value="unknown">unknown</option>
+              <option value="cancelled">cancelled</option>
+            </select>
+          </label>
+          <button id="executions-refresh-btn" class="secondary">Refresh</button>
+        </div>
+        <p id="executions-message" class="meta"></p>
+        <div class="card">
+          <table id="executions-table" class="table">
+            <thead>
+              <tr>
+                <th>id</th>
+                <th>status</th>
+                <th>attempt</th>
+                <th>created</th>
+                <th>failure code</th>
+                <th>action</th>
+              </tr>
+            </thead>
+            <tbody id="executions-body"></tbody>
+          </table>
+        </div>
       </section>
 
       <section id="view-project" class="view hidden">

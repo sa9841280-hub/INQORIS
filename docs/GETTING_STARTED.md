@@ -212,6 +212,10 @@ python -m chaosmind.cli executions show "$EXECUTION" --db "$DB"
 
 `retry` applies to failed rows only; a failed row under its attempt limit is accepted and run again. A row in `unknown` state is refused with exit code 3.
 
+## Executions in the web page
+
+The web page served by `python -m inqoris serve` has an Executions section. Enter a project id, choose a status, click Refresh to list rows, and click Retry on a failed row.
+
 ## Where to read next
 
 - [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) — the task model and the metrics in detail.
