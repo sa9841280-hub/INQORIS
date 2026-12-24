@@ -2,19 +2,19 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: 8697ea7ae70a84fc15a1a67c377055393653ba38
+- Current HEAD: cc959b233beaa3cd41360f2d72899516ac051b30
 - origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 35 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 = 35 ahead, 0 behind)
-- Written at commit 8697ea7
+- Local ahead: 37 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 = 37 ahead, 0 behind)
+- Written at commit cc959b2
 - Untracked files: 428 docs/research files preserved, not committed
-- Active milestone: Phase 19.5.3 (Execution Lifecycle End-to-End Tests)
+- Active milestone: Phase 19.5.3 background execution worker
 - Schema version: 28
-- Test totals: full regression: Ran 1816 tests in 358.997s, OK (skipped=56); Phase 19.5.3 module: Ran 13 tests in 3.194s, OK
+- Test totals: full regression: Ran 1824 tests in 332.040s, OK (skipped=56); Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK
 - Owner approvals outstanding: none for this turn
-- Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, no background worker
-- Next actions: none; lifecycle API is wired and tested, no client uses it yet
+- Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, worker uses local SQLite threads only (no external queue)
+- Next actions: none; HTTP run route stays synchronous; the worker is the asynchronous path; no client uses it yet
 
-Status words: lifecycle API wired, runner is synchronous in the request, no background worker
+Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path
 
 The retry limit is now a single atomic limit in workflow_executions.attempt_count vs max_attempts, decided and written in one db.immediate_transaction(). No second limit disagrees. The workflow_execution_keys gate remains for its existing callers separate from the execution path.
 
@@ -42,6 +42,17 @@ Runner contract proved:
 - {} auto-splits by objectives and succeeds for domain software_debugging.
 - A successful lifecycle run saves a problem_workflows row for the returned workflow_id.
 
+Background execution worker (src/chaosmind/collab/execution_worker.py):
+- Polls workflow_executions for queued rows, oldest first, optional project scope.
+- Claims with claim_execution; a lost claim is skipped. Runs with run_execution (real run_domain_workflow). Heartbeats while a job runs.
+- Job timeout records failed with failure_code="timeout" and message "execution exceeded job time limit of N seconds". Worker stays alive and takes the next job.
+- Restart recovery calls recover_stale_executions once on start. A stale running row becomes unknown with reason "stale heartbeat"; unknown rows are never retried automatically. Failed rows are not retried automatically; retry stays a manual API call.
+- stop() stops polling, lets running jobs finish or hit the limit, leaves no row running. SIGINT and SIGTERM use the same stop path.
+- Config env vars: CHAOSMIND_WORKER_THREADS (default 2), CHAOSMIND_WORKER_POLL_INTERVAL (0.5), CHAOSMIND_WORKER_JOB_TIMEOUT (300), CHAOSMIND_WORKER_STALE_SECONDS (300), CHAOSMIND_WORKER_HEARTBEAT_INTERVAL (1.0), CHAOSMIND_WORKER_PROJECT (optional). DB path: CHAOSMIND_DB_PATH (default chaosmind_platform.db) or --db.
+- Run: PYTHONPATH=src python -m chaosmind.collab.execution_worker --threads 2 --once [--project <id>]; CLI subcommand: python -m chaosmind.cli worker --once.
+- Observability: one log line per state change on stderr with execution id, status, attempt, elapsed; stats() returns claimed, succeeded, failed, timed_out, skipped, recovered.
+- The HTTP run route is still synchronous; the worker is the asynchronous path. The route behaviour is unchanged.
+
 Phase 19.5.1 accepted: execution lifecycle service layer implemented, tested, not wired.
-Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions.
-Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py (HTTP API -> service -> real run_domain_workflow). E2E result: create 201, run 200, final status succeeded, workflow_id set, problem_workflows row exists. Suite: Ran 1816 tests in 358.997s, OK (skipped=56). Phase 19.5.2 is wired and tested and no client uses it yet.
+Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Phase 19.5.2 is wired and tested and no client uses it yet.
+Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py. Suite: Ran 1824 tests in 332.040s, OK (skipped=56).
