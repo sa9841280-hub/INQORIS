@@ -10,6 +10,7 @@ from .db import Database
 from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
 from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError, ValidationError
+from .operations import get as get_operation
 
 
 def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> None:
@@ -259,22 +260,49 @@ def record_unknown(db, execution_id, reason):
         conn.commit()
 
 
+def _record_invalid_request(db, execution_id, errors):
+    # Refuse a bad request through the same failure fields as other failures,
+    # without claiming the row first. Compare-and-set keeps one winner.
+    exc = KeyError("; ".join(errors))
+    failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
+    error_json = json.dumps({"type": type(exc).__name__, "message": str(exc)}, sort_keys=True)
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("execution %s not found" % execution_id)
+        cursor = conn.execute(
+            "UPDATE workflow_executions SET status = 'failed', failure_code = ?, error_json = ?, finished_at = ?, updated_at = ? WHERE id = ? AND status IN ('queued', 'running')",
+            (failure_code, error_json, now_iso, now_iso, execution_id),
+        )
+        if cursor.rowcount == 0:
+            raise ConflictError("execution not in queued status")
+        conn.commit()
+    return get_execution(db, execution_id)
+
+
 def run_execution(db, execution_id, runner=None, claimed=False):
+    operation = get_operation("workflow.execution")
+    row = get_execution(db, execution_id)
+    request = json.loads(row["request_json"]) if row["request_json"] else {}
+    domain = row["domain"]
+    if runner is None:
+        # The real path validates through the operation before any claim.
+        errors = operation.validate(request)
+        if errors:
+            if claimed or row["status"] == "queued":
+                return _record_invalid_request(db, execution_id, errors)
+            raise ConflictError("execution not in queued status")
     if not claimed:
         won = claim_execution(db, execution_id)
         if not won:
-            from .errors import ConflictError
             raise ConflictError("execution not in queued status")
-    if runner is None:
-        from ..core.workflow import run_domain_workflow
-        def runner(ctx):
-            request = ctx["request"] if ctx["request"] else {}
-            return run_domain_workflow(ctx["domain"], **request)
     try:
-        row = get_execution(db, execution_id)
-        request = json.loads(row["request_json"]) if row["request_json"] else {}
-        domain = row["domain"]
-        result = runner({"domain": domain, "request": request})
+        result = operation.run(
+            {"domain": domain, "runner": runner, "execution_id": execution_id, "db": db},
+            request,
+        )
         if not isinstance(result, dict):
             result = {}
         _save_problem_workflow_row(db, execution_id, result)
