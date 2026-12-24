@@ -2,19 +2,19 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: cc959b233beaa3cd41360f2d72899516ac051b30
+- Current HEAD: 8735cda1efa9546ba19cb143423c200150ce6443
 - origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 37 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 = 37 ahead, 0 behind)
-- Written at commit cc959b2
+- Local ahead: 39 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 plus 1 docs commit f036f05 plus 1 operations commit 8735cda = 39 ahead, 0 behind)
+- Written at commit 8735cda
 - Untracked files: 428 docs/research files preserved, not committed
-- Active milestone: Phase 19.5.3 background execution worker
+- Active milestone: Phase 19.5.3 common operation contract
 - Schema version: 28
-- Test totals: full regression: Ran 1824 tests in 332.040s, OK (skipped=56); Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK
+- Test totals: full regression: Ran 1833 tests in 336.136s, OK (skipped=56); post-commit full regression: Ran 1833 tests in 341.833s, OK (skipped=56); Phase 19.5.3 operations module: Ran 9 tests in 2.266s, OK; Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK
 - Owner approvals outstanding: none for this turn
 - Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, worker uses local SQLite threads only (no external queue)
-- Next actions: none; HTTP run route stays synchronous; the worker is the asynchronous path; no client uses it yet
+- Next actions: none; HTTP routes unchanged; injected test runners skip operation validation; the worker is the asynchronous path; no client uses it yet
 
-Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path
+Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path, workflow.execution operation contract wired
 
 The retry limit is now a single atomic limit in workflow_executions.attempt_count vs max_attempts, decided and written in one db.immediate_transaction(). No second limit disagrees. The workflow_execution_keys gate remains for its existing callers separate from the execution path.
 
@@ -53,6 +53,15 @@ Background execution worker (src/chaosmind/collab/execution_worker.py):
 - Observability: one log line per state change on stderr with execution id, status, attempt, elapsed; stats() returns claimed, succeeded, failed, timed_out, skipped, recovered.
 - The HTTP run route is still synchronous; the worker is the asynchronous path. The route behaviour is unchanged.
 
+Operation framework (src/chaosmind/collab/operations.py):
+- Operation contract: name (string), validate(request) -> list of human readable error strings (empty list means valid), run(context, request) -> result dict.
+- Registry: register(operation), get(name) (raises LookupError and lists known names), names() -> sorted list.
+- Registered operation: workflow.execution. It wraps the existing run_domain_workflow(domain, **request) path.
+- validate rejects: non-object request; request keys not in parts, seed, n_candidates, budget, tolerance, strategy; parts that is not a list; a part that is not an object; a part with no non-empty string id; seed, n_candidates, budget or tolerance that is not an integer (bool rejected); strategy that is not a string. {} is valid (runner auto-splits by objectives).
+- run_execution resolves workflow.execution, validates the real path (runner is None) before any claim, records an invalid request as failed through the same failure fields (KeyError type, error message lists the validation errors, status compares-and-sets from queued/running so one caller wins and no row goes to running), and runs valid requests through operation.run. HTTP routes, status codes and error mapping are unchanged.
+- Injected test runners (runner is not None) keep the direct legacy path and skip operation validation, so existing lifecycle and worker tests stay unchanged.
+- Operation tests: tests/test_phase19_5_3_operations.py, 9 tests: registry lookup error and known names, names(), unknown key naming, bad parts and missing id, valid {} and parts, real run through operation, invalid request fails before runner, worker drains queued row, numeric and strategy type checks.
+
 Phase 19.5.1 accepted: execution lifecycle service layer implemented, tested, not wired.
 Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Phase 19.5.2 is wired and tested and no client uses it yet.
-Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py. Suite: Ran 1824 tests in 332.040s, OK (skipped=56).
+Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py; 8 worker tests added in tests/test_phase19_5_3_execution_worker.py; 9 operation tests added in tests/test_phase19_5_3_operations.py. Suite: Ran 1833 tests in 336.136s, OK (skipped=56). Post-commit suite: Ran 1833 tests in 341.833s, OK (skipped=56).
