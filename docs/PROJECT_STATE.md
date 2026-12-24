@@ -2,19 +2,19 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: 8735cda1efa9546ba19cb143423c200150ce6443
+- Current HEAD: 3b811608a26bc9a45f27d11584465194aad512e4
 - origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 39 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 plus 1 docs commit f036f05 plus 1 operations commit 8735cda = 39 ahead, 0 behind)
-- Written at commit 8735cda
+- Local ahead: 42 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 plus 1 docs commit f036f05 plus 1 operations commit 8735cda plus 1 docs commit 144be74 plus 1 CLI commit e4fc0bc plus 1 web workspace commit 3b81160 = 42 ahead, 0 behind)
+- Written at commit 3b81160
 - Untracked files: 428 docs/research files preserved, not committed
-- Active milestone: Phase 19.5.3 common operation contract
+- Active milestone: Phase 19.5.4 workspace executions UI
 - Schema version: 28
-- Test totals: full regression: Ran 1833 tests in 336.136s, OK (skipped=56); post-commit full regression: Ran 1833 tests in 341.833s, OK (skipped=56); Phase 19.5.3 operations module: Ran 9 tests in 2.266s, OK; Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK
+- Test totals: full regression: Ran 1847 tests in 349.123s, OK (skipped=56); post-commit full regression: Ran 1847 tests in 346.178s, OK (skipped=56); Phase 19.5.3 operations module: Ran 9 tests in 2.266s, OK; Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK; CLI module: Ran 9 tests in 2.197s, OK; workspace UI module: Ran 5 tests in 5.938s, OK
 - Owner approvals outstanding: none for this turn
 - Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, worker uses local SQLite threads only (no external queue)
-- Next actions: none; HTTP routes unchanged; injected test runners skip operation validation; the worker is the asynchronous path; no client uses it yet
+- Next actions: none; HTTP routes unchanged; injected test runners skip operation validation; the worker is the asynchronous path; the CLI executions group and the web Executions section use the executions API
 
-Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path, workflow.execution operation contract wired
+Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path, workflow.execution operation contract wired, executions CLI and web Executions section wired
 
 The retry limit is now a single atomic limit in workflow_executions.attempt_count vs max_attempts, decided and written in one db.immediate_transaction(). No second limit disagrees. The workflow_execution_keys gate remains for its existing callers separate from the execution path.
 
@@ -63,5 +63,6 @@ Operation framework (src/chaosmind/collab/operations.py):
 - Operation tests: tests/test_phase19_5_3_operations.py, 9 tests: registry lookup error and known names, names(), unknown key naming, bad parts and missing id, valid {} and parts, real run through operation, invalid request fails before runner, worker drains queued row, numeric and strategy type checks.
 
 Phase 19.5.1 accepted: execution lifecycle service layer implemented, tested, not wired.
-Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Phase 19.5.2 is wired and tested and no client uses it yet.
-Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py; 8 worker tests added in tests/test_phase19_5_3_execution_worker.py; 9 operation tests added in tests/test_phase19_5_3_operations.py. Suite: Ran 1833 tests in 336.136s, OK (skipped=56). Post-commit suite: Ran 1833 tests in 341.833s, OK (skipped=56).
+Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Phase 19.5.2 is wired and tested; the CLI executions group and the web Executions section now use it.
+Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py; 8 worker tests added in tests/test_phase19_5_3_execution_worker.py; 9 operation tests added in tests/test_phase19_5_3_operations.py; 9 CLI tests added in tests/test_phase19_5_3_execution_cli.py. Suite: Ran 1847 tests in 349.123s, OK (skipped=56). Post-commit suite: Ran 1847 tests in 346.178s, OK (skipped=56).
+Phase 19.5.4: 5 workspace Executions UI tests added in tests/test_phase19_5_4_workspace_executions_ui.py; the web page lists executions and retries failed rows.
