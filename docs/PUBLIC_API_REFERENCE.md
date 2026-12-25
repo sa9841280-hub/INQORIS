@@ -122,6 +122,10 @@ where noted.
 ## Workflow execution API
 
 - `POST /api/projects/{project}/executions` accepts a project id or a project slug and resolves it to the real project id before it stores the row. An unknown project returns 404 `not_found`. A reference that is not a valid project id or slug shape returns 400 `validation_error`. A database constraint error is not returned as 500.
+- The create body accepts an optional boolean `async`, default `false`. A value that is not a boolean returns 400 `validation_error`. Any other unknown top-level key is still refused with 400 `validation_error`.
+- With `async: true` the create returns 202 and the same item body as a sync create. The row is stored `queued` and is not run inside the request. A sync create returns 201 for a new row and 200 for an idempotent replay, as before.
+- A background worker claims one `queued` row with one conditional `UPDATE ... WHERE id = ? AND status = 'queued'` inside an immediate transaction. Exactly one claimant sees a row count of one and runs the job. A second claimant gets no row and skips it. `POST /api/executions/{id}/run` stays synchronous and unchanged.
+- A `queued` row survives a restart. The next worker run, or `POST /api/executions/{id}/recover`, picks it up. `GET /api/executions/{id}` shows `queued`, `running`, `succeeded` or `failed` with the stored result or error.
 - The create body accepts an optional `operation` string, default `workflow.execution`. An operation name that is not registered returns 400 `validation_error`, and the message lists the known operation names. The create response includes `operation`.
 - `GET /api/projects/{project}/executions` accepts a project id or slug. Each item has `id`, `status`, `attempt_count`, `created_at`, `operation`, `failure_code`, `max_attempts` and `error`. `error` is a short one-line string from the stored error JSON, or `null`.
 - `GET /api/executions/{id}` returns the same item fields plus `project_id` and `domain`.
