@@ -216,6 +216,15 @@ python -m chaosmind.cli executions show "$EXECUTION" --db "$DB"
 
 The web page served by `python -m inqoris serve` has an Executions section. Enter a project id, choose a status, click Refresh to list rows, and click Retry on a failed row.
 
+To check this section in a real browser with no extra libraries, start Chrome headless with a remote debugging port, then run the Node script (Node 24 or later):
+
+```bash
+"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --remote-debugging-port=9222 --user-data-dir=<temp dir> --no-first-run --disable-gpu about:blank &
+node scripts/ui_check.mjs --cdp http://127.0.0.1:9222 --url http://127.0.0.1:8000 --project <project-id> --user <username> --password <password> [--screenshot <path>]
+```
+
+The script signs in, opens the Executions tab, fills the project field with the project id, clicks Refresh, prints the table HTML and row count, clicks Retry on a failed row, and exits non-zero if any step fails.
+
 ## Where to read next
 
 - [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) — the task model and the metrics in detail.
