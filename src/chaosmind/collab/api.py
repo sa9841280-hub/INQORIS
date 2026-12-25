@@ -764,6 +764,7 @@ class PlatformAPI:
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)", "required", self._h_get_execution)
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)/steps", "required", self._h_list_execution_steps)
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)/children", "required", self._h_list_execution_children)
+        r("GET", r"/api/operations", "required", self._h_list_operations)
         r("GET", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_list_project_executions)
         r("POST", r"/api/executions/(?P<execution_id>[^/]+)/retry", "required", self._h_retry_execution_lifecycle)
         r("POST", r"/api/projects/(?P<project>[^/]+)/executions/reconcile", "required", self._h_lifecycle_reconcile)
@@ -1520,6 +1521,11 @@ class PlatformAPI:
         steps = list_execution_steps(self.service.db, execution_id)
         return 200, {"execution_id": execution_id, "steps": steps,
                      "count": len(steps)}
+
+    def _h_list_operations(self, ctx):
+        """Return the operation names the registry exposes."""
+        from .operations import names as operation_names
+        return 200, {"operations": list(operation_names())}
 
     def _h_list_execution_children(self, ctx):
         params = ctx.get("params") or {}

@@ -185,7 +185,7 @@
       showView(view);
       if (view === "discover") loadDiscover();
       if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
-      if (view === "executions") loadExecutions();
+      if (view === "executions") { loadOperationOptions(); loadExecutions(); }
       if (view === "organizations") loadOrganizations();
       if (view === "autonomous") loadAutonomous();
       if (view === "knowledge") loadKnowledge();
@@ -1969,20 +1969,53 @@
       table.appendChild(tbody);
       host.appendChild(table);
     }
-    var links = [];
-    if (row.parent_execution_id) links.push("parent " + oneLine(row.parent_execution_id));
-    if (Array.isArray(row.child_execution_ids)) {
-      row.child_execution_ids.forEach(function (childId) {
-        links.push("child " + oneLine(childId));
+    host.appendChild(el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: "parent"}),
+      el("span", {id: "execution-detail-parent", class: "detail-value",
+                  text: row.parent_execution_id ? oneLine(row.parent_execution_id) : "none"})
+    ]));
+    host.appendChild(el("h4", {text: "Children"}));
+    var childrenHost = el("div", {id: "execution-detail-children-host"});
+    childrenHost.appendChild(el("p", {class: "meta", text: "Loading children..."}));
+    host.appendChild(childrenHost);
+    api("/api/executions/" + encodeURIComponent(row.id) + "/children")
+      .then(function (data) {
+        if (executionDetailId !== row.id) return;
+        clear(childrenHost);
+        var children = (data && data.children) || [];
+        if (!children.length) {
+          childrenHost.appendChild(el("p", {id: "execution-detail-children-empty",
+                                            class: "meta", text: "no children"}));
+          return;
+        }
+        var table = el("table", {id: "execution-detail-children", class: "table"});
+        var headRow = el("tr");
+        ["id", "operation", "status", "attempt", "created"].forEach(function (name) {
+          headRow.appendChild(el("th", {text: name}));
+        });
+        var thead = el("thead");
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+        var tbody = el("tbody");
+        children.forEach(function (child) {
+          var tr = el("tr", {class: "row-clickable", title: "Open child execution",
+                             onclick: function () { openExecutionDetail(child.id); }});
+          tr.appendChild(el("td", {text: child.id || "-"}));
+          tr.appendChild(el("td", {text: child.operation || "-"}));
+          tr.appendChild(el("td", {text: child.status || "-"}));
+          tr.appendChild(el("td", {text: child.attempt_count === null || child.attempt_count === undefined ? "-" : String(child.attempt_count)}));
+          tr.appendChild(el("td", {text: child.created_at || "-"}));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        childrenHost.appendChild(table);
+      })
+      .catch(function (err) {
+        if (executionDetailId !== row.id) return;
+        clear(childrenHost);
+        childrenHost.appendChild(el("p", {id: "execution-detail-children-empty", class: "meta",
+          text: oneLine(err && err.message ? err.message : "Could not load children.")}));
       });
-    }
-    if (links.length) {
-      host.appendChild(el("p", {id: "execution-detail-links", class: "meta",
-                                text: "Linked executions: " + links.join(", ")}));
-    } else {
-      host.appendChild(el("p", {id: "execution-detail-links", class: "meta",
-                                text: "No parent or child execution link is stored for this execution."}));
-    }
   }
 
   function openExecutionDetail(executionId) {
@@ -2036,6 +2069,57 @@
         setExecutionsMessage(err && err.message ? err.message : "Retry was refused.", true);
       });
   }
+
+  function loadOperationOptions() {
+    var select = $("execution-create-operation");
+    return api("/api/operations").then(function (data) {
+      var names = (data && data.operations) || [];
+      clear(select);
+      names.forEach(function (name) {
+        select.appendChild(el("option", {value: name, text: name}));
+      });
+      if (names.indexOf("workflow.execution") >= 0) select.value = "workflow.execution";
+      return names;
+    }).catch(function (err) {
+      setExecutionsMessage(err && err.message ? err.message : "Could not load operations.", true);
+      return [];
+    });
+  }
+
+  $("execution-create-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var project = $("execution-create-project").value.trim();
+    var operation = $("execution-create-operation").value;
+    var parent = $("execution-create-parent").value.trim();
+    var box = $("execution-create-message");
+    box.className = "meta";
+    box.textContent = "";
+    if (!project) {
+      box.className = "error";
+      box.textContent = "Enter a project id to start a run.";
+      return;
+    }
+    var body = {
+      domain: "software_debugging",
+      request: {},
+      operation: operation || "workflow.execution",
+      idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+    };
+    if (parent) body.parent_execution_id = parent;
+    api("/api/projects/" + encodeURIComponent(project) + "/executions", {
+      method: "POST", body: body
+    }).then(function (created) {
+      $("executions-project").value = project;
+      $("execution-create-project").value = project;
+      $("execution-create-parent").value = "";
+      box.textContent = "Started run " + created.id + ".";
+      loadExecutions();
+      openExecutionDetail(created.id);
+    }).catch(function (err) {
+      box.className = "error";
+      box.textContent = err && err.message ? err.message : "Could not start the run.";
+    });
+  });
 
   $("executions-refresh-btn").addEventListener("click", loadExecutions);
 

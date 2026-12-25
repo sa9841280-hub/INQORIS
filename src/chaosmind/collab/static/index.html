@@ -298,6 +298,18 @@
           </label>
           <button id="executions-refresh-btn" class="secondary">Refresh</button>
         </div>
+        <div class="card">
+          <form id="execution-create-form" class="inline-form">
+            <h3>Start a run</h3>
+            <div class="row wrap">
+              <label>Project id <input id="execution-create-project" name="project" placeholder="Project id"></label>
+              <label>Operation <select id="execution-create-operation" name="operation"></select></label>
+              <label>Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id"></label>
+              <button type="submit">Start run</button>
+            </div>
+          </form>
+          <p id="execution-create-message" class="meta"></p>
+        </div>
         <p id="executions-message" class="meta"></p>
         <div class="card">
           <table id="executions-table" class="table">

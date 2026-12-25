@@ -249,7 +249,12 @@ class RetryAndEscapeTests(OperationUiTestBase):
         self.assertIsNone(detail["parent_execution_id"])
         self.assertNotIn("child_execution_ids", detail)
         source = self._get("/static/app.js")[2].decode("utf-8")
-        self.assertIn("No parent or child execution link is stored", source)
+        # The old gap sentence is gone; the panel shows the parent line and
+        # the children table from the real route.
+        self.assertNotIn("No parent or child execution link is stored", source)
+        self.assertIn('id: "execution-detail-parent"', source)
+        self.assertIn('id: "execution-detail-children"', source)
+        self.assertIn('"/children"', source)
         self.assertIn("row.parent_execution_id", source)
 
 

@@ -17,6 +17,12 @@
  * detail panel before and after, and exits non-zero on any failure.
  */
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 function parseArgs(argv) {
   const out = {};
@@ -36,22 +42,187 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const cdpBase = args.cdp || process.env.UI_CHECK_CDP || "http://127.0.0.1:9222";
-const pageUrl = args.url || process.env.UI_CHECK_URL;
-const project = args.project || process.env.UI_CHECK_PROJECT;
-const user = args.user || process.env.UI_CHECK_USER;
-const password = args.password || process.env.UI_CHECK_PASSWORD;
-const screenshotPath = args.screenshot || null;
+let cdpBase = args.cdp || process.env.UI_CHECK_CDP || "http://127.0.0.1:9222";
+let pageUrl = args.url || process.env.UI_CHECK_URL;
+let project = args.project || process.env.UI_CHECK_PROJECT;
+let user = args.user || process.env.UI_CHECK_USER;
+let password = args.password || process.env.UI_CHECK_PASSWORD;
+let screenshotPath = args.screenshot || process.env.UI_CHECK_SCREENSHOT || null;
 const timeoutMs = Number(args.timeout || 30000);
-
-if (!pageUrl || !project || !user || !password) {
-  console.error("missing --url, --project, --user or --password");
-  process.exit(2);
-}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const children = [];
+process.on("exit", () => {
+  for (const child of children) {
+    try { child.kill(); } catch (err) { /* already gone */ }
+  }
+});
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const port = probe.address().port;
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+function httpRequest(method, url, body, token) {
+  return new Promise((resolve, reject) => {
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const headers = { Accept: "application/json" };
+    if (payload) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = String(payload.length);
+    }
+    if (token) headers.Authorization = "Bearer " + token;
+    const req = http.request(url, { method, headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { text += chunk; });
+      res.on("end", () => resolve({ status: res.statusCode, text }));
+    });
+    req.on("error", reject);
+    req.setTimeout(20000, () => req.destroy(new Error("request timeout: " + method + " " + url)));
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function waitForHttp(url, label, limitMs) {
+  const deadline = Date.now() + (limitMs || 60000);
+  let last = "";
+  while (Date.now() < deadline) {
+    try {
+      const res = await httpRequest("GET", url);
+      if ((res.status >= 200 && res.status < 400) || res.status === 404 || res.status === 401) return true;
+      last = "status " + res.status;
+    } catch (err) {
+      last = String(err && err.message ? err.message : err);
+    }
+    await sleep(200);
+  }
+  throw new Error("timeout waiting for " + label + "; last error: " + last);
+}
+
+function findChrome() {
+  const candidates = [
+    process.env.UI_CHECK_CHROME,
+    process.env.CHROME_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { if (fs.existsSync(candidate)) return candidate; } catch (err) { /* skip */ }
+  }
+  return null;
+}
+
+/* Start a real server on a temp database, seed two runs, then start Chrome.
+ * "node scripts/ui_check.mjs" with no arguments runs this path. */
+async function bootstrap() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const repoRoot = path.resolve(here, "..");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "inqoris-ui-check-"));
+  const dbPath = path.join(tmp, "platform.db");
+  const storageDir = path.join(tmp, "uploads");
+  const analysisRoot = path.join(tmp, "analysis");
+  const srcDir = path.join(analysisRoot, "src");
+  const outDir = path.join(analysisRoot, "out");
+  fs.mkdirSync(srcDir, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(srcDir, "sample.py"),
+    "def check(value):\n    if value is None:\n        raise ValueError('missing')\n    return value\n");
+
+  const port = await freePort();
+  const env = Object.assign({}, process.env, {
+    CHAOSMIND_ANALYSIS_ROOTS: analysisRoot,
+    PYTHONPATH: [path.join(repoRoot, "src"), process.env.PYTHONPATH || ""]
+      .filter(Boolean).join(path.delimiter),
+  });
+  const python = process.env.UI_CHECK_PYTHON || process.env.PYTHON || "python";
+  const serverCode = "from chaosmind.collab.server import serve\n" +
+    "serve(db_path=" + JSON.stringify(dbPath) +
+    ", storage_dir=" + JSON.stringify(storageDir) +
+    ", host='127.0.0.1', port=" + port + ")\n";
+  const server = spawn(python, ["-c", serverCode],
+    { cwd: repoRoot, env, stdio: ["ignore", "pipe", "pipe"] });
+  children.push(server);
+  let serverLog = "";
+  server.stdout.on("data", (chunk) => { serverLog += chunk.toString(); });
+  server.stderr.on("data", (chunk) => { serverLog += chunk.toString(); });
+  const base = "http://127.0.0.1:" + port;
+  try {
+    await waitForHttp(base + "/", "platform server on the temp database", 60000);
+  } catch (err) {
+    throw new Error(err.message + "\nserver output:\n" + serverLog);
+  }
+
+  const call = async (method, pathname, body, token) => {
+    const res = await httpRequest(method, base + pathname, body, token);
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(method + " " + pathname + " -> " + res.status + " " + res.text);
+    }
+    return res.text ? JSON.parse(res.text) : null;
+  };
+
+  const username = "uicheck";
+  const secret = "password123";
+  const reg = await call("POST", "/api/auth/register",
+    { username, email: "uicheck@example.com", password: secret });
+  const token = reg.token;
+  const proj = await call("POST", "/api/projects",
+    { name: "UI Check Project", visibility: "private" }, token);
+  const review = await call("POST", "/api/projects/" + proj.id + "/executions",
+    { domain: "software_debugging", request: { root: srcDir, out_dir: outDir, files: [] },
+      idempotency_key: "ui-check-review", operation: "workflow.code.review" }, token);
+  await call("POST", "/api/executions/" + review.id + "/run", {}, token);
+  const htmlKey = "<img src=x onerror=alert(1)>";
+  const failed = await call("POST", "/api/projects/" + proj.id + "/executions",
+    { domain: "software_debugging", request: { [htmlKey]: 1 },
+      idempotency_key: "ui-check-failed", max_attempts: 1 }, token);
+  await call("POST", "/api/executions/" + failed.id + "/run", {}, token);
+
+  const chromePath = findChrome();
+  if (!chromePath) {
+    throw new Error("Chrome not found; set UI_CHECK_CHROME to the browser path");
+  }
+  const cdpPort = await freePort();
+  const profile = path.join(tmp, "chrome-profile");
+  const chrome = spawn(chromePath, [
+    "--headless=new", "--remote-debugging-port=" + cdpPort,
+    "--user-data-dir=" + profile, "--no-first-run", "--disable-gpu",
+    "--no-sandbox", "--disable-dev-shm-usage",
+    "about:blank",
+  ], { stdio: "ignore" });
+  children.push(chrome);
+  await waitForHttp("http://127.0.0.1:" + cdpPort + "/json/version", "Chrome debug port", 60000);
+
+  cdpBase = "http://127.0.0.1:" + cdpPort;
+  pageUrl = base;
+  project = proj.id;
+  user = username;
+  password = secret;
+  if (!screenshotPath) screenshotPath = path.join(tmp, "executions-lineage.png");
+  console.log("BOOTSTRAP_DB=" + dbPath);
+  console.log("BOOTSTRAP_URL=" + pageUrl);
+}
+
+
 async function main() {
+  if (!pageUrl) {
+    await bootstrap();
+  } else if (!project || !user || !password) {
+    console.error("missing --project, --user or --password");
+    process.exit(2);
+  }
   const listUrl = cdpBase.replace(/\/$/, "") + "/json/list";
   const listRes = await fetch(listUrl);
   if (!listRes.ok) throw new Error("CDP /json/list returned " + listRes.status);
@@ -291,8 +462,11 @@ async function main() {
   if (!detail.values.includes("workflow.code.review")) {
     throw new Error("detail panel does not show the operation: " + JSON.stringify(detail.values));
   }
-  if (!detail.text.includes("No parent or child execution link is stored")) {
-    throw new Error("detail panel does not state the parent/child link limit: " + detail.text);
+  if (detail.text.includes("No parent or child execution link is stored")) {
+    throw new Error("the old parent/child gap sentence is still in the detail panel: " + detail.text);
+  }
+  if (!detail.labels.includes("parent")) {
+    throw new Error("detail panel has no parent line: " + JSON.stringify(detail.labels));
   }
   console.log("DETAIL_OPERATION_SHOWN=true");
   console.log("DETAIL_STEPS_SHOWN=true");
@@ -411,9 +585,99 @@ async function main() {
   console.log("DETAIL_ATTEMPTS_AFTER=" + detailAfterRetry.attempts);
   console.log("DETAIL_RELOADED_AFTER_RETRY=true");
 
+
+  // 6. Start a root run and a child run from the form, then check the lineage.
+  await openExecutionsTab(true);
+  await evaluate(`(() => {
+    const input = document.getElementById("execution-create-project");
+    input.value = ${JSON.stringify(project)};
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  })()`);
+  await waitFor(
+    `document.querySelectorAll("#execution-create-operation option").length > 0`,
+    "operation options from the registry");
+  const formOperations = await evaluate(
+    `Array.from(document.querySelectorAll("#execution-create-operation option")).map((o) => o.value)`);
+  console.log("FORM_OPERATIONS=" + JSON.stringify(formOperations));
+  if (formOperations.indexOf("workflow.execution") < 0) {
+    throw new Error("workflow.execution missing from the operation select: " + JSON.stringify(formOperations));
+  }
+
+  const submitForm = async (parentId) => {
+    await evaluate(`(() => {
+      document.getElementById("execution-create-parent").value = ${JSON.stringify(parentId || "")};
+      document.getElementById("execution-create-form").requestSubmit();
+      return true;
+    })()`);
+    const text = await waitFor(`(() => {
+      const box = document.getElementById("execution-create-message");
+      if (!box) return null;
+      if ((box.className || "").includes("error") && box.textContent) {
+        throw new Error("create form error: " + box.textContent);
+      }
+      return box.textContent && box.textContent.indexOf("Started run ") === 0 ? box.textContent : null;
+    })()`, "create form success message");
+    return text.replace("Started run ", "").replace(".", "").trim();
+  };
+
+  const rootId = await submitForm("");
+  console.log("ROOT_CREATED=" + rootId);
+  await waitFor(`!!window.__uiCheckRow(${JSON.stringify(rootId)})`, "root row in the table");
+  await waitFor(`(() => {
+    const host = document.getElementById("execution-detail");
+    return !!host && !host.classList.contains("hidden") && host.innerText.indexOf(${JSON.stringify(rootId)}) >= 0;
+  })()`, "root execution detail open");
+
+  const childId = await submitForm(rootId);
+  console.log("CHILD_CREATED=" + childId);
+  await waitFor(`!!window.__uiCheckRow(${JSON.stringify(childId)})`, "child row in the table");
+
+  await evaluate(`window.__uiCheckClickRow(${JSON.stringify(childId)})`);
+  const parentLine = await waitFor(`(() => {
+    const node = document.getElementById("execution-detail-parent");
+    if (!node) return null;
+    const text = node.textContent.trim();
+    return text === ${JSON.stringify(rootId)} ? text : null;
+  })()`, "child parent line showing the root id");
+  console.log("CHILD_PARENT_LINE=" + parentLine);
+
+  await evaluate(`window.__uiCheckClickRow(${JSON.stringify(rootId)})`);
+  const childrenState = await waitFor(`(() => {
+    const table = document.getElementById("execution-detail-children");
+    if (!table) return null;
+    const rows = Array.from(table.querySelectorAll("tbody tr")).map((tr) =>
+      Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim()));
+    return rows.length ? { count: rows.length, rows } : null;
+  })()`, "children table on the root run");
+  console.log("CHILDREN_COUNT=" + childrenState.count);
+  console.log("CHILDREN_ROWS=" + JSON.stringify(childrenState.rows));
+  if (childrenState.count !== 1) {
+    throw new Error("expected exactly one child row: " + JSON.stringify(childrenState));
+  }
+  if (childrenState.rows[0][0] !== childId) {
+    throw new Error("children table id is not the child id: " + JSON.stringify(childrenState.rows[0]));
+  }
+  const lineageText = await evaluate(`document.getElementById("execution-detail").innerText`);
+  if (String(lineageText).includes("No parent or child execution link is stored")) {
+    throw new Error("the old gap sentence is still in the detail panel");
+  }
+  console.log("OLD_SENTENCE_GONE=true");
+
+  await evaluate(`(() => {
+    const host = document.getElementById("execution-detail");
+    if (host) host.scrollIntoView({ block: "start" });
+    return true;
+  })()`);
+  await sleep(300);
+  await takeScreenshot();
+  console.log("LINEAGE_SHOWN=true");
+  console.log("UI_EXIT=0");
+
   ws.close();
   return 0;
 }
+
 
 main().then((code) => process.exit(code)).catch((err) => {
   console.error("UI_CHECK_FAILED: " + (err && err.stack ? err.stack : String(err)));
