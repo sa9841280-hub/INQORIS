@@ -135,6 +135,12 @@ where noted.
 - `GET /api/executions/{id}/steps` returns the ordered step rows as `{"execution_id": ..., "steps": [...], "count": n}`. Each row has `step_name`, `operation`, `status` (`pending`, `succeeded`, `failed` or `skipped`), `attempt`, `error`, `started_at` and `finished_at`; the large `input_json` and `output_json` bodies are omitted. A non-workflow execution returns an empty `steps` list. Unknown execution returns 404 `not_found`.
 - Workflow retry resumes a failed execution. A step already `succeeded` in that execution is not run again; its stored output is reused. The failed step runs again with its attempt incremented, and later skipped steps can then run. If a step fails, the execution ends `failed` with a message that names the failed step and later steps are recorded `skipped`. See `docs/OPERATIONS.md` for the workflow contract and examples.
 
+## Recovery states and migration checks
+
+- `POST /api/workflow-executions/recover` marks stale `in_progress` idempotency keys `abandoned`. A `timeout_seconds` of 0 or less means every `in_progress` key is stale now; for that case the route does not compare two wall clock readings, so a clock step cannot hide a stale row. A positive timeout still compares the key's `created_at` with the clock.
+- `recover_stale_executions` moves a stale `running` lifecycle execution to `unknown` with error `{"reason": "stale heartbeat"}`. `unknown` means the outcome is not known. The retry route refuses it; an operator must reconcile it.
+- A fresh database migrates to schema version 30. The execution feature needs `workflow_executions`, `workflow_execution_steps`, `workflow_execution_keys` and `problem_workflows`. A database at version 28 or 29 upgrades to 30 and keeps its existing execution rows; version 29 rows keep their `operation` value, and version 28 rows get the default `workflow.execution`.
+
 ## Workspace execution UI
 
 - The Executions tab lists a project's executions with an Operation column from the list route. Click a row to open the detail panel: id, operation, status, attempts (`attempt_count` / `max_attempts`), failure code, error, and the steps from `GET /api/executions/{id}/steps` (step name, status, attempt, `started_at`, `finished_at`, error). An execution with no steps shows a `no steps` line.
