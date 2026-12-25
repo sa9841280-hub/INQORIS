@@ -98,3 +98,7 @@ def names() -> List[str]:
 
 
 register(WorkflowExecutionOperation())
+
+# Import the static code review operation so its registration runs next to the
+# workflow.execution registration.
+from . import operations_code_review  # noqa: E402,F401
