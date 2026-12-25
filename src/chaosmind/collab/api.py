@@ -1297,7 +1297,7 @@ class PlatformAPI:
         allowed_fields = {"domain", "Domain", "request", "Request",
                           "idempotency_key", "IdempotencyKey",
                           "max_attempts", "MaxAttempts",
-                          "operation", "Operation"}
+                          "operation", "Operation", "async", "Async"}
         unexpected = sorted(set(data) - allowed_fields)
         if unexpected:
             raise ValidationError("unexpected field: %s" % unexpected[0])
@@ -1305,6 +1305,12 @@ class PlatformAPI:
         request = data.get("request") or data.get("Request") or {}
         idempotency_key = data.get("idempotency_key") or data.get("IdempotencyKey") or ""
         max_attempts = data.get("max_attempts") or data.get("MaxAttempts") or 3
+        async_mode = data.get("async") if "async" in data else data.get("Async", False)
+        if async_mode is None:
+            async_mode = False
+        if not isinstance(async_mode, bool):
+            from .errors import ValidationError
+            raise ValidationError("async must be a boolean")
         if "operation" in data:
             operation = data["operation"]
         elif "Operation" in data:
@@ -1330,7 +1336,7 @@ class PlatformAPI:
             operation=operation,
         )
         is_replay = row.pop("_replay", False)
-        status_code = 200 if is_replay else 201
+        status_code = 200 if is_replay else (202 if async_mode else 201)
         return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"], "operation": row["operation"]}
 
     def _h_run_execution(self, ctx):
