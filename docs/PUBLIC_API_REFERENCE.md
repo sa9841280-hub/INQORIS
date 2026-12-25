@@ -122,8 +122,10 @@ where noted.
 ## Workflow execution API
 
 - `POST /api/projects/{project}/executions` accepts a project id or a project slug and resolves it to the real project id before it stores the row. An unknown project returns 404 `not_found`. A reference that is not a valid project id or slug shape returns 400 `validation_error`. A database constraint error is not returned as 500.
-- `GET /api/projects/{project}/executions` accepts a project id or slug. Each item has `id`, `status`, `attempt_count`, `created_at`, `failure_code`, `max_attempts` and `error`. `error` is a short one-line string from the stored error JSON, or `null`.
+- The create body accepts an optional `operation` string, default `workflow.execution`. An operation name that is not registered returns 400 `validation_error`, and the message lists the known operation names. The create response includes `operation`.
+- `GET /api/projects/{project}/executions` accepts a project id or slug. Each item has `id`, `status`, `attempt_count`, `created_at`, `operation`, `failure_code`, `max_attempts` and `error`. `error` is a short one-line string from the stored error JSON, or `null`.
 - `GET /api/executions/{id}` returns the same item fields plus `project_id` and `domain`.
+- The run route, the worker and retry use the operation name stored on the row. Schema version 29 adds `workflow_executions.operation`.
 
 ## Tenant boundaries
 
