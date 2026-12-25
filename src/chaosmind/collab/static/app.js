@@ -1876,8 +1876,10 @@
     var body = $("executions-body");
     clear(body);
     rows.forEach(function (row) {
-      var tr = el("tr");
+      var tr = el("tr", {class: "row-clickable", title: "Open execution detail",
+                         onclick: function () { openExecutionDetail(row.id); }});
       tr.appendChild(el("td", {text: row.id}));
+      tr.appendChild(el("td", {text: row.operation || "-"}));
       tr.appendChild(el("td", {text: row.status}));
       tr.appendChild(el("td", {text: row.attempt_count === null || row.attempt_count === undefined ? "-" : String(row.attempt_count)}));
       tr.appendChild(el("td", {text: row.created_at || "-"}));
@@ -1887,12 +1889,119 @@
         actionCell.appendChild(el("button", {
           class: "small",
           text: "Retry",
-          onclick: function () { retryExecution(row.id); }
+          onclick: function (event) {
+            if (event && event.stopPropagation) event.stopPropagation();
+            retryExecution(row.id);
+          }
         }));
       }
       tr.appendChild(actionCell);
       body.appendChild(tr);
     });
+  }
+
+  var executionDetailId = null;
+
+  function detailField(label, value) {
+    return el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: label}),
+      el("span", {class: "detail-value", text: value === null || value === undefined || value === "" ? "-" : String(value)})
+    ]);
+  }
+
+  function showExecutionDetailText(text) {
+    var host = $("execution-detail");
+    clear(host);
+    host.classList.remove("hidden");
+    host.appendChild(el("p", {class: "meta", text: oneLine(text)}));
+  }
+
+  function closeExecutionDetail() {
+    executionDetailId = null;
+    var host = $("execution-detail");
+    clear(host);
+    host.classList.add("hidden");
+  }
+
+  function renderExecutionDetail(row, steps) {
+    var host = $("execution-detail");
+    clear(host);
+    host.classList.remove("hidden");
+    host.appendChild(el("div", {class: "row between"}, [
+      el("h3", {text: "Execution " + oneLine(row.id)}),
+      el("button", {class: "secondary small", text: "Close", onclick: closeExecutionDetail})
+    ]));
+    var grid = el("div", {class: "detail-grid"});
+    grid.appendChild(detailField("id", row.id));
+    grid.appendChild(detailField("operation", row.operation));
+    grid.appendChild(detailField("status", row.status));
+    grid.appendChild(detailField("attempts", (row.attempt_count === null || row.attempt_count === undefined ? "-" : row.attempt_count)
+      + " / " + (row.max_attempts === null || row.max_attempts === undefined ? "-" : row.max_attempts)));
+    grid.appendChild(detailField("failure code", row.failure_code));
+    host.appendChild(grid);
+    host.appendChild(el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: "error"}),
+      el("span", {id: "execution-detail-error", class: "detail-value", text: row.error ? oneLine(row.error) : "-"})
+    ]));
+    host.appendChild(el("h4", {text: "Steps"}));
+    if (!steps || !steps.length) {
+      host.appendChild(el("p", {id: "execution-detail-steps-empty", class: "meta", text: "no steps"}));
+    } else {
+      var table = el("table", {id: "execution-detail-steps", class: "table"});
+      var headRow = el("tr");
+      ["step", "status", "attempt", "started", "finished", "error"].forEach(function (name) {
+        headRow.appendChild(el("th", {text: name}));
+      });
+      var thead = el("thead");
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      var tbody = el("tbody");
+      steps.forEach(function (step) {
+        var tr = el("tr");
+        tr.appendChild(el("td", {text: step.step_name || "-"}));
+        tr.appendChild(el("td", {text: step.status || "-"}));
+        tr.appendChild(el("td", {text: step.attempt === null || step.attempt === undefined ? "-" : String(step.attempt)}));
+        tr.appendChild(el("td", {text: step.started_at || "-"}));
+        tr.appendChild(el("td", {text: step.finished_at || "-"}));
+        tr.appendChild(el("td", {text: step.error ? oneLine(step.error) : "-"}));
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      host.appendChild(table);
+    }
+    var links = [];
+    if (row.parent_execution_id) links.push("parent " + oneLine(row.parent_execution_id));
+    if (Array.isArray(row.child_execution_ids)) {
+      row.child_execution_ids.forEach(function (childId) {
+        links.push("child " + oneLine(childId));
+      });
+    }
+    if (links.length) {
+      host.appendChild(el("p", {id: "execution-detail-links", class: "meta",
+                                text: "Linked executions: " + links.join(", ")}));
+    } else {
+      host.appendChild(el("p", {id: "execution-detail-links", class: "meta",
+                                text: "No parent or child execution link is stored for this execution."}));
+    }
+  }
+
+  function openExecutionDetail(executionId) {
+    executionDetailId = executionId;
+    showExecutionDetailText("Loading execution " + executionId + "...");
+    var base = "/api/executions/" + encodeURIComponent(executionId);
+    Promise.all([api(base), api(base + "/steps")])
+      .then(function (out) {
+        if (executionDetailId !== executionId) return;
+        renderExecutionDetail(out[0] || {}, (out[1] && out[1].steps) || []);
+      })
+      .catch(function (err) {
+        if (executionDetailId !== executionId) return;
+        showExecutionDetailText(err && err.message ? err.message : "Could not load execution detail.");
+      });
+  }
+
+  function refreshExecutionDetail() {
+    if (executionDetailId) openExecutionDetail(executionDetailId);
   }
 
   function loadExecutions() {
@@ -1922,7 +2031,7 @@
 
   function retryExecution(executionId) {
     api("/api/executions/" + encodeURIComponent(executionId) + "/retry", {method: "POST", body: {}})
-      .then(function () { loadExecutions(); })
+      .then(function () { loadExecutions(); refreshExecutionDetail(); })
       .catch(function (err) {
         setExecutionsMessage(err && err.message ? err.message : "Retry was refused.", true);
       });
