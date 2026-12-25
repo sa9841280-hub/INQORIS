@@ -50,7 +50,7 @@ Background execution worker (src/chaosmind/collab/execution_worker.py):
 - stop() stops polling, lets running jobs finish or hit the limit, leaves no row running. SIGINT and SIGTERM use the same stop path.
 - Config env vars: CHAOSMIND_WORKER_THREADS (default 2), CHAOSMIND_WORKER_POLL_INTERVAL (0.5), CHAOSMIND_WORKER_JOB_TIMEOUT (300), CHAOSMIND_WORKER_STALE_SECONDS (300), CHAOSMIND_WORKER_HEARTBEAT_INTERVAL (1.0), CHAOSMIND_WORKER_PROJECT (optional). DB path: CHAOSMIND_DB_PATH (default chaosmind_platform.db) or --db.
 - Run: PYTHONPATH=src python -m chaosmind.collab.execution_worker --threads 2 --once [--project <id>]; CLI subcommand: python -m chaosmind.cli worker --once.
-- Observability: one log line per state change on stderr with execution id, status, attempt, elapsed; stats() returns claimed, succeeded, failed, timed_out, skipped, recovered.
+- Observability: one log line per state change on stderr with execution id, status, attempt, elapsed; stats() returns claimed, succeeded, failed, timed_out, skipped, recovered. The three outcome counters (succeeded, failed, timed_out) are read from the claimed rows when stats() is called, so a caller that sees a final row always sees that row counted; claimed, skipped and recovered stay in memory. A timed out row is a failed row with failure_code timeout.
 - The HTTP run route is still synchronous; the worker is the asynchronous path. The route behaviour is unchanged.
 
 Operation framework (src/chaosmind/collab/operations.py):
