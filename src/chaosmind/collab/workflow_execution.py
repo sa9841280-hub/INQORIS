@@ -142,6 +142,13 @@ def recover_executions(
     if now is None:
         now = time.time()
     cutoff = now - timeout_seconds
+    # A zero (or negative) timeout means every in-progress row is stale now.
+    # Do not compare two wall clock readings for that case: a clock step
+    # between the claim write and this call must not hide a stale row.
+    try:
+        recover_all = float(timeout_seconds) <= 0
+    except (TypeError, ValueError):
+        recover_all = False
     recovered = 0
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
@@ -151,7 +158,7 @@ def recover_executions(
         ).fetchall()
         for row in rows:
             created = float(row["created_at"])
-            if created <= cutoff:
+            if recover_all or created <= cutoff:
                 reason = "timeout: execution exceeded %s seconds" % timeout_seconds
                 meta = json.dumps(
                     {"reason": reason, "recovered_at": now, "previous_status": "in_progress"},

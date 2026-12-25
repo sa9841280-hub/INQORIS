@@ -249,7 +249,12 @@ class ServiceLifecycleTests(WorkerServiceTestBase):
         status = self._status()
         self.assertEqual(status.returncode, 0, status.stdout)
         self.assertIn("status: running", status.stdout)
-        self.assertIn("restarts: %d" % state["restarts"], status.stdout)
+        # The counter can grow between the state read and the status call
+        # because the supervisor is live, so require at least that value.
+        restarts_line = [line for line in status.stdout.splitlines()
+                         if line.startswith("restarts: ")][0]
+        self.assertGreaterEqual(int(restarts_line.split(":", 1)[1]),
+                                state["restarts"])
 
     def test_03_clean_stop_does_not_count_as_restart(self):
         started = self._start()
