@@ -43,6 +43,7 @@ from .execution_lifecycle import (
     run_execution,
     retry_run,
     _require_project_contributor,
+    _resolve_project_id,
 )
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
@@ -72,6 +73,38 @@ class RawResponse:
 
 def _safe_filename_header(filename: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", filename)[:200] or "download"
+
+
+def _execution_error_text(error_json) -> Optional[str]:
+    if not error_json:
+        return None
+    data = error_json
+    if isinstance(error_json, str):
+        try:
+            data = json.loads(error_json)
+        except (TypeError, ValueError):
+            data = error_json
+    if isinstance(data, dict):
+        message = data.get("message") or data.get("reason")
+        error_type = data.get("type")
+        if message and error_type:
+            text = "%s: %s" % (error_type, message)
+        elif message:
+            text = str(message)
+        elif error_type:
+            text = str(error_type)
+        else:
+            text = json.dumps(data, sort_keys=True, default=str)
+    elif isinstance(data, str):
+        text = data
+    else:
+        text = json.dumps(data, sort_keys=True, default=str)
+    text = " ".join(str(text).split())
+    if not text:
+        return None
+    if len(text) > 300:
+        text = text[:297] + "..."
+    return text
 
 
 # handler_name -> (service_method, status_code)
@@ -1329,7 +1362,17 @@ class PlatformAPI:
                 raise NotFoundError("project not found")
             if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
                 raise ForbiddenError("insufficient project permission")
-        return 200, {"id": row["id"], "status": row["status"], "attempt_count": row["attempt_count"], "project_id": row["project_id"], "domain": row["domain"]}
+        return 200, {
+            "id": row["id"],
+            "status": row["status"],
+            "attempt_count": row["attempt_count"],
+            "project_id": row["project_id"],
+            "domain": row["domain"],
+            "created_at": row["created_at"],
+            "failure_code": row["failure_code"],
+            "max_attempts": row["max_attempts"],
+            "error": _execution_error_text(row.get("error_json")),
+        }
 
     def _h_list_project_executions(self, ctx):
         params = ctx.get("params") or {}
@@ -1345,10 +1388,19 @@ class PlatformAPI:
         if status_filter and status_filter not in valid_statuses:
             from .errors import ValidationError
             raise ValidationError("invalid status value")
-        rows = list_executions(self.service.db, project_reference=project, status=status_filter, limit=limit, offset=0)
+        project_id = _resolve_project_id(self.service.db, project)
+        rows = list_executions(self.service.db, project_reference=project_id, status=status_filter, limit=limit, offset=0)
         result = []
         for row in rows:
-            result.append({"id": row["id"], "status": row["status"], "attempt_count": row["attempt_count"], "created_at": row["created_at"]})
+            result.append({
+                "id": row["id"],
+                "status": row["status"],
+                "attempt_count": row["attempt_count"],
+                "created_at": row["created_at"],
+                "failure_code": row["failure_code"],
+                "max_attempts": row["max_attempts"],
+                "error": _execution_error_text(row.get("error_json")),
+            })
         return 200, {"results": result, "count": len(result)}
 
     def _h_retry_execution_lifecycle(self, ctx):

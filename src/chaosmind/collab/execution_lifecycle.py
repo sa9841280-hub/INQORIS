@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import sqlite3
 import time
 import uuid
 from typing import Any, Optional, Callable, Dict, List
@@ -13,7 +15,35 @@ from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError,
 from .operations import get as get_operation
 
 
-def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> None:
+_PROJECT_ID_SHAPE_RE = re.compile(r"^[0-9a-f]{32}$")
+_PROJECT_SLUG_SHAPE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _valid_project_reference_shape(project_reference: Any) -> bool:
+    if not isinstance(project_reference, str):
+        return False
+    if _PROJECT_ID_SHAPE_RE.match(project_reference):
+        return True
+    return (len(project_reference) <= 60
+            and bool(_PROJECT_SLUG_SHAPE_RE.match(project_reference)))
+
+
+def _resolve_project_id(db: Database, project_reference: str) -> str:
+    if not _valid_project_reference_shape(project_reference):
+        raise ValidationError("project reference must be a project id or slug")
+    with db.transaction() as conn:
+        project = conn.execute(
+            "SELECT id FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE",
+            (project_reference, project_reference),
+        ).fetchone()
+    if project is None:
+        raise NotFoundError("project %s not found" % project_reference)
+    return project["id"]
+
+
+def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> str:
+    if not _valid_project_reference_shape(project_reference):
+        raise ValidationError("project reference must be a project id or slug")
     with db.transaction() as conn:
         user = conn.execute("SELECT * FROM users WHERE id = ?", (actor_id,)).fetchone()
         if user is None:
@@ -24,13 +54,14 @@ def _require_project_contributor(db: Database, project_reference: str, actor_id:
         if project is None:
             raise NotFoundError("project %s not found" % project_reference)
         if project["owner_id"] == user["id"]:
-            return
+            return project["id"]
         member_role = conn.execute("SELECT role FROM project_members WHERE project_id = ? AND user_id = ?", (project["id"], user["id"])).fetchone()
         if member_role is None:
             raise ForbiddenError("insufficient project permission")
         role = member_role["role"]
         if role not in ("contributor", "admin", "owner"):
             raise ForbiddenError("insufficient project permission")
+        return project["id"]
 
 
 def _ensure_table(conn) -> None:
@@ -136,7 +167,7 @@ def _save_problem_workflow_row(db: Database, execution_id: str, result: dict) ->
         conn.commit()
 
 
-def create_execution(
+def _create_execution_impl(
     db: Database,
     *,
     project_reference: str,
@@ -146,11 +177,11 @@ def create_execution(
     idempotency_key: str,
     max_attempts: int = 3,
 ) -> dict:
-    _require_project_contributor(db, project_reference, actor_id)
+    project_id = _require_project_contributor(db, project_reference, actor_id)
     _validate_execution_request(request)
     try:
         status, exec_id = start_execution(
-            db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, request_data=request
+            db, scope_id=project_id, execution_type="wf", idempotency_key=idempotency_key, request_data=request
         )
     except ConflictError as exc:
         raise ConflictError("idempotency key reused with different request") from exc
@@ -160,7 +191,7 @@ def create_execution(
         _ensure_table(conn)
         row = conn.execute(
             "SELECT * FROM workflow_executions WHERE project_id = ? AND idempotency_key = ?",
-            (project_reference, idempotency_key),
+            (project_id, idempotency_key),
         ).fetchone()
         if row is not None:
             return {
@@ -188,15 +219,15 @@ def create_execution(
         real_id = str(uuid.uuid4())
         conn.execute(
             "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (real_id, project_reference, None, actor_id, domain, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
+            (real_id, project_id, None, actor_id, domain, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
         )
         conn.commit()
     # Store the execution id in the idempotency key for replay
-    complete_execution(db, scope_id=project_reference, execution_type="wf", idempotency_key=idempotency_key, response={"execution_id": real_id, "attempts": 0, "retry_records": []})
+    complete_execution(db, scope_id=project_id, execution_type="wf", idempotency_key=idempotency_key, response={"execution_id": real_id, "attempts": 0, "retry_records": []})
     return {
         "_replay": False,
         "id": real_id,
-        "project_id": project_reference,
+        "project_id": project_id,
         "workflow_id": None,
         "actor_id": actor_id,
         "domain": domain,
@@ -215,6 +246,36 @@ def create_execution(
         "heartbeat_at": None,
         "finished_at": None,
     }
+
+
+def _constraint_error(exc: sqlite3.IntegrityError, project_reference: str):
+    detail = str(exc).lower()
+    if "foreign key" in detail:
+        return NotFoundError("project %s not found" % project_reference)
+    if "unique" in detail or "primary key" in detail:
+        return ConflictError("execution request conflicts with an existing execution")
+    return ValidationError("execution request violates a database constraint")
+
+
+def create_execution(
+    db: Database,
+    *,
+    project_reference: str,
+    actor_id: str,
+    domain: str,
+    request: dict,
+    idempotency_key: str,
+    max_attempts: int = 3,
+) -> dict:
+    try:
+        return _create_execution_impl(
+            db, project_reference=project_reference, actor_id=actor_id,
+            domain=domain, request=request, idempotency_key=idempotency_key,
+            max_attempts=max_attempts)
+    except sqlite3.IntegrityError as exc:
+        raise _constraint_error(exc, project_reference) from exc
+
+
 def claim_execution(db, execution_id):
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
