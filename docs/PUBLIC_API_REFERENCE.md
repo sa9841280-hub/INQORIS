@@ -185,7 +185,8 @@ Every execution and workflow route needs a session. Without one the API answers 
 - Retry shows on failed rows only. Retry reloads the list and the open detail panel.
 - The detail panel states that no parent or child execution link is stored, because the API has no such field. If a link field is added later, the panel renders it only when the data has it.
 - All rendered text comes from the server and is inserted with `textContent`. Server text is never assigned as HTML.
-- `scripts/ui_check.mjs` runs a headless Chrome check against a real server: it proves the operation text, the detail panel steps of a `workflow.code.review` execution, Retry on failed rows only, and text escaping of an error that contains HTML.
+- `scripts/ui_check.mjs` runs a headless Chrome check. With no arguments it starts a real server on a temp database, seeds two runs, starts headless Chrome, and then proves the operation text, the detail panel steps of a `workflow.code.review` execution, Retry on failed rows only, text escaping of an error that contains HTML, and the lineage: it starts a root run and a child run from the create form, checks the parent line on the child, checks the children table on the root, and fails if the old gap sentence appears. It prints `UI_EXIT=0` and a screenshot path. With `--url`, `--project`, `--user`, `--password` and `--cdp` it uses a server and a browser you started yourself.
+- `GET /api/operations` returns the operation registry names as `{"operations": [...]}`. The Executions tab fills its create form select from this route. The form posts to `POST /api/projects/{project}/executions` with an optional `parent_execution_id`, then reloads the table and opens the new run. The detail panel shows a parent line and a children table from `GET /api/executions/{id}/children`.
 
 ## Tenant boundaries
 
