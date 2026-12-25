@@ -113,7 +113,7 @@ class Phase104Governance(unittest.TestCase):
         self.assertEqual(decisions["total"], 1)
 
     def test_schema_version(self):
-        self.assertEqual(self.svc.db.schema_version(), 29)
+        self.assertEqual(self.svc.db.schema_version(), 30)
 
 
 if __name__ == "__main__":

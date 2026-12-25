@@ -102,3 +102,5 @@ register(WorkflowExecutionOperation())
 # Import the static code review operation so its registration runs next to the
 # workflow.execution registration.
 from . import operations_code_review  # noqa: E402,F401
+from . import operations_code_report  # noqa: E402,F401
+from . import operation_workflows  # noqa: E402,F401

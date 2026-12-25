@@ -1449,4 +1449,26 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        30,
+        "phase 19.5.8 cross-operation workflow steps",
+        """
+        CREATE TABLE IF NOT EXISTS workflow_execution_steps (
+            execution_id TEXT NOT NULL,
+            step_name TEXT NOT NULL,
+            operation TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('pending','succeeded','failed','skipped')),
+            attempt INTEGER NOT NULL DEFAULT 0,
+            input_json TEXT NOT NULL DEFAULT '{}',
+            output_json TEXT,
+            error TEXT,
+            started_at TEXT,
+            finished_at TEXT,
+            PRIMARY KEY (execution_id, step_name)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_execution_steps_execution
+            ON workflow_execution_steps(execution_id);
+        """,
+    ),
+
 ]

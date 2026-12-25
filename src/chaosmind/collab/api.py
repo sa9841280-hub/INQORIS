@@ -45,6 +45,7 @@ from .execution_lifecycle import (
     _require_project_contributor,
     _resolve_project_id,
 )
+from .operation_workflows import list_execution_steps
 from chaosmind.unified.registry import list_domains
 from chaosmind.core.workflow import WorkflowError, run_domain_workflow
 from chaosmind.models.registry import list_adapters
@@ -760,6 +761,7 @@ class PlatformAPI:
         r("POST", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_create_execution)
         r("POST", r"/api/executions/(?P<execution_id>[^/]+)/run", "required", self._h_run_execution)
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)", "required", self._h_get_execution)
+        r("GET", r"/api/executions/(?P<execution_id>[^/]+)/steps", "required", self._h_list_execution_steps)
         r("GET", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_list_project_executions)
         r("POST", r"/api/executions/(?P<execution_id>[^/]+)/retry", "required", self._h_retry_execution_lifecycle)
         r("POST", r"/api/projects/(?P<project>[^/]+)/executions/reconcile", "required", self._h_lifecycle_reconcile)
@@ -1384,6 +1386,27 @@ class PlatformAPI:
             "max_attempts": row["max_attempts"],
             "error": _execution_error_text(row.get("error_json")),
         }
+
+    def _h_list_execution_steps(self, ctx):
+        params = ctx.get("params") or {}
+        execution_id = params.get("execution_id")
+        if not execution_id:
+            from .errors import ValidationError
+            raise ValidationError("execution_id parameter required")
+        row = get_execution(self.service.db, execution_id=execution_id)
+        if row is None:
+            from .errors import NotFoundError
+            raise NotFoundError("execution not found")
+        from .errors import ForbiddenError
+        with self.service.db.transaction() as conn:
+            project_row = self.service._project_row(conn, row["project_id"])
+            if project_row is None:
+                raise NotFoundError("project not found")
+            if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
+                raise ForbiddenError("insufficient project permission")
+        steps = list_execution_steps(self.service.db, execution_id)
+        return 200, {"execution_id": execution_id, "steps": steps,
+                     "count": len(steps)}
 
     def _h_list_project_executions(self, ctx):
         params = ctx.get("params") or {}
