@@ -126,6 +126,7 @@ where noted.
 - `GET /api/projects/{project}/executions` accepts a project id or slug. Each item has `id`, `status`, `attempt_count`, `created_at`, `operation`, `failure_code`, `max_attempts` and `error`. `error` is a short one-line string from the stored error JSON, or `null`.
 - `GET /api/executions/{id}` returns the same item fields plus `project_id` and `domain`.
 - The run route, the worker and retry use the operation name stored on the row. Schema version 29 adds `workflow_executions.operation`.
+- Registered operations are `workflow.execution` (default) and `code.review.static`. `code.review.static` reviews a Python source tree through `analyze_program`: the request is `{"root": "<absolute directory>", "files": ["relative/path.py", ...], "max_findings": 200}`. `files` and `max_findings` are optional. The root must resolve inside `CHAOSMIND_ANALYSIS_ROOTS` (split with `os.pathsep`, default current working directory). An invalid request returns 400 `validation_error` with one clear message per error. The result is stored in the execution's `result_json` with `summary`, `findings`, `provenance`, `limits` and `generated_at`. Provenance is kept in the result JSON only because the collab layer has no generic per-execution evidence table. See `docs/OPERATIONS.md` for the operation contract and examples.
 
 ## Tenant boundaries
 

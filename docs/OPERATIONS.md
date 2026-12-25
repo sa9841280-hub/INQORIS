@@ -1,0 +1,169 @@
+# INQORIS operations
+
+An operation is a named unit of work that runs through the execution lifecycle.
+The contract and registry live in `src/chaosmind/collab/operations.py`.
+
+## Operation contract
+
+An operation is a class derived from `Operation` with:
+
+- `name`: a non-empty unique string.
+- `validate(request) -> list[str]`: returns human readable error strings. An
+  empty list means the request is valid. Use one clear message per error.
+- `run(context, request) -> dict`: runs the work and returns a JSON-serializable
+  result dict. Raise a clear exception for a fatal error; the lifecycle records
+  the execution row as `failed` with the error message.
+
+The registry functions are `register(operation)`, `get(name)` and `names()`.
+`get(name)` raises `LookupError` with the known operation names in the message
+when the name is not registered.
+
+An execution stores its operation name in `workflow_executions.operation`.
+`create_execution(..., operation="workflow.execution")` validates the name
+against the registry. `run_execution` loads the stored name and calls
+`get_operation(<stored name>)`; retry and the background worker use the same
+stored name with no signature changes. When the runner is `None`, the operation
+request is validated before the execution row is claimed. The result dict is
+stored in `workflow_executions.result_json`. A `problem_workflows` row is
+written only by the `workflow.execution` operation.
+
+## How to write an operation
+
+1. Create a module in `src/chaosmind/collab/` with a class derived from
+   `Operation`.
+2. Set a unique `name`.
+3. Implement `validate` with one clear message for each invalid condition.
+4. Implement `run` with the real service functions. Return a dict with plain
+   JSON values. Do not store secrets or objects that cannot be serialized.
+5. Call `register(YourOperation())` at module import.
+6. Import the module in `operations.py` next to the existing registration so
+   the operation is registered when the platform imports the registry.
+
+Rules for operations:
+
+- Validate before doing work. Do not use a different validation path in `run`.
+- Raise a clear exception for a missing or unreadable required resource so the
+  execution row records a readable failure.
+- Keep fatal errors and skippable items separate; a bad input file can go into
+  a result list such as `limits.skipped` when the operation contract says so.
+- Do not add a new HTTP route for an operation. Create an execution with
+  `"operation": "<name>"` and use the existing run, retry and worker paths.
+
+## `code.review.static`
+
+Module: `src/chaosmind/collab/operations_code_review.py`.
+
+This operation performs a static review of a Python source tree. It uses the
+real `chaosmind.analysis.cross_file.analyze_program` function. That function
+calls `analyze_tree` from `chaosmind.analysis.static_reasoning` first and then
+adds cross-file evidence from the program graph. `analyze_program` is used for
+every file count, including one file, so the output has one consistent shape
+and includes cross-file evidence for a package.
+
+### Request
+
+```json
+{
+  "root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis",
+  "files": ["cross_file.py", "static_reasoning.py"],
+  "max_findings": 200
+}
+```
+
+- `root` (required): an absolute path to an existing directory.
+- `files` (optional): a list of relative `.py` paths under `root`. When it is
+  omitted, the operation discovers every `.py` file under `root`, sorts the
+  paths, uses at most 200 files, and sets `limits.files_truncated` to `true`
+  when more than 200 files were found.
+- `max_findings` (optional): an integer from 1 to 500. The default is 200.
+
+`validate` refuses, with one clear message per error: a non-object request; an
+unknown key (the message names the key); a missing or empty `root`; a relative
+`root`; a `root` that is not an existing directory; a `root` outside the allowed
+base; `files` that is not a list; an absolute file path; a path with a `..`
+segment; more than 200 files; a file that is not `.py`; and `max_findings` that
+is not an integer from 1 to 500 (booleans are refused).
+
+The allowed base is the set of directories in the `CHAOSMIND_ANALYSIS_ROOTS`
+environment variable, split with `os.pathsep`. When the variable is unset, the
+allowed base is the current working directory of the process. Real resolved
+paths are compared, so a symlink or `..` cannot escape the allowed base.
+
+### Response
+
+The result dict has these keys:
+
+- `summary`: `files_analyzed`, `findings` (all findings found, before the cap),
+  `by_severity` and `analysis` (the analysis function name, `analyze_program`).
+- `findings`: a list of `id`, `severity`, `kind`, `file`, `line`, `message`.
+  `severity` is `high` for direct evidence, `medium` for inferred evidence and
+  `low` for heuristic evidence. Findings are ordered by severity, file, line and
+  id, and then capped at `max_findings`.
+- `provenance`: `root` (the resolved root) and `files`, each with `path`,
+  `sha256` and `bytes`.
+- `limits`: `max_files` (200), `max_findings`, `files_truncated`,
+  `findings_truncated` and `skipped`. Each skipped item has `path` and `reason`.
+  A file that cannot be decoded, for example invalid UTF-8, goes into `skipped`
+  and does not fail the run.
+- `generated_at`: ISO 8601 UTC timestamp.
+
+Real response values from a demo run against `src/chaosmind/analysis` through
+the HTTP execution lifecycle (`operation: "code.review.static"`, request
+`{"root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis"}`):
+
+```json
+{
+  "summary": {
+    "analysis": "analyze_program",
+    "by_severity": {"high": 0, "low": 0, "medium": 0},
+    "files_analyzed": 6,
+    "findings": 0
+  },
+  "limits": {
+    "files_truncated": false,
+    "findings_truncated": false,
+    "max_files": 200,
+    "max_findings": 200,
+    "skipped": []
+  },
+  "findings": [],
+  "provenance": {
+    "root": "C:\\Users\\austi\\OneDrive\\Desktop\\CHAOESMIND ALL\\AR TOOLS GLOBAL\\CHAOSMIND\\src\\chaosmind\\analysis",
+    "files": [
+      {"bytes": 107, "path": "__init__.py", "sha256": "f53546a78f40221961229e162a9900d790574751347ff939fa38856ba3303116"},
+      {"bytes": 13164, "path": "cross_file.py", "sha256": "3d73b9cadb43fe8927421d3cb8b7d3854a0157ea439a2c8b493d1cdef0e16017"},
+      {"bytes": 37144, "path": "program_graph.py", "sha256": "dd046446e9f10afa746b39da5635e16107224bf80708d853ead78142313c43fe"},
+      {"bytes": 10510, "path": "safety.py", "sha256": "d48a73e0884e7439652c279a319ad2aad573a2f1d87eb39ebc428f2306382d44"},
+      {"bytes": 6977, "path": "source.py", "sha256": "3f46258c4d6cb0587713e980a6cd982e0b628c095879ab4f4ee8125d06576d85"},
+      {"bytes": 33213, "path": "static_reasoning.py", "sha256": "a79b3d6db544760b556eb797ccec0c4316173700a5228423d1aa9f1bf77e7815"}
+    ]
+  },
+  "generated_at": "2026-12-25T03:04:33Z"
+}
+```
+
+Real finding from the test fixture (`pkg/app.py` calls the imported `add` with
+one argument):
+
+```json
+{
+  "file": "pkg/app.py",
+  "id": "cross_file_call_binding|pkg/app.py|5|5|total|missing required argument 'right'",
+  "kind": "cross_file_call_binding",
+  "line": 5,
+  "message": "cross-module call cannot bind to the imported signature: missing required argument 'right'",
+  "severity": "high"
+}
+```
+
+### Evidence storage
+
+There is no generic per-execution evidence table in the collab layer.
+`chaosmind.evidence_v2` is an in-memory record model, and the existing
+evidence storage belongs to investigations (`investigations.evidence_json`),
+knowledge reviews (`knowledge_review_evidence`), and agent runs
+(`agent_run_evidence`). This operation therefore keeps provenance in the
+result JSON only. It does not create an evidence record and does not add a new
+evidence subsystem. The provenance is in `workflow_executions.result_json`
+under `provenance`. `GET /api/executions/{id}` shows the row status; it does not
+return `result_json`.
