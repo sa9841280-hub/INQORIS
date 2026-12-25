@@ -135,6 +135,14 @@ where noted.
 - `GET /api/executions/{id}/steps` returns the ordered step rows as `{"execution_id": ..., "steps": [...], "count": n}`. Each row has `step_name`, `operation`, `status` (`pending`, `succeeded`, `failed` or `skipped`), `attempt`, `error`, `started_at` and `finished_at`; the large `input_json` and `output_json` bodies are omitted. A non-workflow execution returns an empty `steps` list. Unknown execution returns 404 `not_found`.
 - Workflow retry resumes a failed execution. A step already `succeeded` in that execution is not run again; its stored output is reused. The failed step runs again with its attempt incremented, and later skipped steps can then run. If a step fails, the execution ends `failed` with a message that names the failed step and later steps are recorded `skipped`. See `docs/OPERATIONS.md` for the workflow contract and examples.
 
+## Workspace execution UI
+
+- The Executions tab lists a project's executions with an Operation column from the list route. Click a row to open the detail panel: id, operation, status, attempts (`attempt_count` / `max_attempts`), failure code, error, and the steps from `GET /api/executions/{id}/steps` (step name, status, attempt, `started_at`, `finished_at`, error). An execution with no steps shows a `no steps` line.
+- Retry shows on failed rows only. Retry reloads the list and the open detail panel.
+- The detail panel states that no parent or child execution link is stored, because the API has no such field. If a link field is added later, the panel renders it only when the data has it.
+- All rendered text comes from the server and is inserted with `textContent`. Server text is never assigned as HTML.
+- `scripts/ui_check.mjs` runs a headless Chrome check against a real server: it proves the operation text, the detail panel steps of a `workflow.code.review` execution, Retry on failed rows only, and text escaping of an error that contains HTML.
+
 ## Tenant boundaries
 
 - A project, an organization, an investigation and an extension belong to one
