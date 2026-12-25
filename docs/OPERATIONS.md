@@ -183,6 +183,80 @@ missing or relative `out_dir`, an `out_dir` outside the allowed base (same
 `report_path`, `sha256`, `bytes`, `summary`, `findings` (the number rendered) and
 `generated_at`. The file contains the summary and every finding message.
 
+## Supervised worker service
+
+The worker can run as a supervised background service. The supervisor is a
+small process that runs the real `execution_worker` as its child.
+
+Commands:
+
+```bash
+python -m chaosmind.cli worker start [--threads N] [--interval S] [--db PATH]
+python -m chaosmind.cli worker status
+python -m chaosmind.cli worker stop
+```
+
+- `start` starts a detached supervisor, then prints the state directory and the
+  log path. The state directory is `CHAOSMIND_WORKER_STATE` when set, else
+  `.inqoris/worker` in the current directory.
+- `status` prints `status` (`running` or `stopped`), `pid`, `started_at`,
+  `restarts` and `log`. Exit code is 0 when running and 1 when stopped.
+- `stop` asks the supervisor to stop, waits for it, kills it if it does not
+  stop, and removes the pid file.
+- The supervisor restarts the child after an unexpected child exit. Each
+  restart goes into `worker.log` and the `restarts` counter in `worker.json`.
+  A clean stop is not a restart.
+- On start the child calls the real `recover_stale_executions` before its first
+  poll. A stale `running` row goes to `unknown` with reason `stale heartbeat`,
+  which is the documented state for an unknown outcome. It is not put back in
+  `queued`.
+
+Files in the state directory:
+
+- `worker.pid`: supervisor process id.
+- `worker.json`: status, supervisor pid, child pid, start time, restart count.
+- `worker.log`: supervisor and child log lines.
+
+### Reboot: Windows Task Scheduler
+
+Run once in an elevated Command Prompt. Change the paths to your install.
+
+```bat
+schtasks /create /tn INQORISWorker /sc onlogon /f /tr "cmd /c cd /d C:\path\to\CHAOSMIND && set PYTHONPATH=src && python -m chaosmind.cli worker start"
+```
+
+`/sc onlogon` starts the worker when the user signs in. `/sc onstart` starts it
+at boot but needs an account with a stored password. Remove the task with
+`schtasks /delete /tn INQORISWorker /f`. No task is created by this project.
+
+### Reboot: POSIX cron
+
+```cron
+@reboot cd /path/to/CHAOSMIND && PYTHONPATH=src python -m chaosmind.cli worker start >> .inqoris/worker/cron.log 2>&1
+```
+
+### Reboot: systemd
+
+```ini
+# ~/.config/systemd/user/inqoris-worker.service
+[Unit]
+Description=INQORIS execution worker
+
+[Service]
+WorkingDirectory=/path/to/CHAOSMIND
+Environment=PYTHONPATH=src
+ExecStart=/usr/bin/python3 -m chaosmind.collab.execution_worker --threads 2 --poll-interval 0.5
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
+```
+
+With systemd, `systemctl --user enable --now inqoris-worker` starts it at login
+and systemd does the restart handling. Do not run both the supervisor and the
+systemd unit on the same database.
+
 ## Workflow contract
 
 Module: `src/chaosmind/collab/operation_workflows.py`.
