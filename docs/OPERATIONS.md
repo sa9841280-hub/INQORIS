@@ -295,6 +295,13 @@ input_json, output_json, error, started_at, finished_at)`. `status` is one of
 `operation`, `status`, `attempt`, `error`, `started_at` and `finished_at`; the
 large `input_json` and `output_json` bodies are omitted.
 
+Execution lineage (schema version 31, migration 31): migration 31 adds
+`workflow_executions.parent_execution_id` (TEXT, NULL allowed) and the index
+`idx_workflow_executions_parent`. The column holds the execution that started
+this one, or NULL when nothing did. Rows written before the upgrade get NULL.
+`GET /api/executions/{id}/children` lists the direct children. The upgrade adds
+a column only, so existing rows stay readable and no backfill runs.
+
 ### `workflow.code.review`
 
 This workflow has two steps:

@@ -168,7 +168,16 @@ Every execution and workflow route needs a session. Without one the API answers 
 
 - `POST /api/workflow-executions/recover` marks stale `in_progress` idempotency keys `abandoned`. A `timeout_seconds` of 0 or less means every `in_progress` key is stale now; for that case the route does not compare two wall clock readings, so a clock step cannot hide a stale row. A positive timeout still compares the key's `created_at` with the clock.
 - `recover_stale_executions` moves a stale `running` lifecycle execution to `unknown` with error `{"reason": "stale heartbeat"}`. `unknown` means the outcome is not known. The retry route refuses it; an operator must reconcile it.
-- A fresh database migrates to schema version 30. The execution feature needs `workflow_executions`, `workflow_execution_steps`, `workflow_execution_keys` and `problem_workflows`. A database at version 28 or 29 upgrades to 30 and keeps its existing execution rows; version 29 rows keep their `operation` value, and version 28 rows get the default `workflow.execution`.
+- A fresh database migrates to schema version 31. The execution feature needs `workflow_executions`, `workflow_execution_steps`, `workflow_execution_keys` and `problem_workflows`. A database at version 28, 29 or 30 upgrades to 31 and keeps its existing execution rows; version 29 rows keep their `operation` value, version 28 rows get the default `workflow.execution`, and every older row gets `parent_execution_id` NULL. Migration 31 adds `workflow_executions.parent_execution_id` and the index `idx_workflow_executions_parent`.
+
+## Execution lineage
+
+- `POST /api/projects/{project}/executions` takes an optional `parent_execution_id`. The parent must exist (404 when it does not), must sit in the same project (400), must not form a cycle (400) and must not push the new row past depth 8 (400). A refused request reserves no idempotency key.
+- The depth rule: the parent chain may hold at most 7 ancestors, so the new row sits at depth 8 or less. The arithmetic is `ancestors > 7`, which refuses the ninth level.
+- The cycle rule: the server walks up from the parent and refuses the request when it meets the same id twice. A new row can never point at itself, so a cycle only appears in damaged data; the walk still refuses it.
+- The create, get and list responses carry `parent_execution_id`.
+- `GET /api/executions/{id}/children` needs the viewer role on the execution's project and returns the direct children with `id`, `operation`, `status`, `attempt_count` and `created_at`. It is a read and writes no audit row.
+- The workflow engine records steps in `workflow_execution_steps`. It does not create one execution per step, so no engine path sets a parent today.
 
 ## Workspace execution UI
 
