@@ -135,6 +135,16 @@ where noted.
 - `GET /api/executions/{id}/steps` returns the ordered step rows as `{"execution_id": ..., "steps": [...], "count": n}`. Each row has `step_name`, `operation`, `status` (`pending`, `succeeded`, `failed` or `skipped`), `attempt`, `error`, `started_at` and `finished_at`; the large `input_json` and `output_json` bodies are omitted. A non-workflow execution returns an empty `steps` list. Unknown execution returns 404 `not_found`.
 - Workflow retry resumes a failed execution. A step already `succeeded` in that execution is not run again; its stored output is reused. The failed step runs again with its attempt incremented, and later skipped steps can then run. If a step fails, the execution ends `failed` with a message that names the failed step and later steps are recorded `skipped`. See `docs/OPERATIONS.md` for the workflow contract and examples.
 
+## Execution route permissions
+
+Every execution and workflow route needs a session. Without one the API answers 401.
+
+- Read routes need the viewer role on the execution's project: `GET /api/executions/{id}`, `GET /api/executions/{id}/steps` and `GET /api/projects/{project}/executions`. A caller with no project role gets 403, except on a public project, which any signed-in user may read.
+- Write routes need the contributor role: `POST /api/projects/{project}/executions`, `POST /api/executions/{id}/run`, `POST /api/executions/{id}/retry`, `POST /api/projects/{project}/executions/recover` and `POST /api/projects/{project}/executions/reconcile`. A viewer or a non-member gets 403.
+- The project recover and reconcile routes change stale rows of the named project only.
+- The key routes `POST /api/workflow-executions/reconcile`, `/retry` and `/recover` take `scope_id` in the body. A `scope_id` that names a real project needs the contributor role on that project. Any other `scope_id` is an idempotency scope, not project data. `/recover` skips every scope that names a project the caller cannot contribute to, so its `count` can be 0 for that caller.
+- The actor of `POST /api/workflow-executions/reconcile` is the session user. A `reconciled_by` value in the body is ignored.
+
 ## Recovery states and migration checks
 
 - `POST /api/workflow-executions/recover` marks stale `in_progress` idempotency keys `abandoned`. A `timeout_seconds` of 0 or less means every `in_progress` key is stale now; for that case the route does not compare two wall clock readings, so a clock step cannot hide a stale row. A positive timeout still compares the key's `created_at` with the clock.
