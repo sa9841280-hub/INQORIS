@@ -180,8 +180,49 @@ class ExecutionWorker:
                 pass
 
     def stats(self) -> Dict[str, int]:
+        """Return the worker counters.
+
+        The three outcome counters are read back from the database for the
+        rows this worker claimed. The row is the single source of truth: a
+        reader that sees a row in its final state always sees that row in the
+        counts. A counter that is incremented after the row write leaves a
+        window where the row says ``succeeded`` and the counter still says 0,
+        which is what made the timeout test flaky.
+
+        ``claimed``, ``skipped`` and ``recovered`` stay in memory: they are
+        events, not row states.
+        """
         with self._state_lock:
-            return dict(self._stats)
+            claimed = self._stats["claimed"]
+            skipped = self._stats["skipped"]
+            recovered = self._stats["recovered"]
+            claimed_ids = list(self._claimed_ids)
+        succeeded = 0
+        failed = 0
+        timed_out = 0
+        for execution_id in claimed_ids:
+            try:
+                row = get_execution(self.db, execution_id)
+            except Exception:
+                continue
+            if not isinstance(row, dict):
+                continue
+            status = row.get("status")
+            if status == "succeeded":
+                succeeded += 1
+            elif status == "failed":
+                if row.get("failure_code") == "timeout":
+                    timed_out += 1
+                else:
+                    failed += 1
+        return {
+            "claimed": claimed,
+            "succeeded": succeeded,
+            "failed": failed,
+            "timed_out": timed_out,
+            "skipped": skipped,
+            "recovered": recovered,
+        }
 
     @property
     def claimed_ids(self) -> List[str]:
@@ -334,8 +375,6 @@ class ExecutionWorker:
                                failure_code="timeout")
             except Exception:
                 pass
-            with self._state_lock:
-                self._stats["timed_out"] += 1
             self._log(execution_id, "timed_out", attempt, elapsed)
             return
 
@@ -345,8 +384,6 @@ class ExecutionWorker:
                 record_failure(self.db, execution_id, exc)
             except Exception:
                 pass
-            with self._state_lock:
-                self._stats["failed"] += 1
             self._log(execution_id, "failed", attempt, elapsed)
             return
 
@@ -357,12 +394,10 @@ class ExecutionWorker:
         else:
             status = None
         if status == "succeeded":
-            with self._state_lock:
-                self._stats["succeeded"] += 1
+            # The count is read from the row in stats(), so a reader can never
+            # see the final row before the count.
             self._log(execution_id, "succeeded", attempt, elapsed)
         elif status == "failed":
-            with self._state_lock:
-                self._stats["failed"] += 1
             self._log(execution_id, "failed", attempt, elapsed)
         else:
             self._log(execution_id, str(status or "unknown"), attempt, elapsed)
@@ -454,6 +489,7 @@ def main(argv=None) -> int:
                or "chaosmind_platform.db")
     db = Database(db_path)
     worker = ExecutionWorker(db, config=cfg)
+    stats: Dict[str, int] = {}
     stop_signal = threading.Event()
     previous: Dict[Any, Any] = {}
 
@@ -489,8 +525,9 @@ def main(argv=None) -> int:
                 signal.signal(sig, handler)
             except Exception:
                 pass
+        stats = worker.stats()
         db.close()
-    print(json.dumps(worker.stats(), sort_keys=True), file=sys.stderr)
+    print(json.dumps(stats, sort_keys=True), file=sys.stderr)
     return 0
 
 
