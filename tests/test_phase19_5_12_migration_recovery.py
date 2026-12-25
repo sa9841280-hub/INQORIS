@@ -87,10 +87,10 @@ class MigrationTests(unittest.TestCase):
             "SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
         return {row[0] for row in rows}
 
-    def test_01_fresh_database_reaches_version_30_with_required_tables(self):
+    def test_01_fresh_database_reaches_version_31_with_required_tables(self):
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 30)
+            self.assertEqual(db.schema_version(), 31)
         finally:
             db.close()
         conn = sqlite3.connect(self.db_path)
@@ -135,7 +135,7 @@ class MigrationTests(unittest.TestCase):
             conn.close()
         db = Database(self.db_path)
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 30)
+        self.assertEqual(db.schema_version(), 31)
         row = get_execution(db, row_id)
         self.assertEqual(row["id"], row_id)
         self.assertEqual(row["status"], "succeeded")

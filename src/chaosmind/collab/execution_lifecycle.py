@@ -178,6 +178,43 @@ def _save_problem_workflow_row(db: Database, execution_id: str, result: dict) ->
         conn.commit()
 
 
+MAX_EXECUTION_DEPTH = 8
+
+
+def _check_parent(conn, project_id: str, parent_execution_id: str) -> None:
+    """Refuse a parent that is missing, in another project, cyclic or too deep.
+
+    The walk goes up the parent chain. The chain may hold at most
+    ``MAX_EXECUTION_DEPTH - 1`` ancestors, so the new row sits at depth 8 or
+    less.
+    """
+    if not isinstance(parent_execution_id, str) or not parent_execution_id:
+        raise ValidationError("parent_execution_id must be a non-empty string")
+    seen = set()
+    current = parent_execution_id
+    found = 0
+    ancestors = 0
+    while current:
+        if current in seen:
+            raise ValidationError("parent execution chain contains a cycle")
+        seen.add(current)
+        row = conn.execute(
+            "SELECT id, project_id, parent_execution_id FROM workflow_executions WHERE id = ?",
+            (current,)).fetchone()
+        if row is None:
+            if found == 0:
+                raise NotFoundError("parent execution not found")
+            raise ValidationError("parent execution chain is broken")
+        if found == 0 and row["project_id"] != project_id:
+            raise ValidationError("parent execution belongs to a different project")
+        found += 1
+        ancestors += 1
+        if ancestors > MAX_EXECUTION_DEPTH - 1:
+            raise ValidationError(
+                "execution depth limit of %d exceeded" % MAX_EXECUTION_DEPTH)
+        current = dict(row).get("parent_execution_id")
+
+
 def _create_execution_impl(
     db: Database,
     *,
@@ -188,10 +225,15 @@ def _create_execution_impl(
     idempotency_key: str,
     max_attempts: int = 3,
     operation: str = "workflow.execution",
+    parent_execution_id: Any = None,
 ) -> dict:
     project_id = _require_project_contributor(db, project_reference, actor_id)
     _validate_execution_request(request)
     operation_name = _resolve_operation_name(operation)
+    if parent_execution_id is not None:
+        with db.transaction() as conn:
+            _ensure_table(conn)
+            _check_parent(conn, project_id, parent_execution_id)
     try:
         status, exec_id = start_execution(
             db, scope_id=project_id, execution_type="wf", idempotency_key=idempotency_key, request_data=request
@@ -224,6 +266,7 @@ def _create_execution_impl(
                 "result_json": row["result_json"],
                 "error_json": row["error_json"],
                 "progress_json": row["progress_json"],
+                "parent_execution_id": dict(row).get("parent_execution_id"),
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
                 "started_at": row["started_at"],
@@ -232,8 +275,8 @@ def _create_execution_impl(
             }
         real_id = str(uuid.uuid4())
         conn.execute(
-            "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
+            "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, parent_execution_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", parent_execution_id, now_iso, now_iso),
         )
         conn.commit()
     # Store the execution id in the idempotency key for replay
@@ -255,6 +298,7 @@ def _create_execution_impl(
         "result_json": None,
         "error_json": None,
         "progress_json": "{}",
+        "parent_execution_id": parent_execution_id,
         "created_at": now_iso,
         "updated_at": now_iso,
         "started_at": None,
@@ -282,12 +326,14 @@ def create_execution(
     idempotency_key: str,
     max_attempts: int = 3,
     operation: str = "workflow.execution",
+    parent_execution_id: Any = None,
 ) -> dict:
     try:
         return _create_execution_impl(
             db, project_reference=project_reference, actor_id=actor_id,
             domain=domain, request=request, idempotency_key=idempotency_key,
-            max_attempts=max_attempts, operation=operation)
+            max_attempts=max_attempts, operation=operation,
+            parent_execution_id=parent_execution_id)
     except sqlite3.IntegrityError as exc:
         raise _constraint_error(exc, project_reference) from exc
 
@@ -449,7 +495,8 @@ def get_execution(db, execution_id):
         row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
         if row is None:
             raise NotFoundError("execution %s not found" % execution_id)
-        return {"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]}
+        parent_id = dict(row).get("parent_execution_id")
+        return {"id": row["id"], "parent_execution_id": parent_id, "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]}
 
 
 def list_executions(db, project_reference, status=None, limit=50, offset=0):
@@ -463,4 +510,18 @@ def list_executions(db, project_reference, status=None, limit=50, offset=0):
         sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
         rows = conn.execute(sql, params).fetchall()
-        return [{"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]} for row in rows]
+        return [{"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "parent_execution_id": dict(row).get("parent_execution_id"), "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]} for row in rows]
+
+
+def list_execution_children(db, execution_id, limit=200):
+    """Return the direct child executions of *execution_id*."""
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        rows = conn.execute(
+            "SELECT id, operation, status, attempt_count, created_at "
+            "FROM workflow_executions WHERE parent_execution_id = ? "
+            "ORDER BY created_at ASC, id ASC LIMIT ?",
+            (execution_id, limit)).fetchall()
+        return [{"id": row["id"], "operation": row["operation"],
+                 "status": row["status"], "attempt_count": row["attempt_count"],
+                 "created_at": row["created_at"]} for row in rows]

@@ -39,6 +39,7 @@ from .workflow_execution import (
 from .execution_lifecycle import (
     create_execution,
     get_execution,
+    list_execution_children,
     list_executions,
     run_execution,
     retry_run,
@@ -762,6 +763,7 @@ class PlatformAPI:
         r("POST", r"/api/executions/(?P<execution_id>[^/]+)/run", "required", self._h_run_execution)
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)", "required", self._h_get_execution)
         r("GET", r"/api/executions/(?P<execution_id>[^/]+)/steps", "required", self._h_list_execution_steps)
+        r("GET", r"/api/executions/(?P<execution_id>[^/]+)/children", "required", self._h_list_execution_children)
         r("GET", r"/api/projects/(?P<project>[^/]+)/executions", "required", self._h_list_project_executions)
         r("POST", r"/api/executions/(?P<execution_id>[^/]+)/retry", "required", self._h_retry_execution_lifecycle)
         r("POST", r"/api/projects/(?P<project>[^/]+)/executions/reconcile", "required", self._h_lifecycle_reconcile)
@@ -1383,7 +1385,8 @@ class PlatformAPI:
         allowed_fields = {"domain", "Domain", "request", "Request",
                           "idempotency_key", "IdempotencyKey",
                           "max_attempts", "MaxAttempts",
-                          "operation", "Operation", "async", "Async"}
+                          "operation", "Operation", "async", "Async",
+                          "parent_execution_id", "ParentExecutionID"}
         unexpected = sorted(set(data) - allowed_fields)
         if unexpected:
             raise ValidationError("unexpected field: %s" % unexpected[0])
@@ -1405,6 +1408,11 @@ class PlatformAPI:
             operation = "workflow.execution"
         if operation is None:
             operation = "workflow.execution"
+        parent_execution_id = data.get("parent_execution_id")
+        if parent_execution_id is None:
+            parent_execution_id = data.get("ParentExecutionID")
+        if parent_execution_id is not None and not isinstance(parent_execution_id, str):
+            raise ValidationError("parent_execution_id must be a string")
         if not isinstance(domain, str) or not domain:
             from .errors import ValidationError
             raise ValidationError("domain required")
@@ -1420,6 +1428,7 @@ class PlatformAPI:
             idempotency_key=idempotency_key,
             max_attempts=max_attempts,
             operation=operation,
+            parent_execution_id=parent_execution_id,
         )
         is_replay = row.pop("_replay", False)
         if not is_replay:
@@ -1429,7 +1438,7 @@ class PlatformAPI:
                 target_id=row["id"], summary="created execution",
                 metadata={"outcome": "created", "operation": row["operation"]})
         status_code = 200 if is_replay else (202 if async_mode else 201)
-        return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"], "operation": row["operation"]}
+        return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"], "operation": row["operation"], "parent_execution_id": row.get("parent_execution_id")}
 
     def _h_run_execution(self, ctx):
         params = ctx.get("params") or {}
@@ -1484,6 +1493,7 @@ class PlatformAPI:
             "project_id": row["project_id"],
             "domain": row["domain"],
             "operation": row["operation"],
+            "parent_execution_id": row.get("parent_execution_id"),
             "created_at": row["created_at"],
             "failure_code": row["failure_code"],
             "max_attempts": row["max_attempts"],
@@ -1510,6 +1520,25 @@ class PlatformAPI:
         steps = list_execution_steps(self.service.db, execution_id)
         return 200, {"execution_id": execution_id, "steps": steps,
                      "count": len(steps)}
+
+    def _h_list_execution_children(self, ctx):
+        params = ctx.get("params") or {}
+        execution_id = params.get("execution_id")
+        if not execution_id:
+            from .errors import ValidationError
+            raise ValidationError("execution_id parameter required")
+        from .errors import ForbiddenError
+        row = get_execution(self.service.db, execution_id=execution_id)
+        with self.service.db.transaction() as conn:
+            project_row = self.service._project_row(conn, row["project_id"])
+            if project_row is None:
+                from .errors import NotFoundError
+                raise NotFoundError("project not found")
+            if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
+                raise ForbiddenError("insufficient project permission")
+        children = list_execution_children(self.service.db, execution_id=execution_id)
+        return 200, {"execution_id": execution_id, "children": children,
+                     "count": len(children)}
 
     def _h_list_project_executions(self, ctx):
         params = ctx.get("params") or {}
@@ -1540,6 +1569,7 @@ class PlatformAPI:
                 "attempt_count": row["attempt_count"],
                 "created_at": row["created_at"],
                 "operation": row["operation"],
+                "parent_execution_id": row.get("parent_execution_id"),
                 "failure_code": row["failure_code"],
                 "max_attempts": row["max_attempts"],
                 "error": _execution_error_text(row.get("error_json")),

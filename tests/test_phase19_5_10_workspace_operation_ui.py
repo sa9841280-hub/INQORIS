@@ -245,7 +245,8 @@ class RetryAndEscapeTests(OperationUiTestBase):
         status, _, detail = self._get_json(
             "/api/executions/%s" % execution_id, token=self.token)
         self.assertEqual(status, 200, detail)
-        self.assertNotIn("parent_execution_id", detail)
+        self.assertIn("parent_execution_id", detail)
+        self.assertIsNone(detail["parent_execution_id"])
         self.assertNotIn("child_execution_ids", detail)
         source = self._get("/static/app.js")[2].decode("utf-8")
         self.assertIn("No parent or child execution link is stored", source)

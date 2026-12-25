@@ -1471,4 +1471,14 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        31,
+        "phase 19.5.15 execution lineage",
+        """
+        ALTER TABLE workflow_executions ADD COLUMN parent_execution_id TEXT NULL;
+        CREATE INDEX IF NOT EXISTS idx_workflow_executions_parent
+            ON workflow_executions(parent_execution_id);
+        """,
+    ),
+
 ]
