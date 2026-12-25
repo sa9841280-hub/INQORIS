@@ -597,7 +597,53 @@ def cmd_executions(args: argparse.Namespace) -> int:
             pass
 
 
+def _cmd_worker_service(args: argparse.Namespace, action: str) -> int:
+    from chaosmind.collab import worker_service
+
+    db_path = getattr(args, "db", None) or os.environ.get("CHAOSMIND_DB_PATH")
+    if action == "start":
+        threads = 2
+        if getattr(args, "threads", None) is not None:
+            try:
+                threads = _parse_positive_int(args.threads, "--threads")
+            except ValueError as exc:
+                print("Error: %s" % exc, file=sys.stderr)
+                return 2
+        interval = 0.5
+        if getattr(args, "interval", None) is not None:
+            try:
+                interval = float(args.interval)
+            except (TypeError, ValueError):
+                print("Error: --interval must be a number", file=sys.stderr)
+                return 2
+            if interval <= 0:
+                print("Error: --interval must be positive", file=sys.stderr)
+                return 2
+        info = worker_service.start_service(
+            threads=threads, interval=interval, db_path=db_path)
+        if info.get("already_running"):
+            print("worker already running (pid %s)"
+                  % (info.get("state") or {}).get("supervisor_pid"))
+        else:
+            print("worker started (pid %s)" % info.get("supervisor_pid"))
+        print("state dir: %s" % info["paths"]["dir"])
+        print("log: %s" % info["paths"]["log"])
+        return 0
+    if action == "status":
+        info = worker_service.status()
+        for line in worker_service.format_status(info):
+            print(line)
+        return 0 if info["running"] else 1
+    info = worker_service.stop_service()
+    print("worker stopped" if info.get("was_running") else "worker not running")
+    print("log: %s" % info["paths"]["log"])
+    return 0 if info.get("stopped") else 1
+
+
 def cmd_worker(args: argparse.Namespace) -> int:
+    action = getattr(args, "action", None)
+    if action in ("start", "status", "stop"):
+        return _cmd_worker_service(args, action)
     from chaosmind.collab.execution_worker import main as worker_main
     argv = []
     if args.db:
@@ -1201,7 +1247,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     worker_parser = subparsers.add_parser(
         "worker", help="Run the background workflow execution worker.")
+    worker_parser.add_argument(
+        "action", nargs="?", default=None, choices=["start", "status", "stop"],
+        help="Service action: start, status or stop.")
     worker_parser.add_argument("--db", default=None)
+    worker_parser.add_argument("--interval", type=float, default=None,
+                               help="Worker poll interval seconds.")
     worker_parser.add_argument("--threads", type=int, default=None)
     worker_parser.add_argument("--project", default=None)
     worker_parser.add_argument("--once", action="store_true")
