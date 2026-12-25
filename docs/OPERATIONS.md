@@ -167,3 +167,129 @@ result JSON only. It does not create an evidence record and does not add a new
 evidence subsystem. The provenance is in `workflow_executions.result_json`
 under `provenance`. `GET /api/executions/{id}` shows the row status; it does not
 return `result_json`.
+
+## `code.review.report`
+
+Module: `src/chaosmind/collab/operations_code_report.py`.
+
+This operation renders a stored `code.review.static` result as one Markdown
+report file. It never runs analysis again. The request is
+`{"review": <code.review.static result>, "out_dir": "<absolute directory>", "title": "optional string"}`.
+`validate` refuses a non-object request, unknown keys named in the message, a
+missing `review` or one without a `summary` object and `findings` list, a
+missing or relative `out_dir`, an `out_dir` outside the allowed base (same
+`CHAOSMIND_ANALYSIS_ROOTS` rule as `code.review.static`), and a non-string
+`title`. `run` creates `out_dir` if needed, writes one Markdown file, and returns
+`report_path`, `sha256`, `bytes`, `summary`, `findings` (the number rendered) and
+`generated_at`. The file contains the summary and every finding message.
+
+## Workflow contract
+
+Module: `src/chaosmind/collab/operation_workflows.py`.
+
+A workflow is an `Operation` with a `name` and ordered `WorkflowStep` entries.
+Each step has `name`, `operation` (a registered operation name), `depends_on`
+(list of step names) and a request builder callable `(request, outputs) ->
+request`. The `outputs` dict holds the outputs of the dependency steps by step
+name. The module keeps a registry like the operation registry:
+`register_workflow(workflow)`, `get_workflow(name)` and `workflow_names()`.
+The workflow itself is registered as an operation, so it runs through the
+existing execution lifecycle with no new route for creating runs.
+
+A workflow run:
+
+1. Validates the workflow request before any step row is created.
+2. Validates each step through the step operation's own `validate` before any
+   step runs.
+3. Runs the steps in dependency order in the same execution and stores each
+   step request and output in `workflow_execution_steps`.
+4. If a step fails, records that step `failed`, records later steps `skipped`,
+   keeps earlier succeeded rows, and ends the execution `failed` with a
+   readable error that names the failed step.
+5. On retry, reuses each step already `succeeded` in that execution from its
+   stored output and does not run it again. The failed step runs again with its
+   `attempt` incremented; later skipped steps can then run.
+
+Workflow steps table (schema version 30, migration 30):
+`workflow_execution_steps(execution_id, step_name, operation, status, attempt,
+input_json, output_json, error, started_at, finished_at)`. `status` is one of
+`pending`, `succeeded`, `failed` or `skipped`. The primary key is
+`(execution_id, step_name)`.
+
+`GET /api/executions/{id}/steps` returns the ordered rows as
+`{"execution_id": ..., "steps": [...], "count": n}`. Each row has `step_name`,
+`operation`, `status`, `attempt`, `error`, `started_at` and `finished_at`; the
+large `input_json` and `output_json` bodies are omitted.
+
+### `workflow.code.review`
+
+This workflow has two steps:
+
+1. `review` (`code.review.static`) reads the source tree.
+2. `report` (`code.review.report`, dependency `review`) builds its request from
+   the stored `review` output and writes the Markdown report.
+
+The request adds `out_dir` and optional `title` to the `code.review.static`
+fields:
+
+```json
+{
+  "root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis",
+  "out_dir": "C:/Users/austi/AppData/Local/Temp/r6-demo-bco62v46/reports",
+  "title": "Analysis package review"
+}
+```
+
+Real values from a demo run against `src/chaosmind/analysis` through the HTTP
+execution lifecycle (`operation: "workflow.code.review"`, shown above):
+
+```json
+{
+  "workflow": "workflow.code.review",
+  "status": "succeeded",
+  "steps": [
+    {"step_name": "review", "operation": "code.review.static", "status": "succeeded", "attempt": 1},
+    {"step_name": "report", "operation": "code.review.report", "status": "succeeded", "attempt": 1}
+  ],
+  "report_path": "C:\\Users\\austi\\AppData\\Local\\Temp\\r6-demo-bco62v46\\reports\\code-review-20261225T055757Z-c2555eca.md",
+  "report_sha256": "5c61ef38a9efc547efc97a7f913e4d829450505efc59b4e782ba4c099e2556dc",
+  "summary": {
+    "analysis": "analyze_program",
+    "by_severity": {"high": 0, "low": 0, "medium": 0},
+    "files_analyzed": 6,
+    "findings": 0
+  },
+  "findings": 0,
+  "generated_at": "2026-12-25T05:57:57Z"
+}
+```
+
+`GET /api/executions/{id}/steps` for the same execution returned these ordered
+rows (input and output bodies are omitted by the route):
+
+```json
+[
+  {
+    "step_name": "review",
+    "operation": "code.review.static",
+    "status": "succeeded",
+    "attempt": 1,
+    "error": null,
+    "started_at": "2026-12-25T05:57:57Z",
+    "finished_at": "2026-12-25T05:57:57Z"
+  },
+  {
+    "step_name": "report",
+    "operation": "code.review.report",
+    "status": "succeeded",
+    "attempt": 1,
+    "error": null,
+    "started_at": "2026-12-25T05:57:57Z",
+    "finished_at": "2026-12-25T05:57:57Z"
+  }
+]
+```
+
+The analysis package had no findings in this demo, so the report says
+`No findings.`. The fixture finding shown under `code.review.static` above is
+rendered by the report step with its file, line and message text.
