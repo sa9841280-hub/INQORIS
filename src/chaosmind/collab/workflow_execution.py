@@ -132,6 +132,7 @@ def recover_executions(
     *,
     timeout_seconds: float = 300.0,
     now: float | None = None,
+    scopes: set | None = None,
 ) -> int:
     """Find executions stuck in ``in_progress`` past *timeout_seconds* and
     mark them ``abandoned`` with a reason and timestamp.
@@ -157,6 +158,8 @@ def recover_executions(
             "FROM workflow_execution_keys WHERE status = 'in_progress'"
         ).fetchall()
         for row in rows:
+            if scopes is not None and row["scope_id"] not in scopes:
+                continue
             created = float(row["created_at"])
             if recover_all or created <= cutoff:
                 reason = "timeout: execution exceeded %s seconds" % timeout_seconds

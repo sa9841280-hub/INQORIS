@@ -424,14 +424,17 @@ def retry_run(db, execution_id, actor_id, max_attempts=None):
     # call run_execution outside the transaction, as before
     return run_execution(db, execution_id)
 
-def recover_stale_executions(db, timeout_seconds=300.0, now=None):
+def recover_stale_executions(db, timeout_seconds=300.0, now=None, project_id=None):
     if now is None:
         now = time.time()
     cutoff = now - timeout_seconds
     cutoff_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(cutoff))
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
-        rows = conn.execute("SELECT id FROM workflow_executions WHERE status = 'running' AND heartbeat_at < ?", (cutoff_iso,)).fetchall()
+        if project_id is None:
+            rows = conn.execute("SELECT id FROM workflow_executions WHERE status = 'running' AND heartbeat_at < ?", (cutoff_iso,)).fetchall()
+        else:
+            rows = conn.execute("SELECT id FROM workflow_executions WHERE status = 'running' AND heartbeat_at < ? AND project_id = ?", (cutoff_iso, project_id)).fetchall()
         changed_ids = [r["id"] for r in rows]
         if changed_ids:
             for eid in changed_ids:

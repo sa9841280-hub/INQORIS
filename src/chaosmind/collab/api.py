@@ -1185,6 +1185,46 @@ class PlatformAPI:
         return 200, self.service.set_extension_quota(
             ctx.get("actor_id"), org, **body)
 
+    def _require_scope_access(self, scope_id, actor_id):
+        """A body scope that names a real project needs contributor rights.
+
+        Scopes that are not a project are idempotency scopes only, so they
+        keep working. A scope that names a project can never act on it
+        without membership.
+        """
+        if not isinstance(scope_id, str) or not scope_id:
+            return
+        with self.service.db.transaction() as conn:
+            project = self.service._project_row(conn, scope_id)
+        if project is None:
+            return
+        _require_project_contributor(self.service.db, project["id"], actor_id)
+
+    def _recoverable_scopes(self, actor_id):
+        """Return the in-progress scopes this actor may recover.
+
+        A scope that is not a project can be recovered by any signed-in user.
+        A scope that names a project needs the contributor role on it.
+        """
+        with self.service.db.transaction() as conn:
+            try:
+                rows = conn.execute(
+                    "SELECT DISTINCT scope_id FROM workflow_execution_keys "
+                    "WHERE status = 'in_progress'").fetchall()
+            except Exception:
+                return set()
+            allowed = set()
+            for row in rows:
+                scope = row["scope_id"]
+                project = self.service._project_row(conn, scope)
+                if project is None:
+                    allowed.add(scope)
+                    continue
+                if self.service._project_role(conn, project, actor_id) in (
+                        "owner", "admin", "contributor"):
+                    allowed.add(scope)
+        return allowed
+
     def _h_reconcile_execution(self, ctx):
         """Reconcile a workflow execution with a known outcome."""
         params = ctx.get("params") or {}
@@ -1195,10 +1235,12 @@ class PlatformAPI:
         execution_type = body.get("execution_type")
         key = body.get("key")
         outcome = body.get("outcome")
-        reconciled_by = body.get("reconciled_by", "api")
         if not all([scope_id, execution_type, key, outcome]):
             from .errors import ValidationError
             raise ValidationError("scope_id, execution_type, key and outcome are required")
+        # The actor comes from the session. The body value is never trusted.
+        reconciled_by = ctx.get("actor_id") or "api"
+        self._require_scope_access(scope_id, ctx.get("actor_id"))
         try:
             result = reconcile_execution(
                 db=self.service.db,
@@ -1215,11 +1257,10 @@ class PlatformAPI:
                                   "failure_code": fr["code"] if fr else "ERR_INTERNAL",
                                   "message": str(exc), "retryable": fr.get("retryable", False)}}
             return exc.status if hasattr(exc, 'status') else 400, body_err
-        except Exception as exc:
-            from .errors import PlatformError
+        except Exception:
             fr = resolve_code("ERR_INTERNAL")
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
-                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+                                  "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
         # Return the new status
         return 200, {"status": result}
@@ -1232,17 +1273,18 @@ class PlatformAPI:
             body = {}
         timeout_seconds = body.get("timeout_seconds", 300.0)
         now = body.get("now", None)
+        scopes = self._recoverable_scopes(ctx.get("actor_id"))
         try:
             count = recover_executions(
                 db=self.service.db,
                 timeout_seconds=timeout_seconds,
                 now=now,
+                scopes=scopes,
             )
-        except Exception as exc:
-            from .errors import PlatformError
+        except Exception:
             fr = resolve_code("ERR_INTERNAL")
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
-                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+                                  "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
         # Return the count of recovered executions
         return 200, {"count": count, "detail": "executions recovered"}
@@ -1260,6 +1302,7 @@ class PlatformAPI:
         if not all([scope_id, execution_type, key]):
             from .errors import ValidationError
             raise ValidationError("scope_id, execution_type and key are required")
+        self._require_scope_access(scope_id, ctx.get("actor_id"))
         try:
             attempt = retry_execution(
                 db=self.service.db,
@@ -1275,11 +1318,10 @@ class PlatformAPI:
                                   "failure_code": fr["code"] if fr else "ERR_RETRY_LIMIT",
                                   "message": str(exc), "retryable": fr.get("retryable", False)}}
             return exc.status if hasattr(exc, 'status') else 400, body_err
-        except Exception as exc:
-            from .errors import PlatformError
+        except Exception:
             fr = resolve_code("ERR_INTERNAL")
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
-                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+                                  "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
         # Return the new attempt number
         return 200, {"attempt": attempt, "max_attempts": max_attempts, "detail": "retry executed"}
@@ -1429,6 +1471,11 @@ class PlatformAPI:
             from .errors import ValidationError
             raise ValidationError("invalid status value")
         project_id = _resolve_project_id(self.service.db, project)
+        from .errors import ForbiddenError
+        with self.service.db.transaction() as conn:
+            project_row = self.service._project_row(conn, project_id)
+            if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
+                raise ForbiddenError("insufficient project permission")
         rows = list_executions(self.service.db, project_reference=project_id, status=status_filter, limit=limit, offset=0)
         result = []
         for row in rows:
@@ -1461,8 +1508,8 @@ class PlatformAPI:
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
         except PlatformError as e:
             return 409, {"error": {"message": str(e)}, "status": row["status"]}
-        except Exception as e:
-            return 500, {"error": {"message": str(e)}}
+        except Exception:
+            return 500, {"error": {"message": "internal error"}}
 
     def _h_lifecycle_reconcile(self, ctx):
         params = ctx.get("params") or {}
@@ -1472,10 +1519,11 @@ class PlatformAPI:
         if not project:
             from .errors import ValidationError
             raise ValidationError("project parameter required")
+        project_id = _require_project_contributor(self.service.db, project, actor_id)
         timeout_seconds = data.get("older_than_seconds", 300.0)
         now = data.get("now", None)
         from .execution_lifecycle import recover_stale_executions
-        count = recover_stale_executions(self.service.db, timeout_seconds=timeout_seconds, now=now)
+        count = recover_stale_executions(self.service.db, timeout_seconds=timeout_seconds, now=now, project_id=project_id)
         recovered_count = len(count) if isinstance(count, list) else count
         return 200, {"count": recovered_count, "detail": "executions recovered"}
 
