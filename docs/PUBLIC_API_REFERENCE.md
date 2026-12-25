@@ -135,6 +135,25 @@ where noted.
 - `GET /api/executions/{id}/steps` returns the ordered step rows as `{"execution_id": ..., "steps": [...], "count": n}`. Each row has `step_name`, `operation`, `status` (`pending`, `succeeded`, `failed` or `skipped`), `attempt`, `error`, `started_at` and `finished_at`; the large `input_json` and `output_json` bodies are omitted. A non-workflow execution returns an empty `steps` list. Unknown execution returns 404 `not_found`.
 - Workflow retry resumes a failed execution. A step already `succeeded` in that execution is not run again; its stored output is reused. The failed step runs again with its attempt incremented, and later skipped steps can then run. If a step fails, the execution ends `failed` with a message that names the failed step and later steps are recorded `skipped`. See `docs/OPERATIONS.md` for the workflow contract and examples.
 
+## Execution audit trail
+
+Each successful execution write route adds one row to `activity_events`, through the same writer the rest of the platform uses.
+
+| Route | Action | Target |
+| --- | --- | --- |
+| POST `/api/projects/{p}/executions` | `execution.created` | `execution`, the new id |
+| POST `/api/executions/{id}/run` | `execution.run` | `execution`, the id |
+| POST `/api/executions/{id}/retry` | `execution.retried` | `execution`, the id |
+| POST `/api/projects/{p}/executions/recover` | `execution.recovered` | `project`, the project id |
+| POST `/api/projects/{p}/executions/reconcile` | `execution.reconciled` | `project`, the project id |
+| POST `/api/workflow-executions/recover` | `execution.recovered` | `execution_key` |
+| POST `/api/workflow-executions/reconcile` | `execution.reconciled` | `execution_key`, `scope:type:key` |
+| POST `/api/workflow-executions/retry` | `execution.retried` | `execution_key`, `scope:type:key` |
+
+A row holds the action, `actor_id` from the session, `project_id` when the target names a project, the target id, a short `summary` and `metadata_json`. The metadata holds `outcome`, and for the key routes the `scope_id`, the count or the attempt number. No token, password or file path is written. A body field such as `actor_id` or `reconciled_by` never sets the actor.
+
+A refused request (400, 403 or 404) writes no row. The project activity feed shows these rows through `GET /api/projects/{project}/activity`.
+
 ## Execution route permissions
 
 Every execution and workflow route needs a session. Without one the API answers 401.
