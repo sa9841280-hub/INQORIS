@@ -1441,4 +1441,12 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        29,
+        "phase 19.5.6 execution operation dispatch",
+        """
+        ALTER TABLE workflow_executions ADD COLUMN operation TEXT NOT NULL DEFAULT 'workflow.execution';
+        """,
+    ),
+
 ]

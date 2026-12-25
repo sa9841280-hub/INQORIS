@@ -1294,7 +1294,8 @@ class PlatformAPI:
             raise ValidationError("project parameter required")
         allowed_fields = {"domain", "Domain", "request", "Request",
                           "idempotency_key", "IdempotencyKey",
-                          "max_attempts", "MaxAttempts"}
+                          "max_attempts", "MaxAttempts",
+                          "operation", "Operation"}
         unexpected = sorted(set(data) - allowed_fields)
         if unexpected:
             raise ValidationError("unexpected field: %s" % unexpected[0])
@@ -1302,6 +1303,14 @@ class PlatformAPI:
         request = data.get("request") or data.get("Request") or {}
         idempotency_key = data.get("idempotency_key") or data.get("IdempotencyKey") or ""
         max_attempts = data.get("max_attempts") or data.get("MaxAttempts") or 3
+        if "operation" in data:
+            operation = data["operation"]
+        elif "Operation" in data:
+            operation = data["Operation"]
+        else:
+            operation = "workflow.execution"
+        if operation is None:
+            operation = "workflow.execution"
         if not isinstance(domain, str) or not domain:
             from .errors import ValidationError
             raise ValidationError("domain required")
@@ -1316,10 +1325,11 @@ class PlatformAPI:
             request=request,
             idempotency_key=idempotency_key,
             max_attempts=max_attempts,
+            operation=operation,
         )
         is_replay = row.pop("_replay", False)
         status_code = 200 if is_replay else 201
-        return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"]}
+        return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"], "operation": row["operation"]}
 
     def _h_run_execution(self, ctx):
         params = ctx.get("params") or {}
@@ -1368,6 +1378,7 @@ class PlatformAPI:
             "attempt_count": row["attempt_count"],
             "project_id": row["project_id"],
             "domain": row["domain"],
+            "operation": row["operation"],
             "created_at": row["created_at"],
             "failure_code": row["failure_code"],
             "max_attempts": row["max_attempts"],
@@ -1397,6 +1408,7 @@ class PlatformAPI:
                 "status": row["status"],
                 "attempt_count": row["attempt_count"],
                 "created_at": row["created_at"],
+                "operation": row["operation"],
                 "failure_code": row["failure_code"],
                 "max_attempts": row["max_attempts"],
                 "error": _execution_error_text(row.get("error_json")),

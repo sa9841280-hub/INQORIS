@@ -12,7 +12,7 @@ from .db import Database
 from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
 from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError, ValidationError
-from .operations import get as get_operation
+from .operations import get as get_operation, names as operation_names
 
 
 _PROJECT_ID_SHAPE_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -39,6 +39,16 @@ def _resolve_project_id(db: Database, project_reference: str) -> str:
     if project is None:
         raise NotFoundError("project %s not found" % project_reference)
     return project["id"]
+
+
+def _resolve_operation_name(operation: Any) -> str:
+    if not isinstance(operation, str) or not operation:
+        known = ", ".join(operation_names()) or "(none)"
+        raise ValidationError("unknown operation %r; known operations: %s" % (operation, known))
+    try:
+        return get_operation(operation).name
+    except LookupError as exc:
+        raise ValidationError(str(exc)) from exc
 
 
 def _require_project_contributor(db: Database, project_reference: str, actor_id: str) -> str:
@@ -71,6 +81,7 @@ def _ensure_table(conn) -> None:
             workflow_id TEXT,
             actor_id TEXT NOT NULL,
             domain TEXT,
+            operation TEXT NOT NULL DEFAULT 'workflow.execution',
             status TEXT NOT NULL CHECK (status IN ('queued','running','succeeded','failed','unknown','cancelled')),
             failure_code TEXT,
             attempt_count INTEGER NOT NULL DEFAULT 0,
@@ -176,9 +187,11 @@ def _create_execution_impl(
     request: dict,
     idempotency_key: str,
     max_attempts: int = 3,
+    operation: str = "workflow.execution",
 ) -> dict:
     project_id = _require_project_contributor(db, project_reference, actor_id)
     _validate_execution_request(request)
+    operation_name = _resolve_operation_name(operation)
     try:
         status, exec_id = start_execution(
             db, scope_id=project_id, execution_type="wf", idempotency_key=idempotency_key, request_data=request
@@ -201,6 +214,7 @@ def _create_execution_impl(
                 "workflow_id": row["workflow_id"],
                 "actor_id": row["actor_id"],
                 "domain": row["domain"],
+                "operation": row["operation"],
                 "status": row["status"],
                 "failure_code": row["failure_code"],
                 "attempt_count": row["attempt_count"],
@@ -218,8 +232,8 @@ def _create_execution_impl(
             }
         real_id = str(uuid.uuid4())
         conn.execute(
-            "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (real_id, project_id, None, actor_id, domain, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
+            "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", now_iso, now_iso),
         )
         conn.commit()
     # Store the execution id in the idempotency key for replay
@@ -231,6 +245,7 @@ def _create_execution_impl(
         "workflow_id": None,
         "actor_id": actor_id,
         "domain": domain,
+        "operation": operation_name,
         "status": "queued",
         "failure_code": None,
         "attempt_count": 0,
@@ -266,12 +281,13 @@ def create_execution(
     request: dict,
     idempotency_key: str,
     max_attempts: int = 3,
+    operation: str = "workflow.execution",
 ) -> dict:
     try:
         return _create_execution_impl(
             db, project_reference=project_reference, actor_id=actor_id,
             domain=domain, request=request, idempotency_key=idempotency_key,
-            max_attempts=max_attempts)
+            max_attempts=max_attempts, operation=operation)
     except sqlite3.IntegrityError as exc:
         raise _constraint_error(exc, project_reference) from exc
 
@@ -344,8 +360,9 @@ def _record_invalid_request(db, execution_id, errors):
 
 
 def run_execution(db, execution_id, runner=None, claimed=False):
-    operation = get_operation("workflow.execution")
     row = get_execution(db, execution_id)
+    operation_name = row.get("operation") or "workflow.execution"
+    operation = get_operation(operation_name)
     request = json.loads(row["request_json"]) if row["request_json"] else {}
     domain = row["domain"]
     if runner is None:
@@ -366,7 +383,8 @@ def run_execution(db, execution_id, runner=None, claimed=False):
         )
         if not isinstance(result, dict):
             result = {}
-        _save_problem_workflow_row(db, execution_id, result)
+        if operation.name == "workflow.execution":
+            _save_problem_workflow_row(db, execution_id, result)
         record_success(db, execution_id, result)
         return get_execution(db, execution_id)
     except (KeyboardInterrupt, SystemExit):
@@ -428,7 +446,7 @@ def get_execution(db, execution_id):
         row = conn.execute("SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
         if row is None:
             raise NotFoundError("execution %s not found" % execution_id)
-        return {"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]}
+        return {"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]}
 
 
 def list_executions(db, project_reference, status=None, limit=50, offset=0):
@@ -442,4 +460,4 @@ def list_executions(db, project_reference, status=None, limit=50, offset=0):
         sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
         rows = conn.execute(sql, params).fetchall()
-        return [{"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]} for row in rows]
+        return [{"id": row["id"], "project_id": row["project_id"], "workflow_id": row["workflow_id"], "actor_id": row["actor_id"], "domain": row["domain"], "operation": row["operation"], "status": row["status"], "failure_code": row["failure_code"], "attempt_count": row["attempt_count"], "max_attempts": row["max_attempts"], "idempotency_key": row["idempotency_key"], "request_json": row["request_json"], "result_json": row["result_json"], "error_json": row["error_json"], "progress_json": row["progress_json"], "created_at": row["created_at"], "updated_at": row["updated_at"], "started_at": row["started_at"], "heartbeat_at": row["heartbeat_at"], "finished_at": row["finished_at"]} for row in rows]
