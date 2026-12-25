@@ -119,6 +119,12 @@ where noted.
 | POST | `/extensions/{id}/activate` | Activate |
 | POST | `/extensions/{id}/deactivate` | Deactivate |
 
+## Workflow execution API
+
+- `POST /api/projects/{project}/executions` accepts a project id or a project slug and resolves it to the real project id before it stores the row. An unknown project returns 404 `not_found`. A reference that is not a valid project id or slug shape returns 400 `validation_error`. A database constraint error is not returned as 500.
+- `GET /api/projects/{project}/executions` accepts a project id or slug. Each item has `id`, `status`, `attempt_count`, `created_at`, `failure_code`, `max_attempts` and `error`. `error` is a short one-line string from the stored error JSON, or `null`.
+- `GET /api/executions/{id}` returns the same item fields plus `project_id` and `domain`.
+
 ## Tenant boundaries
 
 - A project, an organization, an investigation and an extension belong to one
