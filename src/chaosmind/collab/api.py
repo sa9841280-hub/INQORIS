@@ -1185,6 +1185,29 @@ class PlatformAPI:
         return 200, self.service.set_extension_quota(
             ctx.get("actor_id"), org, **body)
 
+    def _audit_execution(self, actor_id, action, *, project_id=None,
+                         target_type="execution", target_id="",
+                         summary="", metadata=None):
+        """Write the one audit row for a successful execution route.
+
+        This reuses the existing ``activity_events`` writer. The actor is the
+        session user. The summary and the metadata carry no token, no password
+        and no file path.
+        """
+        with self.service.db.transaction() as conn:
+            self.service._activity(
+                conn, actor_id, action, project_id=project_id,
+                target_type=target_type, target_id=target_id or "",
+                summary=summary, metadata=metadata or {})
+
+    def _scope_project_id(self, scope_id):
+        """Return the project id when *scope_id* names a real project."""
+        if not isinstance(scope_id, str) or not scope_id:
+            return None
+        with self.service.db.transaction() as conn:
+            project = self.service._project_row(conn, scope_id)
+        return project["id"] if project is not None else None
+
     def _require_scope_access(self, scope_id, actor_id):
         """A body scope that names a real project needs contributor rights.
 
@@ -1262,6 +1285,13 @@ class PlatformAPI:
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
                                   "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
+        self._audit_execution(
+            ctx.get("actor_id"), "execution.reconciled",
+            project_id=self._scope_project_id(scope_id),
+            target_type="execution_key",
+            target_id="%s:%s:%s" % (scope_id, execution_type, key),
+            summary="reconciled execution key",
+            metadata={"outcome": result, "scope_id": scope_id})
         # Return the new status
         return 200, {"status": result}
 
@@ -1286,6 +1316,12 @@ class PlatformAPI:
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
                                   "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
+        self._audit_execution(
+            ctx.get("actor_id"), "execution.recovered", project_id=None,
+            target_type="execution_key", target_id="",
+            summary="recovered stale execution keys",
+            metadata={"outcome": "recovered", "count": count,
+                      "scope_ids": sorted(scopes)})
         # Return the count of recovered executions
         return 200, {"count": count, "detail": "executions recovered"}
 
@@ -1323,6 +1359,14 @@ class PlatformAPI:
             body_err = {"error": {"code": "internal_error", "failure_code": fr["code"],
                                   "message": "internal error", "retryable": fr.get("retryable", False)}}
             return 500, body_err
+        self._audit_execution(
+            ctx.get("actor_id"), "execution.retried",
+            project_id=self._scope_project_id(scope_id),
+            target_type="execution_key",
+            target_id="%s:%s:%s" % (scope_id, execution_type, key),
+            summary="retried execution key",
+            metadata={"outcome": "retried", "attempt": attempt,
+                      "max_attempts": max_attempts, "scope_id": scope_id})
         # Return the new attempt number
         return 200, {"attempt": attempt, "max_attempts": max_attempts, "detail": "retry executed"}
 
@@ -1378,6 +1422,12 @@ class PlatformAPI:
             operation=operation,
         )
         is_replay = row.pop("_replay", False)
+        if not is_replay:
+            self._audit_execution(
+                actor_id, "execution.created",
+                project_id=_resolve_project_id(self.service.db, project),
+                target_id=row["id"], summary="created execution",
+                metadata={"outcome": "created", "operation": row["operation"]})
         status_code = 200 if is_replay else (202 if async_mode else 201)
         return status_code, {"id": row["id"], "status": row["status"], "created_at": row["created_at"], "attempt_count": row["attempt_count"], "operation": row["operation"]}
 
@@ -1400,6 +1450,11 @@ class PlatformAPI:
         project = row["project_id"]
         try:
             result = run_execution(self.service.db, execution_id=execution_id)
+            self._audit_execution(
+                actor_id, "execution.run", project_id=row["project_id"],
+                target_id=execution_id, summary="ran execution",
+                metadata={"outcome": result["status"],
+                          "attempt_count": result["attempt_count"]})
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
         except Exception as e:
             from .errors import PlatformError
@@ -1505,13 +1560,19 @@ class PlatformAPI:
         _require_project_contributor(self.service.db, project, actor_id)
         try:
             result = retry_run(self.service.db, execution_id=execution_id, actor_id=actor_id)
+            self._audit_execution(
+                actor_id, "execution.retried", project_id=project,
+                target_id=execution_id, summary="retried execution",
+                metadata={"outcome": result["status"],
+                          "attempt_count": result["attempt_count"]})
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
         except PlatformError as e:
             return 409, {"error": {"message": str(e)}, "status": row["status"]}
         except Exception:
             return 500, {"error": {"message": "internal error"}}
 
-    def _h_lifecycle_reconcile(self, ctx):
+    def _h_lifecycle_reconcile(self, ctx, action="execution.reconciled",
+                               summary="reconciled stale executions"):
         params = ctx.get("params") or {}
         data = ctx.get("data") or {}
         actor_id = ctx.get("actor_id")
@@ -1525,10 +1586,17 @@ class PlatformAPI:
         from .execution_lifecycle import recover_stale_executions
         count = recover_stale_executions(self.service.db, timeout_seconds=timeout_seconds, now=now, project_id=project_id)
         recovered_count = len(count) if isinstance(count, list) else count
+        self._audit_execution(
+            actor_id, action, project_id=project_id, target_type="project",
+            target_id=project_id, summary=summary,
+            metadata={"outcome": action.split(".")[-1],
+                      "count": recovered_count})
         return 200, {"count": recovered_count, "detail": "executions recovered"}
 
     def _h_lifecycle_recover(self, ctx):
-        return self._h_lifecycle_reconcile(ctx)
+        return self._h_lifecycle_reconcile(
+            ctx, action="execution.recovered",
+            summary="recovered stale executions")
     def dispatch(self, method, path, headers=None, body=None, client_ip=None):
         """Serve a request, resolving the optional public API version prefix.
 
