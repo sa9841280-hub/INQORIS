@@ -51,7 +51,7 @@ Ticked: **14** | Open: **5** (total: **19**).
 - External workload sandbox disabled (static Python AST analysis only).
 - Per-process in-memory rate limiting (no shared backend).
 - Env-var key manager and local SQLite secret store (no KMS/Vault).
-- No email verification, password reset, MFA, SSO, or per-account lockout.
+- No email verification, password reset, MFA, or SSO (per-account login lockout added in Round 30).
 - No billing, plans, or metering code.
 - Three investigation routes return `422 capability_unavailable` (no backing store).
 - Historical `docs/PHASE_16_REPORT.md` retains Phase 16 `501` text.

@@ -439,3 +439,34 @@ server {
     }
 }
 ```
+
+## Login lockout
+
+`src/chaosmind/collab/auth.py` tracks consecutive failed logins per account in
+the SQLite table `login_attempts` (SHA-256 hashed account keys, created on
+demand so schema version stays `32`). Lockout survives server restarts, applies
+identically to unknown identifiers to avoid username enumeration, clears on
+successful login, and prunes expired/oldest rows to stay bounded.
+
+Defaults and environment variables:
+
+- `CHAOSMIND_LOGIN_MAX_FAILURES` (default `5`): consecutive failed attempts
+  before locking login.
+- `CHAOSMIND_LOGIN_LOCKOUT_SECONDS` (default `300`): lock duration in seconds.
+- `CHAOSMIND_LOGIN_MAX_LOCK_RECORDS` (default `10000`): hard row cap for
+  `login_attempts`.
+
+What callers and operators see:
+
+- While locked, `POST /api/v1/auth/login` (and `/api/auth/login`) returns HTTP
+  `429` with `{"error": {"code": "rate_limited", "message": "too many failed login attempts; try again later"}}`.
+- Clock skew far past the lockout window or SQLite errors on `login_attempts`
+  are logged on logger `chaosmind.auth` and never permanently lock out a user
+  or bypass password verification.
+
+To clear a lock for a user early, call `svc.clear_login_lockout("<username-or-email>")`
+or remove all pending locks from SQLite:
+
+```sql
+DELETE FROM login_attempts;
+```

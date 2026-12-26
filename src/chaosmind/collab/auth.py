@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
+import os
+import sqlite3
+import time
 from typing import Any, Dict, Optional
 
-from .errors import ConflictError, NotFoundError, UnauthorizedError, ValidationError
+from .errors import ConflictError, NotFoundError, PlatformError, UnauthorizedError, ValidationError
 from .security import (
     clean_text,
     generate_id,
@@ -17,6 +22,71 @@ from .security import (
     validate_username,
     verify_password,
 )
+
+AUTH_LOGGER = logging.getLogger("chaosmind.auth")
+
+DEFAULT_LOGIN_MAX_FAILURES = 5
+DEFAULT_LOGIN_LOCKOUT_SECONDS = 300
+DEFAULT_LOGIN_MAX_LOCK_RECORDS = 10_000
+_LOCKED_MESSAGE = "too many failed login attempts; try again later"
+
+
+def _env_positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        AUTH_LOGGER.warning("invalid %s=%r; using default %d", name, raw, default)
+        return default
+    if value < 1:
+        AUTH_LOGGER.warning("non-positive %s=%r; using default %d", name, raw, default)
+        return default
+    return value
+
+
+def _login_lockout_settings() -> tuple[int, int, int]:
+    return (
+        _env_positive_int("CHAOSMIND_LOGIN_MAX_FAILURES", DEFAULT_LOGIN_MAX_FAILURES),
+        _env_positive_int("CHAOSMIND_LOGIN_LOCKOUT_SECONDS", DEFAULT_LOGIN_LOCKOUT_SECONDS),
+        _env_positive_int("CHAOSMIND_LOGIN_MAX_LOCK_RECORDS", DEFAULT_LOGIN_MAX_LOCK_RECORDS),
+    )
+
+
+def _ensure_login_lockout_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS login_attempts ("
+        "account_key TEXT PRIMARY KEY, "
+        "failed_count INTEGER NOT NULL DEFAULT 0, "
+        "locked_until REAL, "
+        "updated_at REAL NOT NULL)"
+    )
+
+
+def _lockout_key(user_id: Optional[str], normalized_identifier: str) -> str:
+    raw = ("user:" + user_id) if user_id else ("id:" + normalized_identifier)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _prune_login_attempts(conn: Any, now: float, idle_seconds: float,
+                          max_records: int) -> None:
+    cutoff = now - max(float(idle_seconds), 60.0)
+    conn.execute(
+        "DELETE FROM login_attempts "
+        "WHERE updated_at <= ? AND (locked_until IS NULL OR locked_until <= ?)",
+        (cutoff, now),
+    )
+    count_row = conn.execute("SELECT COUNT(*) FROM login_attempts").fetchone()
+    total = int(count_row[0]) if count_row else 0
+    if total >= max_records:
+        overflow = total - max_records + 1
+        conn.execute(
+            "DELETE FROM login_attempts WHERE account_key IN ("
+            "SELECT account_key FROM login_attempts "
+            "ORDER BY updated_at ASC LIMIT ?)",
+            (overflow,),
+        )
 
 
 class AuthMixin:
@@ -69,23 +139,137 @@ class AuthMixin:
                 "expires_at": session["expires_at"],
             }
 
+    def _login_now(self) -> float:
+        clock = getattr(self, "_login_clock", None)
+        return float(clock()) if clock is not None else time.time()
+
+    def _check_login_lock(self, conn: Any, account_key: str, now: float,
+                          lockout_seconds: int) -> None:
+        try:
+            _ensure_login_lockout_table(conn)
+            attempt = conn.execute(
+                "SELECT failed_count, locked_until FROM login_attempts "
+                "WHERE account_key = ?",
+                (account_key,),
+            ).fetchone()
+        except sqlite3.Error as exc:
+            AUTH_LOGGER.warning("login lockout read failed: %s", exc)
+            return
+        if attempt is None or attempt["locked_until"] is None:
+            return
+        locked_until = float(attempt["locked_until"])
+        if locked_until - now > max(lockout_seconds * 2, 60):
+            AUTH_LOGGER.warning(
+                "login lockout clock skew detected (locked_until=%.1f, now=%.1f); resetting lock",
+                locked_until, now,
+            )
+            try:
+                conn.execute("DELETE FROM login_attempts WHERE account_key = ?",
+                             (account_key,))
+            except sqlite3.Error as exc:
+                AUTH_LOGGER.warning("login lockout reset failed: %s", exc)
+            return
+        if locked_until > now:
+            raise PlatformError(_LOCKED_MESSAGE, code="rate_limited", status=429)
+
+    def _record_login_failure(self, conn: Any, account_key: str, now: float,
+                              max_failures: int, lockout_seconds: int,
+                              max_records: int) -> bool:
+        try:
+            _ensure_login_lockout_table(conn)
+            _prune_login_attempts(conn, now, lockout_seconds, max_records)
+            row = conn.execute(
+                "SELECT failed_count, locked_until FROM login_attempts "
+                "WHERE account_key = ?",
+                (account_key,),
+            ).fetchone()
+            failed = 0
+            if row is not None:
+                prev_lock = row["locked_until"]
+                if prev_lock is None or float(prev_lock) > now:
+                    failed = int(row["failed_count"])
+            failed += 1
+            locked_until: Optional[float] = None
+            is_locked = False
+            if failed >= max_failures:
+                locked_until = now + lockout_seconds
+                is_locked = True
+            conn.execute(
+                "INSERT INTO login_attempts(account_key, failed_count, locked_until, updated_at) "
+                "VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(account_key) DO UPDATE SET "
+                "failed_count = excluded.failed_count, "
+                "locked_until = excluded.locked_until, "
+                "updated_at = excluded.updated_at",
+                (account_key, failed, locked_until, now),
+            )
+            return is_locked
+        except sqlite3.Error as exc:
+            AUTH_LOGGER.warning("login lockout update failed: %s", exc)
+            return False
+
+    def _clear_login_lock(self, conn: Any, account_key: str) -> None:
+        try:
+            _ensure_login_lockout_table(conn)
+            conn.execute("DELETE FROM login_attempts WHERE account_key = ?",
+                         (account_key,))
+        except sqlite3.Error as exc:
+            AUTH_LOGGER.warning("login lockout clear failed: %s", exc)
+
+    def clear_login_lockout(self, identifier: str) -> int:
+        """Operator helper: clear stored failed-login lock state for one account."""
+        if not isinstance(identifier, str) or not identifier.strip():
+            return 0
+        normalized = identifier.strip().lower()
+        with self.db.transaction() as conn:
+            _ensure_login_lockout_table(conn)
+            row = conn.execute(
+                "SELECT id FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                (identifier.strip(), normalized),
+            ).fetchone()
+            keys = [_lockout_key(None, normalized)]
+            if row is not None:
+                keys.append(_lockout_key(row["id"], normalized))
+            deleted = 0
+            for key in keys:
+                cur = conn.execute(
+                    "DELETE FROM login_attempts WHERE account_key = ?", (key,))
+                deleted += int(cur.rowcount or 0)
+            return deleted
+
     def login(self, identifier: str, password: str) -> Dict[str, Any]:
         if not isinstance(identifier, str) or not isinstance(password, str):
             raise UnauthorizedError("invalid credentials")
         identifier = identifier.strip()
+        normalized = identifier.lower()
+        now = self._login_now()
+        max_failures, lockout_seconds, max_records = _login_lockout_settings()
         with self.db.transaction() as conn:
             row = conn.execute(
                 "SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
-                (identifier, identifier.lower()),
+                (identifier, normalized),
             ).fetchone()
-            if row is None:
-                # Perform comparable hashing work for unknown accounts.
-                hash_password(password, iterations=self.password_iterations)
-                raise UnauthorizedError("invalid credentials")
-            ok = verify_password(password, row["password_salt"],
-                                 row["password_hash"], row["password_iterations"])
-            if not ok or not row["is_active"]:
-                raise UnauthorizedError("invalid credentials")
+            account_key = _lockout_key(row["id"] if row is not None else None, normalized)
+            self._check_login_lock(conn, account_key, now, lockout_seconds)
+
+        # Verify password outside the DB transaction so hashing does not hold
+        # the SQLite lock, and commit failure counts in their own transaction
+        # so raising UnauthorizedError never rolls back login_attempts.
+        if row is None:
+            hash_password(password, iterations=self.password_iterations)
+            with self.db.transaction() as conn:
+                self._record_login_failure(
+                    conn, account_key, now, max_failures, lockout_seconds, max_records)
+            raise UnauthorizedError("invalid credentials")
+        ok = verify_password(password, row["password_salt"],
+                             row["password_hash"], row["password_iterations"])
+        if not ok or not row["is_active"]:
+            with self.db.transaction() as conn:
+                self._record_login_failure(
+                    conn, account_key, now, max_failures, lockout_seconds, max_records)
+            raise UnauthorizedError("invalid credentials")
+        with self.db.transaction() as conn:
+            self._clear_login_lock(conn, account_key)
             session = self._create_session(conn, row["id"])
             self._activity(conn, row["id"], "auth.login", target_type="user",
                            target_id=row["id"], summary="signed in")
