@@ -169,6 +169,25 @@
     }).then(setSession).catch(function (err) { $("register-error").textContent = err.message; });
   });
 
+  $("reset-password-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var msg = $("reset-message");
+    msg.textContent = "";
+    msg.className = "meta";
+    api("/api/auth/reset-password", {
+      method: "POST",
+      body: {token: (fd.get("token") || "").trim(), new_password: fd.get("new_password") || ""}
+    }).then(function () {
+      e.target.reset();
+      msg.className = "meta";
+      msg.textContent = "Password reset. Sign in with your new password.";
+    }).catch(function (err) {
+      msg.className = "error";
+      msg.textContent = err.message;
+    });
+  });
+
   $("logout-btn").addEventListener("click", function () {
     api("/api/auth/logout", {method: "POST", body: {}}).finally(function () {
       sessionStorage.removeItem(TOKEN_KEY);
@@ -1857,7 +1876,18 @@
     clear(out);
     api("/api/autonomous-investigations/" + encodeURIComponent(id) + "/model-assist", {method: "POST", body: {adapter_name: adapter}})
       .then(function (data) {
-        out.appendChild(el("pre", {text: JSON.stringify(data.model_assistance || data, null, 2).slice(0, 20000)}));
+        var assistance = data.model_assistance || data;
+        if (assistance && assistance.status === "skipped") {
+          var reason = assistance.reason ? " (" + assistance.reason + ")" : "";
+          out.appendChild(el("p", {id: "ai-status-message", class: "meta",
+            text: "No live AI provider is configured. No AI answer was generated" + reason + "."}));
+          return;
+        }
+        if (assistance && assistance.real_inference !== true) {
+          out.appendChild(el("p", {id: "ai-status-message", class: "meta",
+            text: "No live AI provider produced this output. This is advisory output from a non-live adapter, not a live AI answer."}));
+        }
+        out.appendChild(el("pre", {text: JSON.stringify(assistance, null, 2).slice(0, 20000)}));
       }).catch(function (e) { message(e.message, true); });
   });
 
