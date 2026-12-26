@@ -12,6 +12,11 @@ license = { file = "LICENSE" }
 authors = [{ name = "Austin Sakthivel" }]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/sa9841280-hub/INQORIS"
+Repository = "https://github.com/sa9841280-hub/INQORIS"
+Issues = "https://github.com/sa9841280-hub/INQORIS/issues"
+
 [project.optional-dependencies]
 crypto = ["cryptography>=42.0"]
 

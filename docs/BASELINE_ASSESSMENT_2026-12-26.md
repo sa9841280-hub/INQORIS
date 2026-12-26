@@ -1,6 +1,6 @@
 # INQORIS Baseline Assessment — 2026-12-26
 
-- **Repository:** `C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND`
+- **Repository:** `<repo-root>`
 - **Base commit:** `987144c` (`origin/main..HEAD`: 73 local commits, not pushed)
 - **Working tree at assessment:** 0 tracked modified, 428 untracked (preserved untouched)
 - **Schema version:** 32 (latest migration: `phase 19.5.17 execution key time column types`)

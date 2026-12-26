@@ -64,7 +64,7 @@ and includes cross-file evidence for a package.
 
 ```json
 {
-  "root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis",
+  "root": "<repo-root>/src/chaosmind/analysis",
   "files": ["cross_file.py", "static_reasoning.py"],
   "max_findings": 200
 }
@@ -109,7 +109,7 @@ The result dict has these keys:
 
 Real response values from a demo run against `src/chaosmind/analysis` through
 the HTTP execution lifecycle (`operation: "code.review.static"`, request
-`{"root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis"}`):
+`{"root": "<repo-root>/src/chaosmind/analysis"}`):
 
 ```json
 {
@@ -128,7 +128,7 @@ the HTTP execution lifecycle (`operation: "code.review.static"`, request
   },
   "findings": [],
   "provenance": {
-    "root": "C:\\Users\\austi\\OneDrive\\Desktop\\CHAOESMIND ALL\\AR TOOLS GLOBAL\\CHAOSMIND\\src\\chaosmind\\analysis",
+    "root": "<repo-root>/src/chaosmind/analysis",
     "files": [
       {"bytes": 107, "path": "__init__.py", "sha256": "f53546a78f40221961229e162a9900d790574751347ff939fa38856ba3303116"},
       {"bytes": 13164, "path": "cross_file.py", "sha256": "3d73b9cadb43fe8927421d3cb8b7d3854a0157ea439a2c8b493d1cdef0e16017"},
@@ -324,8 +324,8 @@ fields:
 
 ```json
 {
-  "root": "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/src/chaosmind/analysis",
-  "out_dir": "C:/Users/austi/AppData/Local/Temp/r6-demo-bco62v46/reports",
+  "root": "<repo-root>/src/chaosmind/analysis",
+  "out_dir": "<temp-dir>/reports",
   "title": "Analysis package review"
 }
 ```
@@ -341,7 +341,7 @@ execution lifecycle (`operation: "workflow.code.review"`, shown above):
     {"step_name": "review", "operation": "code.review.static", "status": "succeeded", "attempt": 1},
     {"step_name": "report", "operation": "code.review.report", "status": "succeeded", "attempt": 1}
   ],
-  "report_path": "C:\\Users\\austi\\AppData\\Local\\Temp\\r6-demo-bco62v46\\reports\\code-review-20261225T055757Z-c2555eca.md",
+  "report_path": "<temp-dir>/reports/code-review-20261225T055757Z-c2555eca.md",
   "report_sha256": "5c61ef38a9efc547efc97a7f913e4d829450505efc59b4e782ba4c099e2556dc",
   "summary": {
     "analysis": "analyze_program",

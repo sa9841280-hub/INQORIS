@@ -31,3 +31,27 @@ scratchpad/
 *.db
 *.db-wal
 *.db-shm
+
+# Environment files carrying local configuration or secrets (keep template).
+.env
+.env.*
+!.env.example
+
+# Private keys, TLS certificates, and PKCS#12 bundles.
+*.pem
+*.key
+*.p12
+
+# Local credential and secret files.
+credentials*.json
+secrets*
+
+# Runtime and test output logs.
+*.log
+
+# Additional SQLite database file extensions.
+*.sqlite
+*.sqlite3
+
+# Node.js dependency directory.
+node_modules/
