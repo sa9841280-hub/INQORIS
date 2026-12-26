@@ -391,3 +391,51 @@ per-process token bucket (`max_buckets=10_000`, default 120 req/min, burst 30)
 with idle eviction and oldest-idle capping. Limits are not shared across worker
 processes or hosts; adopting a shared rate-limit backend remains an open owner
 decision.
+
+## HTTP access logging
+
+`PlatformRequestHandler` emits one JSON line per request after the response is
+sent on the named logger `chaosmind.access` (`logging` module, never `print`).
+Fields: `timestamp`, `client_ip`, `method`, `path` (query string stripped),
+`status`, `bytes`, and `duration_ms`. Query strings, headers, cookies, tokens,
+passwords, and request bodies are never logged. Logging errors are caught and
+ignored so a log sink failure never breaks a request.
+
+Control it with `CHAOSMIND_ACCESS_LOG` (or `access_log=` on `create_server()` /
+`serve()`). It defaults to `False` in `create_server()` so tests stay quiet and
+to `True` in `serve()`.
+
+## TLS and reverse proxy
+
+This server speaks plain HTTP and **does not terminate TLS itself**. Never
+expose `inqoris serve` directly to the internet. Bind it to localhost only
+(`--host 127.0.0.1`) behind a TLS-terminating reverse proxy, and trust
+forwarded client IP headers (`X-Forwarded-For`, `Forwarded`) only from that
+proxy.
+
+Caddy example:
+
+```caddyfile
+inqoris.example.com {
+    reverse_proxy 127.0.0.1:8000 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
+```
+
+nginx example:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name inqoris.example.com;
+    ssl_certificate     /etc/ssl/inqoris/fullchain.pem;
+    ssl_certificate_key /etc/ssl/inqoris/privkey.pem;
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```

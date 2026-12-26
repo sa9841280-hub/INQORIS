@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,6 +15,8 @@ from .api import PlatformAPI, SECURITY_HEADERS
 from .federation_transport import FederationTransport
 from .federation_transport_server import start_transport_server
 from .service import PlatformService
+
+ACCESS_LOGGER = logging.getLogger("chaosmind.access")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {
@@ -41,7 +45,32 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             return
 
+    def _log_access(self, method: str, raw_path: str, status: int,
+                    response_bytes: int, started: float) -> None:
+        if not getattr(self.server, "access_log", False):
+            return
+        try:
+            path = urllib.parse.urlsplit(raw_path or "").path
+            client_ip = getattr(self, "client_address", (None,))[0]
+            duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+            record = {
+                "timestamp": time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "client_ip": client_ip,
+                "method": method,
+                "path": path,
+                "status": int(status),
+                "bytes": int(response_bytes),
+                "duration_ms": duration_ms,
+            }
+            ACCESS_LOGGER.info(
+                json.dumps(record, separators=(",", ":"), sort_keys=True))
+        except Exception:  # noqa: BLE001
+            # A logging failure must never break request handling.
+            return
+
     def _handle(self, method: str) -> None:
+        started = time.perf_counter()
         api: PlatformAPI = self.server.api  # type: ignore[attr-defined]
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
@@ -56,12 +85,14 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
                 headers["Content-Type"] = "text/plain; charset=utf-8"
                 headers["Content-Length"] = str(len(body))
                 self._send(404, headers, body)
+                self._log_access(method, self.path, 404, len(body), started)
                 return
             headers = dict(SECURITY_HEADERS)
             headers["Content-Type"] = content_type
             headers["Content-Length"] = str(len(body))
             headers["Cache-Control"] = "no-cache"
             self._send(200, headers, body)
+            self._log_access(method, self.path, 200, len(body), started)
             return
         length_header = self.headers.get("Content-Length")
         try:
@@ -74,6 +105,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             headers["Content-Type"] = "application/json; charset=utf-8"
             headers["Content-Length"] = str(len(body))
             self._send(413, headers, body)
+            self._log_access(method, self.path, 413, len(body), started)
             return
         body = self.rfile.read(length) if length else b""
         request_headers = {key: value for key, value in self.headers.items()}
@@ -81,6 +113,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             method, self.path, headers=request_headers, body=body,
             client_ip=getattr(self, "client_address", (None,))[0])
         self._send(status, response_headers, response_body)
+        self._log_access(method, self.path, status, len(response_body), started)
 
     def do_GET(self):  # noqa: N802
         self._handle("GET")
@@ -98,6 +131,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         self._handle("DELETE")
 
     def do_OPTIONS(self):  # noqa: N802
+        started = time.perf_counter()
         origin = self.headers.get("Origin")
         allowed = os.environ.get("CHAOSMIND_ALLOWED_ORIGINS", "").split(",")
         allowed = [a.strip() for a in allowed if a.strip()]
@@ -109,6 +143,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
         headers["Content-Length"] = "0"
         self._send(204, headers, b"")
+        self._log_access("OPTIONS", self.path, 204, 0, started)
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -153,8 +188,14 @@ def create_server(db_path: str = "chaosmind_platform.db",
                   service: Optional[PlatformService] = None,
                   db_backend: Optional[str] = None,
                   database_url: Optional[str] = None,
-                  storage_backend: Optional[str] = None) -> Tuple[ThreadingHTTPServer, PlatformService]:
-    """Create a configured HTTP server bound to host/port (port 0 = ephemeral)."""
+                  storage_backend: Optional[str] = None,
+                  access_log: Optional[bool] = None) -> Tuple[ThreadingHTTPServer, PlatformService]:
+    """Create a configured HTTP server bound to host/port (port 0 = ephemeral).
+
+    Access logging on the ``chaosmind.access`` logger is controlled by
+    ``access_log`` or ``CHAOSMIND_ACCESS_LOG`` (default ``False`` here so
+    tests stay quiet; ``serve()`` defaults it to ``True``).
+    """
     svc = service or PlatformService(db_path=db_path, storage_dir=storage_dir,
                                    db_backend=db_backend,
                                    database_url=database_url,
@@ -167,6 +208,10 @@ def create_server(db_path: str = "chaosmind_platform.db",
     httpd = ThreadingHTTPServer((host, int(port)), PlatformRequestHandler)
     httpd.api = api  # type: ignore[attr-defined]
     httpd.service = svc  # type: ignore[attr-defined]
+    httpd.access_log = (  # type: ignore[attr-defined]
+        _env_flag("CHAOSMIND_ACCESS_LOG", False)
+        if access_log is None else bool(access_log)
+    )
     transport_server = start_app_transport_server(svc)
     if transport_server is not None:
         httpd.transport_server = transport_server  # type: ignore[attr-defined]
@@ -178,12 +223,18 @@ def serve(db_path: str = "chaosmind_platform.db",
           host: str = "127.0.0.1", port: int = 8000,
           db_backend: Optional[str] = None,
           database_url: Optional[str] = None,
-          storage_backend: Optional[str] = None) -> None:
+          storage_backend: Optional[str] = None,
+          access_log: Optional[bool] = None) -> None:
+    enabled = (
+        _env_flag("CHAOSMIND_ACCESS_LOG", True)
+        if access_log is None else bool(access_log)
+    )
     httpd, svc = create_server(db_path=db_path, storage_dir=storage_dir,
                                host=host, port=port,
                                db_backend=db_backend,
                                database_url=database_url,
-                               storage_backend=storage_backend)
+                               storage_backend=storage_backend,
+                               access_log=enabled)
     url = "http://%s:%d" % (host, httpd.server_address[1])
     print("INQORIS collaborative platform listening on " + url)
     print("Database:", os.path.abspath(db_path) if db_path != ":memory:" else db_path)
