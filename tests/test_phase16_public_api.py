@@ -209,6 +209,7 @@ class OpenApiContractTests(unittest.TestCase):
             self.api, "POST", "/api/v1/investigations/missing-id/evidence",
             data={"summary": "x"})
         self.assertEqual(401, status)
+        self.assertEqual({}, UNIMPLEMENTED_OPERATIONS)
         tmp = tempfile.TemporaryDirectory(prefix="p16orphan")
         svc = _service(tmp.name)
         try:
@@ -217,12 +218,129 @@ class OpenApiContractTests(unittest.TestCase):
                                      data={"username": "devtwo",
                                            "email": "devtwo@example.com",
                                            "password": "password123"})[2])["token"]
-            for handler_name in sorted(UNIMPLEMENTED_OPERATIONS):
+            for handler_name in sorted(_ORPHAN_ROUTES):
                 method, path = _ORPHAN_ROUTES[handler_name]
                 status, _headers, payload = _call(api, method, path, token=token)
-                self.assertEqual(501, status, handler_name)
-                self.assertEqual("not_implemented",
+                self.assertNotEqual(501, status, handler_name)
+                self.assertEqual(404, status, handler_name)
+                self.assertEqual("not_found",
                                  json.loads(payload)["error"]["code"])
+        finally:
+            svc.close()
+            tmp.cleanup()
+
+    def _seed_investigation(self, svc, api):
+        owner = json.loads(_call(api, "POST", "/api/auth/register",
+                                 data={"username": "invowner",
+                                       "email": "invowner@example.com",
+                                       "password": "password123"})[2])
+        viewer = json.loads(_call(api, "POST", "/api/auth/register",
+                                  data={"username": "invviewer",
+                                        "email": "invviewer@example.com",
+                                        "password": "password123"})[2])
+        outsider = json.loads(_call(api, "POST", "/api/auth/register",
+                                    data={"username": "invout",
+                                          "email": "invout@example.com",
+                                          "password": "password123"})[2])
+        status, _h, proj_body = _call(
+            api, "POST", "/api/v1/projects", token=owner["token"],
+            data={"name": "Inv Test", "visibility": "private"})
+        self.assertEqual(201, status, proj_body)
+        project_id = json.loads(proj_body)["id"]
+        with svc.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO project_members "
+                "(project_id, user_id, role, added_by, joined_at) "
+                "VALUES (?, ?, 'viewer', ?, '2026-01-01T00:00:00Z')",
+                (project_id, viewer["user"]["id"], owner["user"]["id"]))
+        status, _h, inv_body = _call(
+            api, "POST", "/api/v1/projects/%s/investigations" % project_id,
+            token=owner["token"],
+            data={"domain": "software_debugging", "seed": 1})
+        self.assertEqual(201, status, inv_body)
+        inv_id = json.loads(inv_body)["id"]
+        return inv_id, owner["token"], viewer["token"], outsider["token"]
+
+    def test_investigation_add_evidence_refuses_with_422_and_checks_scope(self):
+        tmp = tempfile.TemporaryDirectory(prefix="p16inv1")
+        svc = _service(tmp.name)
+        try:
+            api = PlatformAPI(svc)
+            inv_id, owner_tok, viewer_tok, outsider_tok = self._seed_investigation(svc, api)
+            path = "/api/v1/investigations/%s/evidence" % inv_id
+            # Unauthenticated -> 401
+            st, _h, _b = _call(api, "POST", path, data={"summary": "x"})
+            self.assertEqual(401, st)
+            # Non-member on private project -> 404 (hides existence)
+            st, _h, body = _call(api, "POST", path, token=outsider_tok,
+                                 data={"summary": "x"})
+            self.assertEqual(404, st)
+            self.assertNotEqual(501, st)
+            # Viewer cannot write -> 403
+            st, _h, body = _call(api, "POST", path, token=viewer_tok,
+                                 data={"summary": "x"})
+            self.assertEqual(403, st)
+            self.assertNotEqual(501, st)
+            # Owner/contributor -> honest 422 capability_unavailable
+            st, _h, body = _call(api, "POST", path, token=owner_tok,
+                                 data={"summary": "x"})
+            self.assertEqual(422, st, body)
+            self.assertNotEqual(501, st)
+            err = json.loads(body)["error"]
+            self.assertEqual("capability_unavailable", err["code"])
+            self.assertIn("not supported", err["message"].lower())
+        finally:
+            svc.close()
+            tmp.cleanup()
+
+    def test_investigation_add_finding_refuses_with_422_and_checks_scope(self):
+        tmp = tempfile.TemporaryDirectory(prefix="p16inv2")
+        svc = _service(tmp.name)
+        try:
+            api = PlatformAPI(svc)
+            inv_id, owner_tok, viewer_tok, outsider_tok = self._seed_investigation(svc, api)
+            path = "/api/v1/investigations/%s/findings" % inv_id
+            st, _h, _b = _call(api, "POST", path, data={"summary": "x"})
+            self.assertEqual(401, st)
+            st, _h, _b = _call(api, "POST", path, token=outsider_tok,
+                               data={"summary": "x"})
+            self.assertEqual(404, st)
+            self.assertNotEqual(501, st)
+            st, _h, _b = _call(api, "POST", path, token=viewer_tok,
+                               data={"summary": "x"})
+            self.assertEqual(403, st)
+            self.assertNotEqual(501, st)
+            st, _h, body = _call(api, "POST", path, token=owner_tok,
+                                 data={"summary": "x"})
+            self.assertEqual(422, st, body)
+            self.assertNotEqual(501, st)
+            err = json.loads(body)["error"]
+            self.assertEqual("capability_unavailable", err["code"])
+            self.assertIn("not supported", err["message"].lower())
+        finally:
+            svc.close()
+            tmp.cleanup()
+
+    def test_investigation_list_findings_refuses_with_422_and_checks_scope(self):
+        tmp = tempfile.TemporaryDirectory(prefix="p16inv3")
+        svc = _service(tmp.name)
+        try:
+            api = PlatformAPI(svc)
+            inv_id, owner_tok, viewer_tok, outsider_tok = self._seed_investigation(svc, api)
+            path = "/api/v1/investigations/%s/findings" % inv_id
+            st, _h, _b = _call(api, "GET", path)
+            self.assertEqual(401, st)
+            st, _h, _b = _call(api, "GET", path, token=outsider_tok)
+            self.assertEqual(404, st)
+            self.assertNotEqual(501, st)
+            # Viewer and owner both see 422 capability_unavailable (not 501)
+            for tok in (viewer_tok, owner_tok):
+                st, _h, body = _call(api, "GET", path, token=tok)
+                self.assertEqual(422, st, body)
+                self.assertNotEqual(501, st)
+                err = json.loads(body)["error"]
+                self.assertEqual("capability_unavailable", err["code"])
+                self.assertIn("evidence", err["message"].lower())
         finally:
             svc.close()
             tmp.cleanup()

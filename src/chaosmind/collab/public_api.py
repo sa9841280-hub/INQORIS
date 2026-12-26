@@ -48,6 +48,8 @@ ERROR_CATALOGUE: Dict[str, Tuple[int, str]] = {
     "version_conflict": (409, "The resource version changed."),
     "payload_too_large": (413, "The request body is too large."),
     "agent_contract_error": (422, "The agent output breaks its contract."),
+    "capability_unavailable": (422, "The requested capability is not "
+                                    "supported in this build."),
     "rate_limited": (429, "Too many requests."),
     "quota_exceeded": (429, "An organization quota was exceeded."),
     "signature_error": (400, "A manifest signature is invalid or missing."),
@@ -61,21 +63,10 @@ ERROR_CATALOGUE: Dict[str, Tuple[int, str]] = {
 # handler-name prefix produced by the route table
 _HANDLER_PREFIX = "_h_"
 
-# Routes inherited from earlier phases whose handler name has no service
-# method behind it. They were found by inspecting the route table: calling one
-# raised AttributeError and returned HTTP 500. They now answer 501 with a
-# reason instead of pretending to work.
-UNIMPLEMENTED_OPERATIONS: Dict[str, str] = {
-    "add_evidence": ("Investigation evidence is recorded by the domain run. "
-                     "No service method accepts manual investigation "
-                     "evidence in this build."),
-    "add_finding": ("Investigations report findings through synthesis. No "
-                    "service method accepts a manual investigation finding "
-                    "in this build."),
-    "list_findings": ("Investigations expose results through the result and "
-                      "orchestration endpoints. No service method lists "
-                      "investigation findings in this build."),
-}
+# Kept empty: all registered routes map to real service methods. The three
+# former investigation 501 stubs now check auth and project scope and return
+# 422 capability_unavailable with a clear explanation.
+UNIMPLEMENTED_OPERATIONS: Dict[str, str] = {}
 
 
 class VersionResolution:

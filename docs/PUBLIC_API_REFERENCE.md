@@ -64,9 +64,9 @@ route.
 | 409 | `version_conflict` | Optimistic concurrency clash |
 | 413 | `payload_too_large` | Body or upload too large |
 | 422 | `agent_contract_error` | Agent output breaks its contract |
+| 422 | `capability_unavailable` | The requested capability is not supported in this build |
 | 429 | `rate_limited` | Too many requests |
 | 500 | `internal_error` | The server could not handle the request |
-| 501 | `not_implemented` | The route exists but this build does not serve it |
 | 503 | `provider_unavailable` | No provider transport is configured |
 
 The catalogue lives in `src/chaosmind/collab/public_api.py` as
@@ -206,10 +206,19 @@ Every execution and workflow route needs a session. Without one the API answers 
 - An extension manifest is capped at 16 KiB, its config at 64 KiB and its
   metadata at 4 KiB.
 
-## Routes that this build does not serve
+## Inherited investigation routes without storage in this build
 
-Three inherited routes have no service method behind them:
-`POST /investigations/{id}/evidence`, `POST /investigations/{id}/findings` and
-`GET /investigations/{id}/findings`. They return 501 `not_implemented` with a
-reason. The set is declared in `public_api.UNIMPLEMENTED_OPERATIONS`. Before
-Phase 16 they raised `AttributeError` and returned 500.
+No route in this build answers `501 not_implemented`. Three inherited routes
+remain registered, enforce session auth (`401`), project visibility (`404` when
+missing or not visible to the caller) and write role (`403` for viewers on
+`POST`), and return `422 capability_unavailable` for authorized callers on an
+existing investigation:
+
+- `POST /investigations/{id}/evidence` — manual investigation evidence is not
+  supported; evidence is recorded by the domain run. Link existing items via
+  `POST /api/v1/investigations/{id}/refs`.
+- `POST /investigations/{id}/findings` — manual investigation findings are not
+  supported; findings are reported through synthesis.
+- `GET /investigations/{id}/findings` — investigations do not store a separate
+  findings list; read recorded evidence via `GET /api/v1/investigations/{id}/evidence`
+  or orchestration findings via `GET /api/v1/orchestrations/{run_id}/findings`.

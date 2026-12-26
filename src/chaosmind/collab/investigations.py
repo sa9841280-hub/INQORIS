@@ -96,6 +96,63 @@ class InvestigationMixin:
                 },
             }
 
+    def _require_investigation_access(self, conn: Any, investigation_id: str,
+                                      actor_id: Optional[str],
+                                      role: str = "viewer") -> Any:
+        row = self._investigation_row(conn, investigation_id)
+        if row is None:
+            raise NotFoundError("investigation not found")
+        try:
+            self._require_project_role(conn, row["project_id"], actor_id,
+                                       "viewer")
+        except PlatformError:
+            raise NotFoundError("investigation not found")
+        if role != "viewer":
+            self._require_project_role(conn, row["project_id"], actor_id, role)
+        return row
+
+    def add_evidence(self, actor_id: Optional[str],
+                     investigation_id: str) -> Dict[str, Any]:
+        """Refuse manual investigation evidence after auth and scope checks."""
+        with self.db.transaction() as conn:
+            self._require_investigation_access(
+                conn, investigation_id, actor_id, role="contributor")
+        raise PlatformError(
+            "Investigation evidence is recorded by the domain run; manual "
+            "investigation evidence is not supported in this build. Link "
+            "existing items via POST /api/v1/investigations/{id}/refs.",
+            code="capability_unavailable",
+            status=422,
+        )
+
+    def add_finding(self, actor_id: Optional[str],
+                    investigation_id: str) -> Dict[str, Any]:
+        """Refuse manual investigation findings after auth and scope checks."""
+        with self.db.transaction() as conn:
+            self._require_investigation_access(
+                conn, investigation_id, actor_id, role="contributor")
+        raise PlatformError(
+            "Investigations report findings through synthesis; manual "
+            "investigation findings are not supported in this build.",
+            code="capability_unavailable",
+            status=422,
+        )
+
+    def list_findings(self, actor_id: Optional[str],
+                      investigation_id: str) -> Dict[str, Any]:
+        """Refuse separate investigation findings listing after auth/scope checks."""
+        with self.db.transaction() as conn:
+            self._require_investigation_access(
+                conn, investigation_id, actor_id, role="viewer")
+        raise PlatformError(
+            "Investigations do not store a separate findings list in this "
+            "build; read recorded evidence via GET "
+            "/api/v1/investigations/{id}/evidence or orchestration findings "
+            "via GET /api/v1/orchestrations/{run_id}/findings.",
+            code="capability_unavailable",
+            status=422,
+        )
+
     @staticmethod
     def _validation_status(result: Dict[str, Any]) -> str:
         final = result.get("final") or {}
