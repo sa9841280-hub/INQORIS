@@ -77,6 +77,12 @@ class PlatformBase:
                         os.path.dirname(os.path.abspath(str(db_path))) or ".",
                         "uploads")
             self.storage = LocalStorage(storage_dir)
+        db_path_value = str(getattr(self.db, "path", "") or "")
+        if db_path_value and db_path_value != ":memory:":
+            self.data_dir = os.path.dirname(os.path.abspath(db_path_value)) or "."
+        else:
+            self.data_dir = (getattr(self.storage, "root", None)
+                             or tempfile.gettempdir())
         from .agent_schema import ensure_agent_schema
         ensure_agent_schema(self.db)
         try:

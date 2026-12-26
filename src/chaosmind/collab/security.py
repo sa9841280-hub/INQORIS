@@ -168,10 +168,15 @@ def content_type_for(filename: str) -> str:
 def public_user(row: Any) -> Dict[str, Any]:
     if row is None:
         return None
+    try:
+        email_verified = bool(row["email_verified"])
+    except (KeyError, IndexError, TypeError):
+        email_verified = False
     return {
         "id": row["id"],
         "username": row["username"],
         "display_name": row["display_name"],
         "bio": row["bio"],
         "created_at": row["created_at"],
+        "email_verified": email_verified,
     }

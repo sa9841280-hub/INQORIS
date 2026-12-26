@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from .errors import ConflictError, NotFoundError, PlatformError, UnauthorizedError, ValidationError
+from .mail import MailTransportError, build_mail_transport
 from .security import (
     clean_text,
     generate_id,
@@ -40,6 +41,20 @@ PASSWORD_RESET_TOKEN_BYTES = 32
 DEFAULT_PASSWORD_RESET_TTL_SECONDS = 900
 DEFAULT_PASSWORD_RESET_MAX_RECORDS = 10_000
 RESET_TOKEN_ERROR_MESSAGE = "password reset token is invalid or expired"
+
+EMAIL_VERIFICATION_TOKEN_BYTES = 32
+DEFAULT_EMAIL_VERIFICATION_TTL_SECONDS = 900
+DEFAULT_EMAIL_VERIFICATION_MAX_RECORDS = 10_000
+EMAIL_VERIFICATION_TOKEN_ERROR_MESSAGE = "email verification token is invalid or expired"
+
+
+def _email_verification_settings() -> tuple[int, int]:
+    return (
+        _env_positive_int("CHAOSMIND_EMAIL_VERIFICATION_TTL_SECONDS",
+                          DEFAULT_EMAIL_VERIFICATION_TTL_SECONDS),
+        _env_positive_int("CHAOSMIND_EMAIL_VERIFICATION_MAX_RECORDS",
+                          DEFAULT_EMAIL_VERIFICATION_MAX_RECORDS),
+    )
 
 
 def _password_reset_settings() -> tuple[int, int]:
@@ -139,6 +154,58 @@ def _prune_password_reset_tokens(conn: Any, now: float,
         conn.execute(
             "DELETE FROM password_reset_tokens WHERE token_hash IN ("
             "SELECT token_hash FROM password_reset_tokens "
+            "ORDER BY created_at ASC LIMIT ?)",
+            (overflow,),
+        )
+
+
+def _ensure_email_verification_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS email_verification_tokens ("
+        "token_hash TEXT PRIMARY KEY, "
+        "user_id TEXT NOT NULL, "
+        "created_at REAL NOT NULL, "
+        "expires_at REAL NOT NULL, "
+        "used_at REAL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_email_verification_user "
+        "ON email_verification_tokens(user_id)"
+    )
+
+
+def _ensure_email_verified_column(conn: Any) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if "email_verified" in columns:
+        return
+    try:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError as exc:
+        if "duplicate column" not in str(exc).lower():
+            raise
+
+
+def _ensure_email_verification_schema(conn: Any) -> None:
+    _ensure_email_verification_table(conn)
+    _ensure_email_verified_column(conn)
+
+
+def _prune_email_verification_tokens(conn: Any, now: float,
+                                     max_records: int) -> None:
+    conn.execute(
+        "DELETE FROM email_verification_tokens "
+        "WHERE expires_at <= ? OR used_at IS NOT NULL",
+        (now,),
+    )
+    count_row = conn.execute(
+        "SELECT COUNT(*) FROM email_verification_tokens").fetchone()
+    total = int(count_row[0]) if count_row else 0
+    if total >= max_records:
+        overflow = total - max_records + 1
+        conn.execute(
+            "DELETE FROM email_verification_tokens WHERE token_hash IN ("
+            "SELECT token_hash FROM email_verification_tokens "
             "ORDER BY created_at ASC LIMIT ?)",
             (overflow,),
         )
@@ -326,6 +393,7 @@ class AuthMixin:
         display = clean_text(display_name or username, "display_name",
                              max_length=80)
         with self.db.transaction() as conn:
+            _ensure_email_verification_schema(conn)
             existing = conn.execute(
                 "SELECT id FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
                 (username, email),
@@ -346,12 +414,15 @@ class AuthMixin:
                            target_id=user_id, summary="registered account " + username)
             session = self._create_session(conn, user_id)
             row = self._user_row(conn, user_id)
-            return {
+            result = {
                 "user": public_user(row),
                 "token": session["token"],
                 "session_id": session["session_id"],
                 "expires_at": session["expires_at"],
             }
+        result["email_verification"] = self._issue_email_verification(
+            user_id, email, username)
+        return result
 
     def _login_now(self) -> float:
         clock = getattr(self, "_login_clock", None)
@@ -837,6 +908,120 @@ class AuthMixin:
                 "password_reset": True,
                 "sessions_revoked": session_cursor.rowcount,
             }
+
+    def _send_mail_safely(self, to: str, subject: str, body: str) -> Dict[str, Any]:
+        transport = None
+        try:
+            transport = build_mail_transport(self.data_dir)
+            transport.send(to, subject, body)
+            return {"sent": True,
+                    "transport": getattr(transport, "name", "unknown"),
+                    "delivery_error": None}
+        except Exception as exc:
+            name = getattr(transport, "name", "unknown")
+            AUTH_LOGGER.warning(
+                "mail delivery failed via %s: %s", name, type(exc).__name__)
+            if isinstance(exc, MailTransportError) and str(exc):
+                detail = str(exc)
+            else:
+                detail = "mail transport failed (%s)" % type(exc).__name__
+            return {"sent": False, "transport": name,
+                    "delivery_error": detail[:300]}
+
+    def _issue_email_verification(self, user_id: str, email: str,
+                                  username: str) -> Dict[str, Any]:
+        now = self._login_now()
+        ttl_seconds, max_records = _email_verification_settings()
+        raw_token = generate_token(EMAIL_VERIFICATION_TOKEN_BYTES)
+        token_hash = hash_token(raw_token)
+        with self.db.transaction() as conn:
+            _ensure_email_verification_schema(conn)
+            _prune_email_verification_tokens(conn, now, max_records)
+            conn.execute(
+                "INSERT INTO email_verification_tokens(token_hash, user_id, "
+                "created_at, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)",
+                (token_hash, user_id, now, now + ttl_seconds),
+            )
+            self._activity(conn, user_id, "auth.email_verification_requested",
+                           target_type="user", target_id=user_id,
+                           summary="requested email verification")
+        subject = "Verify your INQORIS email address"
+        body = (
+            "Hello %s,\n\n"
+            "Use this token to verify the email address for your INQORIS account:\n\n"
+            "Verification token: %s\n\n"
+            "This token expires in %d seconds and works once.\n"
+            "If you did not create this account, ignore this message.\n"
+        ) % (username, raw_token, ttl_seconds)
+        delivery = self._send_mail_safely(email, subject, body)
+        return {
+            "verification_sent": delivery["sent"],
+            "transport": delivery["transport"],
+            "delivery_error": delivery["delivery_error"],
+            "expires_at": now + ttl_seconds,
+            "expires_in_seconds": ttl_seconds,
+        }
+
+    def request_email_verification(self, actor_id: Optional[str]) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            _ensure_email_verification_schema(conn)
+            actor = self._require_actor(conn, actor_id)
+            if bool(actor["email_verified"]):
+                return {
+                    "verification_sent": False,
+                    "already_verified": True,
+                    "transport": None,
+                    "delivery_error": None,
+                    "user": public_user(actor),
+                }
+            user_id = actor["id"]
+            email = actor["email"]
+            username = actor["username"]
+            user_view = public_user(actor)
+        result = self._issue_email_verification(user_id, email, username)
+        result["already_verified"] = False
+        result["user"] = user_view
+        return result
+
+    def verify_email(self, token: Any) -> Dict[str, Any]:
+        if not isinstance(token, str) or not token:
+            raise ValidationError(EMAIL_VERIFICATION_TOKEN_ERROR_MESSAGE)
+        now = self._login_now()
+        token_hash = hash_token(token)
+        with self.db.transaction() as conn:
+            _ensure_email_verification_schema(conn)
+            row = conn.execute(
+                "SELECT token_hash, user_id, expires_at, used_at "
+                "FROM email_verification_tokens WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            if (row is None or row["used_at"] is not None
+                    or float(row["expires_at"]) <= now):
+                raise ValidationError(EMAIL_VERIFICATION_TOKEN_ERROR_MESSAGE)
+            user_id = row["user_id"]
+            cursor = conn.execute(
+                "UPDATE email_verification_tokens SET used_at = ? "
+                "WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+                (now, token_hash, now),
+            )
+            if int(cursor.rowcount or 0) != 1:
+                raise ValidationError(EMAIL_VERIFICATION_TOKEN_ERROR_MESSAGE)
+            updated = conn.execute(
+                "UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?",
+                (self.now_iso(), user_id),
+            )
+            if int(updated.rowcount or 0) != 1:
+                raise ValidationError(EMAIL_VERIFICATION_TOKEN_ERROR_MESSAGE)
+            conn.execute(
+                "UPDATE email_verification_tokens SET used_at = ? "
+                "WHERE user_id = ? AND used_at IS NULL",
+                (now, user_id),
+            )
+            self._activity(conn, user_id, "auth.email_verified",
+                           target_type="user", target_id=user_id,
+                           summary="verified email address")
+            user = self._user_row(conn, user_id)
+            return {"email_verified": True, "user": public_user(user)}
 
     def clear_login_lockout(self, identifier: str) -> int:
         """Operator helper: clear stored failed-login lock state for one account."""

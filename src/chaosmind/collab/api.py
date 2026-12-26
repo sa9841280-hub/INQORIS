@@ -434,6 +434,8 @@ class PlatformAPI:
         r("PATCH", r"/api/auth/me", "required", self._h_update_me)
         r("POST", r"/api/auth/change-password", "required", self._h_change_password)
         r("POST", r"/api/auth/reset-password", "none", self._h_reset_password)
+        r("POST", r"/api/auth/email/verification/request", "required", self._h_request_email_verification)
+        r("POST", r"/api/auth/email/verification/confirm", "none", self._h_confirm_email_verification)
         r("POST", r"/api/auth/mfa/enroll", "required", self._h_mfa_enroll)
         r("POST", r"/api/auth/mfa/enroll/confirm", "required", self._h_mfa_enroll_confirm)
         r("POST", r"/api/auth/mfa/verify", "none", self._h_mfa_verify)
@@ -2550,6 +2552,13 @@ class PlatformAPI:
         d = ctx.get("data") or {}
         return 200, self.service.disable_mfa(
             ctx.get("actor_id"), d.get("password"), d.get("code"))
+
+    def _h_request_email_verification(self, ctx):
+        return 200, self.service.request_email_verification(ctx.get("actor_id"))
+
+    def _h_confirm_email_verification(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.verify_email(d.get("token"))
 
     def _h_logout(self, ctx):
         headers = ctx.get("headers") or {}
