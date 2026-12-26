@@ -33,6 +33,7 @@ For full details and evidence links, see
 - Synchronized access-log test assertions with `threading.Event` instead of racing the post-send log emit.
 
 ### Security
+- Added operator-issued single-use password reset tokens (stored as SHA-256 hashes, 900 second expiry, clears login lockout and revokes existing sessions) with `inqoris auth issue-reset-token` and `inqoris auth reset-password`; no email service is used.
 - Added durable per-account failed-login lockout returning `429 rate_limited` without revealing whether an account exists, with clock-skew recovery and bounded row pruning.
 - Redacted local personal paths from `docs/OPERATIONS.md` and `docs/BASELINE_ASSESSMENT_2026-12-26.md`.
 - Documented plain-HTTP limitation and reverse-proxy TLS configuration (Caddy and nginx examples) in `docs/OPERATIONS.md`.

@@ -6,7 +6,7 @@ Status recorded at commit: `42c51a6` (`main`, 86 commits ahead of `origin/main`,
 
 ## RC readiness checklist
 
-- [x] **Full suite green on final commit:** `Ran 1983 tests in 472.234s`, `OK (skipped=56)`, exit `0` (`m_suite36.log`, deleted after reading, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH` at commit `42c51a6`).
+- [x] **Full suite green on final commit:** `Ran 1989 tests in 484.874s`, `OK (skipped=56)`, exit `0` (`m_suite37.log`, deleted after reading, Round 32, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH` at commit `42c51a6`).
 - [x] **Schema version current and tested:** Schema version `32` with atomic migration 32 (`5f72581`), `_ensure_table` alignment (`987144c`), and populated `workflow_execution_keys.id` (`45f5070`).
 - [x] **Wheel build verified:** `inqoris-0.1.0rc1-py3-none-any.whl` (`618400` bytes, `207` files, SHA-256 `d0651282f36d24c1d4ef2a281a41934b87b6fa6183f1dc6e9ff4da923e8239d6`), built with isolated `setuptools==84.2.1` (`setuptools>=77`), zero warnings (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
 - [x] **Wheel install verified:** Installed into fresh temp venv (`PIP_INSTALL_EXIT:0`), imports from `site-packages` (`IMPORT_EXIT:0`), `inqoris --help` (`CLI_HELP_EXIT:0`), `pip show inqoris` (`PIP_SHOW_EXIT:0`), live server `/api/v1/health` and `/` (`SERVER_SMOKE_EXIT:0`) (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
@@ -21,13 +21,14 @@ Status recorded at commit: `42c51a6` (`main`, 86 commits ahead of `origin/main`,
 - [x] **Rate limiter bounded and thread-safe:** `OrderedDict` idle sweep, `max_buckets=10_000`, `time.monotonic`, single lock (`0dcfa3b`).
 - [x] **Structured HTTP access logging and TLS proxy docs added:** `chaosmind.access` logger with `CHAOSMIND_ACCESS_LOG` plus nginx/Caddy examples (`cd2d559`).
 - [x] **Durable per-account login lockout added:** SQLite `login_attempts` table, defaults `5` failures / `300s` lock / `10_000` rows, `429 rate_limited` (`42c51a6`, `tests.test_phase19_5_21_login_lockout`).
+- [x] **Operator-issued single-use password reset added:** SQLite `password_reset_tokens` table (SHA-256 hashes, schema stays `32`), `PASSWORD_RESET_TOKEN_BYTES=32`, `DEFAULT_PASSWORD_RESET_TTL_SECONDS=900`, CLI `inqoris auth issue-reset-token` / `reset-password`, `POST /api/v1/auth/reset-password`, lockout cleared and sessions revoked (Round 32, `tests.test_phase19_5_22_password_reset`).
 - [x] **Changelog file (`CHANGELOG.md`):** Created at repo root with `## 0.1.0rc1, 2026-12-28 (release candidate, not published)` linking `docs/RELEASE_NOTES_0.1.0rc1.md`.
 - [x] **Dead references to untracked files removed from active tracked docs:** Removed `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` from `README.md`, `SECURITY.md`, and `docs/GETTING_STARTED.md` (replaced with tracked docs); replaced `research/PHASE_6_7_FINAL_REPORT.md` in `README.md`.
 - [ ] **Docker image and Compose verification:** Open; the owner has not approved installing Docker on this machine (`docker: not found`), so the image and Compose stack stay NOT VERIFIED.
 - [ ] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Open. Audit flagged `sa9841280@gmail.com` in 6 lines of that tracked file.
 - [ ] **Tag `v0.1.0rc1` and push to `origin`:** Open. Marked NOT RUN until Austin approves push.
 
-Ticked: **17** | Open: **3** (total: **20**).
+Ticked: **18** | Open: **3** (total: **21**).
 
 ## Gate list for 2 January public release (`2027-01-02`)
 
@@ -51,7 +52,7 @@ Ticked: **17** | Open: **3** (total: **20**).
 - External workload sandbox disabled (static Python AST analysis only).
 - Per-process in-memory rate limiting (no shared backend).
 - Env-var key manager and local SQLite secret store (no KMS/Vault).
-- No email verification, password reset, MFA, or SSO (per-account login lockout added in Round 30).
+- No email verification, MFA, or SSO. Password reset uses operator-issued single-use tokens delivered out of band (added in Round 32); there is no email delivery and no public reset-request route.
 - No billing, plans, or metering code.
 - Three investigation routes return `422 capability_unavailable` (no backing store).
 - Historical `docs/PHASE_16_REPORT.md` retains Phase 16 `501` text.

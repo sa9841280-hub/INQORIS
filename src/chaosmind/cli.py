@@ -867,6 +867,39 @@ def cmd_agent(args: argparse.Namespace) -> int:
         service.close()
 
 
+def cmd_auth(args: argparse.Namespace) -> int:
+    from chaosmind.collab.errors import PlatformError
+    from chaosmind.collab.service import PlatformService
+    db_path = (getattr(args, "db", None)
+               or os.environ.get("CHAOSMIND_PLATFORM_DB")
+               or os.environ.get("CHAOSMIND_DB_PATH")
+               or "chaosmind_platform.db")
+    action = getattr(args, "auth_action", None)
+    service = PlatformService(db_path=db_path)
+    try:
+        if action == "issue-reset-token":
+            result = service.issue_password_reset_token(args.user)
+            print("reset token: %s" % result["token"])
+            print("user: %s" % result["username"])
+            print("expires_in_seconds: %s" % result["expires_in_seconds"])
+            return 0
+        if action == "reset-password":
+            result = service.reset_password(args.token, args.new_password)
+            print("password reset; sessions revoked: %s"
+                  % result["sessions_revoked"])
+            return 0
+        print("Error: unknown auth action: %s" % action, file=sys.stderr)
+        return 2
+    except PlatformError as exc:
+        print("Error: [%s] %s" % (exc.code, exc.message), file=sys.stderr)
+        return 1
+    except (ValueError, TypeError, OSError) as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        service.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inqoris",
@@ -1257,6 +1290,30 @@ def build_parser() -> argparse.ArgumentParser:
     worker_parser.add_argument("--project", default=None)
     worker_parser.add_argument("--once", action="store_true")
     worker_parser.set_defaults(func=cmd_worker)
+
+    auth_parser = subparsers.add_parser(
+        "auth", help="Operator account maintenance commands.")
+    auth_parser.add_argument("--db", default=None,
+                             help="Platform SQLite database path.")
+    auth_sub = auth_parser.add_subparsers(dest="auth_action", required=True)
+
+    def _auth_common(leaf):
+        leaf.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+        leaf.set_defaults(func=cmd_auth)
+        return leaf
+
+    auth_issue = _auth_common(auth_sub.add_parser(
+        "issue-reset-token",
+        help="Issue a single-use password reset token for one user."))
+    auth_issue.add_argument("--user", required=True,
+                            help="Username or email of the account.")
+
+    auth_reset = _auth_common(auth_sub.add_parser(
+        "reset-password",
+        help="Apply a reset token and set a new password."))
+    auth_reset.add_argument("--token", required=True)
+    auth_reset.add_argument("--new-password", required=True)
 
     return parser
 

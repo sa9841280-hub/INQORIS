@@ -30,6 +30,20 @@ DEFAULT_LOGIN_LOCKOUT_SECONDS = 300
 DEFAULT_LOGIN_MAX_LOCK_RECORDS = 10_000
 _LOCKED_MESSAGE = "too many failed login attempts; try again later"
 
+PASSWORD_RESET_TOKEN_BYTES = 32
+DEFAULT_PASSWORD_RESET_TTL_SECONDS = 900
+DEFAULT_PASSWORD_RESET_MAX_RECORDS = 10_000
+RESET_TOKEN_ERROR_MESSAGE = "password reset token is invalid or expired"
+
+
+def _password_reset_settings() -> tuple[int, int]:
+    return (
+        _env_positive_int("CHAOSMIND_PASSWORD_RESET_TTL_SECONDS",
+                          DEFAULT_PASSWORD_RESET_TTL_SECONDS),
+        _env_positive_int("CHAOSMIND_PASSWORD_RESET_MAX_RECORDS",
+                          DEFAULT_PASSWORD_RESET_MAX_RECORDS),
+    )
+
 
 def _env_positive_int(name: str, default: int) -> int:
     raw = os.environ.get(name)
@@ -85,6 +99,41 @@ def _prune_login_attempts(conn: Any, now: float, idle_seconds: float,
             "DELETE FROM login_attempts WHERE account_key IN ("
             "SELECT account_key FROM login_attempts "
             "ORDER BY updated_at ASC LIMIT ?)",
+            (overflow,),
+        )
+
+
+def _ensure_password_reset_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS password_reset_tokens ("
+        "token_hash TEXT PRIMARY KEY, "
+        "user_id TEXT NOT NULL, "
+        "created_at REAL NOT NULL, "
+        "expires_at REAL NOT NULL, "
+        "used_at REAL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_password_reset_user "
+        "ON password_reset_tokens(user_id)"
+    )
+
+
+def _prune_password_reset_tokens(conn: Any, now: float,
+                                 max_records: int) -> None:
+    conn.execute(
+        "DELETE FROM password_reset_tokens "
+        "WHERE expires_at <= ? OR used_at IS NOT NULL",
+        (now,),
+    )
+    count_row = conn.execute(
+        "SELECT COUNT(*) FROM password_reset_tokens").fetchone()
+    total = int(count_row[0]) if count_row else 0
+    if total >= max_records:
+        overflow = total - max_records + 1
+        conn.execute(
+            "DELETE FROM password_reset_tokens WHERE token_hash IN ("
+            "SELECT token_hash FROM password_reset_tokens "
+            "ORDER BY created_at ASC LIMIT ?)",
             (overflow,),
         )
 
@@ -215,6 +264,111 @@ class AuthMixin:
                          (account_key,))
         except sqlite3.Error as exc:
             AUTH_LOGGER.warning("login lockout clear failed: %s", exc)
+
+
+    def issue_password_reset_token(self, identifier: str) -> Dict[str, Any]:
+        """Operator helper: issue one single-use password reset token."""
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise ValidationError("identifier is required")
+        ttl_seconds, max_records = _password_reset_settings()
+        now = self._login_now()
+        raw_token = generate_token(PASSWORD_RESET_TOKEN_BYTES)
+        token_hash = hash_token(raw_token)
+        with self.db.transaction() as conn:
+            _ensure_password_reset_table(conn)
+            row = conn.execute(
+                "SELECT id, username, email, is_active FROM users "
+                "WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                (identifier.strip(), identifier.strip().lower()),
+            ).fetchone()
+            if row is None or not row["is_active"]:
+                raise NotFoundError("user not found")
+            _prune_password_reset_tokens(conn, now, max_records)
+            conn.execute(
+                "INSERT INTO password_reset_tokens(token_hash, user_id, "
+                "created_at, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)",
+                (token_hash, row["id"], now, now + ttl_seconds),
+            )
+            self._activity(conn, row["id"], "auth.password_reset_issued",
+                           target_type="user", target_id=row["id"],
+                           summary="issued password reset token")
+            return {
+                "token": raw_token,
+                "user_id": row["id"],
+                "username": row["username"],
+                "expires_at": now + ttl_seconds,
+                "expires_in_seconds": ttl_seconds,
+            }
+
+    def _clear_password_reset_lockouts(self, conn: Any, user_id: str) -> None:
+        try:
+            _ensure_login_lockout_table(conn)
+            keys = {_lockout_key(user_id, "")}
+            row = conn.execute(
+                "SELECT username, email FROM users WHERE id = ?", (user_id,)
+            ).fetchone()
+            if row is not None:
+                for value in (row["username"], row["email"]):
+                    if isinstance(value, str) and value:
+                        keys.add(_lockout_key(user_id, value.lower()))
+                        keys.add(_lockout_key(None, value.lower()))
+            for key in keys:
+                conn.execute(
+                    "DELETE FROM login_attempts WHERE account_key = ?", (key,))
+        except sqlite3.Error as exc:
+            AUTH_LOGGER.warning(
+                "login lockout clear on password reset failed: %s", exc)
+
+    def reset_password(self, token: str, new_password: str) -> Dict[str, Any]:
+        """Consume a single-use reset token and set a new password."""
+        if not isinstance(token, str) or not token:
+            raise ValidationError(RESET_TOKEN_ERROR_MESSAGE)
+        new_password = validate_password(new_password)
+        now = self._login_now()
+        token_hash = hash_token(token)
+        with self.db.transaction() as conn:
+            _ensure_password_reset_table(conn)
+            row = conn.execute(
+                "SELECT token_hash, user_id, expires_at, used_at "
+                "FROM password_reset_tokens WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            if (row is None or row["used_at"] is not None
+                    or float(row["expires_at"]) <= now):
+                raise ValidationError(RESET_TOKEN_ERROR_MESSAGE)
+            user_id = row["user_id"]
+        salt, digest, iterations = hash_password(
+            new_password, iterations=self.password_iterations)
+        with self.db.transaction() as conn:
+            _ensure_password_reset_table(conn)
+            now = self._login_now()
+            cursor = conn.execute(
+                "UPDATE password_reset_tokens SET used_at = ? "
+                "WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+                (now, token_hash, now),
+            )
+            if int(cursor.rowcount or 0) != 1:
+                raise ValidationError(RESET_TOKEN_ERROR_MESSAGE)
+            updated = conn.execute(
+                "UPDATE users SET password_hash = ?, password_salt = ?, "
+                "password_iterations = ?, updated_at = ? WHERE id = ?",
+                (digest, salt, iterations, self.now_iso(), user_id),
+            )
+            if int(updated.rowcount or 0) != 1:
+                raise ValidationError(RESET_TOKEN_ERROR_MESSAGE)
+            self._clear_password_reset_lockouts(conn, user_id)
+            session_cursor = conn.execute(
+                "UPDATE sessions SET revoked_at = ? "
+                "WHERE user_id = ? AND revoked_at IS NULL",
+                (self.now_iso(), user_id),
+            )
+            self._activity(conn, user_id, "auth.password_reset",
+                           target_type="user", target_id=user_id,
+                           summary="reset password and revoked sessions")
+            return {
+                "password_reset": True,
+                "sessions_revoked": session_cursor.rowcount,
+            }
 
     def clear_login_lockout(self, identifier: str) -> int:
         """Operator helper: clear stored failed-login lock state for one account."""

@@ -117,6 +117,7 @@ HANDLER_MAP: Dict[str, Tuple[Optional[str], int]] = {
     "logout_all": ("logout_all", 200),
     "update_me": ("update_profile", 200),
     "change_password": ("change_password", 200),
+    "reset_password": ("reset_password", 200),
     "sessions": ("list_sessions", 200),
     "revoke_session": ("revoke_session", 200),
     "user_profile": ("get_user_profile", 200),
@@ -432,6 +433,7 @@ class PlatformAPI:
         r("GET", r"/api/auth/me", "required", self._h_me)
         r("PATCH", r"/api/auth/me", "required", self._h_update_me)
         r("POST", r"/api/auth/change-password", "required", self._h_change_password)
+        r("POST", r"/api/auth/reset-password", "none", self._h_reset_password)
         r("GET", r"/api/auth/sessions", "required", self._h_sessions)
         r("DELETE", r"/api/auth/sessions/(?P<session_id>[^/]+)", "required", self._h_revoke_session)
         r("GET", r"/api/users/(?P<username>[^/]+)", "optional", self._h_user_profile)

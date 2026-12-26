@@ -470,3 +470,49 @@ or remove all pending locks from SQLite:
 ```sql
 DELETE FROM login_attempts;
 ```
+
+## Password reset
+
+INQORIS has no email service, so an operator issues a single-use reset token and
+delivers it to the user out of band (for example in person or over a trusted
+channel). `src/chaosmind/collab/auth.py` stores only the SHA-256 hash of each
+token in the SQLite table `password_reset_tokens` (created on demand so schema
+version stays `32`).
+
+Issue a token (print it once, hand it to the account owner):
+
+```bash
+inqoris auth issue-reset-token --db chaosmind_platform.db --user alice
+```
+
+Apply the token and set the new password:
+
+```bash
+inqoris auth reset-password --db chaosmind_platform.db --token <TOKEN> --new-password '<NEW_PASSWORD>'
+```
+
+The same two operations are available through the Python API
+(`PlatformService.issue_password_reset_token("alice")` and
+`PlatformService.reset_password(token, new_password)`) and the HTTP route
+`POST /api/v1/auth/reset-password` with body
+`{"token": "...", "new_password": "..."}`.
+
+Rules and defaults:
+
+- Token entropy: `PASSWORD_RESET_TOKEN_BYTES` (default `32` bytes, URL-safe).
+- Expiry: `DEFAULT_PASSWORD_RESET_TTL_SECONDS` (default `900` seconds, 15
+  minutes); override with `CHAOSMIND_PASSWORD_RESET_TTL_SECONDS`.
+- Row cap: `DEFAULT_PASSWORD_RESET_MAX_RECORDS` (default `10000`); override
+  with `CHAOSMIND_PASSWORD_RESET_MAX_RECORDS`. Expired and used rows are pruned
+  when a new token is issued.
+- Single use: the first successful reset marks the token used. A bad, used or
+  expired token returns the same error message
+  (`password reset token is invalid or expired`, HTTP `400`) and does not say
+  which case applied.
+- The new password must pass the existing password rules (8 to 256
+  characters). A weak password is refused before the token is consumed.
+- A successful reset clears any login lockout for the account and revokes all
+  existing sessions for that user, so old session tokens stop working.
+- There is no HTTP route for requesting a reset for an arbitrary account.
+  Email delivery is not available, so the operator must deliver the token out
+  of band.
