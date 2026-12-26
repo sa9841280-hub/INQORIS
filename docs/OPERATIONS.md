@@ -302,6 +302,15 @@ this one, or NULL when nothing did. Rows written before the upgrade get NULL.
 `GET /api/executions/{id}/children` lists the direct children. The upgrade adds
 a column only, so existing rows stay readable and no backfill runs.
 
+Execution key time columns (schema version 32, migration 32): migration 32
+rebuilds `workflow_execution_keys` in Python inside the same `BEGIN IMMEDIATE`
+transaction as the `schema_migrations` row so `created_at` and `expires_at` are
+`REAL NOT NULL` (matching `workflow_execution._ensure_table` and migration 27's
+`NOT NULL` constraint). Finite numbers, numeric strings and ISO 8601 timestamps
+(naive timestamps assumed UTC) are converted to Unix seconds; `NULL`, booleans,
+non-finite numbers and unparseable values raise `PlatformError` naming the
+column, value and key, leaving the database at version 31.
+
 ### `workflow.code.review`
 
 This workflow has two steps:
