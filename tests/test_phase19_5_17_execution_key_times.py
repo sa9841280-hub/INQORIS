@@ -18,6 +18,7 @@ from chaosmind.collab.db import Database
 from chaosmind.collab.errors import PlatformError
 from chaosmind.collab.migrations import MIGRATIONS, _key_time_to_real
 from chaosmind.collab.workflow_execution import (
+    _ensure_table,
     complete_execution,
     recover_executions,
     start_execution,
@@ -283,6 +284,65 @@ class Migration32KeyTimeTests(unittest.TestCase):
         )
         self.assertEqual(status2, "new")
         self.assertEqual(recover_executions(db, timeout_seconds=0), 1)
+
+    def test_06_live_table_and_ensure_table_match_migration_32(self):
+        expected_columns = [
+            (0, "id", "TEXT", 0, None, 1),
+            (1, "scope_id", "TEXT", 1, None, 0),
+            (2, "execution_type", "TEXT", 1, None, 0),
+            (3, "key", "TEXT", 1, None, 0),
+            (4, "request_hash", "TEXT", 1, None, 0),
+            (5, "status", "TEXT", 1, "'pending'", 0),
+            (6, "response_json", "TEXT", 0, None, 0),
+            (7, "created_at", "REAL", 1, None, 0),
+            (8, "expires_at", "REAL", 1, None, 0),
+        ]
+
+        def _unique_column_sets(conn: sqlite3.Connection) -> set[tuple[str, ...]]:
+            uniques: set[tuple[str, ...]] = set()
+            for idx in conn.execute("PRAGMA index_list(workflow_execution_keys)"):
+                if idx[2]:  # unique
+                    cols = tuple(
+                        row[2]
+                        for row in conn.execute(
+                            'PRAGMA index_info("%s")' % idx[1].replace('"', '""')
+                        )
+                    )
+                    uniques.add(cols)
+            return uniques
+
+        db = Database(self.db_path)
+        try:
+            self.assertEqual(db.schema_version(), 32)
+            live_cols = list(
+                db.conn.execute("PRAGMA table_info(workflow_execution_keys)").fetchall()
+            )
+            live_tuples = [tuple(row) for row in live_cols]
+            live_pk = [row[1] for row in live_tuples if row[5]]
+            live_uniques = _unique_column_sets(db.conn)
+        finally:
+            db.close()
+
+        self.assertEqual(live_tuples, expected_columns)
+        self.assertEqual(live_pk, ["id"])
+        self.assertIn(("scope_id", "execution_type", "key"), live_uniques)
+
+        raw_path = os.path.join(self.tmp.name, "ensure_only.db")
+        raw = sqlite3.connect(raw_path)
+        try:
+            _ensure_table(raw)
+            ensure_tuples = [
+                tuple(row)
+                for row in raw.execute("PRAGMA table_info(workflow_execution_keys)")
+            ]
+            ensure_pk = [row[1] for row in ensure_tuples if row[5]]
+            ensure_uniques = _unique_column_sets(raw)
+        finally:
+            raw.close()
+
+        self.assertEqual(ensure_tuples, live_tuples)
+        self.assertEqual(ensure_pk, ["id"])
+        self.assertEqual(ensure_uniques, live_uniques)
 
 
 if __name__ == "__main__":

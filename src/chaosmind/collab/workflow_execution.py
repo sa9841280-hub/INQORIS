@@ -24,10 +24,16 @@ STABLE_CONFLICT_CODE = "ERR_DIFFERENT_PAYLOAD"
 def _ensure_table(conn) -> None:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS workflow_execution_keys ("
-        "scope_id TEXT NOT NULL, execution_type TEXT NOT NULL, key TEXT NOT NULL, "
-        "request_hash TEXT NOT NULL, status TEXT NOT NULL, "
-        "response_json TEXT, created_at REAL NOT NULL, "
-        "expires_at REAL NOT NULL, PRIMARY KEY (scope_id, execution_type, key))"
+        "id TEXT PRIMARY KEY, "
+        "scope_id TEXT NOT NULL, "
+        "execution_type TEXT NOT NULL, "
+        "key TEXT NOT NULL, "
+        "request_hash TEXT NOT NULL, "
+        "status TEXT NOT NULL DEFAULT 'pending', "
+        "response_json TEXT, "
+        "created_at REAL NOT NULL, "
+        "expires_at REAL NOT NULL, "
+        "UNIQUE (scope_id, execution_type, key))"
     )
 
 
