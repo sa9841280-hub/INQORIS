@@ -383,3 +383,11 @@ rows (input and output bodies are omitted by the route):
 The analysis package had no findings in this demo, so the report says
 `No findings.`. The fixture finding shown under `code.review.static` above is
 rendered by the report step with its file, line and message text.
+
+## Rate limiting
+
+`src/chaosmind/collab/rate_limit.py` implements an in-memory, thread-safe,
+per-process token bucket (`max_buckets=10_000`, default 120 req/min, burst 30)
+with idle eviction and oldest-idle capping. Limits are not shared across worker
+processes or hosts; adopting a shared rate-limit backend remains an open owner
+decision.

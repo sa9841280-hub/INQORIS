@@ -105,6 +105,91 @@ class TestRateLimiter(unittest.TestCase):
         self.assertTrue(rl.allow("k"))
         self.assertFalse(rl.allow("k"))
 
+    def test_refill_allows_after_elapsed_time(self):
+        now = [100.0]
+        rl = RateLimiter(requests_per_minute=60, burst=2, clock=lambda: now[0])
+        self.assertTrue(rl.allow("k"))
+        self.assertTrue(rl.allow("k"))
+        self.assertFalse(rl.allow("k"))
+        now[0] += 1.0
+        self.assertTrue(rl.allow("k"))
+        self.assertFalse(rl.allow("k"))
+
+    def test_hard_cap_never_exceeds_max_buckets(self):
+        now = [0.0]
+        rl = RateLimiter(requests_per_minute=60, burst=2, max_buckets=5,
+                         clock=lambda: now[0])
+        for i in range(25):
+            now[0] += 0.1
+            self.assertTrue(rl.allow("key-%d" % i))
+            self.assertLessEqual(len(rl._buckets), 5)
+        self.assertEqual(len(rl._buckets), 5)
+        self.assertEqual(list(rl._buckets.keys()),
+                         ["key-20", "key-21", "key-22", "key-23", "key-24"])
+
+    def test_idle_buckets_evicted_after_window(self):
+        now = [0.0]
+        rl = RateLimiter(requests_per_minute=60, burst=2, idle_seconds=60.0,
+                         clock=lambda: now[0])
+        self.assertTrue(rl.allow("old-1"))
+        self.assertTrue(rl.allow("old-2"))
+        now[0] = 61.0
+        self.assertTrue(rl.allow("fresh"))
+        self.assertNotIn("old-1", rl._buckets)
+        self.assertNotIn("old-2", rl._buckets)
+        self.assertIn("fresh", rl._buckets)
+
+    def test_active_bucket_not_evicted_while_older_idle_exists(self):
+        now = [0.0]
+        rl = RateLimiter(requests_per_minute=60, burst=1, max_buckets=3,
+                         idle_seconds=60.0, clock=lambda: now[0])
+        self.assertTrue(rl.allow("idle-a"))
+        now[0] = 0.1
+        self.assertTrue(rl.allow("idle-b"))
+        now[0] = 0.2
+        # Exhaust active bucket; keep touching it within refill window.
+        self.assertTrue(rl.allow("active"))
+        now[0] = 0.3
+        self.assertFalse(rl.allow("active"))
+        now[0] = 0.4
+        # New key forces eviction of oldest ("idle-a"), not "active".
+        self.assertTrue(rl.allow("new-c"))
+        self.assertNotIn("idle-a", rl._buckets)
+        self.assertIn("active", rl._buckets)
+        self.assertFalse(rl.allow("active"))
+
+    def test_concurrent_hammer_thread_safe_and_exact_limit(self):
+        import threading
+
+        now = [10.0]
+        rl = RateLimiter(requests_per_minute=60, burst=5, max_buckets=10,
+                         clock=lambda: now[0])
+        barrier = threading.Barrier(8)
+        results = []
+        errors = []
+        results_lock = threading.Lock()
+
+        def worker():
+            try:
+                barrier.wait()
+                local = [rl.allow("shared") for _ in range(5)]
+                with results_lock:
+                    results.extend(local)
+            except BaseException as exc:  # pragma: no cover - test check
+                with results_lock:
+                    errors.append(exc)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(errors, [])
+        self.assertEqual(len(results), 40)
+        self.assertEqual(sum(1 for r in results if r), 5)
+        self.assertLessEqual(len(rl._buckets), 10)
+
 
 class TestHealthReadyMetrics(unittest.TestCase):
     def setUp(self):
