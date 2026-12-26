@@ -58,11 +58,9 @@ Ordered most serious first:
 6. **Auth hardening missing for public users** (`src/chaosmind/collab/auth.py`): no email verification, password reset, MFA/SSO, or per-account lockout/brute-force protection.
 7. **Secret management limited to env vars and SQLite** (`src/chaosmind/collab/key_manager.py`): no KMS/Vault/HSM integration or automated key rotation.
 8. **Authoritative security status document and demos are untracked**: `README.md` points to `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` and `demos/`, which are not in tracked history (428 untracked files remain).
-9. **Stale and contradictory documentation / version strings**:
-   - `docs/PUBLIC_API_REFERENCE.md:188` says the UI states no parent/child execution link is stored, contradicting `app.js` and lines 173–180/190 of the same file.
-   - `README.md` still cites `776 automated tests`, `version 0.1`, and uncommitted Phase 2.10–2.12 work.
-   - `docs/PROJECT_STATE.md` still lists HEAD `3b81160`, active milestone `Phase 19.5.4`, and `1847 tests` (only `Schema version: 32` was updated in Round 16b).
-   - `pyproject.toml` is `0.1.0` and `PlatformRequestHandler.server_version` is `INQORISPlatform/0.1`.
+9. **Resolved in Round 23 — Stale and contradictory documentation / version strings**:
+   - `docs/PUBLIC_API_REFERENCE.md`, `README.md`, `docs/GETTING_STARTED.md`, and `docs/PROJECT_STATE.md` reconciled with `HEAD` (`6032b9b`), schema version 32, `1,973` tests (`56` skipped), and the live lineage UI.
+   - Version aligned to `0.1.0rc1` in `pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, and `README.md`.
 10. **Packaging and containers unverified**: `Dockerfile`, `docker-compose.yml`, and fresh wheel/editable install were not tested; on Windows, `tests.test_phase10_7c` requires `C:\Program Files\Git\usr\bin` (`openssl.exe`) on `PATH`.
 11. **Minor data-hygiene bug in `workflow_execution.py:79-85`**: `start_execution` generates `new_id = str(uuid.uuid4())` without inserting it into `workflow_execution_keys.id`, leaving `id` NULL on migrated tables.
 

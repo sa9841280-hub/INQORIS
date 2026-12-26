@@ -56,8 +56,9 @@ Option A is enough. Option B also gives you the short `inqoris` command.
 python -m unittest discover -s tests -t .
 ```
 
-You should see `Ran 776 tests` and `OK` (54 skips in this environment (last independently verified figures; actual counts may differ):
-Docker integration, Defects4J, optional setup, one unavailable symlink test,
+Last full suite run (`2026-12-26`, with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`
+and `openssl` on `PATH`): `Ran 1973 tests in 457.879s` and `OK (skipped=56)`
+(Docker integration, Defects4J, optional setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests that are skipped unless
 `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`). All tests are standard-library
 `unittest` tests. The dynamic fixture class executes repository-owned Python

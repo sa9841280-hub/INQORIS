@@ -2,18 +2,25 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current HEAD: 3b811608a26bc9a45f27d11584465194aad512e4
-- origin/main: f706bc52fb228e4b371fdccfa58257ee1f7e9f32
-- Local ahead: 42 commits (origin/main..HEAD: 34 commits up to f3f43b3 plus 1 code commit 8697ea7 plus 1 docs commit 8205374 plus 1 worker commit cc959b2 plus 1 docs commit f036f05 plus 1 operations commit 8735cda plus 1 docs commit 144be74 plus 1 CLI commit e4fc0bc plus 1 web workspace commit 3b81160 = 42 ahead, 0 behind)
-- Written at commit 3b81160
-- Untracked files: 428 docs/research files preserved, not committed
-- Active milestone: Phase 19.5.4 workspace executions UI
-- Schema version: 32
-- Baseline assessment: see `docs/BASELINE_ASSESSMENT_2026-12-26.md` (recorded at commit `987144c`).
-- Test totals: full regression: Ran 1847 tests in 349.123s, OK (skipped=56); post-commit full regression: Ran 1847 tests in 346.178s, OK (skipped=56); Phase 19.5.3 operations module: Ran 9 tests in 2.266s, OK; Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK; CLI module: Ran 9 tests in 2.197s, OK; workspace UI module: Ran 5 tests in 5.938s, OK
-- Owner approvals outstanding: none for this turn
-- Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, worker uses local SQLite threads only (no external queue)
-- Next actions: none; HTTP routes unchanged; injected test runners skip operation validation; the worker is the asynchronous path; the CLI executions group and the web Executions section use the executions API
+- Current HEAD (before Round 23 docs commit): `6032b9b` (`origin/main`: `f706bc52fb228e4b371fdccfa58257ee1f7e9f32`)
+- Local ahead: `78` commits before Round 23 docs commit (`origin/main..HEAD`, 0 behind)
+- Untracked files: `428` docs/research files preserved untouched, not committed
+- Active milestone: `0.1.0rc1` release-candidate preparation (target `2026-12-28`; public release `2027-01-02`)
+- Version: `0.1.0rc1` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
+- Schema version: `32` (latest migration: `phase 19.5.17 execution key time column types`)
+- Last full test suite (`2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 1973 tests in 457.879s`, `OK (skipped=56)`
+- Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
+- E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
+- Round log (Rounds 16b–22):
+  - Round 16b (`5f72581`, `7a25d90`): migration 32 rebuilds `workflow_execution_keys` to `REAL NOT NULL` time columns atomically with `schema_migrations`; schema version bumped to 32 across tests and docs (`Ran 1959 tests`, `OK (skipped=56)`).
+  - Round 17 (`987144c`): aligned `workflow_execution._ensure_table` with migration 32 and added schema-agreement test (`Ran 1960 tests`, `OK (skipped=56)`).
+  - Round 18 (`f06d7bd`): added verified baseline assessment (`docs/BASELINE_ASSESSMENT_2026-12-26.md`: 16 IMPLEMENTED, 5 TESTED, 1 NOT VERIFIED, 3 BLOCKED).
+  - Round 19 (`0f34f5b`): replaced the three `501 not_implemented` investigation route stubs with auth/scope checks (`401`/`404`/`403`) and `422 capability_unavailable` (`UNIMPLEMENTED_OPERATIONS = {}`; `Ran 1963 tests`, `OK (skipped=56)`).
+  - Round 20 (`0dcfa3b`): bounded `RateLimiter._buckets` (`OrderedDict`, idle sweep, `max_buckets=10_000`, thread-safe lock, `time.monotonic`; `Ran 1968 tests`, `OK (skipped=56)`).
+  - Round 21 (`cd2d559`): added structured JSON HTTP access logging on `chaosmind.access` (`CHAOSMIND_ACCESS_LOG`) and `## TLS and reverse proxy` guidance in `docs/OPERATIONS.md` (`Ran 1973 tests`, `OK (skipped=56)`).
+  - Round 22 (`6032b9b`): added `scripts/e2e_journey.py`, ran it (`E2E_EXIT=0`, real `workflow.code.review` finding + Markdown report) and `scripts/ui_check.mjs` (`UI_EXIT=0`), fixed an access-log test race with `threading.Event` (`Ran 1973 tests in 457.879s`, `OK (skipped=56)`).
+- Owner approvals outstanding: push readiness audit for `origin/main`, shared cross-process rate limiter decision, external sandbox/live model/billing decisions.
+- Known limitations: repo is public, 428 untracked docs/research files, SQLite-only database and secret store, plain-HTTP main server (TLS via reverse proxy only), per-process in-memory rate limiter, 56 skipped tests, no live external model verified, external workload execution disabled, no billing/monetisation code.
 
 Status words: lifecycle API wired, HTTP run route synchronous, background worker is the asynchronous path, workflow.execution operation contract wired, executions CLI and web Executions section wired
 

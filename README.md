@@ -8,8 +8,9 @@ Previous identity: **CHAOSMIND**. See
 [docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md](docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md)
 for compatibility details and retained legacy identifiers.
 
-Status: **research prototype, version 0.1**. Development only. Evaluation
-remains closed. No paid APIs, no cloud services, no external repositories.
+Status: **research prototype / pre-release candidate, version 0.1.0rc1**
+(target RC date `2026-12-28`). Development and local/self-hosted use only.
+No billing, no cloud service, and no live external model backend verified.
 
 ## What INQORIS is
 
@@ -42,7 +43,7 @@ reliability. The long-term vision is general-purpose and extensible. See
 - Generic static reasoning primitives over source structure (`src/chaosmind/analysis/static_reasoning.py`).
 - A program relationship graph and cross-file data-flow evidence
   (`src/chaosmind/analysis/program_graph.py`, `cross_file.py`).
-- 776 automated tests (standard library `unittest` only; 54 skips in the default safe run: optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
+- 1,973 automated tests in the last full suite run on `2026-12-26` (standard library `unittest` only; `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, including optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
 - `SoftwareDebuggingDomain` performs static AST/source inspection only. It
   never imports target modules or executes caller-supplied target code.
 - A fail-closed trust and sandbox layer. External workload execution is
@@ -104,7 +105,7 @@ pip install -e .
 ```bash
 cd INQORIS
 export PYTHONPATH=src
-python -m unittest discover -s tests -t .          # 776 tests, safe default
+python -m unittest discover -s tests -t .          # 1,973 tests (56 skipped), last full run 2026-12-26
 python -m inqoris list-tasks
 python -m inqoris run-task --task dev-balanced-00
 python -m inqoris run --splits dev --replicates 5
@@ -141,23 +142,15 @@ PYTHONPATH=src python -m unittest tests.test_evidence_v2 -v
 
 ## Fresh-checkout status
 
-Verified on 2026-12-12 with a clean worktree at commit `e83e327`
-(Phase 2.9):
+As of `2026-12-26` (`git ls-files` check):
 
-- `PYTHONPATH=src python -m unittest discover -s tests -t .` ran 171 tests,
-  all pass.
-- Core Phase 1 and Phase 2.1-2.9 commands work from a fresh checkout.
-
-The following are **not** in the committed history and require the current
-working tree:
-
-- Phase 2.10, 2.11, 2.12 reports and the Phase 2.12 evidence layer changes
-  (23 additional tests, 194 total).
-- All files under `demos/` and `tests/fixtures/`.
-
-So a fresh clone reproduces the core prototype but not the latest diagnostic
-work or the demonstrations. This is a known gap until the working tree is
-committed.
+- `demos/` (40 files) and `tests/fixtures/` (205 files) **are** tracked in git.
+- `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` and 427 other docs/research
+  files remain untracked in this working tree, so a fresh clone does not contain
+  those untracked reports.
+- See [docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md)
+  and [docs/E2E_JOURNEY_2026-12-26.md](docs/E2E_JOURNEY_2026-12-26.md) for the
+  current verified status.
 
 ## Repository layout
 
@@ -169,7 +162,7 @@ committed.
 | `benchmarks/` | Benchmark definitions and harnesses |
 | `docs/` | User and contributor documentation |
 | `src/chaosmind/` | Core Python package |
-| `tests/` | 776 automated tests (`unittest`, standard library only; dynamic fixture class is opt-in) |
+| `tests/` | 1,973 automated tests (`unittest`, standard library only; 56 skipped, last full run `2026-12-26`; dynamic fixture class is opt-in) |
 | `demos/` | Debugging, discovery and generalization demonstrations |
 | `examples/` | Reserved for runnable examples |
 | `plugins/` | Domain and model plugins |
@@ -178,9 +171,12 @@ committed.
 
 The design is documented in [ARCHITECTURE.md](ARCHITECTURE.md) and
 [architecture/DIAGNOSTIC_EVIDENCE_LAYER_V2.md](architecture/DIAGNOSTIC_EVIDENCE_LAYER_V2.md).
-The implemented core covers the experiment-selection benchmark and the
-diagnostic evidence layer v2 prototype. Hypothesis generation, model
-backends, and real-code execution are not implemented.
+The implemented core covers the experiment-selection benchmark, the
+diagnostic evidence layer v2 prototype, the collaborative platform API/UI,
+operations/workflow execution, and static Python AST/cross-file analysis.
+Live external model backends and arbitrary real-code execution remain
+unverified or disabled (offline/mock adapters exist); see
+[docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md).
 
 ## Evidence Layer V2
 
@@ -229,7 +225,9 @@ cd INQORIS
 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
 
-Expected: 776 tests collected; 722 pass and 54 skips in this environment (last independently verified figures; actual counts may differ).
+Last full suite run (`2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`,
+`C:\Program Files\Git\usr\bin` on `PATH` for `openssl` in
+`tests.test_phase10_7c`): `Ran 1973 tests in 457.879s`, `OK (skipped=56)`.
 Skips include Docker integration tests (execution is disabled), Defects4J
 environment tests, optional environment setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests in
@@ -271,7 +269,8 @@ execution is disabled: `SoftwareDebuggingDomain` uses AST/source inspection
 - Licensed under the Apache License, Version 2.0 (see LICENSE).
 - Continuous integration is configured in `.github/workflows/tests.yml`.
 - Some documentation still describes an earlier design-only phase.
-- Demos require the uncommitted working tree (see Fresh-checkout status).
+- Demos are tracked in git; `research/FINAL_REMEDIATION_COMPLETION_DECISION.md`
+  remains untracked in this working tree (see Fresh-checkout status).
 
 ## Contributing
 
