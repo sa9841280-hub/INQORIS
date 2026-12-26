@@ -434,6 +434,10 @@ class PlatformAPI:
         r("PATCH", r"/api/auth/me", "required", self._h_update_me)
         r("POST", r"/api/auth/change-password", "required", self._h_change_password)
         r("POST", r"/api/auth/reset-password", "none", self._h_reset_password)
+        r("POST", r"/api/auth/mfa/enroll", "required", self._h_mfa_enroll)
+        r("POST", r"/api/auth/mfa/enroll/confirm", "required", self._h_mfa_enroll_confirm)
+        r("POST", r"/api/auth/mfa/verify", "none", self._h_mfa_verify)
+        r("POST", r"/api/auth/mfa/disable", "required", self._h_mfa_disable)
         r("GET", r"/api/auth/sessions", "required", self._h_sessions)
         r("DELETE", r"/api/auth/sessions/(?P<session_id>[^/]+)", "required", self._h_revoke_session)
         r("GET", r"/api/users/(?P<username>[^/]+)", "optional", self._h_user_profile)
@@ -2528,6 +2532,24 @@ class PlatformAPI:
         if "milestone_id" in d:
             kwargs["milestone_id"] = d["milestone_id"]
         return self.service.update_task(ctx["actor_id"], p.get("task_id"), **kwargs)
+
+    def _h_mfa_enroll(self, ctx):
+        return 200, self.service.mfa_enroll_start(ctx.get("actor_id"))
+
+    def _h_mfa_enroll_confirm(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.mfa_enroll_confirm(
+            ctx.get("actor_id"), d.get("code"))
+
+    def _h_mfa_verify(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.verify_mfa_challenge(
+            d.get("challenge"), d.get("code"))
+
+    def _h_mfa_disable(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.disable_mfa(
+            ctx.get("actor_id"), d.get("password"), d.get("code"))
 
     def _h_logout(self, ctx):
         headers = ctx.get("headers") or {}

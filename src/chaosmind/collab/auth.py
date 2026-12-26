@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import logging
 import os
+import secrets
 import sqlite3
+import struct
 import time
+import urllib.parse
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from .errors import ConflictError, NotFoundError, PlatformError, UnauthorizedError, ValidationError
@@ -138,6 +144,165 @@ def _prune_password_reset_tokens(conn: Any, now: float,
         )
 
 
+# ---------------------------------------------------------------------------
+# Round 38 TOTP two-factor authentication (standard library only)
+# ---------------------------------------------------------------------------
+TOTP_DIGITS = 6
+TOTP_PERIOD_SECONDS = 30
+TOTP_DRIFT_STEPS = 1
+MFA_ISSUER = "INQORIS"
+MFA_RECOVERY_CODE_COUNT = 10
+DEFAULT_MFA_CHALLENGE_TTL_SECONDS = 300
+DEFAULT_MFA_CHALLENGE_MAX_ATTEMPTS = 5
+DEFAULT_MFA_MAX_CHALLENGE_RECORDS = 10_000
+MFA_CHALLENGE_ERROR_MESSAGE = "mfa challenge is invalid or expired"
+MFA_INVALID_CODE_MESSAGE = "invalid mfa code"
+MFA_NOT_PENDING_MESSAGE = "no pending mfa enrollment"
+MFA_ALREADY_ENABLED_MESSAGE = "mfa is already enabled"
+MFA_NOT_ENABLED_MESSAGE = "mfa is not enabled"
+
+
+def _mfa_settings() -> tuple[int, int, int]:
+    return (
+        _env_positive_int("CHAOSMIND_MFA_CHALLENGE_TTL_SECONDS",
+                          DEFAULT_MFA_CHALLENGE_TTL_SECONDS),
+        _env_positive_int("CHAOSMIND_MFA_CHALLENGE_MAX_ATTEMPTS",
+                          DEFAULT_MFA_CHALLENGE_MAX_ATTEMPTS),
+        _env_positive_int("CHAOSMIND_MFA_MAX_CHALLENGE_RECORDS",
+                          DEFAULT_MFA_MAX_CHALLENGE_RECORDS),
+    )
+
+
+def _ensure_mfa_tables(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS user_mfa ("
+        "user_id TEXT PRIMARY KEY, "
+        "secret TEXT, "
+        "pending_secret TEXT, "
+        "created_at REAL NOT NULL, "
+        "updated_at REAL NOT NULL, "
+        "activated_at REAL)"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mfa_recovery_codes ("
+        "user_id TEXT NOT NULL, "
+        "code_hash TEXT NOT NULL, "
+        "created_at REAL NOT NULL, "
+        "used_at REAL, "
+        "PRIMARY KEY (user_id, code_hash))"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mfa_challenges ("
+        "token_hash TEXT PRIMARY KEY, "
+        "user_id TEXT NOT NULL, "
+        "created_at REAL NOT NULL, "
+        "expires_at REAL NOT NULL, "
+        "failed_attempts INTEGER NOT NULL DEFAULT 0, "
+        "used_at REAL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_mfa_recovery_user "
+        "ON mfa_recovery_codes(user_id)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_mfa_challenges_user "
+        "ON mfa_challenges(user_id)"
+    )
+
+
+def _prune_mfa_challenges(conn: Any, now: float, max_records: int) -> None:
+    conn.execute(
+        "DELETE FROM mfa_challenges "
+        "WHERE expires_at <= ? OR used_at IS NOT NULL",
+        (now,),
+    )
+    count_row = conn.execute(
+        "SELECT COUNT(*) FROM mfa_challenges").fetchone()
+    total = int(count_row[0]) if count_row else 0
+    if total >= max_records:
+        overflow = total - max_records + 1
+        conn.execute(
+            "DELETE FROM mfa_challenges WHERE token_hash IN ("
+            "SELECT token_hash FROM mfa_challenges "
+            "ORDER BY created_at ASC LIMIT ?)",
+            (overflow,),
+        )
+
+
+def generate_totp_secret() -> str:
+    """Return a fresh 160-bit TOTP secret encoded as unpadded Base32."""
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
+
+
+def _totp_key(secret: str) -> bytes:
+    normalized = str(secret).strip().upper().replace(" ", "")
+    padding = "=" * ((8 - len(normalized) % 8) % 8)
+    return base64.b32decode(normalized + padding, casefold=True)
+
+
+def _totp_code_for_counter(secret: str, counter: int) -> str:
+    digest = hmac.new(
+        _totp_key(secret), struct.pack(">Q", int(counter)), hashlib.sha1
+    ).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return ("%0" + str(TOTP_DIGITS) + "d") % (value % (10 ** TOTP_DIGITS))
+
+
+def totp_code(secret: str, timestamp: Optional[float] = None) -> str:
+    """Return the 6-digit RFC 6238 TOTP code for a timestamp."""
+    if timestamp is None:
+        timestamp = time.time()
+    counter = int(float(timestamp) // TOTP_PERIOD_SECONDS)
+    return _totp_code_for_counter(secret, counter)
+
+
+def verify_totp(secret: str, code: Any, timestamp: float,
+                drift_steps: int = TOTP_DRIFT_STEPS) -> bool:
+    """Verify a 6-digit SHA-1 TOTP code with inclusive step drift."""
+    if not isinstance(secret, str) or not secret:
+        return False
+    if not isinstance(code, str):
+        return False
+    normalized = code.strip().replace(" ", "")
+    if len(normalized) != TOTP_DIGITS or not normalized.isdigit():
+        return False
+    matched = False
+    try:
+        counter = int(float(timestamp) // TOTP_PERIOD_SECONDS)
+        for step in range(-int(drift_steps), int(drift_steps) + 1):
+            current = counter + step
+            if current < 0:
+                continue
+            expected = _totp_code_for_counter(secret, current)
+            if hmac.compare_digest(normalized, expected):
+                matched = True
+    except Exception:
+        return False
+    return matched
+
+
+def _generate_recovery_codes(count: int = MFA_RECOVERY_CODE_COUNT) -> list[str]:
+    codes: list[str] = []
+    seen: set[str] = set()
+    while len(codes) < count:
+        raw = secrets.token_hex(5).upper()
+        formatted = raw[:5] + "-" + raw[5:]
+        if formatted not in seen:
+            seen.add(formatted)
+            codes.append(formatted)
+    return codes
+
+
+def _normalize_recovery_code(code: str) -> str:
+    return code.strip().upper().replace("-", "").replace(" ", "")
+
+
+def _hash_recovery_code(code: str) -> str:
+    return hashlib.sha256(
+        _normalize_recovery_code(code).encode("utf-8")).hexdigest()
+
+
 class AuthMixin:
 
     def _create_session(self, conn: Any, user_id: str) -> Dict[str, Any]:
@@ -266,6 +431,308 @@ class AuthMixin:
             AUTH_LOGGER.warning("login lockout clear failed: %s", exc)
 
 
+    def _active_mfa_secret(self, conn: Any, user_id: str) -> Optional[str]:
+        _ensure_mfa_tables(conn)
+        row = conn.execute(
+            "SELECT secret FROM user_mfa WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        if row is not None and row["secret"]:
+            return str(row["secret"])
+        return None
+
+    def _match_recovery_code(self, conn: Any, user_id: str,
+                             code: Any) -> Optional[str]:
+        if not isinstance(code, str):
+            return None
+        normalized = _normalize_recovery_code(code)
+        if not normalized:
+            return None
+        candidate = hashlib.sha256(
+            normalized.encode("utf-8")).hexdigest()
+        rows = conn.execute(
+            "SELECT code_hash FROM mfa_recovery_codes "
+            "WHERE user_id = ? AND used_at IS NULL",
+            (user_id,),
+        ).fetchall()
+        matched: Optional[str] = None
+        for row in rows:
+            if hmac.compare_digest(str(row["code_hash"]), candidate):
+                matched = str(row["code_hash"])
+        return matched
+
+    def _create_mfa_challenge(self, conn: Any, user_id: str,
+                              now: float) -> tuple[str, float, int, int]:
+        ttl, max_attempts, max_records = _mfa_settings()
+        _ensure_mfa_tables(conn)
+        _prune_mfa_challenges(conn, now, max_records)
+        raw = generate_token()
+        expires_at = now + ttl
+        conn.execute(
+            "INSERT INTO mfa_challenges(token_hash, user_id, created_at, "
+            "expires_at, failed_attempts, used_at) "
+            "VALUES (?, ?, ?, ?, 0, NULL)",
+            (hash_token(raw), user_id, now, expires_at),
+        )
+        return raw, expires_at, ttl, max_attempts
+
+    def _clear_mfa_challenges(self, conn: Any, user_id: str) -> None:
+        try:
+            _ensure_mfa_tables(conn)
+            conn.execute(
+                "DELETE FROM mfa_challenges WHERE user_id = ?", (user_id,))
+        except sqlite3.Error as exc:
+            AUTH_LOGGER.warning(
+                "mfa challenge clear on password reset failed: %s", exc)
+
+    def mfa_enroll_start(self, actor_id: Optional[str]) -> Dict[str, Any]:
+        """Create a pending TOTP secret for the signed-in user."""
+        now = self._login_now()
+        secret = generate_totp_secret()
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            _ensure_mfa_tables(conn)
+            existing = conn.execute(
+                "SELECT secret FROM user_mfa WHERE user_id = ?",
+                (actor["id"],),
+            ).fetchone()
+            if existing is not None and existing["secret"]:
+                raise ConflictError(MFA_ALREADY_ENABLED_MESSAGE)
+            conn.execute(
+                "INSERT INTO user_mfa(user_id, secret, pending_secret, "
+                "created_at, updated_at, activated_at) "
+                "VALUES (?, NULL, ?, ?, ?, NULL) "
+                "ON CONFLICT(user_id) DO UPDATE SET "
+                "pending_secret = excluded.pending_secret, "
+                "updated_at = excluded.updated_at",
+                (actor["id"], secret, now, now),
+            )
+            self._activity(
+                conn, actor["id"], "auth.mfa_enrollment_started",
+                target_type="user", target_id=actor["id"],
+                summary="started mfa enrollment",
+            )
+            account = actor["username"]
+            label = urllib.parse.quote(
+                MFA_ISSUER + ":" + account, safe="")
+            issuer = urllib.parse.quote(MFA_ISSUER, safe="")
+            uri = (
+                "otpauth://totp/%s?secret=%s&issuer=%s"
+                "&algorithm=SHA1&digits=%d&period=%d"
+                % (label, secret, issuer, TOTP_DIGITS, TOTP_PERIOD_SECONDS)
+            )
+            return {
+                "secret": secret,
+                "otpauth_uri": uri,
+                "issuer": MFA_ISSUER,
+                "account": account,
+                "digits": TOTP_DIGITS,
+                "period": TOTP_PERIOD_SECONDS,
+                "algorithm": "SHA1",
+            }
+
+    def mfa_enroll_confirm(self, actor_id: Optional[str],
+                           code: Any) -> Dict[str, Any]:
+        """Activate pending TOTP MFA after proving one code."""
+        now = self._login_now()
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            _ensure_mfa_tables(conn)
+            row = conn.execute(
+                "SELECT secret, pending_secret FROM user_mfa "
+                "WHERE user_id = ?",
+                (actor["id"],),
+            ).fetchone()
+            if row is None or not row["pending_secret"]:
+                raise ConflictError(MFA_NOT_PENDING_MESSAGE)
+            pending = str(row["pending_secret"])
+            if not verify_totp(pending, code, now):
+                raise UnauthorizedError(MFA_INVALID_CODE_MESSAGE)
+            codes = _generate_recovery_codes()
+            cursor = conn.execute(
+                "UPDATE user_mfa SET secret = ?, pending_secret = NULL, "
+                "activated_at = ?, updated_at = ? "
+                "WHERE user_id = ? AND pending_secret = ?",
+                (pending, now, now, actor["id"], pending),
+            )
+            if int(cursor.rowcount or 0) != 1:
+                raise ConflictError(MFA_NOT_PENDING_MESSAGE)
+            conn.execute(
+                "DELETE FROM mfa_recovery_codes WHERE user_id = ?",
+                (actor["id"],),
+            )
+            for recovery_code in codes:
+                conn.execute(
+                    "INSERT INTO mfa_recovery_codes(user_id, code_hash, "
+                    "created_at, used_at) VALUES (?, ?, ?, NULL)",
+                    (actor["id"], _hash_recovery_code(recovery_code), now),
+                )
+            self._activity(
+                conn, actor["id"], "auth.mfa_enabled",
+                target_type="user", target_id=actor["id"],
+                summary="enabled mfa",
+            )
+            return {
+                "mfa_enabled": True,
+                "recovery_codes": codes,
+                "recovery_code_count": len(codes),
+            }
+
+    def verify_mfa_challenge(self, challenge: Any,
+                             code: Any) -> Dict[str, Any]:
+        """Complete MFA sign-in with a TOTP or recovery code."""
+        if not isinstance(challenge, str) or not challenge.strip():
+            raise UnauthorizedError(MFA_CHALLENGE_ERROR_MESSAGE)
+        now = self._login_now()
+        _ttl, max_attempts, _max_records = _mfa_settings()
+        token_hash = hash_token(challenge.strip())
+        error: Optional[PlatformError] = None
+        with self.db.transaction() as conn:
+            _ensure_mfa_tables(conn)
+            row = conn.execute(
+                "SELECT * FROM mfa_challenges WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            if (row is None or row["used_at"] is not None
+                    or float(row["expires_at"]) <= now):
+                error = UnauthorizedError(MFA_CHALLENGE_ERROR_MESSAGE)
+            else:
+                user_id = row["user_id"]
+                user = self._user_row(conn, user_id)
+                mfa = conn.execute(
+                    "SELECT secret FROM user_mfa WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
+                if (user is None or not user["is_active"]
+                        or mfa is None or not mfa["secret"]):
+                    conn.execute(
+                        "UPDATE mfa_challenges SET used_at = ? "
+                        "WHERE token_hash = ?",
+                        (now, token_hash),
+                    )
+                    error = UnauthorizedError(MFA_CHALLENGE_ERROR_MESSAGE)
+                else:
+                    secret = str(mfa["secret"])
+                    matched_totp = (
+                        verify_totp(secret, code, now)
+                        if isinstance(code, str) else False
+                    )
+                    recovery_hash = None
+                    if not matched_totp:
+                        recovery_hash = self._match_recovery_code(
+                            conn, user_id, code)
+                    if matched_totp or recovery_hash is not None:
+                        cursor = conn.execute(
+                            "UPDATE mfa_challenges SET used_at = ? "
+                            "WHERE token_hash = ? AND used_at IS NULL",
+                            (now, token_hash),
+                        )
+                        if int(cursor.rowcount or 0) != 1:
+                            error = UnauthorizedError(
+                                MFA_CHALLENGE_ERROR_MESSAGE)
+                        elif recovery_hash is not None:
+                            rcursor = conn.execute(
+                                "UPDATE mfa_recovery_codes SET used_at = ? "
+                                "WHERE user_id = ? AND code_hash = ? "
+                                "AND used_at IS NULL",
+                                (now, user_id, recovery_hash),
+                            )
+                            if int(rcursor.rowcount or 0) != 1:
+                                error = UnauthorizedError(
+                                    MFA_CHALLENGE_ERROR_MESSAGE)
+                            else:
+                                session = self._create_session(conn, user_id)
+                                self._activity(
+                                    conn, user_id, "auth.login",
+                                    target_type="user", target_id=user_id,
+                                    summary="signed in with mfa recovery code",
+                                )
+                                return {
+                                    "user": public_user(user),
+                                    "token": session["token"],
+                                    "session_id": session["session_id"],
+                                    "expires_at": session["expires_at"],
+                                    "mfa_verified": True,
+                                    "mfa_method": "recovery",
+                                }
+                        else:
+                            session = self._create_session(conn, user_id)
+                            self._activity(
+                                conn, user_id, "auth.login",
+                                target_type="user", target_id=user_id,
+                                summary="signed in with mfa",
+                            )
+                            return {
+                                "user": public_user(user),
+                                "token": session["token"],
+                                "session_id": session["session_id"],
+                                "expires_at": session["expires_at"],
+                                "mfa_verified": True,
+                                "mfa_method": "totp",
+                            }
+                    else:
+                        attempts = int(row["failed_attempts"] or 0) + 1
+                        if attempts >= max_attempts:
+                            conn.execute(
+                                "UPDATE mfa_challenges SET failed_attempts = ?, "
+                                "used_at = ? WHERE token_hash = ?",
+                                (attempts, now, token_hash),
+                            )
+                            error = UnauthorizedError(
+                                MFA_CHALLENGE_ERROR_MESSAGE)
+                        else:
+                            conn.execute(
+                                "UPDATE mfa_challenges SET failed_attempts = ? "
+                                "WHERE token_hash = ?",
+                                (attempts, token_hash),
+                            )
+                            error = UnauthorizedError(MFA_INVALID_CODE_MESSAGE)
+        if error is not None:
+            raise error
+        raise UnauthorizedError(MFA_CHALLENGE_ERROR_MESSAGE)
+
+    def disable_mfa(self, actor_id: Optional[str], password: Any,
+                    code: Any) -> Dict[str, Any]:
+        """Disable active MFA after checking the password and a valid code."""
+        if not isinstance(password, str) or not isinstance(code, str):
+            raise ValidationError("password and code are required")
+        now = self._login_now()
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            _ensure_mfa_tables(conn)
+            row = conn.execute(
+                "SELECT secret FROM user_mfa "
+                "WHERE user_id = ? AND secret IS NOT NULL",
+                (actor["id"],),
+            ).fetchone()
+            if row is None:
+                raise ConflictError(MFA_NOT_ENABLED_MESSAGE)
+            if not verify_password(password, actor["password_salt"],
+                                    actor["password_hash"],
+                                    actor["password_iterations"]):
+                raise UnauthorizedError("current password is incorrect")
+            secret = str(row["secret"])
+            matched_totp = verify_totp(secret, code, now)
+            recovery_hash = None
+            if not matched_totp:
+                recovery_hash = self._match_recovery_code(
+                    conn, actor["id"], code)
+            if not matched_totp and recovery_hash is None:
+                raise UnauthorizedError(MFA_INVALID_CODE_MESSAGE)
+            conn.execute(
+                "DELETE FROM user_mfa WHERE user_id = ?", (actor["id"],))
+            conn.execute(
+                "DELETE FROM mfa_recovery_codes WHERE user_id = ?",
+                (actor["id"],))
+            conn.execute(
+                "DELETE FROM mfa_challenges WHERE user_id = ?",
+                (actor["id"],))
+            self._activity(
+                conn, actor["id"], "auth.mfa_disabled",
+                target_type="user", target_id=actor["id"],
+                summary="disabled mfa",
+            )
+            return {"mfa_disabled": True, "mfa_enabled": False}
+
     def issue_password_reset_token(self, identifier: str) -> Dict[str, Any]:
         """Operator helper: issue one single-use password reset token."""
         if not isinstance(identifier, str) or not identifier.strip():
@@ -357,6 +824,7 @@ class AuthMixin:
             if int(updated.rowcount or 0) != 1:
                 raise ValidationError(RESET_TOKEN_ERROR_MESSAGE)
             self._clear_password_reset_lockouts(conn, user_id)
+            self._clear_mfa_challenges(conn, user_id)
             session_cursor = conn.execute(
                 "UPDATE sessions SET revoked_at = ? "
                 "WHERE user_id = ? AND revoked_at IS NULL",
@@ -424,6 +892,22 @@ class AuthMixin:
             raise UnauthorizedError("invalid credentials")
         with self.db.transaction() as conn:
             self._clear_login_lock(conn, account_key)
+            if self._active_mfa_secret(conn, row["id"]) is not None:
+                raw_challenge, expires_at, ttl, max_attempts = (
+                    self._create_mfa_challenge(conn, row["id"], now))
+                self._activity(
+                    conn, row["id"], "auth.mfa_challenge_issued",
+                    target_type="user", target_id=row["id"],
+                    summary="issued mfa sign-in challenge",
+                )
+                return {
+                    "mfa_required": True,
+                    "challenge": raw_challenge,
+                    "expires_at": datetime.fromtimestamp(
+                        expires_at, timezone.utc).isoformat(),
+                    "expires_in_seconds": ttl,
+                    "max_attempts": max_attempts,
+                }
             session = self._create_session(conn, row["id"])
             self._activity(conn, row["id"], "auth.login", target_type="user",
                            target_id=row["id"], summary="signed in")
