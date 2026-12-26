@@ -473,11 +473,12 @@ DELETE FROM login_attempts;
 
 ## Password reset
 
-INQORIS has no email service, so an operator issues a single-use reset token and
-delivers it to the user out of band (for example in person or over a trusted
-channel). `src/chaosmind/collab/auth.py` stores only the SHA-256 hash of each
-token in the SQLite table `password_reset_tokens` (created on demand so schema
-version stays `32`).
+Password reset is still operator-issued: an operator issues a single-use reset
+token and delivers it to the user out of band (for example in person or over a
+trusted channel). Password reset is not sent through the email verification
+mail transport. `src/chaosmind/collab/auth.py` stores only the SHA-256 hash of
+each token in the SQLite table `password_reset_tokens` (created on demand so
+schema version stays `32`).
 
 Issue a token (print it once, hand it to the account owner):
 
@@ -514,8 +515,99 @@ Rules and defaults:
 - A successful reset clears any login lockout for the account and revokes all
   existing sessions for that user, so old session tokens stop working.
 - There is no HTTP route for requesting a reset for an arbitrary account.
-  Email delivery is not available, so the operator must deliver the token out
-  of band.
+  Reset tokens are not emailed, so the operator must deliver the token out of
+  band.
+
+## Email verification
+
+INQORIS sends email verification with the Python standard library only
+(`smtplib`, `email.message`, `secrets`, `hashlib`, `json`). No third-party mail
+package is required and no network call is made by default. Accounts can still
+sign up and log in without verifying email; the account JSON now includes
+`email_verified` (`false` until a successful confirm). Sign-up and the
+signed-in request endpoint both issue a token and try to send a message
+through the selected transport. A mail transport failure does not fail sign-up
+or the request: the response reports `verification_sent: false` and a
+`delivery_error` string. The server logs only the transport name and exception
+class, never the token or the full message body.
+
+Endpoints:
+
+- `POST /api/v1/auth/email/verification/request` (Bearer session required):
+  sends a new verification message to the signed-in account's email. Response
+  has `verification_sent`, `transport`, `delivery_error`, `already_verified`,
+  `expires_at`, `expires_in_seconds`, and `user`. A verified account gets
+  `already_verified: true` and no new message.
+- `POST /api/v1/auth/email/verification/confirm` with body `{"token": "..."}`:
+  marks the account `email_verified: true` and returns
+  `{"email_verified": true, "user": {...}}`. An unknown, used, or expired
+  token returns the same `400` error message
+  (`email verification token is invalid or expired`).
+
+Token rules (same pattern as password reset):
+
+- Token entropy: `EMAIL_VERIFICATION_TOKEN_BYTES` (default `32` random
+  URL-safe bytes, from `secrets.token_urlsafe`).
+- Storage: only the SHA-256 hash is stored in the SQLite table
+  `email_verification_tokens`. The table and the `users.email_verified` column
+  are created on demand in code, so schema version stays `32`.
+- Expiry: `CHAOSMIND_EMAIL_VERIFICATION_TTL_SECONDS` (default `900` seconds).
+- Row cap: `CHAOSMIND_EMAIL_VERIFICATION_MAX_RECORDS` (default `10000`);
+  expired and used rows are pruned when a new token is issued.
+- Single use: the first successful confirm marks the token used and clears
+  other unused tokens for the account.
+
+### Mail transport environment variables
+
+One variable selects the transport:
+
+- `CHAOSMIND_MAIL_TRANSPORT`: `outbox` (default) or `smtp`.
+
+Outbox transport (default, offline):
+
+- Location: `<data-dir>/mail_outbox.jsonl`. The data directory is the directory
+  that holds the SQLite database file. For an in-memory database it is the
+  local storage root.
+- Format: one JSON object per line, one line per message, with exactly these
+  fields: `to`, `subject`, `body`, and `timestamp` (ISO 8601 UTC). For example:
+  `{"body": "Hello alice,\n\nUse this token ... Verification token: <TOKEN>...", "subject": "Verify your INQORIS email address", "timestamp": "2026-12-26T12:00:00+00:00", "to": "alice@example.com"}`
+- A fresh install works offline with this default and makes no network call.
+  The file contains message bodies, including verification tokens, so protect
+  it like other local account data.
+
+SMTP transport (opt-in only):
+
+- Selected only when `CHAOSMIND_MAIL_TRANSPORT=smtp` and both
+  `CHAOSMIND_MAIL_SMTP_HOST` and `CHAOSMIND_MAIL_SMTP_PORT` are set. It is
+  never enabled by default and is not tested against a live SMTP server.
+- If `CHAOSMIND_MAIL_TRANSPORT=smtp` is set without valid host and port, no
+  SMTP connection is made; delivery fails honestly and the response reports
+  `verification_sent: false` with a `delivery_error`.
+- `CHAOSMIND_MAIL_SMTP_HOST`: SMTP server host name (required for SMTP).
+- `CHAOSMIND_MAIL_SMTP_PORT`: SMTP server port, `1` to `65535` (required for
+  SMTP).
+- `CHAOSMIND_MAIL_SMTP_FROM`: optional From address (default
+  `noreply@inqoris.local`).
+- `CHAOSMIND_MAIL_SMTP_USERNAME` and `CHAOSMIND_MAIL_SMTP_PASSWORD`: optional;
+  SMTP login is attempted only when both are set.
+- `CHAOSMIND_MAIL_SMTP_STARTTLS`: optional, default off; `1`, `true`, `yes`, or
+  `on` enables STARTTLS.
+- `CHAOSMIND_MAIL_SMTP_TIMEOUT_SECONDS`: optional, default `10`.
+
+### Limitations of email verification
+
+- **No paid mail service:** INQORIS uses only the standard-library SMTP client
+  or the local outbox file. There is no hosted email provider, API key, or paid
+  delivery service.
+- **No delivery guarantee:** the outbox file stays on local disk and does not
+  send mail to the internet. The SMTP path is operator-provided and untested
+  against a live server. There is no bounce handling, retry queue, SPF/DKIM/DMARC
+  setup, or proof that a message reached an inbox.
+- **No email step on sign-up or login:** existing accounts work as before and
+  unverified accounts are not locked out. The verified flag is informative in
+  this round.
+- **No email verification UI:** request and confirm are HTTP/Python API only in
+  this round. There is no HTML verification link; the message carries a token.
 
 ## Two-factor authentication
 
@@ -678,8 +770,8 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
 - **No SMS and no hardware keys:** MFA is TOTP authenticator apps plus recovery
   codes only. There is no SMS delivery and no WebAuthn/FIDO2 hardware security
   key support.
-- **No self-service recovery:** there is no email delivery, no self-service
-  account recovery, and no operator CLI subcommand for MFA. Enrollment,
-  confirmation, verify, and disable are available in the workspace Security
-  tab and sign-in flow, through the HTTP routes, and through the Python
-  `PlatformService` methods.
+- **No self-service recovery:** there is no self-service account recovery,
+  no emailed password reset, and no operator CLI subcommand for MFA.
+  Enrollment, confirmation, verify, and disable are available in the workspace
+  Security tab and sign-in flow, through the HTTP routes, and through the
+  Python `PlatformService` methods.
