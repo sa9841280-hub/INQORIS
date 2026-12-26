@@ -145,9 +145,8 @@ PYTHONPATH=src python -m unittest tests.test_evidence_v2 -v
 As of `2026-12-26` (`git ls-files` check):
 
 - `demos/` (40 files) and `tests/fixtures/` (205 files) **are** tracked in git.
-- `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` and 427 other docs/research
-  files remain untracked in this working tree, so a fresh clone does not contain
-  those untracked reports.
+- 428 additional docs/research files remain untracked in this working tree, so a
+  fresh clone does not contain those untracked reports.
 - See [docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md)
   and [docs/E2E_JOURNEY_2026-12-26.md](docs/E2E_JOURNEY_2026-12-26.md) for the
   current verified status.
@@ -215,8 +214,8 @@ PYTHONPATH=src python -m chaosmind.analysis.cross_file INPUT.json OUTPUT.json
 ```
 
 `INPUT.json` must contain exactly `case_id`, `snapshot_root` and
-`source_files`. Design, schema, results and limits are in
-[research/PHASE_6_7_FINAL_REPORT.md](research/PHASE_6_7_FINAL_REPORT.md).
+`source_files`. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for how
+`code.review.static` invokes `analyze_program`.
 
 ## Tests
 
@@ -227,7 +226,7 @@ PYTHONPATH=src python -m unittest discover -s tests -t .
 
 Last full suite run (`2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`,
 `C:\Program Files\Git\usr\bin` on `PATH` for `openssl` in
-`tests.test_phase10_7c`): `Ran 1973 tests in 457.879s`, `OK (skipped=56)`.
+`tests.test_phase10_7c`): `Ran 1983 tests in 472.234s`, `OK (skipped=56)`.
 Skips include Docker integration tests (execution is disabled), Defects4J
 environment tests, optional environment setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests in
@@ -269,8 +268,8 @@ execution is disabled: `SoftwareDebuggingDomain` uses AST/source inspection
 - Licensed under the Apache License, Version 2.0 (see LICENSE).
 - Continuous integration is configured in `.github/workflows/tests.yml`.
 - Some documentation still describes an earlier design-only phase.
-- Demos are tracked in git; `research/FINAL_REMEDIATION_COMPLETION_DECISION.md`
-  remains untracked in this working tree (see Fresh-checkout status).
+- Demos are tracked in git; 428 docs/research files remain untracked in this
+  working tree (see Fresh-checkout status).
 
 ## Contributing
 
@@ -287,8 +286,7 @@ Detailed technical review: [research/CHAOSMIND_V0_1_TECHNICAL_REVIEW.md](researc
 
 ## Current security status
 
-The authoritative current security status is
-`research/FINAL_REMEDIATION_COMPLETION_DECISION.md`, with supporting reports
-in `research/`. Historical reports are retained for audit history and may
-contain superseded claims; they are not authoritative statements of current
-security status.
+The tracked current status summary lives in
+[docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md)
+and [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). Historical reports in
+`research/` are retained for audit history and may contain superseded claims.

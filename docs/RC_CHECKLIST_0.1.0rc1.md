@@ -2,11 +2,11 @@
 
 Target release candidate date: `2026-12-28`
 Target public release date: `2027-01-02`
-Status recorded at commit: `45f5070` (`main`, 84 commits ahead of `origin/main`, not pushed)
+Status recorded at commit: `42c51a6` (`main`, 86 commits ahead of `origin/main`, not pushed)
 
 ## RC readiness checklist
 
-- [x] **Full suite green on final commit:** `Ran 1974 tests in 450.690s`, `OK (skipped=56)`, exit `0` (`m_suite35.log`, deleted after reading, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH` at commit `45f5070`).
+- [x] **Full suite green on final commit:** `Ran 1983 tests in 472.234s`, `OK (skipped=56)`, exit `0` (`m_suite36.log`, deleted after reading, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH` at commit `42c51a6`).
 - [x] **Schema version current and tested:** Schema version `32` with atomic migration 32 (`5f72581`), `_ensure_table` alignment (`987144c`), and populated `workflow_execution_keys.id` (`45f5070`).
 - [x] **Wheel build verified:** `inqoris-0.1.0rc1-py3-none-any.whl` (`618400` bytes, `207` files, SHA-256 `d0651282f36d24c1d4ef2a281a41934b87b6fa6183f1dc6e9ff4da923e8239d6`), built with isolated `setuptools==84.2.1` (`setuptools>=77`), zero warnings (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
 - [x] **Wheel install verified:** Installed into fresh temp venv (`PIP_INSTALL_EXIT:0`), imports from `site-packages` (`IMPORT_EXIT:0`), `inqoris --help` (`CLI_HELP_EXIT:0`), `pip show inqoris` (`PIP_SHOW_EXIT:0`), live server `/api/v1/health` and `/` (`SERVER_SMOKE_EXIT:0`) (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
@@ -20,22 +20,22 @@ Status recorded at commit: `45f5070` (`main`, 84 commits ahead of `origin/main`,
 - [x] **No `501 not_implemented` routes:** The three inherited investigation routes now enforce auth/scope and return `422 capability_unavailable` (`UNIMPLEMENTED_OPERATIONS = {}`, `0f34f5b`).
 - [x] **Rate limiter bounded and thread-safe:** `OrderedDict` idle sweep, `max_buckets=10_000`, `time.monotonic`, single lock (`0dcfa3b`).
 - [x] **Structured HTTP access logging and TLS proxy docs added:** `chaosmind.access` logger with `CHAOSMIND_ACCESS_LOG` plus nginx/Caddy examples (`cd2d559`).
-- [ ] **Changelog file (`CHANGELOG.md`):** Open. No `CHANGELOG.md` exists in the repo root; release notes currently live in `docs/RELEASE_NOTES_0.1.0rc1.md`.
-- [ ] **Docker image and Compose verification:** Open. `Dockerfile` and `docker-compose.yml` have not been built or smoke-tested.
-- [ ] **Track or unlink `research/FINAL_REMEDIATION_COMPLETION_DECISION.md`:** Open. `README.md` references it, but it remains one of the 428 untracked files.
+- [x] **Durable per-account login lockout added:** SQLite `login_attempts` table, defaults `5` failures / `300s` lock / `10_000` rows, `429 rate_limited` (`42c51a6`, `tests.test_phase19_5_21_login_lockout`).
+- [x] **Changelog file (`CHANGELOG.md`):** Created at repo root with `## 0.1.0rc1, 2026-12-28 (release candidate, not published)` linking `docs/RELEASE_NOTES_0.1.0rc1.md`.
+- [x] **Dead references to untracked files removed from active tracked docs:** Removed `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` from `README.md`, `SECURITY.md`, and `docs/GETTING_STARTED.md` (replaced with tracked docs); replaced `research/PHASE_6_7_FINAL_REPORT.md` in `README.md`.
+- [ ] **Docker image and Compose verification:** Open; the owner has not approved installing Docker on this machine (`docker: not found`), so the image and Compose stack stay NOT VERIFIED.
 - [ ] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Open. Audit flagged `sa9841280@gmail.com` in 6 lines of that tracked file.
 - [ ] **Tag `v0.1.0rc1` and push to `origin`:** Open. Marked NOT RUN until Austin approves push.
 
-Ticked: **14** | Open: **5** (total: **19**).
+Ticked: **17** | Open: **3** (total: **20**).
 
 ## Gate list for 2 January public release (`2027-01-02`)
 
 ### Must be true before `git push origin main` and GitHub release
-1. Decision recorded on `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` (commit it or remove the pointer in `README.md` so fresh clones have no broken reference).
-2. Review and, if desired, redact `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
-3. Decide whether to create `CHANGELOG.md` or link directly to `docs/RELEASE_NOTES_0.1.0rc1.md` from the GitHub release page.
-4. Keep the 428 untracked files out of the release push (verify `git status --porcelain` shows 0 tracked modified before pushing).
-5. Confirm `.github/workflows/tests.yml` passes on GitHub after pushing (Ubuntu runners have `openssl` preinstalled).
+1. Review and, if desired, redact `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
+2. Keep the 428 untracked files out of the release push (verify `git status --porcelain` shows 0 tracked modified before pushing).
+3. Confirm `.github/workflows/tests.yml` passes on GitHub after pushing (Ubuntu runners have `openssl` preinstalled).
+4. Review and approve the `v0.1.0rc1` tag and `git push origin main` commands below.
 
 ### Needs Austin's explicit approval
 - Pushing local commits to `origin/main` and creating/pushing tag `v0.1.0rc1` (or `v0.1.0`).

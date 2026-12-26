@@ -1,0 +1,48 @@
+# Changelog
+
+Nothing in this repository has been published yet. `0.1.0rc1` is a local release
+candidate targeting `2026-12-28`, and `2027-01-02` is the target public release
+date.
+
+## 0.1.0rc1, 2026-12-28 (release candidate, not published)
+
+For full details and evidence links, see
+[docs/RELEASE_NOTES_0.1.0rc1.md](docs/RELEASE_NOTES_0.1.0rc1.md).
+
+### Added
+- Operations registry and cross-operation workflows (`code.review.report`, `code.review.static`, `workflow.code.review`, `workflow.execution`).
+- Versioned HTTP API (`/api/v1/...`), legacy `/api/...` surface, generated OpenAPI 3.0.3 document, Python SDK, and web workspace UI (Executions tab, steps, Retry on failed rows, parent/child lineage).
+- Async execution queueing (`async: true`), background worker service (`inqoris worker start|status|stop`), heartbeats, timeouts, and stale-run recovery.
+- Execution lineage (`parent_execution_id`, depth-8 and cycle checks, `GET /api/executions/{id}/children`).
+- End-to-end user journey script (`scripts/e2e_journey.py`) and recorded verification (`docs/E2E_JOURNEY_2026-12-26.md`).
+- Durable per-account failed-login lockout backed by SQLite table `login_attempts` (`CHAOSMIND_LOGIN_MAX_FAILURES=5`, `CHAOSMIND_LOGIN_LOCKOUT_SECONDS=300`, `CHAOSMIND_LOGIN_MAX_LOCK_RECORDS=10000`).
+- Structured JSON HTTP access logging on logger `chaosmind.access` (`CHAOSMIND_ACCESS_LOG`, strips query strings and never logs headers, cookies, tokens, passwords, or bodies).
+
+### Changed
+- Aligned package and server version strings to `0.1.0rc1` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`).
+- Set `[build-system].requires = ["setuptools>=77"]`, PEP 639 license metadata (`Apache-2.0`), `[project.urls]`, and `[tool.setuptools.package-data]` to bundle `chaosmind/collab/static/*` in built wheels.
+- Hardened `.gitignore` for `.env` (keeping `.env.example`), key/certificate files, credential/secret files, logs, `.sqlite`/`.sqlite3`, and `node_modules/`.
+- Replaced the three inherited investigation `501 not_implemented` stubs with auth/scope checks (`401`/`404`/`403`) and `422 capability_unavailable`.
+
+### Fixed
+- Rebuilt `workflow_execution_keys` in atomic Python migration 32 so `created_at` and `expires_at` are `REAL NOT NULL` (schema version `32`).
+- Aligned `workflow_execution._ensure_table` with migration 32 (`id TEXT PRIMARY KEY`, `status DEFAULT 'pending'`, `UNIQUE (scope_id, execution_type, key)`).
+- Populated `workflow_execution_keys.id` with `str(uuid.uuid4())` on insert in `start_execution`.
+- Bounded `RateLimiter._buckets` with an `OrderedDict` idle sweep, `max_buckets=10_000`, `time.monotonic`, and a single lock.
+- Derived worker outcome counters directly from claimed execution rows so polling cannot observe a terminal row before its count.
+- Synchronized access-log test assertions with `threading.Event` instead of racing the post-send log emit.
+
+### Security
+- Added durable per-account failed-login lockout returning `429 rate_limited` without revealing whether an account exists, with clock-skew recovery and bounded row pruning.
+- Redacted local personal paths from `docs/OPERATIONS.md` and `docs/BASELINE_ASSESSMENT_2026-12-26.md`.
+- Documented plain-HTTP limitation and reverse-proxy TLS configuration (Caddy and nginx examples) in `docs/OPERATIONS.md`.
+- Completed read-only push-readiness audit over local commits: 0 real secrets, 0 blobs over 1 MB, 0 binaries, 0 tracked junk (`docs/PUSH_READINESS_AUDIT_2026-12-26.md`).
+
+### Docs
+- Reconciled `README.md`, `docs/GETTING_STARTED.md`, `docs/PUBLIC_API_REFERENCE.md`, and `docs/PROJECT_STATE.md` with current repository state.
+- Removed dead pointers to untracked research documents from active tracked docs.
+- Added `docs/BASELINE_ASSESSMENT_2026-12-26.md`, `docs/E2E_JOURNEY_2026-12-26.md`, `docs/PUSH_READINESS_AUDIT_2026-12-26.md`, `docs/PACKAGING_VERIFICATION_2026-12-26.md`, `docs/RELEASE_NOTES_0.1.0rc1.md`, and `docs/RC_CHECKLIST_0.1.0rc1.md`.
+
+### Verification and unverified areas
+- Verified: full suite on `42c51a6` (`Ran 1983 tests in 472.234s`, `OK (skipped=56)`), wheel build, wheel install, editable install (`pip install -e .`), `scripts/e2e_journey.py` (`E2E_EXIT=0`), and `scripts/ui_check.mjs` (`UI_EXIT=0`).
+- **NOT VERIFIED:** Docker image, Docker Compose stack, PostgreSQL backend (raises `NotImplementedError`), S3 storage backend, and live external model providers (Groq).

@@ -74,8 +74,8 @@ data and signed or historical records stay valid:
 The following categories were not rewritten:
 
 - `research/` reports, audits, manifests, JSON results and historical evidence.
-- `docs/PHASE*`, `docs/PRODUCTION_READINESS_*` and
-  `docs/SECURITY_AUDIT_PHASE9.md` historical reports.
+- `docs/PHASE*`, `docs/PRODUCTION_READINESS_*`, and historical security audit
+  reports.
 - `experiments/` recorded results and frozen configurations.
 - Generated demonstration reports and recorded outputs.
 - `scratchpad/` backups and immutable candidate artifacts.

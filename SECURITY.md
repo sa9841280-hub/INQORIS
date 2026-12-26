@@ -144,6 +144,7 @@ open a public issue for a security problem.
 
 ## Current security status
 
-The authoritative current security status is
-`research/FINAL_REMEDIATION_COMPLETION_DECISION.md`. Historical security
-reports are retained for audit history and may contain superseded claims.
+The tracked current status summary lives in
+[docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md)
+and [docs/OPERATIONS.md](docs/OPERATIONS.md). Historical security reports are
+retained for audit history and may contain superseded claims.

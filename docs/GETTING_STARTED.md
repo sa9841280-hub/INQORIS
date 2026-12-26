@@ -57,7 +57,7 @@ python -m unittest discover -s tests -t .
 ```
 
 Last full suite run (`2026-12-26`, with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`
-and `openssl` on `PATH`): `Ran 1973 tests in 457.879s` and `OK (skipped=56)`
+and `openssl` on `PATH`): `Ran 1983 tests in 472.234s` and `OK (skipped=56)`
 (Docker integration, Defects4J, optional setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests that are skipped unless
 `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`). All tests are standard-library
@@ -235,5 +235,6 @@ The script signs in, opens the Executions tab, fills the project field with the 
 
 ## Current security status
 
-See `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` for the current
-authoritative security status. Historical reports are not authoritative.
+See [BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md) for
+the tracked current security and capability status. Historical reports are not
+authoritative.

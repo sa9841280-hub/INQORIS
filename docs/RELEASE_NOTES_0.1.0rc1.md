@@ -2,7 +2,7 @@
 
 Target release candidate date: `2026-12-28`
 Target public release date: `2027-01-02`
-Source commit documented here: `45f5070` (branch `main`, 84 commits ahead of `origin/main`, not pushed)
+Source commit documented here: `42c51a6` (branch `main`, 86 commits ahead of `origin/main`, not pushed)
 
 ## What this release is
 
@@ -27,7 +27,8 @@ Every item below cites the repo document or command that proved it.
 - **Structured HTTP access logging:** JSON lines emitted after response send on named logger `chaosmind.access` (controlled by `CHAOSMIND_ACCESS_LOG`, default `True` in `serve()`, `False` in `create_server()`). Strips query strings and never logs headers, cookies, tokens, passwords, or request bodies. Reverse-proxy TLS guidance is in [docs/OPERATIONS.md](OPERATIONS.md). Proven by `tests.test_phase19_5_19_server_access_log` (`Ran 5 tests in 5.825s`, `OK`).
 - **Bounded, thread-safe rate limiter:** `OrderedDict` token bucket in `src/chaosmind/collab/rate_limit.py` with amortized O(1) idle eviction, hard cap `max_buckets=10_000`, `time.monotonic`, and a single lock. Proven by `tests.test_phase9_1` and `tests.test_phase16_security` (`Ran 37 tests in 5.970s`, `OK`).
 - **Wheel build, wheel install, and editable install:** Built with `setuptools>=77` (`setuptools 84.2.1` isolated, zero warnings): `inqoris-0.1.0rc1-py3-none-any.whl` (`618400` bytes, `207` files, SHA-256 `d0651282f36d24c1d4ef2a281a41934b87b6fa6183f1dc6e9ff4da923e8239d6`), containing `chaosmind`, `inqoris`, all 3 static UI files (`app.js`, `index.html`, `styles.css`), and `licenses/LICENSE`. Wheel install and `pip install -e .` both passed in clean temp venvs. See [docs/PACKAGING_VERIFICATION_2026-12-26.md](PACKAGING_VERIFICATION_2026-12-26.md).
-- **Full automated test suite on `45f5070`:** `Ran 1974 tests in 450.690s`, `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, and `C:\Program Files\Git\usr\bin` on `PATH` (exit code `0`).
+- **Durable per-account login lockout:** SQLite table `login_attempts` (SHA-256 hashed account keys, created on demand so schema version stays `32`). Defaults: `CHAOSMIND_LOGIN_MAX_FAILURES=5`, `CHAOSMIND_LOGIN_LOCKOUT_SECONDS=300`, `CHAOSMIND_LOGIN_MAX_LOCK_RECORDS=10000`. Locked accounts (known or unknown) return `429 rate_limited` without revealing account existence, clear on successful login, recover from clock skew with a warning on `chaosmind.auth`, and prune expired/oldest rows (`42c51a6`). Proven by `tests.test_phase19_5_21_login_lockout` and the focused auth/API set (`Ran 90 tests in 37.794s`, `OK`).
+- **Full automated test suite on `42c51a6`:** `Ran 1983 tests in 472.234s`, `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, and `C:\Program Files\Git\usr\bin` on `PATH` (exit code `0`).
 
 ## How to install
 
@@ -68,12 +69,11 @@ Stated plainly without softening (see [docs/BASELINE_ASSESSMENT_2026-12-26.md](B
 - **Live external model provider is not verified:** Groq adapter tests run offline only; live inference requires an external API key and network access.
 - **External workload sandbox is disabled:** `DockerSandbox.run` and `AuthorizationGate.authorize` fail closed with no independently enforced isolation boundary (`src/chaosmind/sandbox/docker.py`). Static Python AST analysis is the only supported target inspection mode.
 - **Three inherited investigation routes do not store data:** `POST /investigations/{id}/evidence`, `POST /investigations/{id}/findings`, and `GET /investigations/{id}/findings` enforce auth (`401`), project visibility (`404`), and write role (`403` on `POST`), then refuse with `422 capability_unavailable`. No route returns `501 not_implemented`.
-- **Auth account features are missing:** no email verification, no password reset, no MFA, no SSO/OAuth, and no per-account login lockout beyond the global rate limit.
+- **Auth account features are missing:** no email verification, no password reset, no MFA, and no SSO/OAuth. (Per-account failed-login lockout was added in `42c51a6`.)
 - **Key storage is local only:** environment variables (`EnvKeyManager`) plus a local SQLite secret store. No KMS, Vault, or HSM integration.
 - **Rate limiting is per process:** in-memory `OrderedDict` buckets are not shared across worker processes or hosts and reset on restart.
 - **No TLS inside the Python server:** `inqoris serve` speaks plain HTTP only and must sit behind a TLS-terminating reverse proxy.
 - **No billing or monetisation code:** zero hits for billing, subscriptions, invoices, checkout, or payment integrations in `src/chaosmind/`.
-- **Authoritative historical security report is untracked:** `README.md` mentions `research/FINAL_REMEDIATION_COMPLETION_DECISION.md`, which is part of the 428 untracked files and is not present in a fresh clone.
 - **56 skipped tests in the default safe run:** includes optional/environment skips, disabled Docker tests, and 18 opt-in dynamic repository-fixture tests (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
 
 ## Who this is for and what it must not be used for
