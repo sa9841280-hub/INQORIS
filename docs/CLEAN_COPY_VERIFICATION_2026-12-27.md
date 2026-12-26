@@ -84,11 +84,11 @@ Results:
 - Full suite count and skips match the working-tree run at `2955793` (`1989` tests, `56` skipped); time was `462.737s` here versus `484.874s` in the repo.
 - Wheel size and SHA-256 differ from the Round 27 artifact (`618400` bytes, SHA-256 `d0651282...`) because the password reset code from Round 32 is now included.
 - E2E report content matches (`app.py:4`, one high finding), with a new temp `root:` line and different `report_sha256` due to the new timestamp and path.
-- `inqoris --version` was found missing (exit `2`); this was not tested in earlier packaging rounds.
+- `inqoris --version` was found missing (exit `2`) in this clean-copy run; fixed in Round 34 (see below).
 
 ## NOT verified
 
-- `inqoris --version` (flag does not exist in the CLI).
+- `inqoris --version` in the clean-copy run above (flag did not exist then). **Fixed in Round 34** in commit `fix: add CLI version flag and version subcommand`: `inqoris --version`, `inqoris -V`, and `inqoris version` now print `0.1.0rc1` and exit `0`.
 - Docker image build/runtime and Docker Compose stack.
 - PostgreSQL backend (still raises `NotImplementedError`), S3 storage backend, and live external model provider (Groq).
 - `scripts/ui_check.mjs` (node UI check) was not run this round.

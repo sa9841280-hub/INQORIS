@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from chaosmind import __version__
 from chaosmind.benchmark.generator import (
     DEFAULT_DELTA,
     budget_for,
@@ -226,6 +227,11 @@ def cmd_workflow(args: argparse.Namespace) -> int:
     print("validation: %s" % validation["status"])
     for reason in validation.get("reasons", []):
         print(reason)
+    return 0
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    print(__version__)
     return 0
 
 
@@ -908,7 +914,13 @@ def build_parser() -> argparse.ArgumentParser:
                      "selection."),
         epilog="Legacy command: chaosmind (compatibility alias).",
     )
+    parser.add_argument("--version", "-V", action="version",
+                        version=__version__)
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    version_parser = subparsers.add_parser(
+        "version", help="Print the INQORIS version.")
+    version_parser.set_defaults(func=cmd_version)
 
     list_parser = subparsers.add_parser("list-tasks", help="List the benchmark tasks.")
     list_parser.add_argument("--splits", default="dev,eval")
