@@ -41,6 +41,15 @@
           <button type="submit">Reset password</button>
           <p id="reset-message" class="meta"></p>
         </form>
+        <form id="mfa-login-form" class="card hidden">
+          <h2>Two-factor sign-in</h2>
+          <p id="mfa-login-hint" class="meta">Enter the 6-digit code from your authenticator app.</p>
+          <label>Code or recovery code <input id="mfa-login-code" name="code" required autocomplete="one-time-code" placeholder="6-digit code"></label>
+          <label><input type="checkbox" id="mfa-use-recovery"> Use a recovery code instead</label>
+          <button type="submit">Verify code</button>
+          <p id="mfa-login-error" class="error"></p>
+          <button type="button" id="mfa-login-cancel" class="secondary">Back to sign in</button>
+        </form>
       </div>
     </section>
 
@@ -62,6 +71,7 @@
         <button data-view="ai">AI Assist</button>
         <button data-view="invitations">Invitations</button>
         <button data-view="notifications">Notifications <span id="unread-badge" class="badge hidden"></span></button>
+        <button data-view="security">Security</button>
       </nav>
 
       <div id="global-message" class="message hidden"></div>
@@ -136,6 +146,41 @@
         <h2>Notifications</h2>
         <button id="mark-all-read-btn" class="secondary">Mark all read</button>
         <div id="notifications-list" class="list"></div>
+      </section>
+
+      <section id="view-security" class="view hidden">
+        <h2>Security</h2>
+        <div id="mfa-security-panel" class="card inline-form">
+          <h3>Two-factor authentication</h3>
+          <p class="meta">Protect sign-in with a 6-digit code from an authenticator app.</p>
+          <button id="mfa-enable-btn" type="button">Enable two-factor</button>
+          <p id="mfa-enroll-message" class="meta"></p>
+          <div id="mfa-enroll-panel" class="hidden">
+            <p class="meta">Add this secret or URI to your authenticator app. The secret is shown only during enrollment.</p>
+            <div class="meta">Secret</div>
+            <div id="mfa-enroll-secret" class="token-box"></div>
+            <div class="meta">Authenticator URI</div>
+            <div id="mfa-enroll-uri" class="token-box"></div>
+          </div>
+          <form id="mfa-confirm-form" class="hidden">
+            <label>Code from authenticator app <input id="mfa-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+            <button type="submit">Confirm two-factor</button>
+            <p id="mfa-confirm-message" class="meta"></p>
+          </form>
+          <div id="mfa-recovery-panel" class="hidden">
+            <p id="mfa-recovery-warning" class="token-box">Save these recovery codes now. They are shown once and will not be shown again.</p>
+            <div id="mfa-recovery-codes" class="list"></div>
+          </div>
+        </div>
+        <form id="mfa-disable-form" class="card inline-form">
+          <h3>Disable two-factor</h3>
+          <div class="row wrap">
+            <label>Current password <input id="mfa-disable-password" name="password" type="password" required autocomplete="current-password"></label>
+            <label>Code or recovery code <input id="mfa-disable-code" name="code" required autocomplete="one-time-code"></label>
+          </div>
+          <button type="submit">Disable two-factor</button>
+          <p id="mfa-disable-message" class="meta"></p>
+        </form>
       </section>
 
       <section id="view-autonomous" class="view hidden">

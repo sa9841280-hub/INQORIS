@@ -14,7 +14,8 @@
     discussion: null,
     replyTo: null,
     domains: [],
-    artifactVersions: {}
+    artifactVersions: {},
+    mfaChallenge: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -85,7 +86,54 @@
     });
   }
 
+  function clearMfaSecrets() {
+    if ($("mfa-enroll-secret")) $("mfa-enroll-secret").textContent = "";
+    if ($("mfa-enroll-uri")) $("mfa-enroll-uri").textContent = "";
+    if ($("mfa-enroll-panel")) $("mfa-enroll-panel").classList.add("hidden");
+    if ($("mfa-confirm-form")) {
+      $("mfa-confirm-form").classList.add("hidden");
+      $("mfa-confirm-form").reset();
+    }
+    if ($("mfa-recovery-codes")) clear($("mfa-recovery-codes"));
+    if ($("mfa-recovery-panel")) $("mfa-recovery-panel").classList.add("hidden");
+  }
+
+  function resetMfaLogin() {
+    state.mfaChallenge = null;
+    if ($("mfa-login-form")) {
+      $("mfa-login-form").classList.add("hidden");
+      $("mfa-login-form").reset();
+    }
+    if ($("mfa-login-code")) $("mfa-login-code").value = "";
+    if ($("mfa-login-error")) $("mfa-login-error").textContent = "";
+    if ($("mfa-use-recovery")) $("mfa-use-recovery").checked = false;
+    if ($("mfa-login-hint")) $("mfa-login-hint").textContent = "Enter the 6-digit code from your authenticator app.";
+    if ($("mfa-login-code")) $("mfa-login-code").placeholder = "6-digit code";
+    if ($("login-form")) $("login-form").classList.remove("hidden");
+  }
+
+  function showMfaLogin(challenge) {
+    state.token = null;
+    state.user = null;
+    sessionStorage.removeItem(TOKEN_KEY);
+    state.mfaChallenge = challenge;
+    if ($("login-form")) {
+      $("login-form").reset();
+      $("login-form").classList.add("hidden");
+    }
+    $("login-error").textContent = "";
+    if ($("mfa-login-form")) $("mfa-login-form").classList.remove("hidden");
+    $("mfa-login-error").textContent = "";
+    $("mfa-login-code").value = "";
+    $("mfa-use-recovery").checked = false;
+    $("mfa-login-hint").textContent = "Enter the 6-digit code from your authenticator app.";
+    $("mfa-login-code").placeholder = "6-digit code";
+    $("mfa-login-code").focus();
+  }
+
   function showAuth() {
+    clearMfaSecrets();
+    resetMfaLogin();
     $("auth-panel").classList.remove("hidden");
     $("app-panel").classList.add("hidden");
     $("logout-btn").classList.add("hidden");
@@ -103,7 +151,7 @@
   }
 
   function showView(name) {
-    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project"].forEach(function (v) {
+    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "security"].forEach(function (v) {
       var node = $("view-" + v);
       if (node) node.classList.add("hidden");
     });
@@ -117,6 +165,7 @@
     state.token = data.token;
     state.user = data.user;
     sessionStorage.setItem(TOKEN_KEY, data.token);
+    resetMfaLogin();
     showApp();
   }
 
@@ -152,7 +201,47 @@
     api("/api/auth/login", {
       method: "POST",
       body: {identifier: fd.get("identifier"), password: fd.get("password")}
-    }).then(setSession).catch(function (err) { $("login-error").textContent = err.message; });
+    }).then(function (data) {
+      if (data && data.mfa_required && data.challenge) {
+        showMfaLogin(data.challenge);
+      } else {
+        setSession(data);
+      }
+    }).catch(function (err) { $("login-error").textContent = err.message; });
+  });
+
+  $("mfa-use-recovery").addEventListener("change", function () {
+    var useRecovery = $("mfa-use-recovery").checked;
+    $("mfa-login-hint").textContent = useRecovery ?
+      "Enter one recovery code from your saved list." :
+      "Enter the 6-digit code from your authenticator app.";
+    $("mfa-login-code").placeholder = useRecovery ? "Recovery code" : "6-digit code";
+  });
+
+  $("mfa-login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("mfa-login-error");
+    msg.textContent = "";
+    if (!state.mfaChallenge) {
+      msg.textContent = "Start sign-in again.";
+      return;
+    }
+    var code = ($("mfa-login-code").value || "").trim();
+    api("/api/v1/auth/mfa/verify", {
+      method: "POST",
+      body: {challenge: state.mfaChallenge, code: code}
+    }).then(function (data) {
+      $("mfa-login-form").reset();
+      setSession(data);
+    }).catch(function (err) {
+      msg.textContent = err.message;
+      $("mfa-login-code").value = "";
+    });
+  });
+
+  $("mfa-login-cancel").addEventListener("click", function () {
+    resetMfaLogin();
+    $("login-error").textContent = "";
   });
 
   $("register-form").addEventListener("submit", function (e) {
@@ -182,6 +271,74 @@
       e.target.reset();
       msg.className = "meta";
       msg.textContent = "Password reset. Sign in with your new password.";
+    }).catch(function (err) {
+      msg.className = "error";
+      msg.textContent = err.message;
+    });
+  });
+
+  $("mfa-enable-btn").addEventListener("click", function () {
+    var msg = $("mfa-enroll-message");
+    msg.className = "meta";
+    msg.textContent = "";
+    clearMfaSecrets();
+    api("/api/v1/auth/mfa/enroll", {method: "POST", body: {}}).then(function (data) {
+      $("mfa-enroll-secret").textContent = data.secret || "";
+      $("mfa-enroll-uri").textContent = data.otpauth_uri || "";
+      $("mfa-enroll-panel").classList.remove("hidden");
+      $("mfa-confirm-form").classList.remove("hidden");
+      $("mfa-confirm-code").value = "";
+      $("mfa-confirm-message").textContent = "";
+      $("mfa-confirm-message").className = "meta";
+    }).catch(function (err) {
+      msg.className = "error";
+      msg.textContent = err.message;
+    });
+  });
+
+  $("mfa-confirm-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("mfa-confirm-message");
+    msg.className = "meta";
+    msg.textContent = "";
+    var code = ($("mfa-confirm-code").value || "").trim();
+    api("/api/v1/auth/mfa/enroll/confirm", {
+      method: "POST", body: {code: code}
+    }).then(function (data) {
+      $("mfa-confirm-form").reset();
+      $("mfa-enroll-secret").textContent = "";
+      $("mfa-enroll-uri").textContent = "";
+      $("mfa-enroll-panel").classList.add("hidden");
+      $("mfa-confirm-form").classList.add("hidden");
+      var box = $("mfa-recovery-codes");
+      clear(box);
+      var codes = data.recovery_codes || [];
+      codes.forEach(function (recoveryCode) {
+        box.appendChild(el("div", {class: "token-box mfa-recovery-code", text: recoveryCode}));
+      });
+      $("mfa-recovery-panel").classList.remove("hidden");
+      $("mfa-enroll-message").className = "meta";
+      $("mfa-enroll-message").textContent = "Two-factor enabled. Save these recovery codes now; they are shown once and will not be shown again.";
+    }).catch(function (err) {
+      msg.className = "error";
+      msg.textContent = err.message;
+    });
+  });
+
+  $("mfa-disable-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("mfa-disable-message");
+    msg.className = "meta";
+    msg.textContent = "";
+    var fd = new FormData(e.target);
+    api("/api/v1/auth/mfa/disable", {
+      method: "POST",
+      body: {password: fd.get("password") || "", code: (fd.get("code") || "").trim()}
+    }).then(function () {
+      e.target.reset();
+      clearMfaSecrets();
+      msg.className = "meta";
+      msg.textContent = "Two-factor disabled.";
     }).catch(function (err) {
       msg.className = "error";
       msg.textContent = err.message;
