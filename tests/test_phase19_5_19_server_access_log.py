@@ -23,9 +23,11 @@ class _ListHandler(logging.Handler):
     def __init__(self):
         super().__init__()
         self.messages: list[str] = []
+        self.logged = threading.Event()
 
     def emit(self, record: logging.LogRecord) -> None:
         self.messages.append(record.getMessage())
+        self.logged.set()
 
 
 class _RaisingHandler(logging.Handler):
@@ -88,6 +90,7 @@ class ServerAccessLogTests(unittest.TestCase):
 
         status, body = self._get(opener, base + "/api/v1/health")
         self.assertEqual(status, 200)
+        self.assertTrue(handler.logged.wait(timeout=2.0), "access log not emitted")
         self.assertEqual(len(handler.messages), 1)
 
         entry = json.loads(handler.messages[0])
@@ -115,6 +118,7 @@ class ServerAccessLogTests(unittest.TestCase):
             },
         )
         self.assertEqual(status, 200)
+        self.assertTrue(handler.logged.wait(timeout=2.0), "access log not emitted")
         self.assertEqual(len(handler.messages), 1)
         raw = handler.messages[0]
         for forbidden in (
@@ -137,6 +141,7 @@ class ServerAccessLogTests(unittest.TestCase):
 
         status, body = self._get(opener, base + "/api/v1/projects")
         self.assertEqual(status, 401)
+        self.assertTrue(handler.logged.wait(timeout=2.0), "access log not emitted")
         self.assertEqual(len(handler.messages), 1)
         entry = json.loads(handler.messages[0])
         self.assertEqual(entry["status"], 401)
