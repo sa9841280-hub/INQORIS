@@ -9,6 +9,7 @@
 - Untracked files: 428 docs/research files preserved, not committed
 - Active milestone: Phase 19.5.4 workspace executions UI
 - Schema version: 32
+- Baseline assessment: see `docs/BASELINE_ASSESSMENT_2026-12-26.md` (recorded at commit `987144c`).
 - Test totals: full regression: Ran 1847 tests in 349.123s, OK (skipped=56); post-commit full regression: Ran 1847 tests in 346.178s, OK (skipped=56); Phase 19.5.3 operations module: Ran 9 tests in 2.266s, OK; Phase 19.5.3 worker module: Ran 8 tests in 3.584s, OK; Phase 19.5.3 e2e module: Ran 13 tests in 3.194s, OK; CLI module: Ran 9 tests in 2.197s, OK; workspace UI module: Ran 5 tests in 5.938s, OK
 - Owner approvals outstanding: none for this turn
 - Known limitations: repo is public, 428 untracked docs/research files, SQLite-only secret store, single-machine concurrency, 56 skipped tests, no live provider, worker uses local SQLite threads only (no external queue)
