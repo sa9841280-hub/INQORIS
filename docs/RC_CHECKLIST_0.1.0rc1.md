@@ -2,20 +2,20 @@
 
 Target release candidate date: `2026-12-28`
 Target public release date: `2027-01-02`
-Status recorded at code commit: `7a79c1c` (`main`, 91 commits ahead of `origin/main`, not pushed)
-Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, full suite `1996` tests with `56` skipped and exit `0`, browser verification from the installed release candidate PASSED on real headless Chrome. Round 36 adds only documentation on top of `7a79c1c`.
+Status recorded at code commit: `c6ea3bf` (`main`, 93 commits ahead of `origin/main`, not pushed); the Round 37 documentation update sits on top of this commit
+Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, full suite `1998` tests with `56` skipped and exit `0`, browser verification from the installed release candidate PASSED on real headless Chrome for all 7 Round 37 workspace areas and all 16 workspace tabs.
 
 ## RC readiness checklist
 
-- [x] **Full suite green on final code commit:** `Ran 1996 tests in 469.153s`, `OK (skipped=56)`, exit `0` (`m_suite39.log`, deleted after reading, Round 35, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`; code commit `0ad1457`, finalized in `7a79c1c`; Round 36 changes no code and no tests).
+- [x] **Full suite green on final code commit:** `Ran 1998 tests in 481.084s`, `OK (skipped=56)`, exit `0` (`m_suite41.log`, deleted after reading, Round 37, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`; code/test commit `c6ea3bf`, Round 37 documentation update on top). Round 35 recorded `Ran 1996 tests in 469.153s`, `OK (skipped=56)`, exit `0` at `7a79c1c`.
 - [x] **Schema version current and tested:** Schema version `32` in this tree, with atomic migration 32 (`5f72581`), `_ensure_table` alignment (`987144c`), and populated `workflow_execution_keys.id` (`45f5070`).
 - [x] **Version current and consistent:** `0.1.0rc1` in `pyproject.toml`, package imports, `src/chaosmind/collab/server.py`, and `README.md`.
-- [x] **Wheel build verified:** Clean-copy Round 35 `inqoris-0.1.0rc1-py3-none-any.whl` (`625045` bytes, SHA-256 `0f1e6117cfc88c94dcfc70c592d33a1a0af862736cfabf89ada55284dc52d2e6`) and sdist `inqoris-0.1.0rc1.tar.gz` (`802604` bytes, SHA-256 `16d449620f3df28b020a7c7a22918d8faeda1610f60d62b3318e7519356f39bf`), built with isolated `setuptools 84.2.1` (`setuptools>=77`). Earlier packaging verification: `docs/PACKAGING_VERIFICATION_2026-12-26.md`.
-- [x] **Wheel install verified:** Installed into a fresh temp run venv in Round 35 (`pip install --no-deps <wheel>`), `pip show inqoris` showed `0.1.0rc1` from `site-packages`, and the server and browser checks ran from that install. Earlier checks: imports, `inqoris --help`, live server `/api/v1/health` and `/` (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
+- [x] **Wheel build verified:** Round 37 clean-copy build from `c6ea3bf` produced `inqoris-0.1.0rc1-py3-none-any.whl` (`625401` bytes) and `inqoris-0.1.0rc1.tar.gz`, then installed and exercised in the browser pass. Round 35 recorded SHA-256 values for `7a79c1c`: wheel `625045` bytes `0f1e6117cfc88c94dcfc70c592d33a1a0af862736cfabf89ada55284dc52d2e6`, sdist `802604` bytes `16d449620f3df28b020a7c7a22918d8faeda1610f60d62b3318e7519356f39bf`, built with isolated `setuptools 84.2.1` (`setuptools>=77`). Earlier packaging verification: `docs/PACKAGING_VERIFICATION_2026-12-26.md`.
+- [x] **Wheel install verified:** Installed into fresh temp run venvs in Rounds 35 and 37 (`pip install --no-deps <wheel>`), `pip show inqoris` showed `0.1.0rc1` from `site-packages`, and the server and browser checks ran from that install. Earlier checks: imports, `inqoris --help`, live server `/api/v1/health` and `/` (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
 - [x] **Editable install verified:** `pip install -e .` in a fresh temp venv (`EDITABLE_PIP_EXIT:0`), import from `%TEMP%` (`EDITABLE_IMPORT_EXIT:0`), static UI reachable (`EDITABLE_STATIC_EXIT:0`) (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
 - [x] **End-to-end journey verified:** `python scripts/e2e_journey.py` (`E2E_EXIT=0`, real `workflow.code.review` finding and Markdown report) and `node scripts/ui_check.mjs` (`UI_EXIT=0`) (`docs/E2E_JOURNEY_2026-12-26.md`).
-- [x] **Browser verification from installed wheel:** PASSED in Round 35 with real headless Chrome, installed wheel, and clean copy (`UI_EXIT=0`; `BROWSER_PATH_EXIT=0`). Steps are listed one per row below, each marked VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy). Evidence: `docs/CLEAN_COPY_VERIFICATION_2026-12-27.md#browser-verification`.
-- [x] **Push-readiness audit completed:** Read-only scan of `origin/main..HEAD` at 79 local commits found 0 real secrets, 0 blobs > 1 MB, 0 binaries, and 0 tracked junk (`docs/PUSH_READINESS_AUDIT_2026-12-26.md`). The range is now 91 local commits before the Round 36 paperwork commit; see the publication plan for the pre-push state.
+- [x] **Browser verification from installed wheel:** PASSED in Round 35 (`UI_EXIT=0`; `BROWSER_PATH_EXIT=0`) and Round 37 (`BROWSER_EXIT=0`, all 7 areas and all 16 tabs PASS) with real headless Chrome, installed wheel, and clean copy. Steps are listed one per row below, each marked VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy). Round 35 evidence: `docs/CLEAN_COPY_VERIFICATION_2026-12-27.md#browser-verification`.
+- [x] **Push-readiness audit completed:** Read-only scan of `origin/main..HEAD` at 79 local commits found 0 real secrets, 0 blobs > 1 MB, 0 binaries, and 0 tracked junk (`docs/PUSH_READINESS_AUDIT_2026-12-26.md`). The range is now 93 local commits at `c6ea3bf` before the Round 37 paperwork commit; see the publication plan for the pre-push state.
 - [x] **`.gitignore` gaps and owned doc paths fixed:** Added missing ignore rules, redacted personal paths in `docs/OPERATIONS.md` and `docs/BASELINE_ASSESSMENT_2026-12-26.md`, and added `[project.urls]` (`6dc871d`).
 - [x] **Docs truth reconciled:** Updated `README.md`, `docs/GETTING_STARTED.md`, `docs/PUBLIC_API_REFERENCE.md`, and `docs/PROJECT_STATE.md` (`4051f67`); release notes written in `docs/RELEASE_NOTES_0.1.0rc1.md`; publication plan added in `docs/PUBLICATION_PLAN_0.1.0rc1.md` (Round 36).
 - [x] **Version consistency verified:** `0.1.0rc1` matches across `pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/__init__.py` (re-export), `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py` (`INQORISPlatform/0.1.0rc1`), and `README.md` (`VERSION_SMOKE_OK`).
@@ -31,14 +31,14 @@ Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, ful
 - [ ] **Docker image and Compose verification:** Open; the owner has not approved installing Docker on this machine (`docker: not found`), so the image and Compose stack stay NOT VERIFIED.
 - [ ] **Other browsers verified:** Open / NOT VERIFIED. Round 35 used installed headless Chrome only; Firefox, Safari, and Edge were not tested.
 - [ ] **Mobile/responsive layout verified:** Open / NOT VERIFIED. Only the desktop headless Chrome viewport used by the Round 35 driver was exercised.
-- [ ] **Other workspace tabs verified in browser:** Open / NOT VERIFIED. The browser path exercised login, Projects, and Executions only; Discover, Organizations, Autonomous, Knowledge, Templates, Relationships, Reviews, Network, Federation, Search, Reports, AI Assist, Invitations, and Notifications were not clicked through.
+- [x] **Other workspace tabs verified in browser:** VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy), Round 37: all 16 tabs loaded in desktop headless Chrome with zero JavaScript console errors. See the Round 37 table below.
 - [ ] **PostgreSQL backend verified:** Open / NOT VERIFIED. Not implemented: `src/chaosmind/collab/db_config.py` raises `NotImplementedError`; SQLite only.
 - [ ] **S3 storage backend verified:** Open / NOT VERIFIED. Requires optional `boto3`, credentials, and a bucket; local filesystem storage only.
 - [ ] **Live Groq provider verified:** Open / NOT VERIFIED. Groq adapter tests run offline only; live inference requires an API key and network access.
 - [ ] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Open. Audit flagged `sa9841280@gmail.com` in 6 lines of that tracked file. (That file is untracked today and stays unpublished unless the owner decides otherwise.)
 - [ ] **Tag `v0.1.0rc1` and push to `origin`:** Open. Marked NOT RUN until Austin approves push.
 
-Ticked: **20** | Open: **9** (total: **29**).
+Ticked: **21** | Open: **8** (total: **29**).
 
 ## Browser-verified steps (Round 35)
 
@@ -62,13 +62,34 @@ All three defects were fixed in commit `7a79c1c` (verified code state `0ad1457`,
 2. **Created executions stayed `queued` with no run action:** the form now calls `POST /api/executions/{id}/run` after create, then refreshes the list and detail panel.
 3. **Execution results and reports were not visible in the UI:** `GET /api/executions/{id}` now returns parsed result as `output` and safe `report_text` (only inside `CHAOSMIND_ANALYSIS_ROOTS`, at most 1,000,000 bytes); the detail panel renders `#execution-detail-report` as text.
 
+## Browser-verified steps (Round 37)
+
+All rows below are **VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy)**. The run exported `git archive HEAD` from `c6ea3bf` to a temp folder outside the repo, built the wheel from that clean copy, installed it in a fresh venv, started the server from that install with a fresh SQLite DB on a free local port (`CHAOSMIND_LOGIN_LOCKOUT_SECONDS=3` for the lockout window), and drove installed headless Chrome (`C:/Program Files/Google/Chrome/Application/chrome.exe`) over CDP with dependency-free Node 24. Temp copy, venvs, server, Chrome, DB, and logs were deleted after the run.
+
+| Browser area | Result | Exact on-screen evidence |
+| --- | --- | --- |
+| 1. Login and logout, including wrong-password message | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | Wrong password showed `invalid credentials`; valid login showed `Signed in as alice` and workspace heading `Public project discovery`; logout showed `whoami`: `Not signed in`. |
+| 2. Password reset with operator-issued token through the UI | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | CLI `inqoris auth issue-reset-token --user reset_user --db <temp-db>` issued a token; filled through the new `Reset password` form; UI message `Password reset. Sign in with your new password.`; login with new password showed `Signed in as reset_user`; logout showed `Not signed in`. |
+| 3. Login lockout and recovery after window | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | Five failures each showed `invalid credentials`; next attempt showed `too many failed login attempts; try again later`; correct password after the 3-second window showed `Signed in as lock_user`; logout showed `Not signed in`. |
+| 4. Organizations and teams: create org, add member | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | Created `Browser Org 1798319682103` (`Created in Round 37 browser pass`); org list showed it with `slug: browser-org-1798319682103 · your role: owner`; invitation token shown; after member accepted, org detail Members showed `Alice Owner (@alice) — owner` and `Bob Member (@bob) — contributor`. |
+| 5. Notifications: trigger one and confirm it appears | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | Notifications list showed `You were invited to join a organization as contributor` / `from alice · 2026-12-26T21:14:42.625567+00:00 · unread` / `Mark read`; accepting showed `Invitation accepted.` and `No pending invitations for your email.`; inviter notification showed `bob accepted your organization invitation`. |
+| 6. AI Assist: honest message when no live provider configured | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | Selected adapter `local` and clicked `Run advisory assistance`; output showed `No live AI provider is configured. No AI answer was generated (model adapter unavailable).`; no live AI claim. |
+| 7. All other workspace tabs load without a JS console error | VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy) | All 16 tabs loaded: Discover (`Public project discovery`), Projects (`Your projects`), Executions (`Executions`), Organizations (`Organizations`), Autonomous (`Autonomous investigation control centre`), Knowledge (`Knowledge exploration`), Templates (`Investigation templates`), Relationships (`Relationship explorer`), Reviews (`Knowledge reviews`), Network (`Knowledge network`), Federation (`Federation identity`), Search (`Global search`), Reports (`Report centre`), AI Assist (`AI assistance (advisory)`), Invitations (`Invitations`), Notifications (`Notifications 1`); zero JavaScript console errors on every tab. |
+
+### Round 37 UI defects fixed
+
+Both defects were fixed in commit `c6ea3bf` and covered by new `tests/test_phase19_5_25_workspace_auth_ai_ui.py` (2 tests):
+
+1. **No password reset form in the UI:** the auth panel had only login and register forms, so an operator-issued reset token could not be used by a user. Added `#reset-password-form` (`token`, `new_password`, `#reset-message`) and a submit handler calling `POST /api/auth/reset-password`, showing `Password reset. Sign in with your new password.` on success.
+2. **AI Assist showed raw skipped JSON with `ai_generated: true` when no live provider existed:** selecting the `local` adapter printed a raw payload that could read as an AI answer. The renderer now shows `No live AI provider is configured. No AI answer was generated (model adapter unavailable).` for a skipped result, and labels non-live adapter output as advisory, not a live AI answer.
+
 ## Gate list for 2 January public release (`2027-01-02`)
 
 ### Must be true before `git push origin main` and GitHub release
 1. Review and, if desired, redact `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
 2. Keep the 428 untracked files out of the release push (verify `git status --porcelain` shows 0 tracked modified before pushing; untracked files are 365 under `research/` and 63 under `docs/`).
 3. Confirm `.github/workflows/tests.yml` passes on GitHub after pushing (Ubuntu runners have `openssl` preinstalled).
-4. Re-check or refresh the push-readiness audit for the final commit range (the existing audit covers 79 local commits; this range is 91 plus the Round 36 paperwork commit).
+4. Re-check or refresh the push-readiness audit for the final commit range (the existing audit covers 79 local commits; this range is 93 at `c6ea3bf` plus the Round 37 paperwork commit).
 5. Review and approve the `v0.1.0rc1` tag and `git push origin main` commands below.
 
 ### Needs Austin's explicit approval
@@ -90,7 +111,7 @@ All three defects were fixed in commit `7a79c1c` (verified code state `0ad1457`,
 - Three investigation routes return `422 capability_unavailable` (no backing store).
 - Historical `docs/PHASE_16_REPORT.md` retains Phase 16 `501` text.
 - Benchmark alias modules (`bugs_in_py.py`, `bugsinpy.py`, `bugsinpy_adapter.py`) kept on purpose for import compatibility.
-- Browser verification covers only installed headless Chrome on desktop; other browsers, mobile/responsive layouts, and non-journey workspace tabs are not verified.
+- Browser verification covers only installed headless Chrome on desktop; other browsers and mobile/responsive layouts are not verified. All 16 workspace tabs loaded without JavaScript console errors in Round 37.
 - Docker image and Compose, PostgreSQL, S3, and live Groq remain NOT VERIFIED.
 
 ## Release steps (NOT RUN yet)

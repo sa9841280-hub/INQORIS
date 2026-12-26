@@ -2,13 +2,13 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `7a79c1c` (`origin/main`: `f706bc52fb228e4b371fdccfa58257ee1f7e9f32`); Round 36 documentation commit sits on top of this code commit
-- Local ahead: `91` commits at `7a79c1c` (`origin/main..HEAD`, 0 behind); the Round 36 docs commit adds one more local commit
+- Current code HEAD: `c6ea3bf` (`origin/main`: `f706bc52fb228e4b371fdccfa58257ee1f7e9f32`); Round 37 documentation commit sits on top of this code/test commit
+- Local ahead: `93` commits at `c6ea3bf` (`origin/main..HEAD`, 0 behind); the Round 37 docs commit adds one more local commit
 - Untracked files: `428` docs/research files preserved untouched, not committed
 - Active milestone: `0.1.0rc1` release-candidate preparation (target `2026-12-28`; public release `2027-01-02`)
 - Version: `0.1.0rc1` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
 - Schema version: `32` (latest migration: `phase 19.5.17 execution key time column types`)
-- Last full test suite (Round 35 at `7a79c1c`, `2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 1996 tests in 469.153s`, `OK (skipped=56)`, exit `0`
+- Last full test suite (Round 37 at `c6ea3bf`, `2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 1998 tests in 481.084s`, `OK (skipped=56)`, exit `0`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc1`, target `2026-12-28`): [docs/RELEASE_NOTES_0.1.0rc1.md](RELEASE_NOTES_0.1.0rc1.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
@@ -22,6 +22,7 @@
   - Round 22 (`6032b9b`): added `scripts/e2e_journey.py`, ran it (`E2E_EXIT=0`, real `workflow.code.review` finding + Markdown report) and `scripts/ui_check.mjs` (`UI_EXIT=0`), fixed an access-log test race with `threading.Event` (`Ran 1973 tests in 457.879s`, `OK (skipped=56)`).
   - Round 35 (`7a79c1c`): clean-copy browser verification from the installed wheel with real headless Chrome; fixed three UI defects (Start a run sent `request: {}`; created executions stayed `queued` with no run action; results/reports were not visible in the UI); added `tests/test_phase19_5_24_execution_report_ui.py`; `UI_EXIT=0`, `BROWSER_PATH_EXIT=0`; full suite `Ran 1996 tests in 469.153s`, `OK (skipped=56)`, exit `0` (`docs/CLEAN_COPY_VERIFICATION_2026-12-27.md#browser-verification`).
   - Round 36 (docs-only): refreshed RC checklist, release notes, and project state for `7a79c1c` (91 ahead, schema 32, version `0.1.0rc1`, 1996 tests with 56 skips); added `docs/PUBLICATION_PLAN_0.1.0rc1.md` with unpublished tag/push commands, 91-commit summary, 899 tracked files, 428 untracked files staying out (`research/` 365, `docs/` 63), gates, and owner approvals; no code or test changes.
+  - Round 37 (`c6ea3bf`): clean-copy installed-wheel browser verification from `git archive HEAD` with real headless Chrome over CDP; all 7 workspace areas PASS (login/logout + wrong password, password reset via operator token in UI, login lockout + recovery after window, organizations + member add, notifications, AI Assist no-live-provider message, all 16 tabs with zero JS console errors). Fixed 2 UI defects: added `#reset-password-form` and handler (`POST /api/auth/reset-password`); AI Assist now shows `No live AI provider is configured. No AI answer was generated (model adapter unavailable).` instead of raw skipped JSON. Added `tests/test_phase19_5_25_workspace_auth_ai_ui.py` (2 tests); focused 48 tests passed; full suite `Ran 1998 tests in 481.084s`, `OK (skipped=56)`, exit `0` (`m_suite41.log`, deleted); RC checklist updated with 7 browser-area rows; nothing pushed or tagged, 428 untracked untouched.
 - Owner approvals outstanding: push readiness audit for `origin/main`, shared cross-process rate limiter decision, external sandbox/live model/billing decisions.
 - Known limitations: repo is public, 428 untracked docs/research files, SQLite-only database and secret store, plain-HTTP main server (TLS via reverse proxy only), per-process in-memory rate limiter, 56 skipped tests, no live external model verified, external workload execution disabled, no billing/monetisation code.
 
