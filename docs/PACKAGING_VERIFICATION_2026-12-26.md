@@ -71,6 +71,21 @@ For production deployments, put `inqoris serve --host 127.0.0.1` behind a TLS-te
 
 Keep `src/chaosmind/benchmarks/bugs_in_py.py`, `src/chaosmind/benchmarks/bugsinpy.py`, and `src/chaosmind/benchmarks/bugsinpy_adapter.py`: they are tiny re-export aliases that cost nothing and removing them could break an existing import. No code was changed.
 
+## Round 27 update (`setuptools>=77`, editable install, full suite)
+
+- **`[build-system].requires`** bumped from `["setuptools>=61"]` to `["setuptools>=77"]` in `pyproject.toml`.
+- **Wheel build:** **VERIFIED** (`WHEEL_BUILD_EXIT:0`, isolated `setuptools==84.2.1`, zero warnings).
+  - Artifact: `inqoris-0.1.0rc1-py3-none-any.whl` (`618400` bytes, SHA-256 `d0651282f36d24c1d4ef2a281a41934b87b6fa6183f1dc6e9ff4da923e8239d6`).
+  - Contents: `207` files, `static/{app.js,index.html,styles.css}`, `inqoris-0.1.0rc1.dist-info/licenses/LICENSE`, `METADATA` reports `License-Expression: Apache-2.0` (`WHEEL_INSPECT_EXIT:0`).
+- **Wheel install:** **VERIFIED** (Round 26 fresh venv, `PIP_INSTALL_EXIT:0`, `IMPORT_EXIT:0`, `CLI_HELP_EXIT:0`, `PIP_SHOW_EXIT:0`, `SERVER_SMOKE_EXIT:0`).
+- **Editable install (`pip install -e .`):** **VERIFIED** in fresh venv `%TEMP%\inqoris_edit_r27`:
+  - `EDITABLE_PIP_EXIT:0` (0 runtime dependencies; build isolation installed `setuptools>=77`).
+  - `EDITABLE_IMPORT_EXIT:0` (`0.1.0rc1`, `inqoris: 0.1.0rc1` from `<repo-root>\src\chaosmind\__init__.py`, run from `%TEMP%`).
+  - `inqoris --help` printed usage cleanly (note: PowerShell's `Select-Object -First 5` closed stdout early and yielded pipe-close exit `-1`).
+  - `EDITABLE_STATIC_EXIT:0` (`['app.js', 'index.html', 'styles.css']` reachable from `chaosmind.collab.server`).
+- **Full suite on final tree (`m_suite34.log`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `C:\Program Files\Git\usr\bin` on `PATH`):** `Ran 1973 tests in 456.468s`, `OK (skipped=56)` (exit `0`).
+- **Cleanup:** all temp venvs, dist, `build/`, `src/inqoris.egg-info`, and `m_suite34.log` deleted.
+
 ## Still NOT VERIFIED
 
 - **Docker image build & runtime** (`Dockerfile`).
@@ -78,5 +93,3 @@ Keep `src/chaosmind/benchmarks/bugs_in_py.py`, `src/chaosmind/benchmarks/bugsinp
 - **PostgreSQL backend** (raises `NotImplementedError` in `src/chaosmind/collab/db_config.py`).
 - **S3 storage backend** (requires optional `boto3` and external credentials/bucket).
 - **Live external model provider (Groq)** (requires external API key and network).
-- **Editable install (`pip install -e .`)** was not separately run; the built wheel install (`pip install --no-deps <wheel>`) was verified instead.
-- Note: `pyproject.toml` still declares `build-system.requires = ["setuptools>=61"]`; PEP 639 (`license = "Apache-2.0"` + `license-files`) succeeded with isolated `setuptools 84.2.1`, and older setuptools (< 77) would reject it.
