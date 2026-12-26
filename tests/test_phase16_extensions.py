@@ -247,7 +247,7 @@ class RegistryTests(Phase16ServiceTest):
         self.svc.register_extension(self.owner_id, self.org_id, EXTERNAL_MANIFEST)
         self.assertEqual(4, self.svc.extension_schema_version())
         self.assertEqual(4, self.svc.extension_schema_version())
-        self.assertEqual(31, self.svc.db.schema_version())
+        self.assertEqual(32, self.svc.db.schema_version())
 
 
 class ExtensionApiTests(Phase16HTTPTest):

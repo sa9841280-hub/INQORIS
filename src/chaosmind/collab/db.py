@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 from .errors import PlatformError
-from .migrations import MIGRATIONS
+from .migrations import MIGRATIONS, PYTHON_MIGRATIONS
 
 
 class Database:
@@ -62,7 +62,12 @@ class Database:
                 if version in existing:
                     continue
                 try:
-                    self.conn.executescript(sql)
+                    step = PYTHON_MIGRATIONS.get(version)
+                    if step is not None:
+                        self.conn.execute("BEGIN IMMEDIATE")
+                        step(self.conn)
+                    else:
+                        self.conn.executescript(sql)
                     self.conn.execute(
                         "INSERT INTO schema_migrations(version, name, applied_at) "
                         "VALUES (?, ?, datetime('now'))",
@@ -70,10 +75,13 @@ class Database:
                     )
                     self.conn.commit()
                     applied.append(version)
-                except sqlite3.DatabaseError as exc:
-                    self.conn.rollback()
-                    raise PlatformError("migration %d failed: %s" % (version, exc),
-                                        code="migration_error", status=500) from exc
+                except BaseException as exc:
+                    if self.conn.in_transaction:
+                        self.conn.rollback()
+                    if isinstance(exc, sqlite3.DatabaseError):
+                        raise PlatformError("migration %d failed: %s" % (version, exc),
+                                            code="migration_error", status=500) from exc
+                    raise
         return applied
 
     @contextmanager

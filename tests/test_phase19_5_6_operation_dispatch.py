@@ -282,7 +282,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
     def test_07_fresh_database_schema_30_has_operation_default(self):
         db = Database(os.path.join(self.tmp.name, "fresh.sqlite"))
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 31)
+        self.assertEqual(db.schema_version(), 32)
         conn = db.connect()
         columns = {row[1]: row for row in conn.execute(
             "PRAGMA table_info(workflow_executions)")}
@@ -290,7 +290,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
         self.assertEqual(columns["operation"][4], "'workflow.execution'")
         versions = [r[0] for r in conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version")]
-        self.assertEqual(versions, list(range(1, 32)))
+        self.assertEqual(versions, list(range(1, 33)))
 
     def test_08_upgrade_from_schema_28_keeps_rows_with_default_operation(self):
         path = os.path.join(self.tmp.name, "upgrade.sqlite")
@@ -337,7 +337,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
             conn.close()
         db = Database(path)
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 31)
+        self.assertEqual(db.schema_version(), 32)
         row = get_execution(db, "exec-old")
         self.assertEqual(row["operation"], "workflow.execution")
         self.assertEqual(row["status"], "queued")

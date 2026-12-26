@@ -1,13 +1,19 @@
 """SQLite schema migrations for the collaborative platform.
 
 Each migration is applied once and recorded in ``schema_migrations``.
-Migration SQL is plain SQLite DDL executed in order. Existing migrations are
-never edited after release; add a new numbered migration instead.
+Migration SQL is plain SQLite DDL executed in order. A migration that needs to
+read and rewrite rows lives in ``PYTHON_MIGRATIONS`` instead of SQL. Existing
+migrations are never edited after release; add a new numbered migration
+instead.
 """
 
 from __future__ import annotations
 
-from typing import List, Tuple
+import math
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Tuple
+
+from .errors import PlatformError
 
 MIGRATIONS: List[Tuple[int, str, str]] = [
     (
@@ -1481,4 +1487,147 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        32,
+        "phase 19.5.17 execution key time column types",
+        """
+        -- Rebuilt in Python by PYTHON_MIGRATIONS[32] so that a bad value can
+        -- stop the migration with an error that names the value and the key.
+        """,
+    ),
+
 ]
+
+#: Migrations that need more than plain SQL: version -> callable(connection).
+PYTHON_MIGRATIONS: Dict[int, Callable[[Any], None]] = {}
+
+
+def _key_time_error(column: str, value: Any, row: Any) -> PlatformError:
+    return PlatformError(
+        "migration 32: workflow_execution_keys.%s value %r of key "
+        "(scope_id=%r, execution_type=%r, key=%r) is not a number and not an "
+        "ISO 8601 timestamp"
+        % (column, value, row["scope_id"], row["execution_type"], row["key"]),
+        code="migration_error",
+        status=500,
+    )
+
+
+def _key_time_to_real(column: str, value: Any, row: Any) -> Any:
+    """Return ``value`` as Unix seconds, or None when it is NULL.
+
+    A number stays that number. A string that is a plain number is parsed. A
+    string that is an ISO 8601 timestamp becomes Unix seconds. A timestamp
+    without a zone is read as UTC, because the execution key code writes UTC.
+    Any other value raises an error that names the value and the row key.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise _key_time_error(column, value, row)
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if math.isfinite(number):
+            return number
+        raise _key_time_error(column, value, row)
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise _key_time_error(column, value, row)
+        try:
+            number = float(text)
+        except ValueError:
+            number = None
+        if number is not None:
+            if math.isfinite(number):
+                return number
+            raise _key_time_error(column, value, row)
+        candidate = text[:-1] + "+00:00" if text[-1] in ("Z", "z") else text
+        try:
+            moment = datetime.fromisoformat(candidate)
+        except ValueError:
+            raise _key_time_error(column, value, row) from None
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return moment.timestamp()
+    raise _key_time_error(column, value, row)
+
+
+def _migration_32_key_time_types(conn) -> None:
+    """Rebuild ``workflow_execution_keys`` with REAL ``created_at``/``expires_at``.
+
+    Migration 27 made both columns TEXT. The code that reads and writes the
+    table uses numbers. The rebuild copies every row in one transaction, so a
+    failure leaves the database exactly as it was at version 31.
+    """
+    owns_tx = not conn.in_transaction
+    if owns_tx:
+        conn.execute("BEGIN IMMEDIATE")
+    try:
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'workflow_execution_keys'"
+        ).fetchone():
+            # A database that never ran migration 27: the code's own
+            # ``_ensure_table`` creates the table with REAL times.
+            if owns_tx:
+                conn.commit()
+            return
+        conn.execute(
+            "CREATE TABLE workflow_execution_keys_new ("
+            "id TEXT PRIMARY KEY, "
+            "scope_id TEXT NOT NULL, "
+            "execution_type TEXT NOT NULL, "
+            "key TEXT NOT NULL, "
+            "request_hash TEXT NOT NULL, "
+            "status TEXT NOT NULL DEFAULT 'pending', "
+            "response_json TEXT, "
+            "created_at REAL NOT NULL, "
+            "expires_at REAL NOT NULL, "
+            "UNIQUE (scope_id, execution_type, key))"
+        )
+        rows = conn.execute(
+            "SELECT id, scope_id, execution_type, key, request_hash, status, "
+            "response_json, created_at, expires_at FROM workflow_execution_keys"
+        ).fetchall()
+        for row in rows:
+            created = _key_time_to_real("created_at", row["created_at"], row)
+            if created is None:
+                raise PlatformError(
+                    "migration 32: workflow_execution_keys.created_at is NULL "
+                    "of key (scope_id=%r, execution_type=%r, key=%r)"
+                    % (row["scope_id"], row["execution_type"], row["key"]),
+                    code="migration_error",
+                    status=500,
+                )
+            expires = _key_time_to_real("expires_at", row["expires_at"], row)
+            if expires is None:
+                raise PlatformError(
+                    "migration 32: workflow_execution_keys.expires_at is NULL "
+                    "of key (scope_id=%r, execution_type=%r, key=%r)"
+                    % (row["scope_id"], row["execution_type"], row["key"]),
+                    code="migration_error",
+                    status=500,
+                )
+            conn.execute(
+                "INSERT INTO workflow_execution_keys_new (id, scope_id, "
+                "execution_type, key, request_hash, status, response_json, "
+                "created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (row["id"], row["scope_id"], row["execution_type"], row["key"],
+                 row["request_hash"], row["status"], row["response_json"],
+                 created, expires),
+            )
+        conn.execute("DROP TABLE workflow_execution_keys")
+        conn.execute(
+            "ALTER TABLE workflow_execution_keys_new "
+            "RENAME TO workflow_execution_keys"
+        )
+        if owns_tx:
+            conn.commit()
+    except BaseException:
+        if owns_tx and conn.in_transaction:
+            conn.rollback()
+        raise
+
+
+PYTHON_MIGRATIONS[32] = _migration_32_key_time_types
