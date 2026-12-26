@@ -84,10 +84,11 @@ def start_execution(
             new_id = str(uuid.uuid4())
             conn.execute(
                 "INSERT INTO workflow_execution_keys "
-                "(scope_id, execution_type, key, request_hash, status, "
+                "(id, scope_id, execution_type, key, request_hash, status, "
                 "response_json, created_at, expires_at) "
-                "VALUES (?, ?, ?, ?, 'in_progress', NULL, ?, ?)",
-                (scope_id, execution_type, idempotency_key, request_hash, now, expires),
+                "VALUES (?, ?, ?, ?, ?, 'in_progress', NULL, ?, ?)",
+                (new_id, scope_id, execution_type, idempotency_key,
+                 request_hash, now, expires),
             )
             return ("new", new_id)
     except ConflictError:
