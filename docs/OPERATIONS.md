@@ -516,3 +516,147 @@ Rules and defaults:
 - There is no HTTP route for requesting a reset for an arbitrary account.
   Email delivery is not available, so the operator must deliver the token out
   of band.
+
+## Two-factor authentication
+
+INQORIS supports TOTP (time-based one-time password) two-factor authentication
+using only the Python standard library: `hmac`, `hashlib`, `base64`, `secrets`,
+and `struct`. Codes are 6 digits, with a 30-second step, SHA-1 (the RFC 6238
+default), and one step of clock drift in either direction. Secret, recovery
+code, and challenge state live in the self-bootstrapping SQLite tables
+`user_mfa`, `mfa_recovery_codes`, and `mfa_challenges` (created on demand so
+schema version stays `32`). There is no MFA UI in this round and no MFA CLI
+subcommand; use the HTTP routes below or the Python `PlatformService` methods.
+
+### HTTP steps for an operator or user
+
+1. Sign in first (only needed while MFA is not active yet) and copy `token`:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"alice","password":"<PASSWORD>"}'
+```
+
+2. Start enrollment with the bearer session token. This creates a pending
+   secret; it does not activate MFA:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/mfa/enroll \
+  -H 'Authorization: Bearer <TOKEN>'
+```
+
+The response contains `secret` and `otpauth_uri`. Add `otpauth_uri` (or the
+secret) to an authenticator app. Starting again while MFA is active returns
+`409 mfa is already enabled`; starting again while pending replaces the
+pending secret.
+
+3. Confirm enrollment with a current 6-digit code. The response shows the 10
+   recovery codes exactly once:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/mfa/enroll/confirm \
+  -H 'Authorization: Bearer <TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"123456"}'
+```
+
+On success the response has `mfa_enabled: true`, `recovery_codes` (10 codes),
+and `recovery_code_count: 10`. Give the recovery codes to the account owner
+and tell them to store them safely. A wrong code returns `401 invalid mfa
+code` and leaves the pending secret inactive, so MFA is not enabled.
+
+4. Sign in with password. For an account with active MFA, the password step
+   returns no session. It returns a short-lived, single-use challenge:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"alice","password":"<PASSWORD>"}'
+```
+
+Response body example (no `token`, no `session_id`, no `user`):
+
+```json
+{"mfa_required": true, "challenge": "<CHALLENGE>", "expires_at": "2026-12-26T21:00:00+00:00", "expires_in_seconds": 300, "max_attempts": 5}
+```
+
+5. Complete MFA sign-in with the challenge and a 6-digit TOTP code or one
+   recovery code:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/mfa/verify \
+  -H 'Content-Type: application/json' \
+  -d '{"challenge":"<CHALLENGE>","code":"123456"}'
+```
+
+A correct TOTP code or unused recovery code returns the normal session body
+(`user`, `token`, `session_id`, `expires_at`) plus `mfa_verified: true` and
+`mfa_method: "totp"` or `"recovery"`. A wrong code returns `401 invalid mfa
+code` and does not consume the challenge. After `max_attempts` wrong codes the
+challenge is invalidated and returns `401 mfa challenge is invalid or
+expired`. Each challenge is single-use; a used, expired, or unknown challenge
+returns `401 mfa challenge is invalid or expired`.
+
+6. Disable MFA with the current session token, the account password, and a
+   valid TOTP code or unused recovery code (both are required):
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/api/v1/auth/mfa/disable \
+  -H 'Authorization: Bearer <TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"password":"<PASSWORD>","code":"123456"}'
+```
+
+On success the response is `{"mfa_disabled": true, "mfa_enabled": false}`.
+MFA state, recovery codes, and any MFA challenges for that user are removed.
+
+### Endpoints and defaults
+
+- `POST /api/v1/auth/mfa/enroll` (authenticated): create pending secret and
+  return `secret` plus `otpauth_uri`.
+- `POST /api/v1/auth/mfa/enroll/confirm` (authenticated): body `{"code": "..."}`;
+  activate MFA and return the 10 recovery codes once.
+- `POST /api/v1/auth/mfa/verify` (no auth): body
+  `{"challenge": "...", "code": "..."}`; code may be a TOTP code or a recovery
+  code; returns a session on success.
+- `POST /api/v1/auth/mfa/disable` (authenticated): body
+  `{"password": "...", "code": "..."}`; needs both.
+- All routes are also served under `/api/...` through the legacy prefix.
+- Challenge TTL defaults to `300` seconds
+  (`CHAOSMIND_MFA_CHALLENGE_TTL_SECONDS`); the wrong-attempt limit defaults to
+  `5` (`CHAOSMIND_MFA_CHALLENGE_MAX_ATTEMPTS`); the challenge row cap defaults
+  to `10000` (`CHAOSMIND_MFA_MAX_CHALLENGE_RECORDS`). Expired and used
+  challenge rows are pruned when a new challenge is issued.
+- Recovery codes: `10` single-use codes shown once at confirmation. Only their
+  SHA-256 hashes are stored in `mfa_recovery_codes`. A recovery code is marked
+  used in the same transaction that accepts it and creates the session; a
+  second use fails. Codes are accepted case-insensitively and with or without
+  the hyphen.
+- TOTP codes are checked with `hmac.compare_digest` over the current step and
+  one step either side.
+- Accounts without active MFA keep the existing login contract: a correct
+  password returns a session token directly.
+- Wrong-password login still returns `401 invalid credentials`. The durable
+  per-account login lockout still applies (`429 rate_limited`). MFA failures
+  never say whether the account exists.
+- Password reset with MFA active sets the new password, revokes sessions,
+  clears lockout, keeps the active TOTP secret and recovery codes unchanged,
+  and clears any MFA challenge in flight. The next sign-in with the new
+  password still requires MFA.
+
+### Limitations of TOTP MFA
+
+- **Stored secret with no KMS or Vault:** the TOTP secret is stored as plain
+  Base32 text in the SQLite table `user_mfa`. It is not encrypted. There is no
+  KMS, Vault, HSM, or automatic secret rotation. This sits next to the existing
+  key-storage limitation: environment-variable `EnvKeyManager` and a local
+  SQLite secret store only, with no KMS, Vault, or HSM integration.
+- **SHA-1 only:** TOTP uses SHA-1 because it is the RFC 6238 default for
+  authenticator app compatibility. There is no SHA-256 or SHA-512 option.
+- **No SMS and no hardware keys:** MFA is TOTP authenticator apps plus recovery
+  codes only. There is no SMS delivery and no WebAuthn/FIDO2 hardware security
+  key support.
+- **No MFA UI and no self-service recovery:** enrollment, confirmation, verify,
+  and disable are HTTP/Python API only in this round. There is no email
+  delivery and no operator CLI subcommand for MFA.

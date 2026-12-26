@@ -2,12 +2,12 @@
 
 Target release candidate date: `2026-12-28`
 Target public release date: `2027-01-02`
-Status recorded at code commit: `c6ea3bf` (`main`, 93 commits ahead of `origin/main`, not pushed); the Round 37 documentation update sits on top of this commit
-Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, full suite `1998` tests with `56` skipped and exit `0`, browser verification from the installed release candidate PASSED on real headless Chrome for all 7 Round 37 workspace areas and all 16 workspace tabs.
+Status recorded at code commit: `ab70647` (`main`, 95 commits ahead of `origin/main`, not pushed); the Round 38 documentation update sits on top of this commit
+Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, full suite `2006` tests with `56` skipped and exit `0`, TOTP two-factor authentication added in Round 38 (backend only, no UI change); Round 37 browser verification on `c6ea3bf` PASSED on real headless Chrome for all 7 workspace areas and all 16 workspace tabs.
 
 ## RC readiness checklist
 
-- [x] **Full suite green on final code commit:** `Ran 1998 tests in 481.084s`, `OK (skipped=56)`, exit `0` (`m_suite41.log`, deleted after reading, Round 37, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`; code/test commit `c6ea3bf`, Round 37 documentation update on top). Round 35 recorded `Ran 1996 tests in 469.153s`, `OK (skipped=56)`, exit `0` at `7a79c1c`.
+- [x] **Full suite green on final code commit:** `Ran 2006 tests in 479.252s`, `OK (skipped=56)`, exit `0` (`m_suite42.log`, deleted after reading, Round 38, run with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`; code/test commit `ab70647`, Round 38 documentation update on top). Round 37 recorded `Ran 1998 tests in 481.084s`, `OK (skipped=56)`, exit `0` at `c6ea3bf`.
 - [x] **Schema version current and tested:** Schema version `32` in this tree, with atomic migration 32 (`5f72581`), `_ensure_table` alignment (`987144c`), and populated `workflow_execution_keys.id` (`45f5070`).
 - [x] **Version current and consistent:** `0.1.0rc1` in `pyproject.toml`, package imports, `src/chaosmind/collab/server.py`, and `README.md`.
 - [x] **Wheel build verified:** Round 37 clean-copy build from `c6ea3bf` produced `inqoris-0.1.0rc1-py3-none-any.whl` (`625401` bytes) and `inqoris-0.1.0rc1.tar.gz`, then installed and exercised in the browser pass. Round 35 recorded SHA-256 values for `7a79c1c`: wheel `625045` bytes `0f1e6117cfc88c94dcfc70c592d33a1a0af862736cfabf89ada55284dc52d2e6`, sdist `802604` bytes `16d449620f3df28b020a7c7a22918d8faeda1610f60d62b3318e7519356f39bf`, built with isolated `setuptools 84.2.1` (`setuptools>=77`). Earlier packaging verification: `docs/PACKAGING_VERIFICATION_2026-12-26.md`.
@@ -15,7 +15,7 @@ Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, ful
 - [x] **Editable install verified:** `pip install -e .` in a fresh temp venv (`EDITABLE_PIP_EXIT:0`), import from `%TEMP%` (`EDITABLE_IMPORT_EXIT:0`), static UI reachable (`EDITABLE_STATIC_EXIT:0`) (`docs/PACKAGING_VERIFICATION_2026-12-26.md`).
 - [x] **End-to-end journey verified:** `python scripts/e2e_journey.py` (`E2E_EXIT=0`, real `workflow.code.review` finding and Markdown report) and `node scripts/ui_check.mjs` (`UI_EXIT=0`) (`docs/E2E_JOURNEY_2026-12-26.md`).
 - [x] **Browser verification from installed wheel:** PASSED in Round 35 (`UI_EXIT=0`; `BROWSER_PATH_EXIT=0`) and Round 37 (`BROWSER_EXIT=0`, all 7 areas and all 16 tabs PASS) with real headless Chrome, installed wheel, and clean copy. Steps are listed one per row below, each marked VERIFIED BY EXECUTED TEST (real Chrome, installed wheel, clean copy). Round 35 evidence: `docs/CLEAN_COPY_VERIFICATION_2026-12-27.md#browser-verification`.
-- [x] **Push-readiness audit completed:** Read-only scan of `origin/main..HEAD` at 79 local commits found 0 real secrets, 0 blobs > 1 MB, 0 binaries, and 0 tracked junk (`docs/PUSH_READINESS_AUDIT_2026-12-26.md`). The range is now 93 local commits at `c6ea3bf` before the Round 37 paperwork commit; see the publication plan for the pre-push state.
+- [x] **Push-readiness audit completed:** Read-only scan of `origin/main..HEAD` at 79 local commits found 0 real secrets, 0 blobs > 1 MB, 0 binaries, and 0 tracked junk (`docs/PUSH_READINESS_AUDIT_2026-12-26.md`). The range is now 95 local commits at `ab70647` before the Round 38 paperwork commit; see the publication plan for the pre-push state.
 - [x] **`.gitignore` gaps and owned doc paths fixed:** Added missing ignore rules, redacted personal paths in `docs/OPERATIONS.md` and `docs/BASELINE_ASSESSMENT_2026-12-26.md`, and added `[project.urls]` (`6dc871d`).
 - [x] **Docs truth reconciled:** Updated `README.md`, `docs/GETTING_STARTED.md`, `docs/PUBLIC_API_REFERENCE.md`, and `docs/PROJECT_STATE.md` (`4051f67`); release notes written in `docs/RELEASE_NOTES_0.1.0rc1.md`; publication plan added in `docs/PUBLICATION_PLAN_0.1.0rc1.md` (Round 36).
 - [x] **Version consistency verified:** `0.1.0rc1` matches across `pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/__init__.py` (re-export), `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py` (`INQORISPlatform/0.1.0rc1`), and `README.md` (`VERSION_SMOKE_OK`).
@@ -25,6 +25,7 @@ Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, ful
 - [x] **Structured HTTP access logging and TLS proxy docs added:** `chaosmind.access` logger with `CHAOSMIND_ACCESS_LOG` plus nginx/Caddy examples (`cd2d559`).
 - [x] **Durable per-account login lockout added:** SQLite `login_attempts` table, defaults `5` failures / `300s` lock / `10_000` rows, `429 rate_limited` (`42c51a6`, `tests.test_phase19_5_21_login_lockout`).
 - [x] **Operator-issued single-use password reset added:** SQLite `password_reset_tokens` table (SHA-256 hashes, schema stays `32`), `PASSWORD_RESET_TOKEN_BYTES=32`, `DEFAULT_PASSWORD_RESET_TTL_SECONDS=900`, CLI `inqoris auth issue-reset-token` / `reset-password`, `POST /api/v1/auth/reset-password`, lockout cleared and sessions revoked (Round 32, `tests.test_phase19_5_22_password_reset`).
+- [x] **TOTP two-factor authentication added:** standard-library RFC 6238 TOTP (6 digits, 30-second step, SHA-1, one step drift, `hmac.compare_digest`) with self-bootstrapping tables `user_mfa`, `mfa_recovery_codes`, `mfa_challenges` (schema stays `32`). `POST /api/v1/auth/mfa/enroll`, `/enroll/confirm`, `/verify`, `/disable`; 10 single-use SHA-256 recovery codes shown once; single-use sign-in challenge with 5 wrong-attempt cap; disable needs password plus code; password reset keeps the active secret and clears in-flight challenges. TOTP secret is stored as plain Base32 text in SQLite (no encryption, KMS, or Vault); no SMS, hardware keys, or MFA UI. Tests: `tests.test_phase19_5_26_mfa_totp` (8 tests; Round 38, commit `ab70647`).
 - [x] **CLI version output added:** `inqoris --version`, `inqoris -V`, and `inqoris version` print only the package version (`0.1.0rc1`, read from `chaosmind.__version__`) and exit `0` (Round 34, `tests.test_phase19_5_23_cli_version`).
 - [x] **Changelog file (`CHANGELOG.md`):** Created at repo root with `## 0.1.0rc1, 2026-12-28 (release candidate, not published)` linking `docs/RELEASE_NOTES_0.1.0rc1.md`.
 - [x] **Dead references to untracked files removed from active tracked docs:** Removed `research/FINAL_REMEDIATION_COMPLETION_DECISION.md` from `README.md`, `SECURITY.md`, and `docs/GETTING_STARTED.md` (replaced with tracked docs); replaced `research/PHASE_6_7_FINAL_REPORT.md` in `README.md`.
@@ -38,7 +39,7 @@ Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, ful
 - [ ] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Open. Audit flagged `sa9841280@gmail.com` in 6 lines of that tracked file. (That file is untracked today and stays unpublished unless the owner decides otherwise.)
 - [ ] **Tag `v0.1.0rc1` and push to `origin`:** Open. Marked NOT RUN until Austin approves push.
 
-Ticked: **21** | Open: **8** (total: **29**).
+Ticked: **22** | Open: **8** (total: **30**).
 
 ## Browser-verified steps (Round 35)
 
@@ -89,7 +90,7 @@ Both defects were fixed in commit `c6ea3bf` and covered by new `tests/test_phase
 1. Review and, if desired, redact `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
 2. Keep the 428 untracked files out of the release push (verify `git status --porcelain` shows 0 tracked modified before pushing; untracked files are 365 under `research/` and 63 under `docs/`).
 3. Confirm `.github/workflows/tests.yml` passes on GitHub after pushing (Ubuntu runners have `openssl` preinstalled).
-4. Re-check or refresh the push-readiness audit for the final commit range (the existing audit covers 79 local commits; this range is 93 at `c6ea3bf` plus the Round 37 paperwork commit).
+4. Re-check or refresh the push-readiness audit for the final commit range (the existing audit covers 79 local commits; this range is 95 at `ab70647` plus the Round 38 paperwork commit).
 5. Review and approve the `v0.1.0rc1` tag and `git push origin main` commands below.
 
 ### Needs Austin's explicit approval
@@ -105,8 +106,8 @@ Both defects were fixed in commit `c6ea3bf` and covered by new `tests/test_phase
 - Plain-HTTP main server (TLS must be terminated by a reverse proxy).
 - External workload sandbox disabled (static Python AST analysis only).
 - Per-process in-memory rate limiting (no shared backend).
-- Env-var key manager and local SQLite secret store (no KMS/Vault).
-- No email verification, MFA, or SSO. Password reset uses operator-issued single-use tokens delivered out of band (added in Round 32); there is no email delivery and no public reset-request route.
+- Env-var key manager and local SQLite secret store (no KMS/Vault). TOTP MFA secrets are stored as plain Base32 text in SQLite `user_mfa` with no encryption, KMS, or Vault.
+- No email verification or SSO/OAuth. TOTP MFA is available through HTTP/Python APIs only (no SMS, no hardware security keys, no MFA UI; Round 38). Password reset uses operator-issued single-use tokens delivered out of band (added in Round 32); there is no email delivery and no public reset-request route.
 - No billing, plans, or metering code.
 - Three investigation routes return `422 capability_unavailable` (no backing store).
 - Historical `docs/PHASE_16_REPORT.md` retains Phase 16 `501` text.
