@@ -1943,6 +1943,10 @@
       el("span", {class: "detail-label", text: "error"}),
       el("span", {id: "execution-detail-error", class: "detail-value", text: row.error ? oneLine(row.error) : "-"})
     ]));
+    if (row.report_text) {
+      host.appendChild(el("h4", {text: "Report"}));
+      host.appendChild(el("pre", {id: "execution-detail-report", class: "report-text", text: row.report_text}));
+    }
     host.appendChild(el("h4", {text: "Steps"}));
     if (!steps || !steps.length) {
       host.appendChild(el("p", {id: "execution-detail-steps-empty", class: "meta", text: "no steps"}));
@@ -2099,9 +2103,25 @@
       box.textContent = "Enter a project id to start a run.";
       return;
     }
+    var requestText = ($("execution-create-request").value || "").trim();
+    var requestBody = {};
+    if (requestText) {
+      try {
+        requestBody = JSON.parse(requestText);
+      } catch (err) {
+        box.className = "error";
+        box.textContent = "Request must be a valid JSON object.";
+        return;
+      }
+      if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody)) {
+        box.className = "error";
+        box.textContent = "Request must be a valid JSON object.";
+        return;
+      }
+    }
     var body = {
       domain: "software_debugging",
-      request: {},
+      request: requestBody,
       operation: operation || "workflow.execution",
       idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
     };
@@ -2115,6 +2135,17 @@
       box.textContent = "Started run " + created.id + ".";
       loadExecutions();
       openExecutionDetail(created.id);
+      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {
+        method: "POST", body: {}
+      }).then(function () {
+        loadExecutions();
+        openExecutionDetail(created.id);
+      }).catch(function (err) {
+        box.className = "error";
+        box.textContent = err && err.message ? err.message : "Could not run the execution.";
+        loadExecutions();
+        openExecutionDetail(created.id);
+      });
     }).catch(function (err) {
       box.className = "error";
       box.textContent = err && err.message ? err.message : "Could not start the run.";

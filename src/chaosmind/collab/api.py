@@ -1489,6 +1489,29 @@ class PlatformAPI:
                 raise NotFoundError("project not found")
             if not self.service._can_view_project(conn, project_row, ctx.get("actor_id")):
                 raise ForbiddenError("insufficient project permission")
+        result_payload = None
+        if row.get("result_json"):
+            try:
+                parsed_result = json.loads(row["result_json"])
+                if isinstance(parsed_result, dict):
+                    result_payload = parsed_result
+            except (TypeError, ValueError):
+                result_payload = None
+        report_text = None
+        if result_payload:
+            report_path = result_payload.get("report_path")
+            if isinstance(report_path, str) and report_path:
+                try:
+                    import os
+                    from .operations_code_review import _within_allowed_base
+                    if (_within_allowed_base(report_path)
+                            and os.path.isfile(report_path)
+                            and os.path.getsize(report_path) <= 1_000_000):
+                        with open(report_path, "r", encoding="utf-8",
+                                  errors="replace") as handle:
+                            report_text = handle.read()
+                except OSError:
+                    report_text = None
         return 200, {
             "id": row["id"],
             "status": row["status"],
@@ -1501,6 +1524,8 @@ class PlatformAPI:
             "failure_code": row["failure_code"],
             "max_attempts": row["max_attempts"],
             "error": _execution_error_text(row.get("error_json")),
+            "output": result_payload,
+            "report_text": report_text,
         }
 
     def _h_list_execution_steps(self, ctx):

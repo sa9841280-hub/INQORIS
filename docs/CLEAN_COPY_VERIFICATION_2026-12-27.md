@@ -86,11 +86,106 @@ Results:
 - E2E report content matches (`app.py:4`, one high finding), with a new temp `root:` line and different `report_sha256` due to the new timestamp and path.
 - `inqoris --version` was found missing (exit `2`) in this clean-copy run; fixed in Round 34 (see below).
 
+## Browser verification
+
+Round 35 verified the web app in a real browser from the installed release candidate. Source fix verified at commit `0ad1457` (`main`, 91 commits ahead of `origin/main` when tested; not pushed). This section and the related doc updates are part of the same release commit.
+
+### What was run
+
+All work ran outside the repo in `<temp>` (`/tmp/inqoris_r35_verify`, Windows temp path):
+
+```bash
+# 1. Clean export from the commit (not the working tree)
+mkdir -p <temp>/clean <temp>/work <temp>/analysis/sample_pkg <temp>/analysis/out
+git archive HEAD | tar -x -C <temp>/clean
+# sample tree: __init__.py, lib.py (def add(left, right)), app.py
+#   from lib import add
+#   <blank>
+#   def main():
+#       return add(1)     # line 4
+
+# 2. Build wheel and sdist in the clean copy
+cd <temp>/clean
+python -m venv <temp>/buildvenv
+<temp>/buildvenv/Scripts/python.exe -m pip install -q --upgrade pip setuptools wheel build
+<temp>/buildvenv/Scripts/python.exe -m build --outdir dist
+
+# 3. Install wheel into a fresh run venv
+python -m venv <temp>/runvenv
+<temp>/runvenv/Scripts/python.exe -m pip install -q --no-deps <temp>/clean/dist/inqoris-0.1.0rc1-py3-none-any.whl
+<temp>/runvenv/Scripts/python.exe -m pip show inqoris
+# Name: inqoris, Version: 0.1.0rc1, Location: <temp>\runvenv\Lib\site-packages
+
+# 4. Start the server from the installed wheel with a fresh SQLite DB on a free port
+cd <temp>/work
+CHAOSMIND_ANALYSIS_ROOTS=<temp>/analysis \
+  <temp>/runvenv/Scripts/python.exe -m chaosmind.cli serve \
+  --db <temp>/work/platform.db --storage <temp>/work/uploads \
+  --host 127.0.0.1 --port <free-port>
+
+# 5. Chrome headless (installed Chrome, remote debugging port, temp profile)
+"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new \
+  --remote-debugging-port=<cdp-port> --user-data-dir=<temp>/chrome-profile \
+  --no-first-run --disable-gpu --no-sandbox --disable-dev-shm-usage about:blank
+
+# 6. Existing UI check from the clean copy, external mode
+cd <temp>/clean
+node scripts/ui_check.mjs --cdp http://127.0.0.1:<cdp-port> --url http://127.0.0.1:<free-port> \
+  --project <project-id> --user uicheck --password password123 --screenshot <temp>/uicheck.png
+# -> UI_EXIT=0 (exit 0)
+
+# 7. Full browser path driver (dependency-free Node 24 script, CDP via built-in WebSocket + fetch)
+node <temp>/browser_path.mjs --url http://127.0.0.1:<free-port> \
+  --cdp http://127.0.0.1:<cdp-port> \
+  --analysis <temp>/analysis/sample_pkg --out <temp>/analysis/out \
+  --user browser_user --password password123
+# -> BROWSER_PATH_EXIT=0
+```
+
+- **Chrome driver:** installed `C:/Program Files/Google/Chrome/Application/chrome.exe` in headless mode with `--remote-debugging-port`, driven over Chrome DevTools Protocol (CDP) by a dependency-free Node 24 script using built-in `WebSocket` and `fetch` (same approach as `scripts/ui_check.mjs`). No Docker, Playwright, Puppeteer, or npm dependency was installed.
+- **Artifacts from this clean copy:** wheel `inqoris-0.1.0rc1-py3-none-any.whl` `625045` bytes, SHA-256 `0f1e6117cfc88c94dcfc70c592d33a1a0af862736cfabf89ada55284dc52d2e6`; sdist `inqoris-0.1.0rc1.tar.gz` `802604` bytes, SHA-256 `16d449620f3df28b020a7c7a22918d8faeda1610f60d62b3318e7519356f39bf`.
+- **Server data setup:** registered `uicheck` + project + succeeded `workflow.code.review` run + failed row with HTML-like request key through HTTP, then seeded the browser driver's own user through HTTP before signing in through the real login form.
+
+### Results
+
+**Existing `scripts/ui_check.mjs` (from the clean copy, against the installed server): PASS, `UI_EXIT=0`.**
+Key output: `ROW_COUNT=2`; columns `["id","operation","status","attempt","created","failure code","action"]`; operations `["workflow.execution","workflow.code.review"]`; `DETAIL_LABELS=["id","operation","status","attempts","failure code","error","parent"]`; `DETAIL_STEP_COUNT=2` with `DETAIL_STEP_NAMES=["review","report"]`; `ESCAPE_IMAGES=0`, `ESCAPE_AS_TEXT=true`; retry attempts `0 / 1` -> `1 / 1`, `DETAIL_RELOADED_AFTER_RETRY=true`; `FORM_OPERATIONS=["code.review.report","code.review.static","workflow.code.review","workflow.execution"]`; root `dc2cfea9-f09b-4b39-95a1-8dac8cb1e6fb` and child `f43ba5c8-e7f7-4bb1-95e3-4ef455ec77bf` with `CHILD_PARENT_LINE` and `CHILDREN_COUNT=1`; `OLD_SENTENCE_GONE=true`; `LINEAGE_SHOWN=true`; screenshots written outside the repo.
+
+**Full browser user path: PASS, `BROWSER_PATH_EXIT=0`.**
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| App loads, signs in, shows workspace | PASS | `STEP_1_LOAD=PASS`; login form submitted; `whoami="Signed in as browser_user"`; 16 workspace tabs listed (`STEP_1_SIGNIN=PASS`). |
+| Project created from UI | PASS | `STEP_2_CREATE_PROJECT=PASS`, project `"Browser Sample Project 1798316186931"`, id `12efddfff03f73841c0ea26258e93691`; name visible in UI and project present in API list. |
+| Operations list shows all four by name | PASS | `STEP_3_OPERATIONS=PASS names=["code.review.report","code.review.static","workflow.code.review","workflow.execution"]`. |
+| Start `code.review.report` from the UI on the sample project | PASS | Filled project id, operation `code.review.report`, and request JSON (static review result + `out_dir` + title) in the UI form; `STEP_4_START_REPORT=PASS execution=28964551-8d38-4e53-93b7-b08db279a754 message="Started run 28964551-8d38-4e53-93b7-b08db279a754."`. |
+| Run finished and report visible in UI with finding at `app.py:4` | PASS | `STEP_5_FINISHED_REPORT=PASS status=succeeded finding="- File: app.py:4"`; detail panel `#execution-detail-report` showed rendered Markdown report (`# Browser Code Review`, findings 1, high 1, File: app.py:4); proven in UI text and API detail `report_text`. |
+| Deliberate empty required field error path | PASS | Empty project id in Start a run shows `"Enter a project id to start a run."`; empty project name is blocked by `required` (`validationMessage="Please fill out this field."`, `formValid=false`); page remains functional (`page_functional=true`, `STEP_6_ERROR_PATH=PASS`). |
+
+### Defects found and fixed
+
+Three real UI defects blocked the path (all fixed in `0ad1457` and covered by new `tests/test_phase19_5_24_execution_report_ui.py`):
+
+1. **The Start a run form could not supply operation request data.** It always sent `request: {}`, so `code.review.report`/`code.review.static` always failed validation. Added `Request (JSON)` textarea `#execution-create-request` (default `{}`), parsed as a JSON object, with clear error message `Request must be a valid JSON object.` on invalid input.
+2. **Created executions stayed `queued`; the UI had no run action.** After `POST /api/projects/{id}/executions`, the form now calls `POST /api/executions/{id}/run`, then refreshes the execution list and detail panel.
+3. **Execution results and reports were not visible in the UI.** `GET /api/executions/{id}` now returns `output` (parsed `result_json`, without adding the reserved `result` key) and `report_text` (report file content only when `report_path` is inside `CHAOSMIND_ANALYSIS_ROOTS` and at most 1,000,000 bytes). The execution detail panel shows a `Report` heading and `pre#execution-detail-report` value rendered as text (no `innerHTML`).
+
+Focused tests after the fix (repo): `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest tests.test_phase19_5_24_execution_report_ui tests.test_phase19_5_10_workspace_operation_ui tests.test_phase19_5_4_workspace_executions_ui tests.test_phase19_5_7_code_review_operation -q` -> `Ran 36 tests in 20.300s`, `OK`.
+
+### NOT verified
+
+- Only the installed Chrome path was exercised; Firefox, Safari, Edge, and mobile/responsive layouts were not tested.
+- The share/import/export and other workspace tabs were not clicked through; only the login, Projects, and Executions paths required by the journey were exercised.
+- Real secrets, password reset, login lockout, organizations, federation, network, AI Assist, notifications, and other non-journey UI views were not exercised in the browser.
+- Docker image/Compose, PostgreSQL backend, S3 storage backend, and live Groq provider were not verified.
+- The temp folder, both venvs, the server process, Chrome, and the Chrome profile were deleted after the run; artifacts and logs were outside the repo and removed.
+- Nothing was pushed or tagged.
+
 ## NOT verified
 
 - `inqoris --version` in the clean-copy run above (flag did not exist then). **Fixed in Round 34** in commit `fix: add CLI version flag and version subcommand`: `inqoris --version`, `inqoris -V`, and `inqoris version` now print `0.1.0rc1` and exit `0`.
 - Docker image build/runtime and Docker Compose stack.
 - PostgreSQL backend (still raises `NotImplementedError`), S3 storage backend, and live external model provider (Groq).
-- `scripts/ui_check.mjs` (node UI check) was not run this round.
+- `scripts/ui_check.mjs` (node UI check) was not run in the Round 30 clean-copy round; it was run in Round 35 against the installed wheel (see **Browser verification**).
 - Editable install (`pip install -e .`) was not repeated this round; it was verified in Round 27.
 - Nothing was pushed or tagged.
