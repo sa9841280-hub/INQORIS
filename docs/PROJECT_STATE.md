@@ -11,6 +11,7 @@
 - Last full test suite (`2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 1973 tests in 457.879s`, `OK (skipped=56)`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
+- Release candidate paperwork (`0.1.0rc1`, target `2026-12-28`): [docs/RELEASE_NOTES_0.1.0rc1.md](RELEASE_NOTES_0.1.0rc1.md) and [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md).
 - Round log (Rounds 16b–22):
   - Round 16b (`5f72581`, `7a25d90`): migration 32 rebuilds `workflow_execution_keys` to `REAL NOT NULL` time columns atomically with `schema_migrations`; schema version bumped to 32 across tests and docs (`Ran 1959 tests`, `OK (skipped=56)`).
   - Round 17 (`987144c`): aligned `workflow_execution._ensure_table` with migration 32 and added schema-agreement test (`Ran 1960 tests`, `OK (skipped=56)`).
