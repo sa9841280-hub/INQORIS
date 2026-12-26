@@ -525,8 +525,29 @@ and `struct`. Codes are 6 digits, with a 30-second step, SHA-1 (the RFC 6238
 default), and one step of clock drift in either direction. Secret, recovery
 code, and challenge state live in the self-bootstrapping SQLite tables
 `user_mfa`, `mfa_recovery_codes`, and `mfa_challenges` (created on demand so
-schema version stays `32`). There is no MFA UI in this round and no MFA CLI
-subcommand; use the HTTP routes below or the Python `PlatformService` methods.
+schema version stays `32`). The workspace UI provides a Security tab and a
+two-step sign-in form. There is still no MFA CLI subcommand; the HTTP routes
+below and the Python `PlatformService` methods remain available.
+
+### Workspace UI steps
+
+1. Sign in and open the `Security` tab in the workspace. Click
+   `Enable two-factor`. The panel shows the secret and the `otpauth://totp/...`
+   URI as text. Add the URI or secret to an authenticator app.
+2. Enter the current 6-digit code in `Code from authenticator app` and click
+   `Confirm two-factor`. On success the panel shows the 10 recovery codes once
+   with the line `Save these recovery codes now. They are shown once and will
+   not be shown again.` Save the codes now. The secret and URI are cleared
+   after confirmation.
+3. Sign out and sign in again with username and password. The page switches
+   to `Two-factor sign-in`; no session is created until the second step
+   succeeds. Enter a 6-digit code and click `Verify code`. A wrong code shows
+   `invalid mfa code` and keeps the form open for another try.
+4. To use a recovery code instead, tick `Use a recovery code instead`. The
+   hint changes to `Enter one recovery code from your saved list.` Enter one
+   unused recovery code and click `Verify code`. The code works once.
+5. Open the `Security` tab and use `Disable two-factor` with the current
+   password and a valid 6-digit code or recovery code.
 
 ### HTTP steps for an operator or user
 
@@ -657,6 +678,8 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
 - **No SMS and no hardware keys:** MFA is TOTP authenticator apps plus recovery
   codes only. There is no SMS delivery and no WebAuthn/FIDO2 hardware security
   key support.
-- **No MFA UI and no self-service recovery:** enrollment, confirmation, verify,
-  and disable are HTTP/Python API only in this round. There is no email
-  delivery and no operator CLI subcommand for MFA.
+- **No self-service recovery:** there is no email delivery, no self-service
+  account recovery, and no operator CLI subcommand for MFA. Enrollment,
+  confirmation, verify, and disable are available in the workspace Security
+  tab and sign-in flow, through the HTTP routes, and through the Python
+  `PlatformService` methods.
