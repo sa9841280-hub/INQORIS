@@ -56,7 +56,7 @@ class RateLimitOSProcessTests(unittest.TestCase):
             go_path = os.path.join(tmp, "go.marker")
             db = Database(db_path)
             try:
-                self.assertEqual(db.schema_version(), 32)
+                self.assertEqual(db.schema_version(), 33)
             finally:
                 db.close()
 
@@ -111,7 +111,7 @@ class RateLimitOSProcessTests(unittest.TestCase):
 
             db_after = Database(db_path)
             try:
-                self.assertEqual(db_after.schema_version(), 32)
+                self.assertEqual(db_after.schema_version(), 33)
             finally:
                 db_after.close()
 

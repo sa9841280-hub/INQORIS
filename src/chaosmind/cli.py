@@ -1479,6 +1479,28 @@ def build_parser() -> argparse.ArgumentParser:
                                      help="Delete audit/event rows older than N days.")
     housekeeping_parser.set_defaults(func=cmd_housekeeping)
 
+    apikey_parser = subparsers.add_parser("apikey", help="Manage programmatic API keys.")
+    apikey_sub = apikey_parser.add_subparsers(dest="apikey_command", required=True)
+
+    apikey_create = apikey_sub.add_parser("create", help="Create an API key.")
+    apikey_create.add_argument("--db", default=None)
+    apikey_create.add_argument("--user", required=True, help="Owner email.")
+    apikey_create.add_argument("--name", required=True, help="Key name.")
+    apikey_create.add_argument("--scope", choices=["read", "write"], default="read")
+    apikey_create.add_argument("--expires-days", type=int, default=None,
+                              dest="expires_days")
+    apikey_create.set_defaults(func=cmd_apikey_create)
+
+    apikey_list = apikey_sub.add_parser("list", help="List API keys.")
+    apikey_list.add_argument("--db", default=None)
+    apikey_list.set_defaults(func=cmd_apikey_list)
+
+    apikey_revoke = apikey_sub.add_parser("revoke", help="Revoke an API key.")
+    apikey_revoke.add_argument("--db", default=None)
+    apikey_revoke.add_argument("--prefix", default=None)
+    apikey_revoke.add_argument("--name", default=None)
+    apikey_revoke.set_defaults(func=cmd_apikey_revoke)
+
     backup_parser = subparsers.add_parser(
         "backup", help="Back up the platform database to a file.")
     backup_parser.add_argument("--out", required=True,
@@ -1791,6 +1813,72 @@ def build_parser() -> argparse.ArgumentParser:
     auth_reset.add_argument("--new-password", required=True)
 
     return parser
+
+
+def cmd_apikey_create(args: argparse.Namespace) -> int:
+    from chaosmind.collab.service import PlatformService
+    from chaosmind.collab.errors import PlatformError
+    db_path = _db_path_from_args(args)
+    service = PlatformService(db_path=db_path)
+    try:
+        result = service.create_api_key(
+            actor_id=None, user_email=args.user, name=args.name,
+            scope=args.scope, expires_days=args.expires_days)
+    except PlatformError as exc:
+        print("apikey create failed: %s" % exc)
+        service.close()
+        return 1
+    except Exception as exc:
+        print("apikey create failed: %s" % type(exc).__name__)
+        service.close()
+        return 1
+    print("API key (shown once): %s" % result["key"])
+    print("prefix: %s" % result["prefix"])
+    print("name: %s" % result["name"])
+    print("scope: %s" % result["scope"])
+    if result["expires_at"]:
+        print("expires: %s" % result["expires_at"])
+    service.close()
+    return 0
+
+
+def cmd_apikey_list(args: argparse.Namespace) -> int:
+    from chaosmind.collab.service import PlatformService
+    db_path = _db_path_from_args(args)
+    service = PlatformService(db_path=db_path)
+    keys = service.list_api_keys()
+    if not keys:
+        print("no api keys")
+        service.close()
+        return 0
+    for k in keys:
+        print("%s %s owner=%s scope=%s created=%s expires=%s last_used=%s" % (
+            k["name"], k["prefix"], k["owner"], k["scope"], k["created_at"],
+            k["expires_at"] if k["expires_at"] else "-", k["last_used_at"] if k["last_used_at"] else "-"))
+    service.close()
+    return 0
+
+
+def cmd_apikey_revoke(args: argparse.Namespace) -> int:
+    from chaosmind.collab.service import PlatformService
+    from chaosmind.collab.errors import PlatformError
+    db_path = _db_path_from_args(args)
+    service = PlatformService(db_path=db_path)
+    prefix = getattr(args, "prefix", None)
+    name = getattr(args, "name", None)
+    try:
+        count = service.revoke_api_key(prefix=prefix, name=name)
+    except PlatformError as exc:
+        print("apikey revoke failed: %s" % exc)
+        service.close()
+        return 1
+    except Exception as exc:
+        print("apikey revoke failed: %s" % type(exc).__name__)
+        service.close()
+        return 1
+    print("revoked %d key(s)" % count)
+    service.close()
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:

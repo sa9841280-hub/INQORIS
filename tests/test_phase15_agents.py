@@ -220,7 +220,7 @@ class AgentRegistryTests(Phase15Case):
 
 class AgentMigrationTests(Phase15Case):
     def test_schema_versions_are_separate_and_stable(self):
-        self.assertEqual(self.svc.db.schema_version(), 32)
+        self.assertEqual(self.svc.db.schema_version(), 33)
         self.assertEqual(self.svc.agent_schema_version(), AGENT_SCHEMA_VERSION)
         self.assertEqual(ensure_agent_schema(self.svc.db), [])
         self.assertEqual(self.svc.agent_schema_version(), 1)
@@ -231,7 +231,7 @@ class AgentMigrationTests(Phase15Case):
         try:
             svc = make_service(tmp.name)
             try:
-                self.assertEqual(svc.db.schema_version(), 32)
+                self.assertEqual(svc.db.schema_version(), 33)
                 self.assertEqual(svc.agent_schema_version(), 1)
                 with svc.db.transaction() as conn:
                     tables = {row[0] for row in conn.execute(

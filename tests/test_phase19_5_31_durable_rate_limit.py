@@ -27,7 +27,7 @@ class DurableRateLimitTests(unittest.TestCase):
         db_b = Database(self.db_path)
         self.addCleanup(db_a.close)
         self.addCleanup(db_b.close)
-        self.assertEqual(db_a.schema_version(), 32)
+        self.assertEqual(db_a.schema_version(), 33)
 
         limiter_a = SQLiteRateLimiter(db_a, limit=3, window_seconds=60.0,
                                       clock=lambda: now[0])
@@ -43,7 +43,7 @@ class DurableRateLimitTests(unittest.TestCase):
         self.assertFalse(limiter_a.allow("ip1:GET:/api/v1/health"))
 
         # Schema stays at 32.
-        self.assertEqual(db_b.schema_version(), 32)
+        self.assertEqual(db_b.schema_version(), 33)
 
     def test_02_window_resets_and_expired_rows_are_swept_without_touching_live(self):
         now = [1_700_000_000.0]

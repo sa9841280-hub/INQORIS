@@ -162,7 +162,7 @@ class SealedSecretsTests(unittest.TestCase):
         # Reopen triggers Database.migrate() -> seal_existing_plaintext_secrets.
         upgraded = Database(db_path)
         self.addCleanup(upgraded.close)
-        self.assertEqual(upgraded.schema_version(), 32)
+        self.assertEqual(upgraded.schema_version(), 33)
         upgraded.conn.execute("VACUUM")
         upgraded.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 

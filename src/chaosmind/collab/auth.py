@@ -1121,6 +1121,8 @@ class AuthMixin:
 
     def authenticate(self, token: Optional[str]) -> Dict[str, Any]:
         """Return the authenticated user row as a dict, with session id."""
+        if isinstance(token, str) and token.startswith("inq_"):
+            return self.authenticate_api_key(token)
         with self.db.transaction() as conn:
             session = self._session_from_token(conn, token)
             user = self._user_row(conn, session["user_id"])
@@ -1185,6 +1187,142 @@ class AuthMixin:
                     "active": active,
                 })
             return {"sessions": items}
+
+    def create_api_key(self, actor_id: Optional[str], user_email: str,
+                       name: str, scope: str = "read",
+                       expires_days: Optional[int] = None) -> Dict[str, Any]:
+        import secrets as _secrets
+        from datetime import timedelta
+        clean_name = (name or "").strip()
+        if not clean_name:
+            raise ValidationError("name is required")
+        if scope not in ("read", "write"):
+            raise ValidationError("scope must be read or write")
+        raw_key = "inq_" + _secrets.token_urlsafe(32)
+        prefix = raw_key[:12]
+        with self.db.transaction() as conn:
+            user = conn.execute(
+                "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
+                (user_email.strip(),)).fetchone()
+            if user is None:
+                raise NotFoundError("user not found")
+            dup = conn.execute(
+                "SELECT 1 FROM api_keys WHERE user_id = ? AND name = ?",
+                (user["id"], clean_name)).fetchone()
+            if dup is not None:
+                raise ConflictError("api key name already exists for this user")
+            now = self.now_iso()
+            expires_at = None
+            if expires_days is not None and expires_days > 0:
+                expires_at = (datetime.now(timezone.utc) +
+                              timedelta(days=int(expires_days))).isoformat()
+            key_id = self.new_id()
+            conn.execute(
+                "INSERT INTO api_keys(id, user_id, name, key_hash, key_prefix, "
+                "scope, created_at, expires_at, revoked_at, last_used_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)",
+                (key_id, user["id"], clean_name, hash_token(raw_key), prefix,
+                 scope, now, expires_at))
+            self._activity(conn, user["id"], "apikey.create",
+                           target_type="api_key", target_id=key_id,
+                           summary="created api key %s" % clean_name,
+                           metadata={"name": clean_name, "scope": scope,
+                                     "prefix": prefix})
+            return {"key": raw_key, "prefix": prefix, "name": clean_name,
+                    "scope": scope, "expires_at": expires_at,
+                    "user_id": user["id"]}
+
+    def list_api_keys(self, user_email: Optional[str] = None) -> list:
+        with self.db.transaction() as conn:
+            if user_email:
+                rows = conn.execute(
+                    "SELECT k.*, u.email AS owner_email, u.username AS owner_username "
+                    "FROM api_keys k JOIN users u ON u.id = k.user_id "
+                    "WHERE u.email = ? COLLATE NOCASE ORDER BY k.created_at DESC",
+                    (user_email.strip(),)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT k.*, u.email AS owner_email, u.username AS owner_username "
+                    "FROM api_keys k JOIN users u ON u.id = k.user_id "
+                    "ORDER BY k.created_at DESC").fetchall()
+            out = []
+            for r in rows:
+                out.append({
+                    "id": r["id"],
+                    "name": r["name"],
+                    "prefix": r["key_prefix"],
+                    "owner": r["owner_email"],
+                    "scope": r["scope"],
+                    "created_at": r["created_at"],
+                    "expires_at": r["expires_at"],
+                    "revoked_at": r["revoked_at"],
+                    "last_used_at": r["last_used_at"],
+                })
+            return out
+
+    def revoke_api_key(self, prefix: Optional[str] = None,
+                       name: Optional[str] = None) -> int:
+        if not prefix and not name:
+            raise ValidationError("prefix or name is required")
+        with self.db.transaction() as conn:
+            if prefix:
+                rows = conn.execute(
+                    "SELECT * FROM api_keys WHERE key_prefix = ?", (prefix,)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM api_keys WHERE name = ?", (name,)).fetchall()
+            count = 0
+            for r in rows:
+                if r["revoked_at"] is None:
+                    conn.execute(
+                        "UPDATE api_keys SET revoked_at = ? WHERE id = ?",
+                        (self.now_iso(), r["id"]))
+                    count += 1
+                self._activity(conn, r["user_id"], "apikey.revoke",
+                               target_type="api_key", target_id=r["id"],
+                               summary="revoked api key %s" % r["name"],
+                               metadata={"prefix": r["key_prefix"]})
+            return count if (prefix or name) else 0
+
+    def _api_key_row(self, conn, token: str):
+        return conn.execute(
+            "SELECT * FROM api_keys WHERE key_hash = ?",
+            (hash_token(token),)).fetchone()
+
+    def authenticate_api_key(self, token: str) -> Optional[Dict[str, Any]]:
+        if not isinstance(token, str) or not token.startswith("inq_"):
+            return None
+        with self.db.transaction() as conn:
+            row = self._api_key_row(conn, token)
+            prefix = token[:12]
+            if row is None:
+                self._activity(conn, None, "apikey.use_failed",
+                               target_type="api_key", target_id=prefix,
+                               summary="unknown api key",
+                               metadata={"prefix": prefix})
+                raise UnauthorizedError("api key is invalid")
+            if row["revoked_at"] is not None:
+                self._activity(conn, row["user_id"], "apikey.use_failed",
+                               target_type="api_key", target_id=row["id"],
+                               summary="revoked api key used",
+                               metadata={"prefix": row["key_prefix"]})
+                raise UnauthorizedError("api key is revoked")
+            if row["expires_at"] is not None and row["expires_at"] <= self.now_iso():
+                self._activity(conn, row["user_id"], "apikey.use_failed",
+                               target_type="api_key", target_id=row["id"],
+                               summary="expired api key used",
+                               metadata={"prefix": row["key_prefix"]})
+                raise UnauthorizedError("api key has expired")
+            user = self._user_row(conn, row["user_id"])
+            if user is None or not user["is_active"]:
+                raise UnauthorizedError("account is inactive")
+            conn.execute("UPDATE api_keys SET last_used_at = ? WHERE id = ?",
+                         (self.now_iso(), row["id"]))
+            data = dict(user)
+            data["_session_id"] = None
+            data["_api_key_id"] = row["id"]
+            data["_api_key_scope"] = row["scope"]
+            return data
 
     def revoke_session(self, actor_id: Optional[str], session_id: str) -> Dict[str, Any]:
         with self.db.transaction() as conn:

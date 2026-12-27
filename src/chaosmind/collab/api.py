@@ -1785,8 +1785,20 @@ class PlatformAPI:
 
     def _dispatch(self, method, path, headers=None, body=None, client_ip=None, original_path=None):
         headers = headers or {}
+        # token (parsed early so rate limiting can be keyed per credential)
+        auth_header = None
+        for key, val in headers.items():
+            if key.lower() == "authorization":
+                auth_header = val
+                break
+        token = None
+        if isinstance(auth_header, str) and auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
         if self.rate_limiter is not None:
-            key = (client_ip or "unknown") + ":" + method.upper() + ":" + path.split("?")[0]
+            ident = (client_ip or "unknown")
+            if token:
+                ident = ident + ":" +  __import__('hashlib').sha256(token.encode()).hexdigest()[:16]
+            key = ident + ":" + method.upper() + ":" + path.split("?")[0]
             # stricter for auth endpoints
             if not self.rate_limiter.allow(key):
                 return 429, self._json_headers(), json.dumps({"error": {"code": "rate_limited", "message": "too many requests"}}).encode()
@@ -1803,9 +1815,6 @@ class PlatformAPI:
             if key.lower() == "authorization":
                 auth_header = val
                 break
-        token = None
-        if isinstance(auth_header, str) and auth_header.lower().startswith("bearer "):
-            token = auth_header[7:].strip()
         # body
         data = {}
         content_type = ""
@@ -1867,6 +1876,12 @@ class PlatformAPI:
                 fr = resolve_code("ERR_INTERNAL")
                 body = {"error": {"code": "unauthorized", "failure_code": fr["code"], "message": "authentication failed"}}
                 return 401, self._json_headers(), json.dumps(body).encode()
+            # API key scope enforcement
+            if user is not None and isinstance(user.get("_api_key_scope"), str):
+                scope = user["_api_key_scope"]
+                if scope == "read" and method.upper() not in ("GET", "HEAD", "OPTIONS"):
+                    body = {"error": {"code": "forbidden", "message": "api key scope 'read' cannot perform write operations"}}
+                    return 403, self._json_headers(), json.dumps(body).encode()
             ctx = {
                 "params": params,
                 "query": query,
