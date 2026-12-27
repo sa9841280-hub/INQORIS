@@ -53,11 +53,12 @@
         </form>
         <form id="verify-email-form" class="card hidden">
           <h2>Verify email</h2>
-          <p id="verify-email-notice" class="meta">Paste the verification code or token from your verification email to verify your address.</p>
+          <p id="verify-email-notice" class="meta"><span id="verify-email-notice-text">Paste the verification code or token from your verification email to verify your address.</span> <button type="button" id="resend-verify-email" class="secondary small">Send a new link</button></p>
           <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" placeholder="Verification token"></label>
           <button type="submit">Verify email</button>
           <button type="button" id="verify-email-cancel" class="secondary">Back to sign in</button>
           <p id="verify-email-error" class="error"></p>
+          <p id="verify-email-result" class="meta"></p>
         </form>
       </div>
     </section>

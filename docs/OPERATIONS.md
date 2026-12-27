@@ -749,6 +749,11 @@ SMTP transport (opt-in only):
   later (without auto-signing in when no registration session is pending).
   Existing login and the HTTP/Python request/confirm routes remain available;
   unverified accounts can still sign in directly.
+- **Web UI resend control:** the verification form includes a `Send a new link`
+  control (`#resend-verify-email`) that calls
+  `POST /api/auth/email/verification/request`. It always shows the same neutral
+  result line (`#verify-email-result`) for a known and an unknown address, and
+  it never shows a token or a link.
 
 ## Two-factor authentication
 

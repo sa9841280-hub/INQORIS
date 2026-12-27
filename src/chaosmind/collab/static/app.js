@@ -18,6 +18,7 @@
     mfaChallenge: null,
     pendingAuthSession: null
   };
+  var RESEND_VERIFY_MESSAGE = "If that account exists, a new verification link has been sent.";
 
   function $(id) { return document.getElementById(id); }
 
@@ -141,20 +142,28 @@
       $("verify-email-form").classList.add("hidden");
     }
     if ($("verify-email-error")) $("verify-email-error").textContent = "";
-    if ($("verify-email-notice")) {
+    if ($("verify-email-notice-text")) {
+      $("verify-email-notice-text").textContent =
+        "Paste the verification code or token from your verification email to verify your address.";
+    } else if ($("verify-email-notice")) {
       $("verify-email-notice").textContent =
         "Paste the verification code or token from your verification email to verify your address.";
     }
+    if ($("verify-email-result")) $("verify-email-result").textContent = "";
   }
 
   function showVerifyEmail(noticeText, pendingSession) {
     state.pendingAuthSession = pendingSession || null;
     if ($("verify-email-error")) $("verify-email-error").textContent = "";
     if ($("verify-email-token")) $("verify-email-token").value = "";
-    if ($("verify-email-notice")) {
+    if ($("verify-email-notice-text")) {
+      $("verify-email-notice-text").textContent = noticeText ||
+        "Paste the verification code or token from your verification email to verify your address.";
+    } else if ($("verify-email-notice")) {
       $("verify-email-notice").textContent = noticeText ||
         "Paste the verification code or token from your verification email to verify your address.";
     }
+    if ($("verify-email-result")) $("verify-email-result").textContent = "";
     if ($("verify-email-form")) $("verify-email-form").classList.remove("hidden");
     if ($("verify-email-token")) $("verify-email-token").focus();
   }
@@ -343,6 +352,27 @@
         }
       }).catch(function (err) {
         msg.textContent = err.message;
+      });
+    });
+  }
+
+  if ($("resend-verify-email")) {
+    $("resend-verify-email").addEventListener("click", function () {
+      var result = $("verify-email-result");
+      if (result) result.textContent = "";
+      var pending = state.pendingAuthSession;
+      var headers = {};
+      if (pending && pending.token) {
+        headers.Authorization = "Bearer " + pending.token;
+      }
+      api("/api/auth/email/verification/request", {
+        method: "POST",
+        headers: headers,
+        body: {}
+      }).then(function () {
+        if (result) result.textContent = RESEND_VERIFY_MESSAGE;
+      }).catch(function () {
+        if (result) result.textContent = RESEND_VERIFY_MESSAGE;
       });
     });
   }
