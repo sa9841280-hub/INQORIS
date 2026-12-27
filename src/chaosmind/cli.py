@@ -965,6 +965,153 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_housekeeping(args: argparse.Namespace) -> int:
+    import os
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    db_path = _db_path_from_args(args)
+
+    if not os.path.exists(db_path):
+        print("housekeeping failed: database not found: %s" % db_path)
+        return 1
+
+    dry_run = bool(getattr(args, "dry_run", False))
+    keep_audit_days = getattr(args, "keep_audit_days", None)
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.row_factory = sqlite3.Row
+        # schema version check
+        try:
+            row = conn.execute(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+            ).fetchone()
+            schema_version = int(row[0]) if row else 0
+        except sqlite3.Error:
+            schema_version = 0
+        if schema_version == 0:
+            print("housekeeping failed: database not initialised: %s" % db_path)
+            return 1
+
+        now = datetime.now(timezone.utc).timestamp()
+        now_iso = datetime.now(timezone.utc).isoformat()
+
+        def table_exists(name):
+            row = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                (name,)).fetchone()
+            return row is not None
+
+        def is_numeric_timestamp(table, column):
+            if not table_exists(table):
+                return True
+            try:
+                row = conn.execute(
+                    "SELECT %s FROM %s LIMIT 1" % (column, table)).fetchone()
+            except sqlite3.Error:
+                return True
+            if row is None or row[0] is None:
+                # default to numeric for these tables
+                return True
+            try:
+                float(row[0])
+                return True
+            except (TypeError, ValueError):
+                return False
+
+        def count_rows(table, condition, params):
+            if not table_exists(table):
+                return 0
+            sql = "SELECT COUNT(*) FROM %s WHERE %s" % (table, condition)
+            row = conn.execute(sql, params).fetchone()
+            return int(row[0]) if row else 0
+
+        # Build rule list: (table, condition, params, numeric)
+        rules = []
+
+        def add_simple(table, condition_template, params, numeric):
+            rules.append((table, condition_template, params, numeric))
+
+        # tokens
+        for tbl in ("email_verification_tokens", "password_reset_tokens",
+                    "mfa_challenges"):
+            if table_exists(tbl):
+                numeric = is_numeric_timestamp(tbl, "expires_at")
+                param = now if numeric else now_iso
+                cond = "expires_at <= ? OR used_at IS NOT NULL"
+                add_simple(tbl, cond, (param,), numeric)
+
+        # sessions
+        if table_exists("sessions"):
+            numeric = is_numeric_timestamp("sessions", "expires_at")
+            param = now if numeric else now_iso
+            cond = "expires_at <= ? OR revoked_at IS NOT NULL"
+            add_simple("sessions", cond, (param,), numeric)
+
+        # rate limit buckets
+        if table_exists("http_rate_limit_buckets"):
+            add_simple("http_rate_limit_buckets", "expires_at <= ?", (now,), True)
+
+        # idempotency keys
+        for tbl in ("idempotency_keys", "workflow_execution_keys",
+                    "agent_idempotency_keys"):
+            if table_exists(tbl):
+                numeric = is_numeric_timestamp(tbl, "expires_at")
+                param = now if numeric else now_iso
+                add_simple(tbl, "expires_at <= ?", (param,), numeric)
+
+        # audit / activity history (only when requested)
+        if keep_audit_days is not None:
+            try:
+                days = int(keep_audit_days)
+            except (TypeError, ValueError):
+                days = 0
+            if days < 0:
+                days = 0
+            cutoff_dt = datetime.now(timezone.utc) - timedelta(days=days)
+            cutoff_iso = cutoff_dt.isoformat()
+            cutoff_ts = cutoff_dt.timestamp()
+            for tbl in ("audit_log", "activity_events"):
+                if table_exists(tbl):
+                    numeric = is_numeric_timestamp(tbl, "created_at")
+                    param = cutoff_ts if numeric else cutoff_iso
+                    add_simple(tbl, "created_at <= ?", (param,), numeric)
+
+        # Count phase
+        counts = {}
+        total = 0
+        for table, cond, params, numeric in rules:
+            c = count_rows(table, cond, params)
+            counts[table] = c
+            total += c
+
+        # Print
+        for table, cond, params, numeric in rules:
+            print("%s: %d" % (table, counts[table]))
+        print("total: %d" % total)
+
+        if dry_run:
+            print("dry run: no changes made")
+            return 0
+
+        # Real run in one transaction
+        try:
+            conn.execute("BEGIN")
+            for table, cond, params, numeric in rules:
+                if counts[table] == 0:
+                    continue
+                conn.execute(
+                    "DELETE FROM %s WHERE %s" % (table, cond), params)
+            conn.commit()
+        except Exception as exc:
+            conn.rollback()
+            print("housekeeping failed: %s" % type(exc).__name__)
+            return 1
+        return 0
+    finally:
+        conn.close()
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     import os
     import sqlite3
@@ -1436,6 +1583,16 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser.add_argument("--force", action="store_true",
                              help="Overwrite an existing database.")
     init_parser.set_defaults(func=cmd_init)
+
+    housekeeping_parser = subparsers.add_parser(
+        "housekeeping", help="Clean up expired data.")
+    housekeeping_parser.add_argument("--db", default=None,
+                                     help="Platform SQLite database path.")
+    housekeeping_parser.add_argument("--dry-run", action="store_true",
+                                     help="Report counts without changing data.")
+    housekeeping_parser.add_argument("--keep-audit-days", type=int, default=None,
+                                     help="Delete audit/event rows older than N days.")
+    housekeeping_parser.set_defaults(func=cmd_housekeeping)
 
     backup_parser = subparsers.add_parser(
         "backup", help="Back up the platform database to a file.")
