@@ -386,11 +386,28 @@ rendered by the report step with its file, line and message text.
 
 ## Rate limiting
 
-`src/chaosmind/collab/rate_limit.py` implements an in-memory, thread-safe,
-per-process token bucket (`max_buckets=10_000`, default 120 req/min, burst 30)
-with idle eviction and oldest-idle capping. Limits are not shared across worker
-processes or hosts; adopting a shared rate-limit backend remains an open owner
-decision.
+`create_server()` wires `SQLiteRateLimiter` (`src/chaosmind/collab/rate_limit.py`)
+as the server's HTTP rate limiter. It stores fixed-window buckets in the
+self-bootstrapping `http_rate_limit_buckets` table (no new migration; schema
+version stays `32`) using wall-clock `time.time()` bounds (default `120`
+requests per `60.0` seconds) so worker processes sharing the same SQLite
+database file enforce one combined limit.
+
+Each `allow(key)` runs inside `BEGIN IMMEDIATE` (`db.immediate_transaction()`)
+and performs an atomic `INSERT ... ON CONFLICT(bucket_key) DO UPDATE ...
+RETURNING count` so concurrent workers cannot both pass the final slot.
+Expired rows (`expires_at <= now`) are deleted on write without touching live
+buckets. The table is capped at `max_buckets=10_000` live rows: when full, a
+brand-new key is rejected (HTTP `429`) rather than evicting live buckets or
+growing without bound. On `sqlite3.Error`, the limiter logs a warning on
+`chaosmind.rate_limit` (exception class name only, no bucket key) and **fails
+open** (allows the request), matching `login_attempts` in `auth.py`.
+
+Scope: shared across worker processes on a single host pointing at the same
+SQLite database file; there is no Redis or multi-host backend yet. The
+in-memory, per-process `RateLimiter` (`max_buckets=10_000`, default 120 req/min,
+burst 30, idle sweep, `time.monotonic`) remains in `rate_limit.py` for direct
+callers and tests.
 
 ## HTTP access logging
 
