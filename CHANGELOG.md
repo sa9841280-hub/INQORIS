@@ -1,7 +1,21 @@
 # Changelog
 
+`0.1.0rc3` is the next release candidate (not yet tagged or published).
 `0.1.0rc2` is the current published GitHub pre-release (superseding `0.1.0rc1`,
 which failed Linux CI). `2027-01-02` is the target public release date.
+
+## 0.1.0rc3, 2026-12-27 (release candidate, not yet published)
+
+### Changed
+- Bumped package and server version strings to `0.1.0rc3` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`).
+- Includes the Linux CI fixes (`.github/workflows/tests.yml` `.[crypto]` extra, Python 3.10 `pyproject.toml` fallback, `safety.py` symlink handling).
+
+### Security
+- Sealed `user_mfa.secret`/`pending_secret` and HMAC `extension_trusted_signers.secret` at rest with Fernet via `cryptography` (optional `crypto` extra); removed custom stdlib fallback so missing `cryptography` and changed/lost master keys fail loudly with explicit `PlatformError` messages.
+
+### Added
+- Made `GET`/`POST /api/v1/investigations/{id}/findings` and `POST /api/v1/investigations/{id}/evidence` durable and live (self-bootstrapping tables, schema stays `32`, zero `capability_unavailable` routes remaining).
+- Added manual evidence and manual findings forms/lists with explicit error display to the workspace investigation view (`src/chaosmind/collab/static/app.js`), fixed the `loadInvestigations()` `405` path bug, and browser-verified all 7 checks (`scripts/investigation_ui_check.mjs`).
 
 ## 0.1.0rc2, 2026-12-27 (published pre-release)
 
