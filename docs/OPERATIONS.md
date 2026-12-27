@@ -951,3 +951,6 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
 line, never matched values) and build the wheel to reject forbidden suffixes
 (`.db`, `.sqlite`, `.pyc`, `.key`, `.pem`, `.env`) or paths (`data/`,
 `backups/`, `research/`).
+`.github/workflows/install.yml` runs on every `push` to `main` and every
+`pull_request` to prove a real wheel installs, passes `inqoris doctor`, and
+serves `/api/v1/health`.
