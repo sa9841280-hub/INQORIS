@@ -555,7 +555,7 @@ log paths, and tightened local SQLite file and directory permissions.
 - **Env-var master key and local fallback key file:**
   `EncryptedSQLiteSecretStore` and `seal_secret()` read
   `INQORIS_SECRET_MASTER_KEY` (and `EnvKeyManager` reads
-  `INQORIS_SECRET_KEY_V*`) from the process environment with no automatic
+  `INQORIS_SECRET_KEY_V*`) from the process environment with no scheduled
   rotation or external key service. When no env key is set, `seal_secret()`
   creates a `0600` `.secret_master.key` file next to the SQLite database:
   this keeps raw SQLite bytes free of plaintext secrets, but does **not**
@@ -570,7 +570,10 @@ log paths, and tightened local SQLite file and directory permissions.
   silently drop trusted HMAC signers (`_trusted_keys_map()` re-raises
   `PlatformError`). Users with active TOTP remain unable to finish MFA login
   until the original key is restored (or an operator resets their MFA row);
-  key re-encryption / rotation CLI is still open.
+  The owner can rotate the keys behind sealed secrets with
+  `inqoris secrets rotate`; it re-seals every stored value under the current
+  key, never prints a value, supports `--dry-run` to show the counts only,
+  and exits non-zero if any value fails.
 - **Per-process rate limiting:** rate-limit buckets live in memory per process
   with no shared cross-process backend.
 

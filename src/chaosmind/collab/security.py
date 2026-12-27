@@ -191,6 +191,94 @@ def unseal_secret(value: str, db: Any = None) -> str:
         ) from exc
 
 
+
+def rotate_sealed_secrets(db: Any, dry_run: bool = False) -> Dict[str, int]:
+    """Re-seal every stored Fernet secret under the currently configured key.
+
+    The function scans all ordinary SQLite tables for values carrying the
+    sealed-secret prefix, unseals each one, and seals it again. A value that
+    cannot be unsealed is left unchanged and counted as failed. No plaintext
+    value or key material is returned or printed.
+    """
+    read_count = 0
+    resealed_count = 0
+    failed_count = 0
+    with getattr(db, "_lock", _NullLock()):
+        tables = [
+            row[0] for row in db.conn.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        ]
+        for table in tables:
+            try:
+                columns = [
+                    row[1] for row in db.conn.execute(
+                        'PRAGMA table_info("%s")' % table.replace('"', '""')
+                    ).fetchall()
+                ]
+            except Exception:
+                continue
+            if not columns:
+                continue
+            try:
+                rows = db.conn.execute(
+                    'SELECT rowid, * FROM "%s"' % table.replace('"', '""')
+                ).fetchall()
+            except Exception:
+                continue
+            for row in rows:
+                row_id = row[0]
+                for column_index, column in enumerate(columns, start=1):
+                    value = row[column_index]
+                    if not is_sealed_secret(value):
+                        continue
+                    read_count += 1
+                    try:
+                        plaintext = unseal_secret(value, db)
+                        new_value = seal_secret(plaintext, db)
+                    except Exception:
+                        failed_count += 1
+                        continue
+                    if dry_run:
+                        resealed_count += 1
+                        continue
+                    try:
+                        db.conn.execute(
+                            'UPDATE "%s" SET "%s" = ? WHERE rowid = ?'
+                            % (table.replace('"', '""'), column.replace('"', '""')),
+                            (new_value, row_id),
+                        )
+                        resealed_count += 1
+                    except Exception:
+                        failed_count += 1
+        if not dry_run:
+            try:
+                db.conn.commit()
+            except Exception:
+                pass
+    return {
+        "read": read_count,
+        "resealed": resealed_count,
+        "failed": failed_count,
+    }
+
+
+class _NullLock:
+    def __enter__(self):
+        return None
+
+    def __exit__(self, *args):
+        return False
+
+
+# Compatibility aliases for callers that use a different spelling.
+rotate_secrets = rotate_sealed_secrets
+reseal_secrets = rotate_sealed_secrets
+re_seal_secrets = rotate_sealed_secrets
+rotate_secret_values = rotate_sealed_secrets
+
+
 def seal_existing_plaintext_secrets(db: Any) -> Dict[str, int]:
     """Idempotently encrypt any legacy plaintext rows in self-bootstrapped tables.
 

@@ -906,6 +906,31 @@ def cmd_auth(args: argparse.Namespace) -> int:
         service.close()
 
 
+
+def cmd_secrets_rotate(args: argparse.Namespace) -> int:
+    from chaosmind.collab.db import Database
+    from chaosmind.collab.security import rotate_sealed_secrets
+
+    db_path = (getattr(args, "db", None)
+               or os.environ.get("CHAOSMIND_PLATFORM_DB")
+               or os.environ.get("CHAOSMIND_DB_PATH")
+               or "chaosmind_platform.db")
+    dry_run = bool(getattr(args, "dry_run", False))
+    db = Database(db_path)
+    try:
+        result = rotate_sealed_secrets(db, dry_run=dry_run)
+        print("read=%d resealed=%d failed=%d"
+              % (result["read"], result["resealed"], result["failed"]))
+        return 0 if result["failed"] == 0 else 1
+    except Exception as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        db.close()
+
+
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inqoris",
@@ -1035,6 +1060,24 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument("--database-url", default=None)
     serve_parser.add_argument("--storage-backend", default=None)
     serve_parser.set_defaults(func=cmd_serve)
+
+    secrets_parser = subparsers.add_parser(
+        "secrets", help="Secret maintenance commands.")
+    secrets_parser.add_argument("--db", default=None,
+                                help="Platform SQLite database path.")
+    secrets_sub = secrets_parser.add_subparsers(
+        dest="secrets_action", required=True)
+
+    def _secrets_common(leaf):
+        leaf.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+        leaf.set_defaults(func=cmd_secrets_rotate)
+        return leaf
+
+    secrets_rotate = _secrets_common(secrets_sub.add_parser(
+        "rotate", help="Re-seal stored secrets under the current key."))
+    secrets_rotate.add_argument("--dry-run", action="store_true",
+                                help="Read and unseal without writing.")
 
     experiment_parser = subparsers.add_parser(
         "experiment",
