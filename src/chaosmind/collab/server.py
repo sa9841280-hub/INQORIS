@@ -99,7 +99,15 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             length = int(length_header) if length_header else 0
         except ValueError:
             length = 0
-        if length < 0 or length > api.max_body_bytes + 1:
+        max_request_bytes = 1048576
+        try:
+            max_request_bytes = int(os.environ.get(
+                "CHAOSMIND_MAX_REQUEST_BYTES", max_request_bytes))
+        except (TypeError, ValueError):
+            max_request_bytes = 1048576
+        if max_request_bytes < 1:
+            max_request_bytes = 1048576
+        if length < 0 or length > max_request_bytes:
             body = b'{"error":{"code":"payload_too_large","message":"request body exceeds maximum size"}}'
             headers = dict(SECURITY_HEADERS)
             headers["Content-Type"] = "application/json; charset=utf-8"
