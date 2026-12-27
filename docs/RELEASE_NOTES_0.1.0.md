@@ -45,6 +45,7 @@ Set `INQORIS_SECRET_MASTER_KEY` in the environment before enrolling TOTP MFA or 
 - Made `GET`/`POST /api/v1/investigations/{id}/findings` and `POST /api/v1/investigations/{id}/evidence` durable and live with self-bootstrapping tables (`investigation_manual_evidence`, `investigation_manual_findings`; schema stays `32`).
 - Enforced auth (`401`), outsider hiding (`404`), contributor role (`403`), input validation (`400`), audit events, and `source` tagging (`investigation_record` vs `manual`); zero `capability_unavailable` routes remain.
 - Added manual evidence and manual findings forms and lists (with explicit `401`/`403`/`422` error display) in `src/chaosmind/collab/static/app.js`, fixed the `loadInvestigations()` `405` path bug (`GET /api/investigations?project={id}`), and verified 7/7 checks in headless Chrome (`scripts/investigation_ui_check.mjs`).
+- Added web UI email verification (Round 73, `43d24b9`): after sign-up, the UI shows a visible notice and a token verification form (`#verify-email-form`) without opening a session early; confirming verifies the email via `POST /api/auth/email/verification/confirm`, signs the user in, and opens the `Organizations` tab. A `Verify your email with a code` link on Sign in reaches the form later.
 
 ### Durable cross-process HTTP rate limiting (`0.1.0rc4` & Round 68)
 - Replaced the server's per-process in-memory `RateLimiter` wiring in `src/chaosmind/collab/server.py` with `SQLiteRateLimiter` (`src/chaosmind/collab/rate_limit.py`) backed by self-bootstrapping table `http_rate_limit_buckets` (schema stays `32`).
@@ -61,7 +62,7 @@ Set `INQORIS_SECRET_MASTER_KEY` in the environment before enrolling TOTP MFA or 
 - **SQLite only:** There is no PostgreSQL runtime backend; `db_config.py` raises `NotImplementedError`.
 - **No KMS or Vault:** Secrets use `EnvKeyManager` with environment variables (`INQORIS_SECRET_MASTER_KEY` / `INQORIS_SECRET_KEY_V*`) or a local `0600` `.secret_master.key` fallback file beside the database. File and directory permissions (`0600`/`0700`) are best-effort and skipped silently where unsupported.
 - **No key rotation CLI:** There is no automated re-encryption command for rotating or recovering a lost master key; a changed or lost key causes `secret_unseal_error` (`500`) per request.
-- **SMTP not live tested:** Email verification defaults to a local `mail_outbox.jsonl` file. Opt-in SMTP exists (`CHAOSMIND_MAIL_TRANSPORT=smtp`) but has no live-server test, no paid mail service, no delivery guarantee, and no verification UI.
+- **SMTP not live tested:** Email verification defaults to a local `mail_outbox.jsonl` file. Opt-in SMTP exists (`CHAOSMIND_MAIL_TRANSPORT=smtp`) but has no live-server test, no paid mail service, and no delivery guarantee. (The web UI now includes a post-sign-up verification notice, token form, and sign-in link.)
 - **Plain-HTTP main server:** `inqoris serve` does not terminate TLS itself; run it behind a TLS-terminating reverse proxy.
 - **Single-host rate limiter:** `SQLiteRateLimiter` shares limits across worker processes on one host using the same SQLite database file; it fails open with a warning on `sqlite3.Error`.
 - **No Redis or multi-host backend:** There is no distributed rate-limit store for multi-host deployments.

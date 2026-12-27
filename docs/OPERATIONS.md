@@ -740,8 +740,15 @@ SMTP transport (opt-in only):
 - **No email step on sign-up or login:** existing accounts work as before and
   unverified accounts are not locked out. The verified flag is informative in
   this round.
-- **No email verification UI:** request and confirm are HTTP/Python API only in
-  this round. There is no HTML verification link; the message carries a token.
+- **Web UI email verification form:** after sign-up (`#register-form`), the
+  auth panel stays open with a plain notice (`#verify-email-notice`) stating
+  whether the verification email was sent and reveals `#verify-email-form`
+  where the user pastes the token. On success (`POST /api/auth/email/verification/confirm`),
+  the pending session signs the user in and opens the `Organizations` tab. A
+  `Verify your email with a code` link on the sign-in card opens the same form
+  later (without auto-signing in when no registration session is pending).
+  Existing login and the HTTP/Python request/confirm routes remain available;
+  unverified accounts can still sign in directly.
 
 ## Two-factor authentication
 
