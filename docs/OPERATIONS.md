@@ -593,6 +593,24 @@ Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `
 when no check fails, or `not ready` with exit code `1` when any check fails.
 
 
+## Backup and restore
+
+Back up the database:
+
+`inqoris backup --out PATH [--db PATH] [--force]`
+
+Restore from a backup:
+
+`inqoris restore --from PATH [--db PATH] [--force]`
+
+Backup uses the SQLite online backup API, not a file copy. Restore checks the
+source is a SQLite file, has a `schema_migrations` table, and its highest
+applied version is 32; otherwise it exits without touching the target. If the
+target already has tables, restore refuses unless `--force`; with `--force` it
+first writes a safety copy named `<db>.pre-restore-<UTC timestamp>`. Restore
+replaces the whole database, so stop the server first.
+
+
 ## Security response headers
 
 Every HTTP response carries these headers:
