@@ -105,11 +105,11 @@ def load_source(root: str, relative: str, *,
         return SourceRead(status="path_rejected",
                           message=f"{type(exc).__name__}: {exc}")
 
-    # On platforms without O_NONBLOCK, inspect the final component before
-    # opening so FIFOs and other special files do not block the reader.
+    # On platforms without O_NONBLOCK, inspect the resolved target component
+    # before opening so FIFOs and other special files do not block the reader.
     if not hasattr(os, "O_NONBLOCK"):
         try:
-            pre_stat = os.lstat(full)
+            pre_stat = os.lstat(real_full)
         except OSError as exc:
             if exc.errno == errno.ENOENT:
                 return SourceRead(status="missing", message="file does not exist")
@@ -125,7 +125,7 @@ def load_source(root: str, relative: str, *,
     if hasattr(os, "O_NONBLOCK"):
         open_flags |= os.O_NONBLOCK
     try:
-        fd = os.open(full, open_flags)
+        fd = os.open(real_full, open_flags)
     except OSError as exc:
         if exc.errno == errno.ENOENT:
             return SourceRead(status="missing", message="file does not exist")

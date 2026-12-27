@@ -77,6 +77,47 @@ def _is_test_file(root: str, rel: str) -> bool:
     return bool(tests and not others)
 
 
+def _parse_pyproject_minimal(text: str) -> dict:
+    """Minimal stdlib fallback for Python 3.10 when tomllib/tomli are absent."""
+    data: dict = {}
+    section = ""
+    in_deps = False
+    deps: List[str] = []
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if in_deps:
+            for item in re.findall(r"""['"]([^'"]+)['"]""", line):
+                deps.append(item)
+            if "]" in line:
+                in_deps = False
+                data.setdefault("project", {})["dependencies"] = deps
+            continue
+        sec_match = re.match(r"^\[([^\]]+)\]$", line)
+        if sec_match:
+            section = sec_match.group(1).strip()
+            if section == "tool.pytest" or section.startswith("tool.pytest."):
+                data.setdefault("tool", {})["pytest"] = {}
+            continue
+        if section == "project" and "=" in line:
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            if key in ("name", "version"):
+                m = re.match(r"""^['"]([^'"]*)['"]$""", val)
+                if m:
+                    data.setdefault("project", {})[key] = m.group(1)
+            elif key == "dependencies" and val.startswith("["):
+                for item in re.findall(r"""['"]([^'"]+)['"]""", val):
+                    deps.append(item)
+                if "]" in val:
+                    data.setdefault("project", {})["dependencies"] = deps
+                else:
+                    in_deps = True
+    return data
+
+
 def _read_text(root: str, rel: str) -> str:
     read = load_source(root, rel)
     return read.text if read.text is not None else ""
@@ -170,15 +211,19 @@ def ingest_project(path) -> ProjectSpec:
     pyproject = root / "pyproject.toml"
     if pyproject.exists():
         try:
-            try:
-                import tomllib as _toml
-            except ImportError:  # Python 3.10 has no stdlib tomllib
-                import tomli as _toml  # type: ignore[no-redef]
             read = load_source(str(root), "pyproject.toml",
                                max_bytes=MAX_FILE_BYTES)
             if read.text is None:
                 raise ValueError(read.status + ": " + read.message)
-            data = _toml.loads(read.text)
+            try:
+                import tomllib as _toml
+                data = _toml.loads(read.text)
+            except ImportError:  # Python 3.10 has no stdlib tomllib
+                try:
+                    import tomli as _toml  # type: ignore[no-redef]
+                    data = _toml.loads(read.text)
+                except ImportError:
+                    data = _parse_pyproject_minimal(read.text)
             proj = data.get("project", {})
             spec.name = proj.get("name", spec.name)
             spec.version = proj.get("version", spec.version)
