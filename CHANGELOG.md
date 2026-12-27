@@ -1,7 +1,20 @@
 # Changelog
 
-`0.1.0rc4` is the current published GitHub pre-release (superseding `0.1.0rc3`,
-`0.1.0rc2`, and `0.1.0rc1`). `2027-01-02` is the target public release date.
+`0.1.0rc4` is the latest published GitHub pre-release (superseding `0.1.0rc3`,
+`0.1.0rc2`, and `0.1.0rc1`). `2027-01-02` is the target public `0.1.0` release
+date.
+
+## 0.1.0, 2027-01-02 (draft, not yet released)
+
+Draft summary of changes since `0.1.0rc1`; `0.1.0rc4` remains the latest
+published pre-release. See
+[docs/RELEASE_NOTES_0.1.0.md](docs/RELEASE_NOTES_0.1.0.md) and
+[docs/RC_CHECKLIST_0.1.0.md](docs/RC_CHECKLIST_0.1.0.md).
+
+- **CI & compatibility:** Installed `.[crypto]` extra in GitHub Actions, added Python 3.10 `pyproject.toml` fallback, and fixed Linux symlink handling with `O_NOFOLLOW`.
+- **Security:** Sealed `user_mfa` and HMAC `extension_trusted_signers` secrets at rest using Fernet (`cryptography` required; custom fallback removed; loud missing-library and key-change errors).
+- **Investigations & UI:** Made manual evidence and manual findings routes durable and live (schema stays `32`, zero `capability_unavailable` routes left) with browser-verified workspace forms.
+- **Rate limiting & tests:** Switched `create_server()` to `SQLiteRateLimiter` (single-host cross-process, `max_buckets=10_000`, fail-open on `sqlite3.Error`), proven across two real OS child processes (`tests/test_phase19_5_32_rate_limit_os_processes.py`); `2,036` tests (`OK (skipped=56)`).
 
 ## 0.1.0rc4, 2026-12-27 (published pre-release)
 

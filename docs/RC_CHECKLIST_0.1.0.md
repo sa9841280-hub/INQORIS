@@ -1,0 +1,36 @@
+# Release Checklist: INQORIS 0.1.0 (draft)
+
+Target public release date: `2027-01-02`
+Status recorded at commit: `0ec6a07` (`main`, `0` ahead / `0` behind `origin/main` before Round 70 docs commit)
+Latest published pre-release: `v0.1.0rc4` (`b023ba7`, `https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc4`)
+Current tree facts: version still `0.1.0rc4` (not bumped to `0.1.0` yet), SQLite schema version `32`, last local full suite `2036` tests (`OK (skipped=56)`, Round 68), latest Linux CI run `52101466263` (`0ec6a07`) green on Python 3.10 and 3.12.
+
+> **Draft checklist:** No `v0.1.0` version bump, tag, build, or GitHub release exists yet. Allowed status words: `IMPLEMENTED`, `TESTED`, `VERIFIED`, `PUBLISHED`, `COMMERCIAL-READY`, `NOT VERIFIED`, `BLOCKED`. Evidence kinds: `BY SOURCE INSPECTION`, `BY COMMAND`, `BY EXECUTED TEST`, `REPORTED`.
+
+## Release gates for `0.1.0`
+
+| Gate | Status | Evidence kind | Evidence & what proves it for `0.1.0` |
+| --- | --- | --- | --- |
+| Clean export build of wheel and sdist | `NOT VERIFIED` | `REPORTED` | `0.1.0rc4` built cleanly from `git archive` (`f78b044`, `917` files, wheel `642954` B / `208` files, sdist `837300` B) in Round 66. Not yet built for `0.1.0` (version not bumped). To prove: bump to `0.1.0`, export via `git archive HEAD`, build wheel and sdist with `python -m build --wheel --sdist`, and record sizes, SHA-256 values, and wheel file count. |
+| Install from the public wheel in a fresh environment | `NOT VERIFIED` | `REPORTED` | `v0.1.0rc4` wheel was downloaded from GitHub Release, checksum-matched, and installed with `--no-deps` (`inqoris --version` → `0.1.0rc4`) in Round 66. Not yet run for `0.1.0`. To prove: publish `v0.1.0`, download wheel + `SHA256SUMS.txt` into a clean temp folder, verify SHA-256, install into a fresh venv, and check imports and `inqoris --version`. |
+| Health endpoint with schema 32 | `NOT VERIFIED` | `REPORTED` | `0.1.0rc4` returned `200 {"status": "ok", "schema_version": 32}` on `/api/v1/health` in Round 66. Not yet run from a `0.1.0` install. To prove: start `create_server()` from the installed `0.1.0` wheel on a free local port with a fresh SQLite DB and verify `/api/v1/health` returns `200` with `schema_version: 32` and `Server: INQORISPlatform/0.1.0`. |
+| Full local suite | `TESTED` | `REPORTED` | Round 68 (`b900bf1`) recorded `Ran 2036 tests in 493.408s`, `OK (skipped=56)`, exit `0` (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`). Re-run on the final `0.1.0` commit after bumping the version for final release sign-off. |
+| Linux CI on 3.10 and 3.12 | `VERIFIED` | `BY COMMAND` | Confirmed in Round 70 via `gh run view 52101466263 --json status,conclusion,jobs` on `0ec6a07`: `test (3.10)` `completed` / `success` (`11:26:30Z`–`11:33:27Z`), `test (3.12)` `completed` / `success` (`11:26:43Z`–`11:32:09Z`). Prior run `52100494738` (`b0a3663`) also passed the OS-process rate limit test on both versions. Must re-pass on the final `0.1.0` commit before tagging. |
+| Browser end-to-end journey | `NOT VERIFIED` | `REPORTED` | Earlier rounds verified real headless Chrome passes on `0.1.0rc1`–`0.1.0rc3` (`scripts/e2e_journey.py`, `scripts/ui_check.mjs`, Rounds 35/37/39, and `scripts/investigation_ui_check.mjs` 7/7 `PASS` in Round 60). Not re-run in this round or on `0.1.0`. To prove: run all three scripts against the installed `0.1.0` wheel (note: Firefox, Safari, Edge, and mobile viewports remain untested). |
+| Documentation truth sweep | `VERIFIED` | `BY COMMAND` | Ran `git grep -n "1,973"` and `git grep -n "2026-12-26"` in Round 70. Updated current test-count statements in `README.md` (`109`, `165`, `228`) and `docs/GETTING_STARTED.md` (`59`) to `2,036` / `2026-12-27`; left historical `docs/BASELINE_ASSESSMENT_2026-12-26.md:62` and experiment CSV rows untouched. Draft `0.1.0` docs are explicitly marked unreleased. |
+| Secret scan of the tree and of the artifacts | `NOT VERIFIED` | `REPORTED` | Earlier push-readiness audits (Rounds 42–43) scanned `origin/main..HEAD` up to `0.1.0rc1` and redacted owner email and local paths from tracked docs. No fresh secret scan of commits since Round 43 or of built `0.1.0` wheel/sdist archives was run in this round. To prove: run bounded secret-pattern and PII checks across tracked files and inside the built `0.1.0` wheel and sdist archives before tagging. |
+| Known limitations list | `VERIFIED` | `BY SOURCE INSPECTION` | Full honest list written in `docs/RELEASE_NOTES_0.1.0.md` covering storage, secrets/KMS, key rotation, SMTP, TLS proxy, single-host rate limiter, sandbox disablement, unverified external backends, and test skips. |
+
+## Gate summary
+
+- `VERIFIED`: **3** (Linux CI on 3.10 and 3.12, documentation truth sweep, known limitations list)
+- `TESTED`: **1** (full local suite, reported from Round 68; re-run after `0.1.0` version bump)
+- `NOT VERIFIED`: **5** (clean export `0.1.0` build, public `0.1.0` wheel install, `0.1.0` `/api/v1/health` schema 32 check, `0.1.0` browser E2E journey, fresh secret scan of tree + artifacts)
+- `BLOCKED`: **0**
+
+## Needs owner approval before `2027-01-02` publication
+
+- Approving the version bump from `0.1.0rc4` to `0.1.0` and updating `README.md` / `CHANGELOG.md` from draft to released.
+- Re-running the clean build, smoke checks, fresh secret scan, browser E2E scripts, and CI gate on the final `0.1.0` commit.
+- Tagging `v0.1.0`, pushing to `origin/main`, and publishing the GitHub Release (and keeping the 428 untracked files out of git).
+- Any separate decision to install Docker, adopt Redis/multi-host rate limiting, configure KMS/Vault, test live SMTP/Groq/S3/PostgreSQL, or enable billing.

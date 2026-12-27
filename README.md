@@ -106,7 +106,7 @@ pip install -e .
 ```bash
 cd INQORIS
 export PYTHONPATH=src
-python -m unittest discover -s tests -t .          # 1,973 tests (56 skipped), last full run 2026-12-26
+python -m unittest discover -s tests -t .          # 2,036 tests (56 skipped), last full run 2026-12-27
 python -m inqoris list-tasks
 python -m inqoris run-task --task dev-balanced-00
 python -m inqoris run --splits dev --replicates 5
@@ -162,7 +162,7 @@ As of `2026-12-26` (`git ls-files` check):
 | `benchmarks/` | Benchmark definitions and harnesses |
 | `docs/` | User and contributor documentation |
 | `src/chaosmind/` | Core Python package |
-| `tests/` | 1,973 automated tests (`unittest`, standard library only; 56 skipped, last full run `2026-12-26`; dynamic fixture class is opt-in) |
+| `tests/` | 2,036 automated tests (`unittest`, standard library only; 56 skipped, last full run `2026-12-27`; dynamic fixture class is opt-in) |
 | `demos/` | Debugging, discovery and generalization demonstrations |
 | `examples/` | Reserved for runnable examples |
 | `plugins/` | Domain and model plugins |
@@ -225,9 +225,9 @@ cd INQORIS
 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
 
-Last full suite run (`2026-12-26`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`,
+Last full suite run (`2026-12-27`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`,
 `C:\Program Files\Git\usr\bin` on `PATH` for `openssl` in
-`tests.test_phase10_7c`): `Ran 1983 tests in 472.234s`, `OK (skipped=56)`.
+`tests.test_phase10_7c`): `Ran 2036 tests in 493.408s`, `OK (skipped=56)`.
 Skips include Docker integration tests (execution is disabled), Defects4J
 environment tests, optional environment setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests in

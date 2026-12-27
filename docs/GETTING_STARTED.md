@@ -56,8 +56,8 @@ Option A is enough. Option B also gives you the short `inqoris` command.
 python -m unittest discover -s tests -t .
 ```
 
-Last full suite run (`2026-12-26`, with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`
-and `openssl` on `PATH`): `Ran 1983 tests in 472.234s` and `OK (skipped=56)`
+Last full suite run (`2026-12-27`, with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`
+and `openssl` on `PATH`): `Ran 2036 tests in 493.408s` and `OK (skipped=56)`
 (Docker integration, Defects4J, optional setup, symlink-unavailable tests,
 and 18 dynamic repository-fixture tests that are skipped unless
 `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`). All tests are standard-library
