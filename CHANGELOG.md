@@ -1,10 +1,25 @@
 # Changelog
 
-`0.1.0rc3` is the next release candidate (not yet tagged or published).
-`0.1.0rc2` is the current published GitHub pre-release (superseding `0.1.0rc1`,
-which failed Linux CI). `2027-01-02` is the target public release date.
+`0.1.0rc4` is the current published GitHub pre-release (superseding `0.1.0rc3`,
+`0.1.0rc2`, and `0.1.0rc1`). `2027-01-02` is the target public release date.
 
-## 0.1.0rc3, 2026-12-27 (release candidate, not yet published)
+## 0.1.0rc4, 2026-12-27 (published pre-release)
+
+`v0.1.0rc3` (`2138685`) is superseded by `v0.1.0rc4`. For full details, CI
+evidence, and checksums, see
+[docs/RELEASE_NOTES_0.1.0rc4.md](docs/RELEASE_NOTES_0.1.0rc4.md).
+
+### Added
+- Replaced the server's per-process in-memory HTTP rate limiter with `SQLiteRateLimiter` (`src/chaosmind/collab/rate_limit.py`, wired in `src/chaosmind/collab/server.py`) backed by self-bootstrapping table `http_rate_limit_buckets` (schema stays `32`, wall-clock `time.time()` fixed windows, default `120` req / `60.0s`, hard cap `max_buckets=10_000`, fails open with warning on `sqlite3.Error`). Cross-process enforcement is proven with two independent `Database` connections to one SQLite file in one process, not two separate OS processes.
+
+### Changed
+- Bumped package and server version strings to `0.1.0rc4` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`).
+
+### Verification
+- Local full suite (`f78b044`): `Ran 2035 tests in 514.908s`, `OK (skipped=56)`, exit `0`.
+- GitHub Actions CI run `52098201191` on `b023ba7`: **`success`** on both `test (3.10)` and `test (3.12)`.
+
+## 0.1.0rc3, 2026-12-27 (published pre-release; superseded by 0.1.0rc4)
 
 ### Changed
 - Bumped package and server version strings to `0.1.0rc3` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`).

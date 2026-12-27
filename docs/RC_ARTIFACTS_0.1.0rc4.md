@@ -40,4 +40,17 @@
 ## Status
 
 - Wheel and sdist stay outside the repo and out of git.
-- Tag `v0.1.0rc4` and GitHub pre-release are published only after the CI run for this push passes on both Python 3.10 and 3.12.
+- Tag `v0.1.0rc4` and GitHub pre-release are published (see below).
+
+## Published release
+
+- **Release URL:** `https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc4` (`isPrerelease: true`)
+- **Tag object:** `01d19193f90141d4d77f357599530d64068916b2` (annotated `v0.1.0rc4`)
+- **Peeled tag commit:** `b023ba7` (`b023ba78f70deb1ebb1a53eb4df35b5376cab8bc`)
+- **GitHub Actions CI (run `52098201191` on `b023ba7`):**
+  - Overall: `completed` / **`success`**
+  - `test (3.10)`: `completed` / **`success`** (`2026-12-27T10:57:46Z`–`11:04:49Z`)
+  - `test (3.12)`: `completed` / **`success`** (`2026-12-27T10:57:45Z`–`11:04:37Z`)
+- **Uploaded assets:** `inqoris-0.1.0rc4-py3-none-any.whl` (`642954` B), `inqoris-0.1.0rc4.tar.gz` (`837300` B), `SHA256SUMS.txt` (`190` B)
+- **Download verification:** `SHA256SUMS.txt` `MATCH` (`b9c201a74b4590e1f16850a92a1a8ebbbdd8da9fdb69ccf4c00ee99b0f8d2347`), `inqoris --version` → `0.1.0rc4`
+- **Final state after Round 66:** `0` ahead / `0` behind `origin/main`
