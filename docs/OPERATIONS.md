@@ -607,6 +607,9 @@ plus current bucket row count), `sandbox` (`enabled`), and `email`
 (`transport` as `outbox` or `smtp`). These are counts only: no per-request
 telemetry and no history.
 
+The same numbers are shown on the signed-in status page at `GET /status`,
+which fetches `/api/metrics` with the session cookie and renders them.
+
 
 ## Backup and restore
 

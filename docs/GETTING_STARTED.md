@@ -226,6 +226,13 @@ node scripts/ui_check.mjs --cdp http://127.0.0.1:9222 --url http://127.0.0.1:800
 
 The script signs in, opens the Executions tab, fills the project field with the project id, clicks Refresh, prints the table HTML and row count, clicks Retry on a failed row, and exits non-zero if any step fails.
 
+## Platform status page
+
+Signed-in operators can open `GET /status` to read the counts from `/api/metrics`
+on one page: package and schema version, uptime, user, organization, project and
+workspace counts, pending verification tokens, execution counts by state, rate
+limiter backend and bucket count, sandbox flag, and email transport.
+
 ## Where to read next
 
 - [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) — the task model and the metrics in detail.

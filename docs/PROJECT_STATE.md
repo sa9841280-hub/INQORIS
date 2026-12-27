@@ -40,6 +40,7 @@
   - Round 85: added backup and restore CLI commands (`inqoris backup / restore`), added `tests/test_phase19_5_40_backup_restore.py` (5 tests); full suite `Ran 2061 tests in 622.244s`, `OK (skipped=56)`, exit `0`.  - Round 86: added `GET /api/v1/metrics` session-protected endpoint, added `tests/test_phase19_5_41_metrics.py` (4 tests); full suite `Ran 2065 tests in 698.615s`, `OK (skipped=56)`, exit `0`.
   - Round 87: bumped version to `0.1.0rc6`; prepared release notes and docs.
   - Round 88: added `inqoris init` and fixed doctor first-run reporting; added `tests/test_phase19_5_42_first_run.py` (5 tests).
+  - Round 89: added signed-in `/status` page rendering `/api/metrics`; added `tests/test_phase19_5_43_status_page.py` (4 tests).
 
   - Round 84: added full security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, strict CSP without `unsafe-inline`), added `CHAOSMIND_MAX_REQUEST_BYTES` request body limit (default 1 MiB, HTTP `413` over limit), added `tests/test_phase19_5_39_security_headers.py` (5 tests), updated `docs/OPERATIONS.md`; focused `22` neighbour tests passed, full suite `Ran 2056 tests in 536.012s`, `OK (skipped=56)`, exit `0`.
 - Owner approvals outstanding: multi-host/Redis rate-limiter decision, external sandbox/live model/billing decisions.
