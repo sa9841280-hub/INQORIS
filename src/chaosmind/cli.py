@@ -1051,6 +1051,186 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 
 
+
+def _db_path_from_args(args):
+    import os
+    return (getattr(args, "db", None)
+            or os.environ.get("CHAOSMIND_PLATFORM_DB")
+            or os.environ.get("CHAOSMIND_DB_PATH")
+            or "chaosmind_platform.db")
+
+
+def cmd_backup(args: argparse.Namespace) -> int:
+    import os
+    import sqlite3
+
+    from chaosmind.collab.migrations import MIGRATIONS
+
+    db_path = _db_path_from_args(args)
+    out_path = args.out
+    code_version = max(version for version, _, _ in MIGRATIONS)
+
+    if not os.path.exists(db_path):
+        print("backup failed: database file not found")
+        return 1
+    if os.path.exists(out_path) and not getattr(args, "force", False):
+        print("backup failed: output already exists")
+        return 1
+
+    try:
+        if os.path.exists(out_path) and getattr(args, "force", False):
+            os.remove(out_path)
+        src = sqlite3.connect(db_path)
+        try:
+            dst = sqlite3.connect(out_path)
+            try:
+                src.backup(dst)
+                dst.commit()
+                table_row = dst.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                    "AND name = 'schema_migrations'").fetchone()
+                if table_row is None:
+                    schema_version = 0
+                else:
+                    version_row = dst.execute(
+                        "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+                    ).fetchone()
+                    schema_version = int(version_row[0]) if version_row else 0
+            finally:
+                dst.close()
+        finally:
+            src.close()
+        size = os.path.getsize(out_path)
+        print("%s %d %d" % (out_path, size, schema_version))
+        return 0
+    except Exception:
+        try:
+            if os.path.exists(out_path):
+                os.remove(out_path)
+        except OSError:
+            pass
+        print("backup failed: %s" % type(Exception).__name__)
+        return 1
+
+
+def cmd_restore(args: argparse.Namespace) -> int:
+    import datetime
+    import os
+    import sqlite3
+
+    from chaosmind.collab.migrations import MIGRATIONS
+
+    db_path = _db_path_from_args(args)
+    from_path = args.from_path
+    code_version = max(version for version, _, _ in MIGRATIONS)
+
+    if not os.path.exists(from_path):
+        print("restore failed: source file not found")
+        return 1
+
+    try:
+        with open(from_path, "rb") as handle:
+            header = handle.read(16)
+    except OSError:
+        print("restore failed: cannot read source")
+        return 1
+    if header != b"SQLite format 3\x00":
+        print("restore failed: source is not a SQLite database")
+        return 1
+
+    try:
+        src = sqlite3.connect("file:%s?mode=ro" % from_path, uri=True)
+        try:
+            table_row = src.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'schema_migrations'").fetchone()
+            if table_row is None:
+                print("restore failed: source has no schema_migrations table")
+                return 1
+            version_row = src.execute(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+            ).fetchone()
+            source_version = int(version_row[0]) if version_row else 0
+        finally:
+            src.close()
+    except Exception:
+        print("restore failed: cannot read source schema")
+        return 1
+
+    if source_version != code_version:
+        print("restore failed: schema version %d does not match %d"
+              % (source_version, code_version))
+        return 1
+
+    has_tables = False
+    if os.path.exists(db_path):
+        try:
+            conn = sqlite3.connect(db_path)
+            try:
+                tables = conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' "
+                    "AND name NOT LIKE 'sqlite_%'").fetchall()
+                has_tables = bool(tables)
+            finally:
+                conn.close()
+        except Exception:
+            has_tables = False
+
+    if has_tables and not getattr(args, "force", False):
+        print("restore failed: target database already has tables")
+        return 1
+
+    safety_copy = None
+    if has_tables and getattr(args, "force", False):
+        timestamp = datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y%m%dT%H%M%SZ")
+        safety_copy = "%s.pre-restore-%s" % (db_path, timestamp)
+        try:
+            src_conn = sqlite3.connect(db_path)
+            try:
+                dst_conn = sqlite3.connect(safety_copy)
+                try:
+                    src_conn.backup(dst_conn)
+                    dst_conn.commit()
+                finally:
+                    dst_conn.close()
+            finally:
+                src_conn.close()
+        except Exception:
+            print("restore failed: cannot write safety copy")
+            return 1
+
+    # Replace the target file.
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        path = db_path + suffix
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                print("restore failed: cannot remove target")
+                return 1
+
+    try:
+        src_conn = sqlite3.connect("file:%s?mode=ro" % from_path, uri=True)
+        try:
+            dst_conn = sqlite3.connect(db_path)
+            try:
+                src_conn.backup(dst_conn)
+                dst_conn.commit()
+            finally:
+                dst_conn.close()
+        finally:
+            src_conn.close()
+    except Exception:
+        print("restore failed: cannot restore")
+        return 1
+
+    safety_text = safety_copy if safety_copy is not None else "-"
+    print("%s %d %s" % (db_path, code_version, safety_text))
+    return 0
+
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inqoris",
@@ -1204,6 +1384,26 @@ def build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument("--db", default=None,
                                help="Platform SQLite database path.")
     doctor_parser.set_defaults(func=cmd_doctor)
+
+    backup_parser = subparsers.add_parser(
+        "backup", help="Back up the platform database to a file.")
+    backup_parser.add_argument("--out", required=True,
+                              help="Output file path.")
+    backup_parser.add_argument("--db", default=None,
+                              help="Platform SQLite database path.")
+    backup_parser.add_argument("--force", action="store_true",
+                              help="Overwrite an existing output file.")
+    backup_parser.set_defaults(func=cmd_backup)
+
+    restore_parser = subparsers.add_parser(
+        "restore", help="Restore the platform database from a backup file.")
+    restore_parser.add_argument("--from", dest="from_path", required=True,
+                               help="Source backup file path.")
+    restore_parser.add_argument("--db", default=None,
+                               help="Platform SQLite database path.")
+    restore_parser.add_argument("--force", action="store_true",
+                               help="Overwrite an existing target database.")
+    restore_parser.set_defaults(func=cmd_restore)
 
     experiment_parser = subparsers.add_parser(
         "experiment",
