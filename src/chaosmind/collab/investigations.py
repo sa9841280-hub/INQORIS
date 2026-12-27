@@ -14,7 +14,48 @@ from .errors import (
     ValidationError,
 )
 from .investigation_model import lifecycle_status_pair
-from .security import MAX_TEXT_CHARS, clean_text
+from .security import MAX_METADATA_BYTES, MAX_TEXT_CHARS, clean_text
+
+_ALLOWED_FINDING_SEVERITIES = ("info", "low", "medium", "high", "critical")
+
+
+def _ensure_manual_evidence_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS investigation_manual_evidence ("
+        "id TEXT PRIMARY KEY, "
+        "investigation_id TEXT NOT NULL, "
+        "project_id TEXT NOT NULL, "
+        "author_id TEXT NOT NULL, "
+        "evidence_type TEXT NOT NULL DEFAULT 'note', "
+        "summary TEXT NOT NULL, "
+        "detail_json TEXT NOT NULL DEFAULT '{}', "
+        "source_ref TEXT, "
+        "created_at TEXT NOT NULL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_inv_manual_evidence_inv "
+        "ON investigation_manual_evidence(investigation_id)"
+    )
+
+
+def _ensure_manual_findings_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS investigation_manual_findings ("
+        "id TEXT PRIMARY KEY, "
+        "investigation_id TEXT NOT NULL, "
+        "project_id TEXT NOT NULL, "
+        "author_id TEXT NOT NULL, "
+        "finding_type TEXT NOT NULL DEFAULT 'observation', "
+        "severity TEXT NOT NULL DEFAULT 'info', "
+        "summary TEXT NOT NULL, "
+        "evidence_refs_json TEXT NOT NULL DEFAULT '[]', "
+        "detail_json TEXT NOT NULL DEFAULT '{}', "
+        "created_at TEXT NOT NULL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_inv_manual_findings_inv "
+        "ON investigation_manual_findings(investigation_id)"
+    )
 
 
 class InvestigationMixin:
@@ -75,6 +116,28 @@ class InvestigationMixin:
             payload = self._json_load(row["evidence_json"], {}) or {}
             evidence = payload.get("evidence", {}) if isinstance(payload, dict) else {}
             final = payload.get("final", {}) if isinstance(payload, dict) else {}
+            _ensure_manual_evidence_table(conn)
+            manual_rows = conn.execute(
+                "SELECT * FROM investigation_manual_evidence "
+                "WHERE investigation_id = ? ORDER BY created_at ASC, rowid ASC",
+                (row["id"],),
+            ).fetchall()
+            manual_evidence = [
+                {
+                    "id": r["id"],
+                    "investigation_id": r["investigation_id"],
+                    "project_id": r["project_id"],
+                    "author_id": r["author_id"],
+                    "author": self._user_brief(conn, r["author_id"]),
+                    "evidence_type": r["evidence_type"],
+                    "summary": r["summary"],
+                    "detail": self._json_load(r["detail_json"], {}),
+                    "source_ref": r["source_ref"],
+                    "source": "manual",
+                    "created_at": r["created_at"],
+                }
+                for r in manual_rows
+            ]
             return {
                 "investigation_id": row["id"],
                 "project_id": row["project_id"],
@@ -83,6 +146,8 @@ class InvestigationMixin:
                 "validation_status": row["validation_status"],
                 "evidence": evidence,
                 "final": final,
+                "manual_evidence": manual_evidence,
+                "manual_evidence_count": len(manual_evidence),
                 "provenance": {
                     "source": "investigation_record",
                     "investigation_id": row["id"],
@@ -91,8 +156,8 @@ class InvestigationMixin:
                     "initiator": self._user_brief(conn, row["initiator_id"]),
                     "recorded_at": row["updated_at"],
                     "config": self._json_load(row["config_json"], {}),
-                    "note": ("Evidence recorded by the domain run. It is not "
-                             "re-evaluated when it is read."),
+                    "note": ("Evidence recorded by the domain run plus any "
+                             "manual entries stored in investigation_manual_evidence."),
                 },
             }
 
@@ -112,31 +177,139 @@ class InvestigationMixin:
         return row
 
     def add_evidence(self, actor_id: Optional[str],
-                     investigation_id: str) -> Dict[str, Any]:
-        """Refuse manual investigation evidence after auth and scope checks."""
+                     investigation_id: str,
+                     summary: Any = None,
+                     evidence_type: Any = "note",
+                     detail: Any = None,
+                     source_ref: Any = None) -> Dict[str, Any]:
+        """Record a manual evidence entry on an investigation."""
         with self.db.transaction() as conn:
-            self._require_investigation_access(
+            row = self._require_investigation_access(
                 conn, investigation_id, actor_id, role="contributor")
-        raise PlatformError(
-            "Investigation evidence is recorded by the domain run; manual "
-            "investigation evidence is not supported in this build. Link "
-            "existing items via POST /api/v1/investigations/{id}/refs.",
-            code="capability_unavailable",
-            status=422,
-        )
+            clean_summary = clean_text(summary, "summary", max_length=2000)
+            clean_type = clean_text(evidence_type, "evidence_type", max_length=64)
+            clean_source_ref = (
+                None if source_ref is None
+                else clean_text(source_ref, "source_ref", max_length=512,
+                                allow_empty=True) or None
+            )
+            if detail is None:
+                detail_obj: Dict[str, Any] = {}
+            elif isinstance(detail, dict):
+                detail_obj = detail
+            else:
+                raise ValidationError("detail must be a JSON object")
+            try:
+                detail_json = json.dumps(detail_obj, sort_keys=True, default=str)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("detail must be JSON serializable") from exc
+            if len(detail_json.encode("utf-8")) > MAX_METADATA_BYTES:
+                raise ValidationError("detail exceeds maximum size")
+            _ensure_manual_evidence_table(conn)
+            entry_id = self.new_id()
+            now = self.now_iso()
+            conn.execute(
+                "INSERT INTO investigation_manual_evidence "
+                "(id, investigation_id, project_id, author_id, evidence_type, "
+                "summary, detail_json, source_ref, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (entry_id, row["id"], row["project_id"], actor_id, clean_type,
+                 clean_summary, detail_json, clean_source_ref, now),
+            )
+            self._activity(
+                conn, actor_id, "investigation.evidence_added",
+                project_id=row["project_id"],
+                target_type="investigation", target_id=row["id"],
+                summary="added manual evidence",
+            )
+            return {
+                "id": entry_id,
+                "investigation_id": row["id"],
+                "project_id": row["project_id"],
+                "author_id": actor_id,
+                "author": self._user_brief(conn, actor_id),
+                "evidence_type": clean_type,
+                "summary": clean_summary,
+                "detail": detail_obj,
+                "source_ref": clean_source_ref,
+                "source": "manual",
+                "created_at": now,
+            }
 
     def add_finding(self, actor_id: Optional[str],
-                    investigation_id: str) -> Dict[str, Any]:
-        """Refuse manual investigation findings after auth and scope checks."""
+                    investigation_id: str,
+                    summary: Any = None,
+                    finding_type: Any = "observation",
+                    severity: Any = "info",
+                    evidence_refs: Any = None,
+                    detail: Any = None) -> Dict[str, Any]:
+        """Record a manual finding entry on an investigation."""
         with self.db.transaction() as conn:
-            self._require_investigation_access(
+            row = self._require_investigation_access(
                 conn, investigation_id, actor_id, role="contributor")
-        raise PlatformError(
-            "Investigations report findings through synthesis; manual "
-            "investigation findings are not supported in this build.",
-            code="capability_unavailable",
-            status=422,
-        )
+            clean_summary = clean_text(summary, "summary", max_length=2000)
+            clean_type = clean_text(finding_type, "finding_type", max_length=64)
+            if not isinstance(severity, str):
+                raise ValidationError(
+                    "severity must be one of: " + ", ".join(_ALLOWED_FINDING_SEVERITIES))
+            norm_severity = severity.strip().lower()
+            if norm_severity not in _ALLOWED_FINDING_SEVERITIES:
+                raise ValidationError(
+                    "severity must be one of: " + ", ".join(_ALLOWED_FINDING_SEVERITIES))
+            if evidence_refs is None:
+                clean_refs: List[str] = []
+            elif isinstance(evidence_refs, list):
+                clean_refs = []
+                for item in evidence_refs:
+                    if not isinstance(item, str) or not item.strip():
+                        raise ValidationError("evidence_refs entries must be non-empty strings")
+                    clean_refs.append(item.strip()[:256])
+            else:
+                raise ValidationError("evidence_refs must be a list of strings")
+            if detail is None:
+                detail_obj: Dict[str, Any] = {}
+            elif isinstance(detail, dict):
+                detail_obj = detail
+            else:
+                raise ValidationError("detail must be a JSON object")
+            try:
+                detail_json = json.dumps(detail_obj, sort_keys=True, default=str)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("detail must be JSON serializable") from exc
+            if len(detail_json.encode("utf-8")) > MAX_METADATA_BYTES:
+                raise ValidationError("detail exceeds maximum size")
+            refs_json = json.dumps(clean_refs)
+            _ensure_manual_findings_table(conn)
+            entry_id = self.new_id()
+            now = self.now_iso()
+            conn.execute(
+                "INSERT INTO investigation_manual_findings "
+                "(id, investigation_id, project_id, author_id, finding_type, "
+                "severity, summary, evidence_refs_json, detail_json, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (entry_id, row["id"], row["project_id"], actor_id, clean_type,
+                 norm_severity, clean_summary, refs_json, detail_json, now),
+            )
+            self._activity(
+                conn, actor_id, "investigation.finding_added",
+                project_id=row["project_id"],
+                target_type="investigation", target_id=row["id"],
+                summary="added manual finding",
+            )
+            return {
+                "id": entry_id,
+                "investigation_id": row["id"],
+                "project_id": row["project_id"],
+                "author_id": actor_id,
+                "author": self._user_brief(conn, actor_id),
+                "finding_type": clean_type,
+                "severity": norm_severity,
+                "summary": clean_summary,
+                "evidence_refs": clean_refs,
+                "detail": detail_obj,
+                "source": "manual",
+                "created_at": now,
+            }
 
     def list_findings(self, actor_id: Optional[str],
                       investigation_id: str) -> Dict[str, Any]:
@@ -220,6 +393,26 @@ class InvestigationMixin:
                     "source": "investigation_record",
                 })
 
+            _ensure_manual_findings_table(conn)
+            manual_rows = conn.execute(
+                "SELECT * FROM investigation_manual_findings "
+                "WHERE investigation_id = ? ORDER BY created_at ASC, rowid ASC",
+                (row["id"],),
+            ).fetchall()
+            for r in manual_rows:
+                findings.append({
+                    "id": r["id"],
+                    "finding_type": r["finding_type"],
+                    "severity": r["severity"],
+                    "summary": r["summary"],
+                    "author_id": r["author_id"],
+                    "author": self._user_brief(conn, r["author_id"]),
+                    "evidence_refs": self._json_load(r["evidence_refs_json"], []),
+                    "detail": self._json_load(r["detail_json"], {}),
+                    "source": "manual",
+                    "created_at": r["created_at"],
+                })
+
             return {
                 "investigation_id": row["id"],
                 "project_id": row["project_id"],
@@ -228,6 +421,7 @@ class InvestigationMixin:
                 "validation_status": row["validation_status"],
                 "findings": findings,
                 "count": len(findings),
+                "manual_count": len(manual_rows),
                 "provenance": {
                     "source": "investigation_record",
                     "investigation_id": row["id"],
@@ -236,9 +430,9 @@ class InvestigationMixin:
                     "initiator": self._user_brief(conn, row["initiator_id"]),
                     "recorded_at": row["updated_at"],
                     "note": (
-                        "Findings synthesized from the stored investigation "
-                        "record. Manual finding creation via POST remains "
-                        "unsupported."
+                        "Findings combine run-synthesized entries "
+                        "(source='investigation_record') and durable manual "
+                        "entries (source='manual')."
                     ),
                 },
             }

@@ -261,7 +261,7 @@ class OpenApiContractTests(unittest.TestCase):
         inv_id = json.loads(inv_body)["id"]
         return inv_id, owner["token"], viewer["token"], outsider["token"]
 
-    def test_investigation_add_evidence_refuses_with_422_and_checks_scope(self):
+    def test_investigation_add_evidence_stores_entry_and_checks_scope(self):
         tmp = tempfile.TemporaryDirectory(prefix="p16inv1")
         svc = _service(tmp.name)
         try:
@@ -281,19 +281,19 @@ class OpenApiContractTests(unittest.TestCase):
                                  data={"summary": "x"})
             self.assertEqual(403, st)
             self.assertNotEqual(501, st)
-            # Owner/contributor -> honest 422 capability_unavailable
+            # Owner/contributor -> 201 with durable manual evidence entry
             st, _h, body = _call(api, "POST", path, token=owner_tok,
-                                 data={"summary": "x"})
-            self.assertEqual(422, st, body)
-            self.assertNotEqual(501, st)
-            err = json.loads(body)["error"]
-            self.assertEqual("capability_unavailable", err["code"])
-            self.assertIn("not supported", err["message"].lower())
+                                 data={"summary": "manual evidence item"})
+            self.assertEqual(201, st, body)
+            created = json.loads(body)
+            self.assertEqual(inv_id, created["investigation_id"])
+            self.assertEqual("manual evidence item", created["summary"])
+            self.assertEqual("manual", created["source"])
         finally:
             svc.close()
             tmp.cleanup()
 
-    def test_investigation_add_finding_refuses_with_422_and_checks_scope(self):
+    def test_investigation_add_finding_stores_entry_and_checks_scope(self):
         tmp = tempfile.TemporaryDirectory(prefix="p16inv2")
         svc = _service(tmp.name)
         try:
@@ -311,12 +311,14 @@ class OpenApiContractTests(unittest.TestCase):
             self.assertEqual(403, st)
             self.assertNotEqual(501, st)
             st, _h, body = _call(api, "POST", path, token=owner_tok,
-                                 data={"summary": "x"})
-            self.assertEqual(422, st, body)
-            self.assertNotEqual(501, st)
-            err = json.loads(body)["error"]
-            self.assertEqual("capability_unavailable", err["code"])
-            self.assertIn("not supported", err["message"].lower())
+                                 data={"summary": "manual finding item",
+                                       "severity": "high"})
+            self.assertEqual(201, st, body)
+            created = json.loads(body)
+            self.assertEqual(inv_id, created["investigation_id"])
+            self.assertEqual("manual finding item", created["summary"])
+            self.assertEqual("high", created["severity"])
+            self.assertEqual("manual", created["source"])
         finally:
             svc.close()
             tmp.cleanup()

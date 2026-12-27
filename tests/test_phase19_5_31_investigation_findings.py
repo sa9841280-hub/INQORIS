@@ -108,18 +108,101 @@ class InvestigationFindingsTests(unittest.TestCase):
         st, _h, body = _call(self.api, "GET", self.path)
         self.assertEqual(401, st, body)
 
-    def test_04_other_two_write_routes_remain_capability_unavailable(self):
-        for path in (
-            "/api/v1/investigations/%s/evidence" % self.inv_id,
-            "/api/v1/investigations/%s/findings" % self.inv_id,
+    def test_04_manual_evidence_and_findings_roundtrip_and_persist_restart(self):
+        ev_path = "/api/v1/investigations/%s/evidence" % self.inv_id
+        fd_path = "/api/v1/investigations/%s/findings" % self.inv_id
+
+        # Auth and permission checks on both POST routes.
+        for path in (ev_path, fd_path):
+            st, _h, _b = _call(self.api, "POST", path, data={"summary": "x"})
+            self.assertEqual(401, st)
+            st, _h, _b = _call(self.api, "POST", path, token=self.outsider_tok,
+                               data={"summary": "x"})
+            self.assertEqual(404, st)
+            st, _h, _b = _call(self.api, "POST", path, token=self.viewer_tok,
+                               data={"summary": "x"})
+            self.assertEqual(403, st)
+
+        # Validation rejects bad bodies with 400 validation_error.
+        for bad_ev in ({}, {"summary": "   "}, {"summary": "ok", "detail": ["not-obj"]}):
+            st, _h, body = _call(self.api, "POST", ev_path, token=self.owner_tok,
+                                 data=bad_ev)
+            self.assertEqual(400, st, body)
+        for bad_fd in (
+            {},
+            {"summary": "ok", "severity": "extreme"},
+            {"summary": "ok", "evidence_refs": "not-a-list"},
+            {"summary": "ok", "detail": "not-an-object"},
         ):
-            st, _h, body = _call(
-                self.api, "POST", path,
-                token=self.owner_tok, data={"summary": "manual"},
-            )
-            self.assertEqual(422, st, body)
-            self.assertEqual(json.loads(body)["error"]["code"],
-                             "capability_unavailable")
+            st, _h, body = _call(self.api, "POST", fd_path, token=self.owner_tok,
+                                 data=bad_fd)
+            self.assertEqual(400, st, body)
+
+        # Write real manual evidence and read back via GET /evidence.
+        st, _h, body = _call(
+            self.api, "POST", ev_path, token=self.owner_tok,
+            data={
+                "summary": "Captured stack trace from repro",
+                "evidence_type": "log",
+                "source_ref": "logs/repro.txt",
+                "detail": {"line": 42},
+            },
+        )
+        self.assertEqual(201, st, body)
+        ev = json.loads(body)
+        self.assertEqual(ev["source"], "manual")
+        self.assertEqual(ev["evidence_type"], "log")
+        self.assertEqual(ev["source_ref"], "logs/repro.txt")
+
+        # Write real manual finding referencing the evidence entry.
+        st, _h, body = _call(
+            self.api, "POST", fd_path, token=self.owner_tok,
+            data={
+                "summary": "Null guard missing before dereference",
+                "finding_type": "defect",
+                "severity": "HIGH",
+                "evidence_refs": [ev["id"]],
+                "detail": {"file": "app.py"},
+            },
+        )
+        self.assertEqual(201, st, body)
+        fd = json.loads(body)
+        self.assertEqual(fd["source"], "manual")
+        self.assertEqual(fd["severity"], "high")
+        self.assertEqual(fd["evidence_refs"], [ev["id"]])
+
+        # Close and reopen PlatformService to prove durability across restart.
+        db_path = os.path.join(self.tmp.name, "platform.db")
+        storage_dir = os.path.join(self.tmp.name, "uploads")
+        self.svc.close()
+        svc2 = PlatformService(db_path=db_path, storage_dir=storage_dir)
+        self.addCleanup(svc2.close)
+        api2 = PlatformAPI(svc2)
+
+        st, _h, ebody = _call(api2, "GET", ev_path, token=self.viewer_tok)
+        self.assertEqual(200, st, ebody)
+        edata = json.loads(ebody)
+        self.assertEqual(edata["manual_evidence_count"], 1)
+        self.assertEqual(edata["manual_evidence"][0]["id"], ev["id"])
+        self.assertEqual(edata["manual_evidence"][0]["summary"],
+                         "Captured stack trace from repro")
+        self.assertEqual(edata["manual_evidence"][0]["source"], "manual")
+
+        st, _h, fbody = _call(api2, "GET", fd_path, token=self.viewer_tok)
+        self.assertEqual(200, st, fbody)
+        fdata = json.loads(fbody)
+        self.assertEqual(fdata["manual_count"], 1)
+        self.assertEqual(fdata["count"], len(fdata["findings"]))
+        sources = {f["source"] for f in fdata["findings"]}
+        self.assertIn("investigation_record", sources)
+        self.assertIn("manual", sources)
+        manual_items = [f for f in fdata["findings"] if f["source"] == "manual"]
+        self.assertEqual(len(manual_items), 1)
+        self.assertEqual(manual_items[0]["id"], fd["id"])
+        self.assertEqual(manual_items[0]["summary"],
+                         "Null guard missing before dereference")
+        self.assertEqual(manual_items[0]["severity"], "high")
+        self.assertEqual(manual_items[0]["evidence_refs"], [ev["id"]])
 
 
 if __name__ == "__main__":
