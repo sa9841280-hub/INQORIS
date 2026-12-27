@@ -49,7 +49,17 @@ Installed via `pip install --no-deps inqoris-0.1.0rc1-py3-none-any.whl` (`INSTAL
 | Server `/` | **PASS** | `200` HTML workspace page |
 | `scripts/e2e_journey.py` (isolated copy, no `src/` sibling) | **PASS** | `E2E_EXIT:0` — register, login, create project, list 4 operations, create & run `workflow.code.review`, 2 steps succeeded (`review`, `report`), 1 high finding `cross_file_call_binding` at `app.py:4`, report written and verified |
 
+## Published pre-release (Round 46)
+
+- **Release URL:** `https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc1`
+- **State:** `isPrerelease: true` (annotated tag `v0.1.0rc1` pointing to `3f8af34`)
+- **Uploaded assets:**
+  - `inqoris-0.1.0rc1-py3-none-any.whl` (`635588` B, `sha256:922958d7cc713647a88c68503462ec08106e76535fdb085a762ffea6f4abb0e6`)
+  - `inqoris-0.1.0rc1.tar.gz` (`823185` B, `sha256:9e195fb20886ea07e9ae94d29e525997a4ff35354d4a36a9b9dcf94a7208094f`)
+  - `SHA256SUMS.txt` (`190` B, `sha256:743743aa640e07b65e547f1e86d92c9321fed865480e9c42d0fc86e435ffcddd`)
+- **CI (`3f8af34`):** `in_progress` — workflow `tests`, run `52058977172`, `main` `push`, started `2026-12-27T04:49:53Z` (`1m50s` elapsed when checked; not waited on)
+- **Local docs note:** This Round 46 update commit stays local and is not pushed.
+
 ## Status
 
-- No push, no tag, no code or test changes.
-- Wheel and sdist remain outside the repo and out of git.
+- Wheel and sdist remain outside the repo and out of git; published copies are attached to the GitHub pre-release above.
