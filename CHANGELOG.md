@@ -14,7 +14,7 @@ published pre-release. See
 - **CI & compatibility:** Installed `.[crypto]` extra in GitHub Actions, added Python 3.10 `pyproject.toml` fallback, and fixed Linux symlink handling with `O_NOFOLLOW`.
 - **Security:** Sealed `user_mfa` and HMAC `extension_trusted_signers` secrets at rest using Fernet (`cryptography` required; custom fallback removed; loud missing-library and key-change errors).
 - **Investigations & UI:** Made manual evidence and manual findings routes durable and live (schema stays `32`, zero `capability_unavailable` routes left) with browser-verified workspace forms.
-- **Rate limiting & tests:** Switched `create_server()` to `SQLiteRateLimiter` (single-host cross-process, `max_buckets=10_000`, fail-open on `sqlite3.Error`), proven across two real OS child processes (`tests/test_phase19_5_32_rate_limit_os_processes.py`); `2,036` tests (`OK (skipped=56)`).
+- **Rate limiting & tests:** Switched `create_server()` to `SQLiteRateLimiter` (single-host cross-process, `max_buckets=10_000`, fail-open on `sqlite3.Error`), proven across two real OS child processes (`tests/test_phase19_5_32_rate_limit_os_processes.py`); `2,039` tests (`OK (skipped=56)`).
 
 ## 0.1.0rc4, 2026-12-27 (published pre-release)
 

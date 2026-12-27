@@ -54,8 +54,8 @@ Set `INQORIS_SECRET_MASTER_KEY` in the environment before enrolling TOTP MFA or 
 - Added both connection-level (`tests/test_phase19_5_31_durable_rate_limit.py`) and real two-OS-process (`tests/test_phase19_5_32_rate_limit_os_processes.py`) proofs; verified on Windows and Linux CI (Python 3.10 and 3.12).
 
 ### Verification and documentation
-- Updated current test counts to `2,036` tests (`OK (skipped=56)`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`) across `README.md`, `docs/GETTING_STARTED.md`, and `docs/PROJECT_STATE.md`.
-- Latest Linux CI run prior to `0.1.0` bump: `52101466263` (`0ec6a07`) passed on both `test (3.10)` and `test (3.12)`.
+- Updated current test counts to `2,039` tests (`OK (skipped=56)`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`) across `README.md`, `docs/PROJECT_STATE.md`, `docs/RC_CHECKLIST_0.1.0.md`, and `CHANGELOG.md`.
+- Latest Linux CI run prior to `0.1.0` bump: `52107319767` (`01f0efc`) passed on both `test (3.10)` and `test (3.12)`.
 
 ## Known limitations
 
