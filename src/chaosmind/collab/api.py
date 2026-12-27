@@ -424,7 +424,7 @@ class PlatformAPI:
         r = self._route
         r("GET", r"/api/health", "none", self._h_health)
         r("GET", r"/api/ready", "none", self._h_ready)
-        r("GET", r"/api/metrics", "none", self._h_metrics)
+        r("GET", r"/api/metrics", "required", self._h_metrics)
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/models", "none", self._h_models)
         r("POST", r"/api/auth/register", "none", self._h_register)
@@ -1087,6 +1087,91 @@ class PlatformAPI:
     def _h_health(self, ctx):
         return 200, {"status": "ok", "schema_version": self.service.db.schema_version()}
 
+    def _h_metrics(self, ctx):
+        import os
+        import time
+
+        import chaosmind
+        from chaosmind.collab.server import _SERVER_START_TIME
+
+        conn = self.service.db.connect()
+        try:
+            def table_exists(name):
+                row = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                    "AND name = ?", (name,)).fetchone()
+                return row is not None
+
+            def count_table(name):
+                if not table_exists(name):
+                    return 0
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM %s" % name).fetchone()
+                return int(row[0]) if row else 0
+
+            database = {
+                "users": count_table("users"),
+                "organizations": count_table("organizations"),
+                "projects": count_table("projects"),
+                "workspaces": count_table("workspaces"),
+            }
+
+            executions = {}
+            if table_exists("workflow_executions"):
+                for row in conn.execute(
+                        "SELECT status, COUNT(*) FROM workflow_executions "
+                        "GROUP BY status"):
+                    executions[str(row[0])] = int(row[1])
+            database["executions"] = executions
+
+            if table_exists("email_verification_tokens"):
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM email_verification_tokens "
+                    "WHERE used_at IS NULL").fetchone()
+                database["verification_tokens_pending"] = (
+                    int(row[0]) if row else 0)
+            if table_exists("user_mfa"):
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM user_mfa "
+                    "WHERE secret IS NOT NULL AND secret <> ''").fetchone()
+                database["mfa_enrolled_users"] = int(row[0]) if row else 0
+        finally:
+            pass
+
+        rate_limiter = self.rate_limiter
+        backend = "sqlite" if type(rate_limiter).__name__ == "SQLiteRateLimiter" else "memory"
+        if backend == "sqlite":
+            try:
+                rl_conn = rate_limiter.db.connect() if hasattr(rate_limiter, "db") else None
+                if rl_conn is not None:
+                    row = rl_conn.execute(
+                        "SELECT COUNT(*) FROM http_rate_limit_buckets"
+                    ).fetchone()
+                    bucket_count = int(row[0]) if row else 0
+                else:
+                    bucket_count = 0
+            except Exception:
+                bucket_count = 0
+        else:
+            bucket_count = len(getattr(rate_limiter, "_buckets", {}) or {})
+
+        transport = os.environ.get("CHAOSMIND_MAIL_TRANSPORT", "outbox").strip().lower()
+        if not transport:
+            transport = "outbox"
+
+        return 200, {
+            "schema_version": self.service.db.schema_version(),
+            "package_version": chaosmind.__version__,
+            "uptime_seconds": round(time.time() - _SERVER_START_TIME, 3),
+            "database": database,
+            "rate_limiter": {
+                "backend": backend,
+                "bucket_count": bucket_count,
+            },
+            "sandbox": {"enabled": False},
+            "email": {"transport": transport},
+        }
+
     def _h_domains(self, ctx):
         return 200, {"domains": list_domains()}
 
@@ -1687,11 +1772,12 @@ class PlatformAPI:
             target = urllib.parse.urlunsplit(
                 ("", "", resolution.path, parsed.query, ""))
         status, out_headers, out_body = self._dispatch(
-            method, target, headers=headers, body=body, client_ip=client_ip)
+            method, target, headers=headers, body=body, client_ip=client_ip,
+            original_path=path)
         out_headers[VERSION_HEADER] = API_VERSION
         return status, out_headers, out_body
 
-    def _dispatch(self, method, path, headers=None, body=None, client_ip=None):
+    def _dispatch(self, method, path, headers=None, body=None, client_ip=None, original_path=None):
         headers = headers or {}
         if self.rate_limiter is not None:
             key = (client_ip or "unknown") + ":" + method.upper() + ":" + path.split("?")[0]
@@ -1784,6 +1870,8 @@ class PlatformAPI:
                 "headers": headers,
                 "body": raw_body,
                 "content_type": content_type,
+                "token": token,
+                "path": original_path if original_path is not None else path,
             }
             try:
                 result = handler(ctx)

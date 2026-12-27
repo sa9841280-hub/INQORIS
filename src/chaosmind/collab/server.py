@@ -260,3 +260,5 @@ def serve(db_path: str = "chaosmind_platform.db",
             transport_server.shutdown()
             transport_server.server_close()
         svc.close()
+
+_SERVER_START_TIME = time.time()

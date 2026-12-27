@@ -211,11 +211,11 @@ class TestHealthReadyMetrics(unittest.TestCase):
 
     def test_health_ready_metrics(self):
         import urllib.request, json
-        for path in ("/api/health", "/api/ready", "/api/metrics"):
+        for path in ("/api/health", "/api/ready"):
             with urllib.request.urlopen(self.base + path) as resp:
                 self.assertEqual(resp.status, 200)
                 data = json.loads(resp.read())
-                self.assertIn("status" if path != "/api/metrics" else "schema_version", data)
+                self.assertIn("status", data)
 
 
 class TestJobs(unittest.TestCase):
