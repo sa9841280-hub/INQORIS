@@ -15,7 +15,8 @@
     replyTo: null,
     domains: [],
     artifactVersions: {},
-    mfaChallenge: null
+    mfaChallenge: null,
+    pendingAuthSession: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -133,9 +134,35 @@
     $("mfa-login-code").focus();
   }
 
+  function resetVerifyEmail() {
+    state.pendingAuthSession = null;
+    if ($("verify-email-form")) {
+      $("verify-email-form").reset();
+      $("verify-email-form").classList.add("hidden");
+    }
+    if ($("verify-email-error")) $("verify-email-error").textContent = "";
+    if ($("verify-email-notice")) {
+      $("verify-email-notice").textContent =
+        "Paste the verification code or token from your verification email to verify your address.";
+    }
+  }
+
+  function showVerifyEmail(noticeText, pendingSession) {
+    state.pendingAuthSession = pendingSession || null;
+    if ($("verify-email-error")) $("verify-email-error").textContent = "";
+    if ($("verify-email-token")) $("verify-email-token").value = "";
+    if ($("verify-email-notice")) {
+      $("verify-email-notice").textContent = noticeText ||
+        "Paste the verification code or token from your verification email to verify your address.";
+    }
+    if ($("verify-email-form")) $("verify-email-form").classList.remove("hidden");
+    if ($("verify-email-token")) $("verify-email-token").focus();
+  }
+
   function showAuth() {
     clearMfaSecrets();
     resetMfaLogin();
+    resetVerifyEmail();
     $("auth-panel").classList.remove("hidden");
     $("app-panel").classList.add("hidden");
     $("logout-btn").classList.add("hidden");
@@ -257,8 +284,68 @@
         display_name: fd.get("display_name") || undefined,
         password: fd.get("password")
       }
-    }).then(setSession).catch(function (err) { $("register-error").textContent = err.message; });
+    }).then(function (data) {
+      e.target.reset();
+      var ev = data && data.email_verification;
+      var notice;
+      if (ev && ev.verification_sent) {
+        notice = "Account created. A verification email was sent. Paste the verification token below to verify your email.";
+      } else {
+        notice = "Account created, but the verification email could not be sent (" +
+          ((ev && ev.delivery_error) || "mail transport unavailable") +
+          "). Paste your verification token below if you receive one, or sign in later.";
+      }
+      showVerifyEmail(notice, data);
+    }).catch(function (err) { $("register-error").textContent = err.message; });
   });
+
+  if ($("open-verify-email-link")) {
+    $("open-verify-email-link").addEventListener("click", function (e) {
+      e.preventDefault();
+      showVerifyEmail(
+        "Paste the verification code or token from your verification email to verify your address.",
+        null
+      );
+    });
+  }
+
+  if ($("verify-email-cancel")) {
+    $("verify-email-cancel").addEventListener("click", function () {
+      resetVerifyEmail();
+    });
+  }
+
+  if ($("verify-email-form")) {
+    $("verify-email-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("verify-email-error");
+      msg.textContent = "";
+      var token = ($("verify-email-token").value || "").trim();
+      if (!token) {
+        msg.textContent = "Enter your verification token.";
+        return;
+      }
+      var pending = state.pendingAuthSession;
+      api("/api/auth/email/verification/confirm", {
+        method: "POST",
+        body: {token: token}
+      }).then(function (data) {
+        resetVerifyEmail();
+        if (pending && pending.token) {
+          pending.user = (data && data.user) || pending.user;
+          setSession(pending);
+          showView("organizations");
+          loadOrganizations();
+        } else {
+          $("verify-email-form").classList.remove("hidden");
+          $("verify-email-notice").textContent =
+            "Email verified. Sign in with your account to view your organizations.";
+        }
+      }).catch(function (err) {
+        msg.textContent = err.message;
+      });
+    });
+  }
 
   $("reset-password-form").addEventListener("submit", function (e) {
     e.preventDefault();

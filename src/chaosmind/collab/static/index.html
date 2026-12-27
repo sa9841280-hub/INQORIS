@@ -24,6 +24,7 @@
           <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
           <button type="submit">Sign in</button>
           <p id="login-error" class="error"></p>
+          <p class="meta"><a href="#verify-email-form" id="open-verify-email-link">Verify your email with a code</a></p>
         </form>
         <form id="register-form" class="card">
           <h2>Create account</h2>
@@ -49,6 +50,14 @@
           <button type="submit">Verify code</button>
           <p id="mfa-login-error" class="error"></p>
           <button type="button" id="mfa-login-cancel" class="secondary">Back to sign in</button>
+        </form>
+        <form id="verify-email-form" class="card hidden">
+          <h2>Verify email</h2>
+          <p id="verify-email-notice" class="meta">Paste the verification code or token from your verification email to verify your address.</p>
+          <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" placeholder="Verification token"></label>
+          <button type="submit">Verify email</button>
+          <button type="button" id="verify-email-cancel" class="secondary">Back to sign in</button>
+          <p id="verify-email-error" class="error"></p>
         </form>
       </div>
     </section>
