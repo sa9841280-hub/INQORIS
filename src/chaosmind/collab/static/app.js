@@ -79,7 +79,9 @@
         try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
         if (!res.ok) {
           var msg = data && data.error ? data.error.message : ("Request failed (" + res.status + ")");
-          throw new Error(msg);
+          var err = new Error(msg);
+          err.status = res.status;
+          throw err;
         }
         return data;
       });
@@ -1068,7 +1070,7 @@
   function loadInvestigations() {
     var project = state.project;
     loadDomains().then(function (domains) {
-      return api("/api/projects/" + encodeURIComponent(project.id) + "/investigations")
+      return api("/api/investigations?project=" + encodeURIComponent(project.id))
         .then(function (data) { return {domains: domains, investigations: data.investigations}; });
     }).then(function (result) {
       var box = $("ptab-investigations");
@@ -1288,6 +1290,172 @@
       el("pre", {text: JSON.stringify(result, null, 2).slice(0, 20000)})
     ]));
     host.appendChild(box);
+
+    var canWrite = state.project && state.project.permissions && state.project.permissions.can_contribute;
+    var evCard = el("div", {class: "card", id: "investigation-evidence-card"});
+    var evList = el("div", {class: "list", id: "investigation-evidence-list"});
+    var evErr = el("p", {class: "error", id: "investigation-evidence-error", text: ""});
+    evCard.appendChild(el("h3", {text: "Manual evidence"}));
+    evCard.appendChild(evList);
+    function formatUiError(err) {
+      if (!err) return "Request failed.";
+      if (err.status === 401) return "401 Unauthorized: " + err.message;
+      if (err.status === 403) return "403 Forbidden: " + err.message;
+      if (err.status === 422) return "422 Unavailable: " + err.message;
+      return err.status ? (err.status + ": " + err.message) : err.message;
+    }
+    function refreshEvidence() {
+      api("/api/v1/investigations/" + encodeURIComponent(inv.id) + "/evidence")
+        .then(function (data) {
+          clear(evList);
+          var items = (data && data.manual_evidence) || [];
+          if (!items.length) {
+            evList.appendChild(el("p", {class: "meta", text: "No manual evidence added yet."}));
+            return;
+          }
+          items.forEach(function (item) {
+            var metaParts = [item.evidence_type || "note"];
+            if (item.source_ref) metaParts.push("ref: " + item.source_ref);
+            if (item.author && item.author.username) metaParts.push("by " + item.author.username);
+            if (item.created_at) metaParts.push(item.created_at);
+            evList.appendChild(el("div", {class: "item", "data-source": item.source || "manual"}, [
+              el("div", {text: item.summary}),
+              el("div", {class: "tags"}, [
+                el("span", {class: "tag", text: item.source || "manual"}),
+                el("span", {class: "tag", text: item.evidence_type || "note"})
+              ]),
+              el("div", {class: "meta", text: metaParts.join(" · ")})
+            ]));
+          });
+        })
+        .catch(function (err) {
+          evErr.textContent = formatUiError(err);
+          message(formatUiError(err), true);
+        });
+    }
+    if (canWrite) {
+      var evType = el("input", {id: "investigation-evidence-type", type: "text", value: "note", placeholder: "note / log / measurement"});
+      var evSummary = el("input", {id: "investigation-evidence-summary", type: "text", placeholder: "Describe the evidence"});
+      var evRef = el("input", {id: "investigation-evidence-ref", type: "text", placeholder: "Reference or file path (optional)"});
+      evCard.appendChild(el("form", {id: "investigation-evidence-form", class: "inline-form", onsubmit: function (e) {
+        e.preventDefault();
+        evErr.textContent = "";
+        var summaryVal = (evSummary.value || "").trim();
+        if (!summaryVal) {
+          evErr.textContent = "Summary is required.";
+          return;
+        }
+        var payload = {
+          evidence_type: (evType.value || "note").trim() || "note",
+          summary: summaryVal
+        };
+        var refVal = (evRef.value || "").trim();
+        if (refVal) payload.source_ref = refVal;
+        api("/api/v1/investigations/" + encodeURIComponent(inv.id) + "/evidence", {
+          method: "POST", body: payload
+        }).then(function () {
+          evSummary.value = "";
+          evRef.value = "";
+          message("Evidence saved.");
+          refreshEvidence();
+        }).catch(function (err) {
+          evErr.textContent = formatUiError(err);
+          message(formatUiError(err), true);
+        });
+      }}, [
+        el("h4", {text: "Add manual evidence"}),
+        el("div", {class: "row wrap"}, [
+          el("label", {}, ["Type", evType]),
+          el("label", {}, ["Summary", evSummary]),
+          el("label", {}, ["Reference", evRef])
+        ]),
+        el("button", {type: "submit", class: "small", text: "Add evidence"}),
+        evErr
+      ]));
+    } else {
+      evCard.appendChild(evErr);
+    }
+    host.appendChild(evCard);
+    refreshEvidence();
+
+    var fdCard = el("div", {class: "card", id: "investigation-findings-card"});
+    var fdList = el("div", {class: "list", id: "investigation-findings-list"});
+    var fdErr = el("p", {class: "error", id: "investigation-finding-error", text: ""});
+    fdCard.appendChild(el("h3", {text: "Findings"}));
+    fdCard.appendChild(fdList);
+    function refreshFindings() {
+      api("/api/v1/investigations/" + encodeURIComponent(inv.id) + "/findings")
+        .then(function (data) {
+          clear(fdList);
+          var items = (data && data.findings) || [];
+          if (!items.length) {
+            fdList.appendChild(el("p", {class: "meta", text: "No findings recorded yet."}));
+            return;
+          }
+          items.forEach(function (item) {
+            var metaParts = [item.finding_type || "observation", "severity: " + (item.severity || "info")];
+            if (item.author && item.author.username) metaParts.push("by " + item.author.username);
+            if (item.created_at) metaParts.push(item.created_at);
+            fdList.appendChild(el("div", {class: "item", "data-source": item.source || "investigation_record"}, [
+              el("div", {text: item.summary}),
+              el("div", {class: "tags"}, [
+                el("span", {class: "tag", text: item.source || "investigation_record"}),
+                el("span", {class: "tag", text: item.severity || "info"})
+              ]),
+              el("div", {class: "meta", text: metaParts.join(" · ")})
+            ]));
+          });
+        })
+        .catch(function (err) {
+          fdErr.textContent = formatUiError(err);
+          message(formatUiError(err), true);
+        });
+    }
+    if (canWrite) {
+      var fdType = el("input", {id: "investigation-finding-type", type: "text", value: "observation", placeholder: "observation / defect / risk"});
+      var fdSeverity = el("select", {id: "investigation-finding-severity"});
+      ["info", "low", "medium", "high", "critical"].forEach(function (s) {
+        fdSeverity.appendChild(el("option", {value: s, text: s}));
+      });
+      var fdSummary = el("input", {id: "investigation-finding-summary", type: "text", placeholder: "Describe the finding"});
+      fdCard.appendChild(el("form", {id: "investigation-findings-form", class: "inline-form", onsubmit: function (e) {
+        e.preventDefault();
+        fdErr.textContent = "";
+        var summaryVal = (fdSummary.value || "").trim();
+        if (!summaryVal) {
+          fdErr.textContent = "Summary is required.";
+          return;
+        }
+        api("/api/v1/investigations/" + encodeURIComponent(inv.id) + "/findings", {
+          method: "POST",
+          body: {
+            finding_type: (fdType.value || "observation").trim() || "observation",
+            severity: fdSeverity.value || "info",
+            summary: summaryVal
+          }
+        }).then(function () {
+          fdSummary.value = "";
+          message("Finding saved.");
+          refreshFindings();
+        }).catch(function (err) {
+          fdErr.textContent = formatUiError(err);
+          message(formatUiError(err), true);
+        });
+      }}, [
+        el("h4", {text: "Add manual finding"}),
+        el("div", {class: "row wrap"}, [
+          el("label", {}, ["Type", fdType]),
+          el("label", {}, ["Severity", fdSeverity]),
+          el("label", {}, ["Summary", fdSummary])
+        ]),
+        el("button", {type: "submit", class: "small", text: "Add finding"}),
+        fdErr
+      ]));
+    } else {
+      fdCard.appendChild(fdErr);
+    }
+    host.appendChild(fdCard);
+    refreshFindings();
   }
 
   /* ---------------- Members ---------------- */
