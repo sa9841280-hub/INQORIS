@@ -932,6 +932,39 @@ def cmd_secrets_rotate(args: argparse.Namespace) -> int:
 
 
 
+def cmd_init(args: argparse.Namespace) -> int:
+    import os
+
+    from chaosmind.collab.db import Database
+    from chaosmind.collab.migrations import MIGRATIONS
+
+    db_path = _db_path_from_args(args)
+    code_version = max(version for version, _, _ in MIGRATIONS)
+
+    if os.path.exists(db_path) and not getattr(args, "force", False):
+        print("init failed: database already exists")
+        return 1
+
+    if os.path.exists(db_path) and getattr(args, "force", False):
+        os.remove(db_path)
+        for suffix in ("-wal", "-shm", "-journal"):
+            sidecar = db_path + suffix
+            if os.path.exists(sidecar):
+                os.remove(sidecar)
+
+    db = Database(db_path)
+    try:
+        version = db.schema_version()
+    finally:
+        db.close()
+
+    print("initialised %s schema %d" % (db_path, version))
+    if version != code_version:
+        print("init failed: schema %d does not match %d" % (version, code_version))
+        return 1
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     import os
     import sqlite3
@@ -952,54 +985,65 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                or "chaosmind_platform.db")
     code_version = max(version for version, _, _ in MIGRATIONS)
 
-    # Database schema check without triggering a migration.
-    try:
-        raw_conn = sqlite3.connect(db_path)
+    # Database schema check without triggering a migration or creating a file.
+    db_version = 0
+    not_initialised = not os.path.exists(db_path)
+    if os.path.exists(db_path):
         try:
-            table_row = raw_conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
-                "AND name = 'schema_migrations'"
-            ).fetchone()
-            if table_row is None:
-                db_version = 0
-            else:
-                version_row = raw_conn.execute(
-                    "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+            raw_conn = sqlite3.connect(db_path)
+            try:
+                table_row = raw_conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                    "AND name = 'schema_migrations'"
                 ).fetchone()
-                db_version = int(version_row[0]) if version_row else 0
-        finally:
-            raw_conn.close()
-    except Exception:
-        db_version = 0
+                if table_row is None:
+                    db_version = 0
+                else:
+                    version_row = raw_conn.execute(
+                        "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+                    ).fetchone()
+                    db_version = int(version_row[0]) if version_row else 0
+            finally:
+                raw_conn.close()
+        except Exception:
+            db_version = 0
+    if db_version == 0:
+        not_initialised = True
 
     lines = []
     has_fail = False
 
-    if db_version == code_version:
+    if not_initialised:
+        lines.append("database: not initialised; run: inqoris init --db %s" % db_path)
+        has_fail = True
+    elif db_version == code_version:
         lines.append("database: ok schema %d/%d" % (db_version, code_version))
     else:
         lines.append("database: fail schema %d/%d" % (db_version, code_version))
         has_fail = True
 
     # Secrets check.
-    try:
-        db = Database(db_path)
+    if not_initialised:
+        lines.append("secrets: skipped (database not initialised)")
+    else:
         try:
-            result = rotate_sealed_secrets(db, dry_run=True)
-        finally:
-            db.close()
-        read_count = result["read"]
-        failed_count = result["failed"]
-        if failed_count == 0:
-            lines.append("secrets: ok read=%d failed=%d"
-                         % (read_count, failed_count))
-        else:
-            lines.append("secrets: fail read=%d failed=%d"
-                         % (read_count, failed_count))
+            db = Database(db_path)
+            try:
+                result = rotate_sealed_secrets(db, dry_run=True)
+            finally:
+                db.close()
+            read_count = result["read"]
+            failed_count = result["failed"]
+            if failed_count == 0:
+                lines.append("secrets: ok read=%d failed=%d"
+                             % (read_count, failed_count))
+            else:
+                lines.append("secrets: fail read=%d failed=%d"
+                             % (read_count, failed_count))
+                has_fail = True
+        except Exception as exc:
+            lines.append("secrets: fail %s" % type(exc).__name__)
             has_fail = True
-    except Exception as exc:
-        lines.append("secrets: fail %s" % type(exc).__name__)
-        has_fail = True
 
     # Key source check.
     try:
@@ -1384,6 +1428,14 @@ def build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument("--db", default=None,
                                help="Platform SQLite database path.")
     doctor_parser.set_defaults(func=cmd_doctor)
+
+    init_parser = subparsers.add_parser(
+        "init", help="Initialise the platform database.")
+    init_parser.add_argument("--db", default=None,
+                             help="Platform SQLite database path.")
+    init_parser.add_argument("--force", action="store_true",
+                             help="Overwrite an existing database.")
+    init_parser.set_defaults(func=cmd_init)
 
     backup_parser = subparsers.add_parser(
         "backup", help="Back up the platform database to a file.")

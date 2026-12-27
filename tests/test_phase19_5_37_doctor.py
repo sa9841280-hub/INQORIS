@@ -46,7 +46,7 @@ class DoctorTests(unittest.TestCase):
             rc = cmd_doctor(self._args(db_path))
         output = buf.getvalue()
         self.assertEqual(rc, 1)
-        self.assertIn("database: fail", output)
+        self.assertIn("database: not initialised", output)
         self.assertIn("not ready", output)
 
     def test_02_correct_database_is_ready_and_prints_no_secret(self):
