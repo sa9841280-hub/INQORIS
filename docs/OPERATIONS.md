@@ -1040,6 +1040,9 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
   Python `PlatformService` methods.
 
 ## API keys
+A fresh database migrates to schema version 33.
+
+
 
 Programmatic, revocable keys let a customer or script call the API without a
 browser session. The key is printed exactly once at creation; only its hash and

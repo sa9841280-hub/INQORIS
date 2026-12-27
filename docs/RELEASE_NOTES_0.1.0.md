@@ -11,7 +11,7 @@ INQORIS is a local-first collaborative problem-solving infrastructure and progra
 ## What a new user can do in the first ten minutes
 
 1. Install the wheel with the `crypto` extra, confirm `inqoris --version`, and start the local HTTP server (`inqoris serve --host 127.0.0.1 --port 8000`).
-2. Confirm `/api/v1/health` reports `{"status": "ok", "schema_version": 32}`, then open `http://127.0.0.1:8000/` in a browser.
+2. Confirm `/api/v1/health` reports `{"status": "ok", "schema_version": 33}`, then open `http://127.0.0.1:8000/` in a browser.
 3. Register an account, create a project, and optionally enroll TOTP two-factor authentication with single-use recovery codes under the **Security** tab.
 4. Start a `code.review.report` execution from the **Executions** tab (or via `/api/executions`), inspect its steps and rendered report, and retry failed runs if needed.
 5. Open an investigation to review synthesized findings alongside durable manual evidence and manual findings added from the web UI or `/api/v1/investigations/{id}/*`.
