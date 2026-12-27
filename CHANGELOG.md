@@ -1,10 +1,26 @@
 # Changelog
 
-Nothing in this repository has been published yet. `0.1.0rc1` is a local release
-candidate targeting `2026-12-28`, and `2027-01-02` is the target public release
-date.
+`0.1.0rc2` is the current published GitHub pre-release (superseding `0.1.0rc1`,
+which failed Linux CI). `2027-01-02` is the target public release date.
 
-## 0.1.0rc1, 2026-12-28 (release candidate, not published)
+## 0.1.0rc2, 2026-12-27 (published pre-release)
+
+For full details, CI evidence, and checksums, see
+[docs/RELEASE_NOTES_0.1.0rc2.md](docs/RELEASE_NOTES_0.1.0rc2.md).
+
+### Fixed
+- Added `python -m pip install -e ".[crypto]"` to `.github/workflows/tests.yml` so all 11 optional-crypto tests run on Linux CI while keeping `cryptography` optional in `pyproject.toml`.
+- Added minimal stdlib `_parse_pyproject_minimal()` fallback in `src/chaosmind/ingestion/project.py` for Python 3.10 when neither `tomllib` nor `tomli` is installed.
+- Opened the containment-checked `real_full` path (while keeping `O_NOFOLLOW`) in `src/chaosmind/analysis/safety.py` so internal and broken symlinks inside the root return `ok` / `missing` instead of `path_rejected` on Linux.
+
+### Changed
+- Bumped package and server version strings to `0.1.0rc2` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`).
+
+### Verification
+- GitHub Actions CI run `52064017698` on `332996a`: **`success`** on both `test (3.10)` and `test (3.12)`.
+- Published pre-release assets verified from GitHub download: `SHA256SUMS.txt` `MATCH`, `0.1.0rc2` version outputs, `/api/v1/health` `200 {"status": "ok", "schema_version": 32}`.
+
+## 0.1.0rc1, 2026-12-28 (superseded — failed Linux CI)
 
 For full details and evidence links, see
 [docs/RELEASE_NOTES_0.1.0rc1.md](docs/RELEASE_NOTES_0.1.0rc1.md).

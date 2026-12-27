@@ -2,16 +2,16 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `1909bf7` (`origin/main`: `f706bc52fb228e4b371fdccfa58257ee1f7e9f32`); Round 41 documentation commit sits on top of this code/test commit
-- Local ahead: `101` commits at `1909bf7` (`origin/main..HEAD`, 0 behind); the Round 41 docs commit adds one more local commit
-- Untracked files: `428` docs/research files preserved untouched, not committed
-- Active milestone: `0.1.0rc1` release-candidate preparation (target `2026-12-28`; public release `2027-01-02`)
-- Version: `0.1.0rc1` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
+- Current code HEAD: `332996a` (`origin/main` includes `3e5316a` tagged `v0.1.0rc2`); Round 53 documentation commit updates release notes and status
+- Local ahead: `0` before Round 53 docs commit (`origin/main..HEAD`, 0 behind)
+- Untracked files: `428` docs/research files preserved untouched, not committed (still local)
+- Active milestone: `0.1.0rc2` published pre-release (`https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc2`; supersedes `v0.1.0rc1`; public release target `2027-01-02`)
+- Version: `0.1.0rc2` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
 - Schema version: `32` (latest migration: `phase 19.5.17 execution key time column types`)
-- Last full test suite (Round 41 at `1909bf7`, `2026-12-27`, `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 2021 tests in 498.726s`, `OK (skipped=56)`, exit `0`
+- Last full test suite: local Round 48 on `f66e450` (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 2021 tests in 502.345s`, `OK (skipped=56)`, exit `0`; GitHub Actions Linux CI run `52064017698` on `332996a`: **`success`** on both `test (3.10)` and `test (3.12)`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
-- Release candidate paperwork (`0.1.0rc1`, target `2026-12-28`): [docs/RELEASE_NOTES_0.1.0rc1.md](RELEASE_NOTES_0.1.0rc1.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
+- Release candidate paperwork (`0.1.0rc2`): [docs/RELEASE_NOTES_0.1.0rc2.md](RELEASE_NOTES_0.1.0rc2.md), [docs/RC_ARTIFACTS_0.1.0rc2.md](RC_ARTIFACTS_0.1.0rc2.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
 - Round log (Rounds 16b–22):
   - Round 16b (`5f72581`, `7a25d90`): migration 32 rebuilds `workflow_execution_keys` to `REAL NOT NULL` time columns atomically with `schema_migrations`; schema version bumped to 32 across tests and docs (`Ran 1959 tests`, `OK (skipped=56)`).
   - Round 17 (`987144c`): aligned `workflow_execution._ensure_table` with migration 32 and added schema-agreement test (`Ran 1960 tests`, `OK (skipped=56)`).
