@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INQORIS — Platform status</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">INQORIS <span>Platform status</span></div>
+    <div class="auth-status">
+      <span id="whoami">Not signed in</span>
+      <button id="logout-btn" class="secondary hidden">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Platform status</h2>
+      <p id="status-loading" class="meta">Loading...</p>
+      <p id="status-retry" class="meta hidden">Could not load status. Retrying...</p>
+      <div id="status-content" class="hidden">
+        <p>Package version: <span id="status-package-version">not available</span></p>
+        <p>Schema version: <span id="status-schema-version">not available</span></p>
+        <p>Uptime: <span id="status-uptime">not available</span></p>
+        <p>Users: <span id="status-users">not available</span></p>
+        <p>Organizations: <span id="status-organizations">not available</span></p>
+        <p>Projects: <span id="status-projects">not available</span></p>
+        <p>Workspaces: <span id="status-workspaces">not available</span></p>
+        <p>Pending verification tokens: <span id="status-pending-tokens">not available</span></p>
+        <p>Executions: <span id="status-executions">not available</span></p>
+        <p>Rate limiter: <span id="status-rate-backend">not available</span>, <span id="status-rate-buckets">not available</span> buckets</p>
+        <p>Sandbox: <span id="status-sandbox">not available</span></p>
+        <p>Email transport: <span id="status-email-transport">not available</span></p>
+      </div>
+    </section>
+  </main>
+  <script src="/static/status.js"></script>
+</body>
+</html>

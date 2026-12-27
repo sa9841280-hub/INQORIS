@@ -24,6 +24,8 @@ STATIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/static/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/static/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/status": ("status.html", "text/html; charset=utf-8"),
+    "/static/status.js": ("status.js", "application/javascript; charset=utf-8"),
 }
 
 
