@@ -44,7 +44,7 @@ reliability. The long-term vision is general-purpose and extensible. See
 - Generic static reasoning primitives over source structure (`src/chaosmind/analysis/static_reasoning.py`).
 - A program relationship graph and cross-file data-flow evidence
   (`src/chaosmind/analysis/program_graph.py`, `cross_file.py`).
-- 1,973 automated tests in the last full suite run on `2026-12-26` (standard library `unittest` only; `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, including optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
+- 2,036 automated tests in the last full suite run on `2026-12-27` (standard library `unittest` only; `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, including optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
 - `SoftwareDebuggingDomain` performs static AST/source inspection only. It
   never imports target modules or executes caller-supplied target code.
 - A fail-closed trust and sandbox layer. External workload execution is
