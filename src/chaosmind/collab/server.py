@@ -28,7 +28,7 @@ STATIC_FILES = {
 
 
 class PlatformRequestHandler(BaseHTTPRequestHandler):
-    server_version = "INQORISPlatform/0.1.0rc5"
+    server_version = "INQORISPlatform/0.1.0rc6"
 
     def log_message(self, format, *args):  # noqa: A002
         # Keep stdout/stderr quiet during automated tests and server runs.
