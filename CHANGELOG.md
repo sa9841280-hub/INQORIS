@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0rc7, 2026-12-27 (published pre-release)
+
+- Version bump to `0.1.0rc7`.
+- `inqoris init` and clearer doctor first-run reporting.
+- Signed-in `/status` page rendering `/api/metrics`.
+- Proven SMTP transport over a local SMTP conversation.
+- `inqoris housekeeping` with audit retention.
+- Scheduled housekeeping with `CHAOSMIND_HOUSEKEEPING_INTERVAL_SECONDS`.
+- Login-attempt pruning.
+
+
 `0.1.0rc6` is the latest published GitHub pre-release (superseding `0.1.0rc3`,
 `0.1.0rc2`, and `0.1.0rc1`). `2027-01-02` is the target public `0.1.0` release
 date.

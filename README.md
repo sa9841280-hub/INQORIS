@@ -8,8 +8,8 @@ Previous identity: **CHAOSMIND**. See
 [docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md](docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md)
 for compatibility details and retained legacy identifiers.
 
-Status: **research prototype / pre-release candidate, version 0.1.0rc6 (GitHub pre-release published; Linux CI green on Python 3.10 and 3.12)**
-Download: [v0.1.0rc6 release page](https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc6)
+Status: **research prototype / pre-release candidate, version 0.1.0rc7 (GitHub pre-release published; Linux CI green on Python 3.10 and 3.12)**
+Download: [v0.1.0rc7 release page](https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc7)
 (target RC date `2026-12-28`). Development and local/self-hosted use only.
 No billing, no cloud service, and no live external model backend verified.
 

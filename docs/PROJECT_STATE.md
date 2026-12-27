@@ -44,6 +44,7 @@
   - Round 90: proven SMTP transport over a local SMTP conversation; added `tests/smtp_harness.py` and `tests/test_phase19_5_44_smtp_transport.py` (5 tests); added Date/Message-ID headers.
   - Round 91: added `inqoris housekeeping`; added `tests/test_phase19_5_45_housekeeping.py` (6 tests).
   - Round 92: added scheduled housekeeping (`CHAOSMIND_HOUSEKEEPING_INTERVAL_SECONDS`), `login_attempts` pruning, `tests/test_phase19_5_46_scheduled_housekeeping.py` (6 tests).
+  - Round 93: version bump to 0.1.0rc7; release notes and artifacts docs.
 
   - Round 84: added full security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, strict CSP without `unsafe-inline`), added `CHAOSMIND_MAX_REQUEST_BYTES` request body limit (default 1 MiB, HTTP `413` over limit), added `tests/test_phase19_5_39_security_headers.py` (5 tests), updated `docs/OPERATIONS.md`; focused `22` neighbour tests passed, full suite `Ran 2056 tests in 536.012s`, `OK (skipped=56)`, exit `0`.
 - Owner approvals outstanding: multi-host/Redis rate-limiter decision, external sandbox/live model/billing decisions.
