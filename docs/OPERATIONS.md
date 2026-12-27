@@ -593,6 +593,21 @@ Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `
 when no check fails, or `not ready` with exit code `1` when any check fails.
 
 
+## Security response headers
+
+Every HTTP response carries these headers:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: no-referrer`
+- `Permissions-Policy: geolocation=(), microphone=(), camera=()`
+- `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`
+
+The maximum request body size defaults to 1 MiB and is set with
+`CHAOSMIND_MAX_REQUEST_BYTES`. A larger body gets HTTP `413` with a short
+JSON error. HSTS is left to the TLS reverse proxy.
+
+
 ## API description
 
 `GET /api/v1/openapi.json` returns the OpenAPI 3.0.3 document. It needs no
