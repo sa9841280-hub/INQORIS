@@ -404,10 +404,14 @@ growing without bound. On `sqlite3.Error`, the limiter logs a warning on
 open** (allows the request), matching `login_attempts` in `auth.py`.
 
 Scope: shared across worker processes on a single host pointing at the same
-SQLite database file; there is no Redis or multi-host backend yet. The
-in-memory, per-process `RateLimiter` (`max_buckets=10_000`, default 120 req/min,
-burst 30, idle sweep, `time.monotonic`) remains in `rate_limit.py` for direct
-callers and tests.
+SQLite database file; there is no Redis or multi-host backend yet. Enforcement
+is verified across both two independent connections in one process
+(`tests/test_phase19_5_31_durable_rate_limit.py`) and two separate OS child
+processes sharing one SQLite file
+(`tests/test_phase19_5_32_rate_limit_os_processes.py`). The in-memory,
+per-process `RateLimiter` (`max_buckets=10_000`, default 120 req/min, burst 30,
+idle sweep, `time.monotonic`) remains in `rate_limit.py` for direct callers and
+tests.
 
 ## HTTP access logging
 
