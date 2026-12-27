@@ -555,6 +555,8 @@ class ExtensionExecutionMixin:
                     keys[r["key_id"]] = r["secret"]
                 else:
                     keys[r["key_id"]] = unseal_secret(r["secret"], self.db)
+        except PlatformError:
+            raise
         except Exception:  # noqa: BLE001
             pass
         # From env (overrides/adds).

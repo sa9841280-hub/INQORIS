@@ -465,14 +465,16 @@ log paths, and tightened local SQLite file and directory permissions.
 ### Stored as-is or encrypted at rest (and why)
 
 - `user_mfa.secret` and `user_mfa.pending_secret`: **encrypted at rest**
-  (Round 54) using `seal_secret()` / `unseal_secret()` in
+  (Rounds 54–55) using `seal_secret()` / `unseal_secret()` in
   `src/chaosmind/collab/security.py`. Format is
   `enc:v1:<key_id>:<fernet_token>` via `EnvKeyManager`
   (`INQORIS_SECRET_KEY_V*` or `INQORIS_SECRET_MASTER_KEY`) when configured,
   otherwise a per-database `0600` `.secret_master.key` file (in-memory for
-  `:memory:`). A stdlib Encrypt-then-MAC fallback (`enc:s1:`) is used only when
-  `cryptography` is not installed. Must stay decryptable to compute and verify
-  TOTP codes.
+  `:memory:`). Sealing and unsealing **require** `cryptography` (the optional
+  `crypto` extra); there is no custom stdlib cipher fallback. Missing
+  `cryptography` raises `PlatformError` (`500`, `secret_crypto_missing`) naming
+  the package and extra without storing anything. Must stay decryptable to
+  compute and verify TOTP codes.
 - `extension_trusted_signers.secret`: **encrypted at rest** (Round 54) for
   `key_type = 'hmac'` using the same `seal_secret()` / `unseal_secret()`
   mechanism because HMAC-SHA256 verification needs the shared secret to compute
@@ -538,6 +540,16 @@ log paths, and tightened local SQLite file and directory permissions.
   this keeps raw SQLite bytes free of plaintext secrets, but does **not**
   protect against an attacker who can read the entire data directory. Operators
   should set `INQORIS_SECRET_MASTER_KEY` externally.
+- **Changed or lost master key:** if `INQORIS_SECRET_MASTER_KEY`,
+  `INQORIS_SECRET_KEY_V*`, or the local `.secret_master.key` file changes or is
+  lost, reading a sealed secret fails loudly per request with `PlatformError`
+  (`500`, `secret_unseal_error`: `"stored secret cannot be unsealed; check
+  INQORIS_SECRET_MASTER_KEY, INQORIS_SECRET_KEY_V*, or the local
+  .secret_master.key file"`). It does not silently accept/reject codes or
+  silently drop trusted HMAC signers (`_trusted_keys_map()` re-raises
+  `PlatformError`). Users with active TOTP remain unable to finish MFA login
+  until the original key is restored (or an operator resets their MFA row);
+  key re-encryption / rotation CLI is still open.
 - **Per-process rate limiting:** rate-limit buckets live in memory per process
   with no shared cross-process backend.
 

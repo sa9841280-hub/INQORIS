@@ -1,18 +1,21 @@
 """Phase 19.5.30 sealed-at-rest tests for MFA and trusted signer secrets (Round 54)."""
 from __future__ import annotations
 
+import builtins
 import os
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from chaosmind.collab.auth import _ensure_mfa_tables, _totp_code_for_counter, TOTP_PERIOD_SECONDS
 from chaosmind.collab.db import Database
+from chaosmind.collab.errors import PlatformError
 from chaosmind.collab.extension_schema import ensure_extension_schema
 from chaosmind.collab.extension_signatures import sign_manifest, verify_manifest_signature
 from chaosmind.collab.security import (
-    _stdlib_etm_decrypt,
-    _stdlib_etm_encrypt,
+    MISSING_CRYPTO_MESSAGE,
+    UNSEAL_ERROR_MESSAGE,
     is_sealed_secret,
     unseal_secret,
 )
@@ -216,14 +219,75 @@ class SealedSecretsTests(unittest.TestCase):
         self.assertTrue(res["mfa_verified"])
         self.assertEqual(svc2._trusted_keys_map()["lk1"], signer_secret)
 
-    def test_04_stdlib_etm_fallback_roundtrip_and_tamper_rejection(self):
-        key = b"unit-test-stdlib-key-material"
-        token = _stdlib_etm_encrypt(key, "secret-value-round-54")
-        self.assertNotIn("secret-value-round-54", token)
-        self.assertEqual(_stdlib_etm_decrypt(key, token), "secret-value-round-54")
-        tampered = ("A" if token[0] != "A" else "B") + token[1:]
-        with self.assertRaises(ValueError):
-            _stdlib_etm_decrypt(key, tampered)
+    def test_04_missing_cryptography_raises_clear_error_and_stores_nothing(self):
+        os.environ["INQORIS_SECRET_MASTER_KEY"] = "test-master-key-r55"
+        db_path = os.path.join(self.tmp.name, "no_crypto.db")
+        storage_dir = os.path.join(self.tmp.name, "no_crypto_uploads")
+        svc = PlatformService(db_path=db_path, storage_dir=storage_dir)
+        self.addCleanup(svc.close)
+        user = svc.register("carol", "carol@example.com", "strong-pw-123")
+        uid = user["user"]["id"]
+
+        real_import = builtins.__import__
+
+        def block_cryptography(name, *args, **kwargs):
+            if name == "cryptography" or name.startswith("cryptography."):
+                raise ImportError("No module named 'cryptography'")
+            return real_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=block_cryptography):
+            with self.assertRaises(PlatformError) as mfa_ctx:
+                svc.mfa_enroll_start(uid)
+            self.assertEqual(str(mfa_ctx.exception), MISSING_CRYPTO_MESSAGE)
+            self.assertIn("cryptography", str(mfa_ctx.exception))
+            self.assertIn("crypto", str(mfa_ctx.exception))
+
+            with self.assertRaises(PlatformError) as sig_ctx:
+                svc.add_trusted_signer(uid, "k-no-crypto", secret="s", key_type="hmac")
+            self.assertEqual(str(sig_ctx.exception), MISSING_CRYPTO_MESSAGE)
+
+        with svc.db.transaction() as conn:
+            _ensure_mfa_tables(conn)
+            mfa_count = conn.execute("SELECT COUNT(*) FROM user_mfa").fetchone()[0]
+        ensure_extension_schema(svc.db)
+        with svc.db.transaction() as conn:
+            sig_count = conn.execute(
+                "SELECT COUNT(*) FROM extension_trusted_signers"
+            ).fetchone()[0]
+        self.assertEqual(mfa_count, 0)
+        self.assertEqual(sig_count, 0)
+
+    def test_05_changed_or_lost_master_key_fails_loudly_with_clear_error(self):
+        os.environ["INQORIS_SECRET_MASTER_KEY"] = "original-master-key-r55"
+        db_path = os.path.join(self.tmp.name, "key_change.db")
+        storage_dir = os.path.join(self.tmp.name, "key_change_uploads")
+        svc = PlatformService(db_path=db_path, storage_dir=storage_dir)
+        dave = svc.register("dave", "dave@example.com", "strong-pw-123")
+        uid = dave["user"]["id"]
+        enroll = svc.mfa_enroll_start(uid)
+        totp_secret = enroll["secret"]
+        svc.mfa_enroll_confirm(uid, _totp_now(totp_secret, svc._login_now()))
+        svc.add_trusted_signer(uid, "k-rot", secret="hmac-secret-r55", key_type="hmac")
+        challenge = svc.login("dave", "strong-pw-123")["challenge"]
+        svc.close()
+
+        # Wrong master key: loud, clear error on both MFA and signer reads.
+        os.environ["INQORIS_SECRET_MASTER_KEY"] = "wrong-master-key-r55"
+        svc2 = PlatformService(db_path=db_path, storage_dir=storage_dir)
+        self.addCleanup(svc2.close)
+        with self.assertRaises(PlatformError) as vctx:
+            svc2.verify_mfa_challenge(
+                challenge, _totp_now(totp_secret, svc2._login_now()))
+        self.assertEqual(str(vctx.exception), UNSEAL_ERROR_MESSAGE)
+        with self.assertRaises(PlatformError) as sctx:
+            svc2._trusted_keys_map()
+        self.assertEqual(str(sctx.exception), UNSEAL_ERROR_MESSAGE)
+
+        # Lost (unset) master key: same loud, clear error.
+        os.environ.pop("INQORIS_SECRET_MASTER_KEY", None)
+        with self.assertRaises(PlatformError) as lctx:
+            svc2._trusted_keys_map()
+        self.assertEqual(str(lctx.exception), UNSEAL_ERROR_MESSAGE)
 
 
 if __name__ == "__main__":

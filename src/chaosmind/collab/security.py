@@ -12,7 +12,7 @@ import secrets
 import unicodedata
 from typing import Any, Dict, Optional, Tuple
 
-from .errors import ValidationError
+from .errors import PlatformError, ValidationError
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -54,14 +54,31 @@ def hash_token(token: str) -> str:
 
 
 SEALED_PREFIX_FERNET = "enc:v1:"
-SEALED_PREFIX_STDLIB = "enc:s1:"
 _LOCAL_MASTER_KEY_FILE = ".secret_master.key"
+MISSING_CRYPTO_MESSAGE = (
+    "cryptography is required for sealing secrets; "
+    "install the optional extra with: pip install 'inqoris[crypto]'"
+)
+UNSEAL_ERROR_MESSAGE = (
+    "stored secret cannot be unsealed; check INQORIS_SECRET_MASTER_KEY, "
+    "INQORIS_SECRET_KEY_V*, or the local .secret_master.key file"
+)
 
 
 def is_sealed_secret(value: Any) -> bool:
-    """Return True if *value* already carries a sealed-secret prefix."""
-    return isinstance(value, str) and value.startswith(
-        (SEALED_PREFIX_FERNET, SEALED_PREFIX_STDLIB))
+    """Return True if *value* already carries the Fernet sealed-secret prefix."""
+    return isinstance(value, str) and value.startswith(SEALED_PREFIX_FERNET)
+
+
+def _require_fernet() -> None:
+    try:
+        from cryptography.fernet import Fernet  # noqa: F401
+    except ImportError as exc:
+        raise PlatformError(
+            MISSING_CRYPTO_MESSAGE,
+            code="secret_crypto_missing",
+            status=500,
+        ) from exc
 
 
 def _derive_fernet_key(material: bytes) -> bytes:
@@ -122,86 +139,34 @@ def _env_key_manager_if_configured() -> Optional[Any]:
     return None
 
 
-def _stdlib_etm_encrypt(key_bytes: bytes, plaintext: str) -> str:
-    raw_key = hashlib.sha256(key_bytes).digest()
-    enc_key = hmac.new(raw_key, b"inqoris-enc", hashlib.sha256).digest()
-    mac_key = hmac.new(raw_key, b"inqoris-mac", hashlib.sha256).digest()
-    nonce = secrets.token_bytes(16)
-    data = plaintext.encode("utf-8")
-    out = bytearray(len(data))
-    for i in range(0, len(data), 32):
-        block = hmac.new(
-            enc_key, nonce + (i // 32).to_bytes(4, "big"), hashlib.sha256
-        ).digest()
-        chunk = data[i:i + 32]
-        for j, b in enumerate(chunk):
-            out[i + j] = b ^ block[j]
-    body = nonce + bytes(out)
-    tag = hmac.new(mac_key, body, hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(body + tag).decode("ascii")
-
-
-def _stdlib_etm_decrypt(key_bytes: bytes, token: str) -> str:
-    raw_key = hashlib.sha256(key_bytes).digest()
-    enc_key = hmac.new(raw_key, b"inqoris-enc", hashlib.sha256).digest()
-    mac_key = hmac.new(raw_key, b"inqoris-mac", hashlib.sha256).digest()
-    raw = base64.urlsafe_b64decode(token.encode("ascii"))
-    if len(raw) < 48:
-        raise ValueError("sealed secret payload too short")
-    body, tag = raw[:-32], raw[-32:]
-    expected = hmac.new(mac_key, body, hashlib.sha256).digest()
-    if not hmac.compare_digest(expected, tag):
-        raise ValueError("sealed secret authentication failed")
-    nonce, ct = body[:16], body[16:]
-    out = bytearray(len(ct))
-    for i in range(0, len(ct), 32):
-        block = hmac.new(
-            enc_key, nonce + (i // 32).to_bytes(4, "big"), hashlib.sha256
-        ).digest()
-        chunk = ct[i:i + 32]
-        for j, b in enumerate(chunk):
-            out[i + j] = b ^ block[j]
-    return bytes(out).decode("utf-8")
-
-
 def seal_secret(value: str, db: Any = None) -> str:
-    """Encrypt a readable secret for at-rest storage in SQLite.
+    """Encrypt a readable secret for at-rest storage in SQLite using Fernet.
 
-    Uses ``EnvKeyManager`` (``INQORIS_SECRET_KEY_V*`` or
+    Requires ``cryptography`` (the optional ``crypto`` extra). Uses
+    ``EnvKeyManager`` (``INQORIS_SECRET_KEY_V*`` or
     ``INQORIS_SECRET_MASTER_KEY``) when configured, otherwise falls back to a
     per-database owner-only ``.secret_master.key`` file (or an in-memory key
-    for ``:memory:``). Uses Fernet when ``cryptography`` is installed and a
-    stdlib Encrypt-then-MAC fallback only when it is absent.
+    for ``:memory:``).
     """
     if not isinstance(value, str) or not value or is_sealed_secret(value):
         return value
+    _require_fernet()
     km = _env_key_manager_if_configured()
-    try:
-        from cryptography.fernet import Fernet  # noqa: F401
-        has_fernet = True
-    except ImportError:
-        has_fernet = False
-
     if km is not None:
-        if has_fernet:
-            from .key_manager import encrypt_with_manager
-            return SEALED_PREFIX_FERNET + encrypt_with_manager(km, value)
-        key_id = km.current_key_id()
-        return f"{SEALED_PREFIX_STDLIB}{key_id}:{_stdlib_etm_encrypt(km.get_key_bytes(key_id), value)}"
-
+        from .key_manager import encrypt_with_manager
+        return SEALED_PREFIX_FERNET + encrypt_with_manager(km, value)
     local_key = _local_secret_key_bytes(db)
-    if has_fernet:
-        from .key_manager import _fernet_encrypt
-        return f"{SEALED_PREFIX_FERNET}local:{_fernet_encrypt(local_key, value)}"
-    return f"{SEALED_PREFIX_STDLIB}local:{_stdlib_etm_encrypt(local_key, value)}"
+    from .key_manager import _fernet_encrypt
+    return f"{SEALED_PREFIX_FERNET}local:{_fernet_encrypt(local_key, value)}"
 
 
 def unseal_secret(value: str, db: Any = None) -> str:
-    """Decrypt a sealed SQLite secret; returns legacy plaintext unchanged."""
+    """Decrypt a Fernet-sealed SQLite secret; returns legacy plaintext unchanged."""
     if not isinstance(value, str) or not value or not is_sealed_secret(value):
         return value
-    if value.startswith(SEALED_PREFIX_FERNET):
-        payload = value[len(SEALED_PREFIX_FERNET):]
+    _require_fernet()
+    payload = value[len(SEALED_PREFIX_FERNET):]
+    try:
         if ":" in payload:
             key_id, token = payload.split(":", 1)
             if key_id == "local":
@@ -209,24 +174,21 @@ def unseal_secret(value: str, db: Any = None) -> str:
                 return _fernet_decrypt(_local_secret_key_bytes(db), token)
         km = _env_key_manager_if_configured()
         if km is None:
-            raise ValueError(
-                "cannot unseal secret: set INQORIS_SECRET_MASTER_KEY or INQORIS_SECRET_KEY_V*"
+            raise PlatformError(
+                UNSEAL_ERROR_MESSAGE,
+                code="secret_unseal_error",
+                status=500,
             )
         from .key_manager import decrypt_with_manager
         return decrypt_with_manager(km, payload)
-
-    payload = value[len(SEALED_PREFIX_STDLIB):]
-    if ":" not in payload:
-        raise ValueError("malformed sealed secret")
-    key_id, token = payload.split(":", 1)
-    if key_id == "local":
-        return _stdlib_etm_decrypt(_local_secret_key_bytes(db), token)
-    km = _env_key_manager_if_configured()
-    if km is None:
-        raise ValueError(
-            "cannot unseal secret: set INQORIS_SECRET_MASTER_KEY or INQORIS_SECRET_KEY_V*"
-        )
-    return _stdlib_etm_decrypt(km.get_key_bytes(key_id), token)
+    except PlatformError:
+        raise
+    except Exception as exc:
+        raise PlatformError(
+            UNSEAL_ERROR_MESSAGE,
+            code="secret_unseal_error",
+            status=500,
+        ) from exc
 
 
 def seal_existing_plaintext_secrets(db: Any) -> Dict[str, int]:
