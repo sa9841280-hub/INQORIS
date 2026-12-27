@@ -255,9 +255,21 @@ inqoris init --db chaosmind_platform.db
 inqoris doctor --db chaosmind_platform.db
 ```
 
-The first command prints `initialised ... schema 32`. The second prints `ready`
+The first command prints `initialised ... schema 33`. The second prints `ready`
 with exit code `0`. To start the server:
 
 ```bash
 inqoris serve --host 127.0.0.1 --port 8000 --db chaosmind_platform.db
 ```
+
+
+## API keys
+
+Create a revocable key for a script or customer:
+
+```bash
+inqoris apikey create --db chaosmind_platform.db --user you@example.com --name my-key --scope read
+```
+
+The key is printed once. Use it as `Authorization: Bearer <key>`. List or revoke with
+`inqoris apikey list` and `inqoris apikey revoke`.

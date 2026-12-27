@@ -102,3 +102,5 @@ Phase 19.5.1 accepted: execution lifecycle service layer implemented, tested, no
 Phase 19.5.2: HTTP API for execution lifecycle wired, 20 API tests added. Routes use prefix /api/executions and /api/projects/(project)/executions. Phase 19.5.2 is wired and tested; the CLI executions group and the web Executions section now use it.
 Phase 19.5.3: 13 end-to-end tests added in tests/test_phase19_5_3_execution_e2e.py; 8 worker tests added in tests/test_phase19_5_3_execution_worker.py; 9 operation tests added in tests/test_phase19_5_3_operations.py; 9 CLI tests added in tests/test_phase19_5_3_execution_cli.py. Suite: Ran 1847 tests in 349.123s, OK (skipped=56). Post-commit suite: Ran 1847 tests in 346.178s, OK (skipped=56).
 Phase 19.5.4: 5 workspace Executions UI tests added in tests/test_phase19_5_4_workspace_executions_ui.py; the web page lists executions and retries failed rows.
+
+Round 94: added programmatic, revocable API keys (schema 33, api_keys table), CLI `inqoris apikey`, Bearer auth, scopes, rate limiting, audit. Tests `tests/test_phase19_5_47_api_keys.py`.

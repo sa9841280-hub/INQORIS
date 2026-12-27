@@ -1039,6 +1039,45 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
   Security tab and sign-in flow, through the HTTP routes, and through the
   Python `PlatformService` methods.
 
+## API keys
+
+Programmatic, revocable keys let a customer or script call the API without a
+browser session. The key is printed exactly once at creation; only its hash and
+a short prefix are stored.
+
+Create a key:
+
+```
+inqoris apikey create --db PATH --user EMAIL --name NAME [--scope read|write] [--expires-days N]
+```
+
+List keys (never prints a key):
+
+```
+inqoris apikey list --db PATH
+```
+
+Revoke a key immediately (idempotent):
+
+```
+inqoris apikey revoke --db PATH --prefix PREFIX
+inqoris apikey revoke --db PATH --name NAME
+```
+
+Scopes:
+
+- `read`: may use read routes; refused on write routes with HTTP 403.
+- `write`: may use the routes a signed-in owner may use, with the same
+  ownership checks as the session path.
+
+Use the key in the `Authorization: Bearer` header, the same as a session.
+Expired, revoked or unknown keys are refused with HTTP 401 and do not fall
+through to any other identity.
+
+The key is rate limited under the existing limiter, keyed per credential so one
+noisy key cannot exhaust the host budget. Create, revoke and failed use write
+audit entries. The plaintext key never appears in logs or audit.
+
 ## Release checks
 
 `.github/workflows/guards.yml` runs on every `push` to `main` and every
