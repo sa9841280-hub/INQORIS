@@ -440,6 +440,91 @@ server {
 }
 ```
 
+## Secret storage
+
+Round 41 (`1909bf7`) audited local secret storage, hashed the last plaintext
+bearer token that does not need readback, redacted secret values on failure and
+log paths, and tightened local SQLite file and directory permissions.
+
+### Hashed or derived (not stored in plaintext)
+
+- `background_jobs.lease_token`: SHA-256 hash stored in SQLite (schema stays
+  `32`). The raw lease token stays only in worker memory after `_claim_next()`,
+  comparisons use `hmac.compare_digest` against `hash_token(lease_token)` in
+  `_lease_matches()`, and `_row()` always hides `lease_token` (`None`).
+- `sessions.token_hash`: SHA-256 hash.
+- `password_reset_tokens.token_hash`: SHA-256 hash, single use.
+- `email_verification_tokens.token_hash`: SHA-256 hash, single use.
+- `invitations.token_hash`: SHA-256 hash.
+- `mfa_challenges.token_hash`: SHA-256 hash, single use.
+- `mfa_recovery_codes.code_hash`: SHA-256 hash, compared with
+  `hmac.compare_digest`, single use.
+- `login_attempts.account_key`: SHA-256 hashed account key.
+- `users.password_hash` / `password_salt`: PBKDF2 password hash and salt.
+
+### Stored as-is or encrypted at rest (and why)
+
+- `user_mfa.secret` and `user_mfa.pending_secret`: plain Base32 text in SQLite.
+  Required to compute and verify TOTP codes.
+- `extension_trusted_signers.secret`: plain text HMAC shared secret in SQLite
+  (Ed25519 signers store only a public key). Required to verify extension
+  manifest HMAC signatures.
+- `federation_identity/installation.key`: private signing seed file (mode
+  `0600` inside a `0700` directory). Required to sign federation messages.
+- `provider_secret_versions.ciphertext`: encrypted in SQLite via
+  `EncryptedSQLiteSecretStore` using `INQORIS_SECRET_MASTER_KEY` or
+  `EnvKeyManager` (`INQORIS_SECRET_KEY_V*`). Must be decryptable for provider
+  calls.
+- `federation_challenges.nonce`: short-lived plaintext nonce needed to match
+  the signed challenge response.
+- `workflow_execution_keys.key` and idempotency/dedupe keys
+  (`agent_idempotency_keys`, extension `idempotency_keys`,
+  `background_jobs.dedupe_key`): stored plaintext for lookup and replay checks
+  (not bearer credentials).
+- Environment or key-file values (`INQORIS_SECRET_KEY`, `GROQ_API_KEY`,
+  `INQORIS_SECRET_MASTER_KEY`, `INQORIS_SECRET_KEY_V*`,
+  `INQORIS_EXTENSION_TRUSTED_KEYS`): supplied by the operator at runtime.
+
+### Quiet failures and redaction
+
+- `src/chaosmind/collab/security.py` provides `redact_text()` and
+  `redact_data()`, which mask known secret env values, `Bearer` tokens,
+  common `key=value` / `key: value` assignments, and sensitive dictionary keys.
+- `JsonFormatter` (`src/chaosmind/collab/logging_config.py`) redacts log
+  messages, formatted exception tracebacks, and extra fields.
+- `PlatformAPI` (`src/chaosmind/collab/api.py`) returns generic
+  `"authentication failed"` / `"internal error"` messages for unexpected
+  exceptions and redacts `PlatformError`, reconciliation, retry, and
+  `WorkflowError` messages.
+- `server.py` access logging (`chaosmind.access`) strips query strings and
+  omits headers and request/response bodies.
+- `execution_lifecycle.py`, `operation_workflows.py`, and `jobs.py` redact
+  stored request/result/step/job error records.
+- `federation_transport_server.py` no longer calls `traceback.print_exc()`.
+
+### File permissions
+
+- `secure_sqlite_path()` (`src/chaosmind/collab/db.py`) sets owner-only modes:
+  `0600` on the SQLite database file plus `-wal` and `-shm` sidecar files when
+  present, and `0700` on the parent data directory.
+- Called from `Database.__init__`, `Database.migrate`, `backup_sqlite`, and
+  `restore_sqlite`.
+- On platforms where POSIX mode bits are unsupported (for example filesystems
+  that reject `os.chmod`), `OSError` is caught and skipped silently.
+
+### Still open
+
+- **No KMS, Vault, or HSM:** secrets rely on local SQLite storage and operator
+  environment variables only.
+- **Env-var master key:** `EncryptedSQLiteSecretStore` reads
+  `INQORIS_SECRET_MASTER_KEY` (and `EnvKeyManager` reads
+  `INQORIS_SECRET_KEY_V*`) from the process environment with no automatic
+  rotation or external key service.
+- **Plaintext readable secrets in SQLite:** `user_mfa.secret` /
+  `pending_secret` and `extension_trusted_signers.secret` are not encrypted.
+- **Per-process rate limiting:** rate-limit buckets live in memory per process
+  with no shared cross-process backend.
+
 ## Login lockout
 
 `src/chaosmind/collab/auth.py` tracks consecutive failed logins per account in
