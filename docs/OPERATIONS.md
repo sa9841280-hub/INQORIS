@@ -616,13 +616,23 @@ which fetches `/api/metrics` with the session cookie and renders them.
 Run `inqoris housekeeping [--db PATH] [--dry-run] [--keep-audit-days N]`.
 
 It deletes expired or used verification and reset tokens, expired or revoked
-sessions, stale rate-limit buckets, and idempotency keys past their window. It
-keeps audit and event history by default; pass `--keep-audit-days N` to delete
-rows older than N days. It prints one line per table and a final total. With
-`--dry-run` it changes nothing and says so. It runs in one transaction. Exit
-code is 0 on success and 1 when the database is missing or not initialised.
+sessions, stale rate-limit buckets, expired login attempts, and idempotency
+keys past their window. It keeps audit and event history by default; pass
+`--keep-audit-days N` to delete rows older than N days. It prints one line per
+table and a final total. With `--dry-run` it changes nothing and says so. It
+runs in one transaction. Exit code is 0 on success and 1 when the database is
+missing or not initialised.
 
 Warning: deleting audit history is not reversible.
+
+Set `CHAOSMIND_HOUSEKEEPING_INTERVAL_SECONDS` to a positive whole number of
+seconds to run housekeeping on a schedule inside a long-running server. The
+default is `0`, which turns scheduling off. When enabled, one background task
+runs the shared housekeeping function at that interval. It logs one short line
+per run, for example `housekeeping: deleted 5 rows`. `GET /api/metrics` gains
+a `housekeeping` object with `enabled`, `last_run_at`, `last_deleted_total`
+and `last_error`. `last_run_at` is null before the first run. The `/status`
+page shows the same four values and uses `not available` for an absent one.
 
 ## Backup and restore
 
