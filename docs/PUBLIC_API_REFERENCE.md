@@ -106,6 +106,7 @@ where noted.
 | GET | `/investigations/{id}` | Read an investigation record |
 | GET | `/investigations?project=...` | List investigations, paged |
 | GET | `/investigations/{id}/evidence` | Evidence with provenance |
+| GET | `/investigations/{id}/findings` | Findings synthesized from stored investigation record (Round 56, live) |
 | GET | `/agents/adapters` | Registered agent adapters |
 | POST | `/agents` | Register an agent |
 | GET | `/agents` | List agents |
@@ -118,6 +119,15 @@ where noted.
 | GET | `/extensions/{id}` | Read one extension |
 | POST | `/extensions/{id}/activate` | Activate |
 | POST | `/extensions/{id}/deactivate` | Deactivate |
+
+## Investigation evidence and findings availability
+
+| Method & path | Status | Notes |
+| --- | --- | --- |
+| `GET /api/v1/investigations/{id}/evidence` | **Live (`200`)** | Returns recorded `evidence`, `final`, and `provenance` from the investigation run (auth + viewer scope). |
+| `GET /api/v1/investigations/{id}/findings` | **Live (`200`, Round 56)** | Returns structured findings (`best_candidate`, `abstention`, `contradiction`, `tradeoff`, `limitation`) synthesized from the stored investigation record with `count` and `provenance` (auth + viewer scope; no manual table). |
+| `POST /api/v1/investigations/{id}/evidence` | **Unavailable (`422 capability_unavailable`)** | No manual evidence write store exists; link existing items via `POST /api/v1/investigations/{id}/refs`. Enforces auth (`401`), outsider hiding (`404`), and contributor role (`403`). |
+| `POST /api/v1/investigations/{id}/findings` | **Unavailable (`422 capability_unavailable`)** | No manual findings write store exists; findings come from investigation runs. Enforces auth (`401`), outsider hiding (`404`), and contributor role (`403`). |
 
 ## Workflow execution API
 

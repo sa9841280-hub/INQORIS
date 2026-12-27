@@ -321,7 +321,7 @@ class OpenApiContractTests(unittest.TestCase):
             svc.close()
             tmp.cleanup()
 
-    def test_investigation_list_findings_refuses_with_422_and_checks_scope(self):
+    def test_investigation_list_findings_returns_findings_and_checks_scope(self):
         tmp = tempfile.TemporaryDirectory(prefix="p16inv3")
         svc = _service(tmp.name)
         try:
@@ -333,14 +333,17 @@ class OpenApiContractTests(unittest.TestCase):
             st, _h, _b = _call(api, "GET", path, token=outsider_tok)
             self.assertEqual(404, st)
             self.assertNotEqual(501, st)
-            # Viewer and owner both see 422 capability_unavailable (not 501)
+            # Viewer and owner both receive real stored findings (200).
             for tok in (viewer_tok, owner_tok):
                 st, _h, body = _call(api, "GET", path, token=tok)
-                self.assertEqual(422, st, body)
-                self.assertNotEqual(501, st)
-                err = json.loads(body)["error"]
-                self.assertEqual("capability_unavailable", err["code"])
-                self.assertIn("evidence", err["message"].lower())
+                self.assertEqual(200, st, body)
+                data = json.loads(body)
+                self.assertEqual(inv_id, data["investigation_id"])
+                self.assertIsInstance(data["findings"], list)
+                self.assertGreaterEqual(data["count"], 1)
+                self.assertEqual(data["count"], len(data["findings"]))
+                self.assertEqual("investigation_record",
+                                 data["provenance"]["source"])
         finally:
             svc.close()
             tmp.cleanup()

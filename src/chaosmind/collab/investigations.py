@@ -140,18 +140,108 @@ class InvestigationMixin:
 
     def list_findings(self, actor_id: Optional[str],
                       investigation_id: str) -> Dict[str, Any]:
-        """Refuse separate investigation findings listing after auth/scope checks."""
+        """Return findings derived from the stored investigation record.
+
+        Reads ``evidence_json`` recorded by the domain run (no re-execution,
+        no new table) and projects structured finding entries with provenance.
+        """
         with self.db.transaction() as conn:
-            self._require_investigation_access(
+            row = self._require_investigation_access(
                 conn, investigation_id, actor_id, role="viewer")
-        raise PlatformError(
-            "Investigations do not store a separate findings list in this "
-            "build; read recorded evidence via GET "
-            "/api/v1/investigations/{id}/evidence or orchestration findings "
-            "via GET /api/v1/orchestrations/{run_id}/findings.",
-            code="capability_unavailable",
-            status=422,
-        )
+            payload = self._json_load(row["evidence_json"], {}) or {}
+            if not isinstance(payload, dict):
+                payload = {}
+            evidence = payload.get("evidence") or {}
+            if not isinstance(evidence, dict):
+                evidence = {}
+            final = payload.get("final") or {}
+            if not isinstance(final, dict):
+                final = {}
+            limitations = payload.get("limitations") or []
+            if not isinstance(limitations, list):
+                limitations = []
+
+            findings: List[Dict[str, Any]] = []
+            best = final.get("best")
+            if isinstance(best, dict):
+                cand = best.get("candidate_id")
+                obj = best.get("objective")
+                feasible = bool(best.get("feasible"))
+                findings.append({
+                    "id": "%s:best" % row["id"],
+                    "finding_type": "best_candidate",
+                    "severity": "info",
+                    "summary": (
+                        "Best candidate %s (objective=%s, feasible=%s)"
+                        % (cand, obj, feasible)
+                    ),
+                    "candidate_id": cand,
+                    "objective": obj,
+                    "feasible": feasible,
+                    "cost": best.get("cost"),
+                    "source": "investigation_record",
+                })
+            if final.get("abstain"):
+                findings.append({
+                    "id": "%s:abstain" % row["id"],
+                    "finding_type": "abstention",
+                    "severity": "warning",
+                    "summary": str(
+                        final.get("reason") or "investigation abstained"
+                    ),
+                    "source": "investigation_record",
+                })
+            for idx, item in enumerate(evidence.get("contradictions") or []):
+                findings.append({
+                    "id": "%s:contradiction:%d" % (row["id"], idx),
+                    "finding_type": "contradiction",
+                    "severity": "warning",
+                    "summary": (
+                        item if isinstance(item, str)
+                        else json.dumps(item, sort_keys=True, default=str)
+                    ),
+                    "detail": item,
+                    "source": "investigation_record",
+                })
+            for idx, tradeoff in enumerate(final.get("tradeoffs") or []):
+                findings.append({
+                    "id": "%s:tradeoff:%d" % (row["id"], idx),
+                    "finding_type": "tradeoff",
+                    "severity": "info",
+                    "summary": str(tradeoff),
+                    "source": "investigation_record",
+                })
+            for idx, note in enumerate(limitations):
+                findings.append({
+                    "id": "%s:limitation:%d" % (row["id"], idx),
+                    "finding_type": "limitation",
+                    "severity": "info",
+                    "summary": str(note),
+                    "source": "investigation_record",
+                })
+
+            return {
+                "investigation_id": row["id"],
+                "project_id": row["project_id"],
+                "domain": row["domain"],
+                "status": row["status"],
+                "validation_status": row["validation_status"],
+                "findings": findings,
+                "count": len(findings),
+                "provenance": {
+                    "source": "investigation_record",
+                    "investigation_id": row["id"],
+                    "execution_id": row["execution_id"],
+                    "artifact_id": row["artifact_id"],
+                    "initiator": self._user_brief(conn, row["initiator_id"]),
+                    "recorded_at": row["updated_at"],
+                    "note": (
+                        "Findings synthesized from the stored investigation "
+                        "record. Manual finding creation via POST remains "
+                        "unsupported."
+                    ),
+                },
+            }
 
     @staticmethod
     def _validation_status(result: Dict[str, Any]) -> str:

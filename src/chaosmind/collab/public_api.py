@@ -63,9 +63,11 @@ ERROR_CATALOGUE: Dict[str, Tuple[int, str]] = {
 # handler-name prefix produced by the route table
 _HANDLER_PREFIX = "_h_"
 
-# Kept empty: all registered routes map to real service methods. The three
-# former investigation 501 stubs now check auth and project scope and return
-# 422 capability_unavailable with a clear explanation.
+# Kept empty: all registered routes map to real service methods.
+# GET /api/v1/investigations/{id}/findings is live (Round 56, synthesized from
+# the stored investigation record). The two remaining manual-write investigation
+# routes (POST /evidence, POST /findings) check auth and project scope and
+# return 422 capability_unavailable with a clear explanation.
 UNIMPLEMENTED_OPERATIONS: Dict[str, str] = {}
 
 
