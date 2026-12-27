@@ -41,6 +41,9 @@ class SQLiteRateLimiter:
     Atomicity & bounds:
     - Each ``allow(key)`` runs inside ``db.immediate_transaction()``
       (``BEGIN IMMEDIATE``) so two processes cannot both pass the final slot.
+      Verified across both two independent connections in one process
+      (``test_phase19_5_31_durable_rate_limit``) and two real OS child processes
+      sharing one SQLite file (``test_phase19_5_32_rate_limit_os_processes``).
     - Expired rows (``expires_at <= now``) are deleted on write; live buckets
       are never evicted by the sweep.
     - If the table is already at ``max_buckets`` live rows and a brand-new key
