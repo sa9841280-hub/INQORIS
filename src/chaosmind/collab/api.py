@@ -9,7 +9,7 @@ import re
 import urllib.parse
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .security import public_user
+from .security import public_user, redact_text
 from .public_api import (
     API_VERSION,
     VERSION_HEADER,
@@ -1289,7 +1289,7 @@ class PlatformAPI:
             fr = resolve_code(exc.code if hasattr(exc, 'code') else "ERR_INTERNAL")
             body_err = {"error": {"code": exc.code if hasattr(exc, 'code') else "reconciliation_error",
                                   "failure_code": fr["code"] if fr else "ERR_INTERNAL",
-                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+                                  "message": redact_text(str(exc)), "retryable": fr.get("retryable", False)}}
             return exc.status if hasattr(exc, 'status') else 400, body_err
         except Exception:
             fr = resolve_code("ERR_INTERNAL")
@@ -1363,7 +1363,7 @@ class PlatformAPI:
             fr = resolve_code(exc.code if hasattr(exc, 'code') else "ERR_RETRY_LIMIT")
             body_err = {"error": {"code": exc.code if hasattr(exc, 'code') else "retry_limit_exceeded",
                                   "failure_code": fr["code"] if fr else "ERR_RETRY_LIMIT",
-                                  "message": str(exc), "retryable": fr.get("retryable", False)}}
+                                  "message": redact_text(str(exc)), "retryable": fr.get("retryable", False)}}
             return exc.status if hasattr(exc, 'status') else 400, body_err
         except Exception:
             fr = resolve_code("ERR_INTERNAL")
@@ -1762,6 +1762,8 @@ class PlatformAPI:
                         user = u
             except PlatformError as exc:
                 body = exc.to_dict()
+                body["error"]["message"] = redact_text(
+                    body["error"].get("message", ""))
                 fr = resolve_code(exc.code)
                 if fr and "retryable" in fr:
                     body["error"]["retryable"] = fr["retryable"]
@@ -1770,7 +1772,7 @@ class PlatformAPI:
                 return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
                 fr = resolve_code("ERR_INTERNAL")
-                body = {"error": {"code": "unauthorized", "failure_code": fr["code"], "message": str(exc)}}
+                body = {"error": {"code": "unauthorized", "failure_code": fr["code"], "message": "authentication failed"}}
                 return 401, self._json_headers(), json.dumps(body).encode()
             ctx = {
                 "params": params,
@@ -1786,6 +1788,8 @@ class PlatformAPI:
                 result = handler(ctx)
             except PlatformError as exc:
                 body = exc.to_dict()
+                body["error"]["message"] = redact_text(
+                    body["error"].get("message", ""))
                 fr = resolve_code(exc.code)
                 if fr and "retryable" in fr:
                     body["error"]["retryable"] = fr["retryable"]
@@ -1794,7 +1798,7 @@ class PlatformAPI:
                 return exc.status, self._json_headers(), json.dumps(body).encode()
             except Exception as exc:
                 fr = resolve_code("ERR_INTERNAL")
-                body = {"error": {"code": "internal_error", "failure_code": fr["code"], "message": str(exc), "retryable": fr["retryable"]}}
+                body = {"error": {"code": "internal_error", "failure_code": fr["code"], "message": "internal error", "retryable": fr["retryable"]}}
                 return 500, self._json_headers(), json.dumps(body).encode()
             # normalize
             if isinstance(result, RawResponse):
@@ -2032,7 +2036,7 @@ class PlatformAPI:
                 domain, parts=parts, seed=seed, n_candidates=n_candidates,
                 budget=budget, tolerance=tolerance, strategy=strategy)
         except WorkflowError as exc:
-            return 400, {"error": str(exc)}
+            return 400, {"error": redact_text(str(exc))}
         project_reference = ctx["params"].get("project")
         config = {"seed": seed, "strategy": strategy}
         for key in ("n_candidates", "budget", "tolerance", "parts"):

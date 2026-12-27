@@ -6,7 +6,6 @@ import json
 import os
 import ssl
 import threading
-import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
 
@@ -148,7 +147,6 @@ class FederationTransportHTTPHandler(BaseHTTPRequestHandler):
             self._send_json(exc.status, {"error": {"code": exc.status, "message": str(exc)}})
             return
         except Exception:
-            traceback.print_exc()
             self._record_transport_event(transport, message, "error")
             self._send_json(500, {"error": {"code": "internal_error", "message": "unexpected server error"}})
             return

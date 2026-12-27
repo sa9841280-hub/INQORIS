@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -49,6 +50,83 @@ def generate_token(nbytes: int = 32) -> str:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+_SECRET_ENV_NAMES = (
+    "INQORIS_SECRET_MASTER_KEY",
+    "INQORIS_SECRET_KEY",
+    "GROQ_API_KEY",
+    "AWS_SECRET_ACCESS_KEY",
+)
+_SENSITIVE_KEY_NAMES = {
+    "api_key", "apikey", "authorization", "password", "secret", "token",
+    "access_token", "refresh_token", "private_key", "recovery_code",
+    "totp_secret", "lease_token",
+}
+
+
+def _known_secret_values() -> list:
+    values = set()
+    for name in _SECRET_ENV_NAMES:
+        raw = os.environ.get(name)
+        if isinstance(raw, str) and len(raw) >= 4:
+            values.add(raw)
+    for name, raw in os.environ.items():
+        if (name.startswith("INQORIS_SECRET_KEY_V")
+                and isinstance(raw, str) and len(raw) >= 4):
+            values.add(raw)
+    raw = os.environ.get("INQORIS_EXTENSION_TRUSTED_KEYS")
+    if raw:
+        try:
+            parsed = json.loads(raw)
+        except (TypeError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict):
+            for value in parsed.values():
+                if isinstance(value, str) and len(value) >= 4:
+                    values.add(value)
+    return sorted(values, key=len, reverse=True)
+
+
+def redact_text(text: Any) -> Any:
+    """Remove known secret values and common bearer/assignment forms."""
+    if not isinstance(text, str):
+        return text
+    redacted = text
+    for secret in _known_secret_values():
+        if secret in redacted:
+            redacted = redacted.replace(secret, "[REDACTED]")
+    redacted = re.sub(
+        r"(?i)(bearer\s+)([A-Za-z0-9._~+/=-]{8,})", r"\1[REDACTED]", redacted)
+    redacted = re.sub(
+        r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|"
+        r"secret|password|token|authorization)\b(\s*[:=]\s*)([^\s,;\"']+)",
+        r"\1\2[REDACTED]", redacted)
+    return redacted
+
+
+def _sensitive_key(name: Any) -> bool:
+    low = str(name).strip().lower()
+    if low in _SENSITIVE_KEY_NAMES:
+        return True
+    return low.endswith(("_secret", "_password", "_api_key", "_token",
+                         "_private_key", "_recovery_code"))
+
+
+def redact_data(value: Any) -> Any:
+    """Return a JSON-safe copy with secret-like keys and known secrets hidden."""
+    if isinstance(value, dict):
+        return {
+            key: ("[REDACTED]" if _sensitive_key(key) else redact_data(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [redact_data(item) for item in value]
+    if isinstance(value, tuple):
+        return [redact_data(item) for item in value]
+    if isinstance(value, str):
+        return redact_text(value)
+    return value
 
 
 def hash_password(password: str, salt_hex: str | None = None,

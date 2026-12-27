@@ -12,6 +12,31 @@ from .errors import PlatformError
 from .migrations import MIGRATIONS, PYTHON_MIGRATIONS
 
 
+def secure_sqlite_path(path: str) -> None:
+    """Best-effort owner-only permissions for a local SQLite file and its folder.
+
+    Platforms that do not support POSIX mode bits are skipped silently.
+    """
+    if not path or str(path) == ":memory:":
+        return
+    try:
+        db_file = os.path.abspath(str(path))
+        parent = os.path.dirname(db_file) or "."
+        for candidate in (db_file, db_file + "-wal", db_file + "-shm"):
+            if not os.path.exists(candidate):
+                continue
+            try:
+                os.chmod(candidate, 0o600)
+            except OSError:
+                pass
+        try:
+            os.chmod(parent, 0o700)
+        except OSError:
+            pass
+    except OSError:
+        pass
+
+
 class Database:
     """One SQLite connection guarded by an RLock.
 
@@ -45,6 +70,7 @@ class Database:
                 "'', '', '', 0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
             )
             self.conn.commit()
+        secure_sqlite_path(self.path)
 
     def migrate(self) -> list[int]:
         applied: list[int] = []
@@ -82,6 +108,7 @@ class Database:
                         raise PlatformError("migration %d failed: %s" % (version, exc),
                                             code="migration_error", status=500) from exc
                     raise
+        secure_sqlite_path(getattr(self, "path", ""))
         return applied
 
     @contextmanager

@@ -11,6 +11,8 @@ import sqlite3
 import tempfile
 from typing import Optional
 
+from .db import secure_sqlite_path
+
 
 class BackupError(Exception):
     pass
@@ -65,6 +67,7 @@ def backup_sqlite(source_path: str, destination_path: str,
                 raise BackupError("destination already exists: " + destination_path)
             os.unlink(destination_path)
         os.replace(tmp_path, destination_path)
+        secure_sqlite_path(destination_path)
     except Exception:
         try:
             os.unlink(tmp_path)
@@ -111,6 +114,7 @@ def restore_sqlite(backup_path: str, target_path: str,
             except OSError:
                 pass
         os.replace(tmp_path, target_path)
+        secure_sqlite_path(target_path)
     except Exception:
         try:
             os.unlink(tmp_path)

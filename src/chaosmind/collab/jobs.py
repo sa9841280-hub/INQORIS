@@ -6,6 +6,7 @@ transitions; cooperative cancellation and heartbeats are process-local.
 
 from __future__ import annotations
 
+import hmac
 import inspect
 import json
 import sqlite3
@@ -16,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from .errors import NotFoundError, ValidationError
+from .security import hash_token, redact_text
 
 
 ACTIVE_STATUSES = ("queued", "running")
@@ -174,6 +176,21 @@ class BackgroundJobManager:
             with self._cancelled_lock:
                 return job_id in self._cancelled
 
+    def _lease_matches(self, conn, job_id: str, lease_token: Any) -> bool:
+        """Compare the stored lease hash with the in-memory raw token."""
+        if not isinstance(lease_token, str) or not lease_token:
+            return False
+        row = conn.execute(
+            "SELECT lease_token, status FROM background_jobs WHERE id = ?",
+            (job_id,),
+        ).fetchone()
+        if row is None or row["status"] != "running":
+            return False
+        stored = row["lease_token"]
+        if not isinstance(stored, str) or not stored:
+            return False
+        return hmac.compare_digest(stored, hash_token(lease_token))
+
     def _row(self, row) -> Dict[str, Any]:
         keys = row.keys()
         return {
@@ -194,7 +211,7 @@ class BackgroundJobManager:
             "timeout_seconds": row["timeout_seconds"] if "timeout_seconds" in keys else None,
             "heartbeat_at": row["heartbeat_at"] if "heartbeat_at" in keys else None,
             "worker_id": row["worker_id"] if "worker_id" in keys else None,
-            "lease_token": row["lease_token"] if "lease_token" in keys else None,
+            "lease_token": None,
             "lease_expires_at": row["lease_expires_at"] if "lease_expires_at" in keys else None,
             "cancelled": bool(row["cancelled"]) if "cancelled" in keys else False,
             "cancellation_requested_at": (
@@ -269,19 +286,25 @@ class BackgroundJobManager:
             if row is None:
                 return None
             lease_token = uuid.uuid4().hex
+            lease_hash = hash_token(lease_token)
             cur = conn.execute(
                 "UPDATE background_jobs SET status = 'running', started_at = ?, "
                 "attempts = attempts + 1, heartbeat_at = ?, worker_id = ?, "
                 "lease_token = ?, lease_expires_at = ?, cancelled = cancelled "
                 "WHERE id = ? AND status = 'queued'",
-                (self._now(), self._now(), self.worker_id, lease_token,
+                (self._now(), self._now(), self.worker_id, lease_hash,
                  self._lease_expiry(), row["id"]),
             )
             if cur.rowcount == 0:
                 return None
             row = conn.execute("SELECT * FROM background_jobs WHERE id = ?",
                                (row["id"],)).fetchone()
-            return dict(row) if row is not None else None
+            if row is None:
+                return None
+            claimed = dict(row)
+            # The database stores only the hash; the worker keeps the raw token.
+            claimed["lease_token"] = lease_token
+            return claimed
 
     def _call_handler(self, handler, payload, job_id):
         try:
@@ -303,11 +326,14 @@ class BackgroundJobManager:
         while not stop_event.wait(self.heartbeat_interval):
             try:
                 with self.db.transaction() as conn:
+                    if not self._lease_matches(conn, job_id, lease_token):
+                        return
                     cur = conn.execute(
                         "UPDATE background_jobs SET heartbeat_at = ?, "
                         "lease_expires_at = ? WHERE id = ? AND lease_token = ? "
                         "AND status = 'running'",
-                        (self._now(), self._lease_expiry(), job_id, lease_token),
+                        (self._now(), self._lease_expiry(), job_id,
+                         hash_token(lease_token)),
                     )
                 if cur.rowcount == 0:
                     return
@@ -365,68 +391,72 @@ class BackgroundJobManager:
             # that execution stopped. Mark the job failed with retry disabled so
             # it cannot be requeued while the original thread may still run.
             with self.db.transaction() as conn:
-                conn.execute(
-                    "UPDATE background_jobs SET status = 'failed', error = ?, "
-                    "completed_at = ?, worker_id = NULL, lease_token = NULL, "
-                    "lease_expires_at = NULL WHERE id = ? AND lease_token = ? "
-                    "AND status = 'running'",
-                    ("execution timed out after %d seconds; handler may still be "
-                     "running (cooperative timeout, not forcibly terminated)" % timeout,
-                     self._now(), job_id, lease_token),
-                )
-                # exhaust retries to prevent automatic requeue
-                conn.execute(
-                    "UPDATE background_jobs SET attempts = max_attempts "
-                    "WHERE id = ? AND lease_token IS NULL", (job_id,))
-                conn.execute(
-                    "UPDATE background_job_runs SET status = 'timed_out', "
-                    "completed_at = ?, error = ? WHERE id = ?",
-                    (self._now(), "execution timed out", run_id),
-                )
+                if self._lease_matches(conn, job_id, lease_token):
+                    conn.execute(
+                        "UPDATE background_jobs SET status = 'failed', error = ?, "
+                        "completed_at = ?, worker_id = NULL, lease_token = NULL, "
+                        "lease_expires_at = NULL WHERE id = ? AND lease_token = ? "
+                        "AND status = 'running'",
+                        ("execution timed out after %d seconds; handler may still be "
+                         "running (cooperative timeout, not forcibly terminated)" % timeout,
+                         self._now(), job_id, hash_token(lease_token)),
+                    )
+                    # exhaust retries to prevent automatic requeue
+                    conn.execute(
+                        "UPDATE background_jobs SET attempts = max_attempts "
+                        "WHERE id = ? AND lease_token IS NULL", (job_id,))
+                    conn.execute(
+                        "UPDATE background_job_runs SET status = 'timed_out', "
+                        "completed_at = ?, error = ? WHERE id = ?",
+                        (self._now(), "execution timed out", run_id),
+                    )
             return
 
         exc = result_holder["exc"]
         if exc is not None:
-            err = str(exc)[:500]
+            err = redact_text(str(exc))[:500]
             with self.db.transaction() as conn:
-                row = conn.execute(
-                    "SELECT attempts, max_attempts, cancelled FROM background_jobs "
-                    "WHERE id = ?", (job_id,)).fetchone()
-                attempts = row["attempts"] if row else 1
-                max_attempts = row["max_attempts"] if row else 3
-                cancelled = bool(row["cancelled"]) if row else False
-                if cancelled:
-                    new_status = "cancelled"
-                elif attempts < max_attempts:
-                    new_status = "queued"
-                else:
-                    new_status = "failed"
-                conn.execute(
-                    "UPDATE background_jobs SET status = ?, error = ?, "
-                    "completed_at = ?, worker_id = NULL, lease_token = NULL, "
-                    "lease_expires_at = NULL WHERE id = ? AND lease_token = ? "
-                    "AND status = 'running'",
-                    (new_status, err,
-                     (self._now() if new_status in ("failed", "cancelled") else None),
-                     job_id, lease_token),
-                )
-                conn.execute(
-                    "UPDATE background_job_runs SET status = ?, completed_at = ?, "
-                    "error = ? WHERE id = ?",
-                    (new_status, self._now(), err, run_id),
-                )
+                if self._lease_matches(conn, job_id, lease_token):
+                    row = conn.execute(
+                        "SELECT attempts, max_attempts, cancelled FROM background_jobs "
+                        "WHERE id = ?", (job_id,)).fetchone()
+                    attempts = row["attempts"] if row else 1
+                    max_attempts = row["max_attempts"] if row else 3
+                    cancelled = bool(row["cancelled"]) if row else False
+                    if cancelled:
+                        new_status = "cancelled"
+                    elif attempts < max_attempts:
+                        new_status = "queued"
+                    else:
+                        new_status = "failed"
+                    conn.execute(
+                        "UPDATE background_jobs SET status = ?, error = ?, "
+                        "completed_at = ?, worker_id = NULL, lease_token = NULL, "
+                        "lease_expires_at = NULL WHERE id = ? AND lease_token = ? "
+                        "AND status = 'running'",
+                        (new_status, err,
+                         (self._now() if new_status in ("failed", "cancelled") else None),
+                         job_id, hash_token(lease_token)),
+                    )
+                    conn.execute(
+                        "UPDATE background_job_runs SET status = ?, completed_at = ?, "
+                        "error = ? WHERE id = ?",
+                        (new_status, self._now(), err, run_id),
+                    )
             return
 
         # handler returned successfully
         cancelled = self.is_cancelled(job_id)
         with self.db.transaction() as conn:
+            if not self._lease_matches(conn, job_id, lease_token):
+                return
             if cancelled:
                 conn.execute(
                     "UPDATE background_jobs SET status = 'cancelled', "
                     "completed_at = ?, worker_id = NULL, lease_token = NULL, "
                     "lease_expires_at = NULL, progress = 1.0 "
                     "WHERE id = ? AND lease_token = ? AND status = 'running'",
-                    (self._now(), job_id, lease_token),
+                    (self._now(), job_id, hash_token(lease_token)),
                 )
                 conn.execute(
                     "UPDATE background_job_runs SET status = 'cancelled', "
@@ -439,7 +469,8 @@ class BackgroundJobManager:
                     "worker_id = NULL, lease_token = NULL, lease_expires_at = NULL, "
                     "heartbeat_at = ? WHERE id = ? AND lease_token = ? "
                     "AND status = 'running' AND cancelled = 0",
-                    (json.dumps(result or {}), self._now(), self._now(), job_id, lease_token),
+                    (json.dumps(result or {}), self._now(), self._now(), job_id,
+                     hash_token(lease_token)),
                 )
                 conn.execute(
                     "UPDATE background_job_runs SET status = 'completed', "

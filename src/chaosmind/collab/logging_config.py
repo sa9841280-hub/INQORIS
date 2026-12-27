@@ -8,6 +8,8 @@ import os
 import time
 from typing import Any, Dict
 
+from .security import redact_data, redact_text
+
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
@@ -16,10 +18,11 @@ class JsonFormatter(logging.Formatter):
                 "%Y-%m-%dT%H:%M:%SZ", time.gmtime(record.created)),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            "message": redact_text(record.getMessage()),
         }
         if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
+            payload["exception"] = redact_text(
+                self.formatException(record.exc_info))
         # Merge any extra fields attached to the record.
         for key, value in getattr(record, "__dict__", {}).items():
             if key not in payload and key not in (
@@ -29,10 +32,11 @@ class JsonFormatter(logging.Formatter):
                     "thread", "threadName", "processName", "process", "message",
                     "taskName"):
                 try:
+                    value = redact_data(value)
                     json.dumps(value)
                     payload[key] = value
                 except (TypeError, ValueError):
-                    payload[key] = str(value)
+                    payload[key] = redact_text(str(value))
         return json.dumps(payload, default=str)
 
 

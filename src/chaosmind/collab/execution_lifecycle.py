@@ -12,6 +12,7 @@ from .db import Database
 from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
 from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError, ValidationError
+from .security import redact_data, redact_text
 from .operations import get as get_operation, names as operation_names
 
 
@@ -242,6 +243,7 @@ def _create_execution_impl(
         raise ConflictError("idempotency key reused with different request") from exc
 
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    safe_request_json = json.dumps(redact_data(request), sort_keys=True)
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
         row = conn.execute(
@@ -276,7 +278,7 @@ def _create_execution_impl(
         real_id = str(uuid.uuid4())
         conn.execute(
             "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, parent_execution_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, json.dumps(request, sort_keys=True), None, None, "{}", parent_execution_id, now_iso, now_iso),
+            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, safe_request_json, None, None, "{}", parent_execution_id, now_iso, now_iso),
         )
         conn.commit()
     # Store the execution id in the idempotency key for replay
@@ -294,7 +296,7 @@ def _create_execution_impl(
         "attempt_count": 0,
         "max_attempts": max_attempts,
         "idempotency_key": idempotency_key,
-        "request_json": json.dumps(request, sort_keys=True),
+        "request_json": safe_request_json,
         "result_json": None,
         "error_json": None,
         "progress_json": "{}",
@@ -359,7 +361,7 @@ def record_success(db, execution_id, result):
         existing = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
         if existing is not None and existing["status"] in ("succeeded", "failed", "unknown", "cancelled"):
             return
-        conn.execute("UPDATE workflow_executions SET status = 'succeeded', result_json = ?, workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps(result, sort_keys=True), result.get("workflow_id"), now_iso, now_iso, execution_id))
+        conn.execute("UPDATE workflow_executions SET status = 'succeeded', result_json = ?, workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps(redact_data(result), sort_keys=True), result.get("workflow_id"), now_iso, now_iso, execution_id))
         conn.commit()
 
 
@@ -367,7 +369,7 @@ def record_failure(db, execution_id, exc, failure_code=None):
     from .failure_codes import PLATFORM_TO_FAILURE
     if failure_code is None:
         failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
-    error_json = json.dumps({"type": type(exc).__name__, "message": str(exc)}, sort_keys=True)
+    error_json = json.dumps({"type": type(exc).__name__, "message": redact_text(str(exc))}, sort_keys=True)
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
@@ -379,16 +381,16 @@ def record_unknown(db, execution_id, reason):
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
-        conn.execute("UPDATE workflow_executions SET status = 'unknown', error_json = ?, finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps({"reason": reason}, sort_keys=True), now_iso, now_iso, execution_id))
+        conn.execute("UPDATE workflow_executions SET status = 'unknown', error_json = ?, finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps({"reason": redact_text(reason)}, sort_keys=True), now_iso, now_iso, execution_id))
         conn.commit()
 
 
 def _record_invalid_request(db, execution_id, errors):
     # Refuse a bad request through the same failure fields as other failures,
     # without claiming the row first. Compare-and-set keeps one winner.
-    exc = KeyError("; ".join(errors))
+    exc = KeyError("; ".join(redact_text(str(item)) for item in errors))
     failure_code = PLATFORM_TO_FAILURE.get(type(exc).__name__, "UNKNOWN_ERROR")
-    error_json = json.dumps({"type": type(exc).__name__, "message": str(exc)}, sort_keys=True)
+    error_json = json.dumps({"type": type(exc).__name__, "message": redact_text(str(exc))}, sort_keys=True)
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)

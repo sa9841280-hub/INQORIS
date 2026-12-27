@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from .errors import NotFoundError
 from .operations import Operation, get as get_operation, register
+from .security import redact_data, redact_text
 
 STEPS_TABLE = "workflow_execution_steps"
 PLACEHOLDER_REVIEW = {
@@ -92,6 +93,8 @@ def _write_step_row(db: Any, execution_id: str, step: WorkflowStep, *,
                     status: str, attempt: int, input_json: str,
                     output_json: Optional[str], error: Optional[str],
                     started_at: Optional[str], finished_at: Optional[str]) -> None:
+    if isinstance(error, str):
+        error = redact_text(error)
     with db.immediate_transaction() as conn:
         conn.execute(
             "INSERT INTO %s (execution_id, step_name, operation, status, attempt, "
@@ -110,7 +113,7 @@ def _write_step_row(db: Any, execution_id: str, step: WorkflowStep, *,
 
 
 def _step_request_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, default=str)
+    return json.dumps(redact_data(value), sort_keys=True, default=str)
 
 
 class WorkflowRunError(RuntimeError):
@@ -283,7 +286,7 @@ class CodeReviewWorkflow(Workflow):
             _write_step_row(
                 db, execution_id, step, status="succeeded", attempt=attempt,
                 input_json=_step_request_json(step_request),
-                output_json=json.dumps(output, sort_keys=True, default=str),
+                output_json=json.dumps(redact_data(output), sort_keys=True, default=str),
                 error=None, started_at=started_at, finished_at=finished_at)
             outputs[step.name] = output
             final_rows.append({
