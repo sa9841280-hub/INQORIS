@@ -389,6 +389,9 @@ class PlatformAPI:
     def __init__(self, service: Any, rate_limiter: Any = None):
         self.service = service
         self.rate_limiter = rate_limiter
+        self.housekeeping_state = {
+            "enabled": False, "last_run_at": None,
+            "last_deleted_total": 0, "last_error": None}
         self._routes: List[Tuple[str, re.Pattern, str, Callable]] = []
         self._register_routes()
         self.max_body_bytes = max(12_000_000, service.max_upload_bytes * 2 + 1_048_576)
@@ -1170,6 +1173,9 @@ class PlatformAPI:
             },
             "sandbox": {"enabled": False},
             "email": {"transport": transport},
+            "housekeeping": getattr(self, "housekeeping_state", {
+                "enabled": False, "last_run_at": None,
+                "last_deleted_total": 0, "last_error": None}),
         }
 
     def _h_domains(self, ctx):

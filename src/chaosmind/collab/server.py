@@ -6,6 +6,8 @@ import json
 import logging
 import os
 import time
+import datetime
+import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -219,6 +221,43 @@ def create_server(db_path: str = "chaosmind_platform.db",
     httpd = ThreadingHTTPServer((host, int(port)), PlatformRequestHandler)
     httpd.api = api  # type: ignore[attr-defined]
     httpd.service = svc  # type: ignore[attr-defined]
+
+    # Scheduled housekeeping
+    interval_raw = os.environ.get("CHAOSMIND_HOUSEKEEPING_INTERVAL_SECONDS", "0").strip()
+    try:
+        interval = int(interval_raw)
+    except (TypeError, ValueError):
+        interval = 0
+    if interval < 0:
+        interval = 0
+    stop_event = threading.Event()
+    httpd.housekeeping_stop = stop_event  # type: ignore[attr-defined]
+    httpd.housekeeping_thread = None  # type: ignore[attr-defined]
+    api.housekeeping_state["enabled"] = bool(interval > 0)
+    if interval > 0:
+        import logging
+        from chaosmind.collab import housekeeping as _hk
+        logger = logging.getLogger("chaosmind.housekeeping")
+
+        def _loop():
+            while not stop_event.wait(interval):
+                started = time.time()
+                try:
+                    result = _hk.run_housekeeping(svc.db.path)
+                    api.housekeeping_state["last_run_at"] = (
+                        datetime.datetime.now(datetime.timezone.utc).isoformat())
+                    api.housekeeping_state["last_deleted_total"] = result["total"]
+                    api.housekeeping_state["last_error"] = None
+                    print("housekeeping: deleted %d rows" % result["total"], flush=True)
+                except Exception as exc:  # noqa: BLE001
+                    api.housekeeping_state["last_run_at"] = (
+                        datetime.datetime.now(datetime.timezone.utc).isoformat())
+                    api.housekeeping_state["last_error"] = str(exc)[:300]
+                    print("housekeeping: %s" % type(exc).__name__, flush=True)
+
+        t = threading.Thread(target=_loop, name="chaosmind-housekeeping", daemon=True)
+        httpd.housekeeping_thread = t  # type: ignore[attr-defined]
+        t.start()
     httpd.access_log = (  # type: ignore[attr-defined]
         _env_flag("CHAOSMIND_ACCESS_LOG", False)
         if access_log is None else bool(access_log)
@@ -256,6 +295,12 @@ def serve(db_path: str = "chaosmind_platform.db",
     except KeyboardInterrupt:
         print("\nShutting down.")
     finally:
+        stop_event = getattr(httpd, "housekeeping_stop", None)
+        if stop_event is not None:
+            stop_event.set()
+        thread = getattr(httpd, "housekeeping_thread", None)
+        if thread is not None:
+            thread.join(timeout=5)
         httpd.server_close()
         transport_server = getattr(httpd, "transport_server", None)
         if transport_server is not None:

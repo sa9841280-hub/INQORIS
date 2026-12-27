@@ -63,6 +63,11 @@
       else set("status-sandbox", sb.enabled);
       var em = data.email || {};
       set("status-email-transport", em.transport);
+      var hk = data.housekeeping || {};
+      set("status-housekeeping-enabled", hk.enabled);
+      set("status-housekeeping-last-run-at", hk.last_run_at);
+      set("status-housekeeping-last-deleted-total", hk.last_deleted_total);
+      set("status-housekeeping-last-error", hk.last_error);
     })
     .catch(function () {
       show("status-loading", false);
