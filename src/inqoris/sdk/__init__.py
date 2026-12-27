@@ -29,7 +29,7 @@ from .models import (
 )
 from .transport import HTTPTransport, Response
 
-__version__ = "0.1.0rc3"
+__version__ = "0.1.0rc4"
 
 __all__ = [
     "InqorisClient",
