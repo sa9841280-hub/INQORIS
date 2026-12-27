@@ -611,6 +611,19 @@ The same numbers are shown on the signed-in status page at `GET /status`,
 which fetches `/api/metrics` with the session cookie and renders them.
 
 
+## Housekeeping
+
+Run `inqoris housekeeping [--db PATH] [--dry-run] [--keep-audit-days N]`.
+
+It deletes expired or used verification and reset tokens, expired or revoked
+sessions, stale rate-limit buckets, and idempotency keys past their window. It
+keeps audit and event history by default; pass `--keep-audit-days N` to delete
+rows older than N days. It prints one line per table and a final total. With
+`--dry-run` it changes nothing and says so. It runs in one transaction. Exit
+code is 0 on success and 1 when the database is missing or not initialised.
+
+Warning: deleting audit history is not reversible.
+
 ## Backup and restore
 
 Back up the database:
