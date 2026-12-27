@@ -593,6 +593,19 @@ Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `
 when no check fails, or `not ready` with exit code `1` when any check fails.
 
 
+## Metrics
+
+`GET /api/v1/metrics` (requires a valid session).
+
+Returns counts only: `schema_version`, `package_version`, `uptime_seconds`,
+`database` (`users`, `organizations`, `projects`, `workspaces`,
+`executions` grouped by status, `verification_tokens_pending`,
+`mfa_enrolled_users`), `rate_limiter` (`backend` as `sqlite` or `memory`,
+plus current bucket row count), `sandbox` (`enabled`), and `email`
+(`transport` as `outbox` or `smtp`). These are counts only: no per-request
+telemetry and no history.
+
+
 ## Backup and restore
 
 Back up the database:
