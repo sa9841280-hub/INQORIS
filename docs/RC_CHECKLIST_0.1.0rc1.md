@@ -38,10 +38,10 @@ Current facts for this tree: version `0.1.0rc1`, SQLite schema version `32`, ful
 - [ ] **PostgreSQL backend verified:** Open / NOT VERIFIED. Not implemented: `src/chaosmind/collab/db_config.py` raises `NotImplementedError`; SQLite only.
 - [ ] **S3 storage backend verified:** Open / NOT VERIFIED. Requires optional `boto3`, credentials, and a bucket; local filesystem storage only.
 - [ ] **Live Groq provider verified:** Open / NOT VERIFIED. Groq adapter tests run offline only; live inference requires an API key and network access.
-- [ ] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Open. Audit flagged `sa9841280@gmail.com` in 6 lines of that tracked file. (That file is untracked today and stays unpublished unless the owner decides otherwise.)
+- [x] **Personal email review in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`:** Closed in Round 43. That file is tracked and now has the owner email redacted to `[owner email redacted]` (and local user paths redacted).
 - [ ] **Tag `v0.1.0rc1` and push to `origin`:** Open. Marked NOT RUN until Austin approves push.
 
-Ticked: **23** | Open: **8** (total: **31**).
+Ticked: **24** | Open: **7** (total: **31**).
 
 ## Browser-verified steps (Round 35)
 
@@ -106,7 +106,7 @@ No UI defect was found in the browser pass. New `tests/test_phase19_5_27_mfa_ui.
 ## Gate list for 2 January public release (`2027-01-02`)
 
 ### Must be true before `git push origin main` and GitHub release
-1. Review and, if desired, redact `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
+1. Confirm `[owner email redacted]` and local user paths remain absent from tracked files (cleaned in Round 43, including tracked `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`).
 2. Keep the 428 untracked files out of the release push (verify `git status --porcelain` shows 0 tracked modified before pushing; untracked files are 365 under `research/` and 63 under `docs/`).
 3. Confirm `.github/workflows/tests.yml` passes on GitHub after pushing (Ubuntu runners have `openssl` preinstalled).
 4. Re-check or refresh the push-readiness audit for the final commit range (the existing audit covers 79 local commits; this range is 101 at `1909bf7` plus the Round 41 paperwork commit).

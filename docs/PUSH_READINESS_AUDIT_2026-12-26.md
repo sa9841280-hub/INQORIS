@@ -1,6 +1,6 @@
 # Push Readiness Audit — 2026-12-26
 
-- **Repository:** `C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND`
+- **Repository:** `<repo-root>`
 - **Branch:** `main`
 - **Base commit audited:** `4051f67` (`origin/main..HEAD`: **79** local commits, **0** merges)
 - **Working tree at audit:** **0** tracked modified, **428** untracked (preserved untouched)
@@ -14,7 +14,7 @@
 | 2 | Secrets in reachable history | PASS | 0 real secrets; 5 pattern hits are dummy test/script literals. |
 | 3 | Working-tree sensitive files & `.gitignore` | RISK | 0 real secret files on disk (`.env.example` template only), but `.gitignore` omits `.env`, `*.pem`, `*.key`, `*.p12`, `credentials*.json`, `secrets*`, `*.log`, `*.sqlite*`, and `node_modules/`. |
 | 4 | Large files & binaries (`origin/main..HEAD`) | PASS | 350 blobs / 95 unique paths; largest is `0.1327 MB`; 0 > 1 MB; 0 binary extensions. |
-| 5 | Local & personal paths / email in tracked files | RISK | `C:/Users/austi/OneDrive/...` in `docs/OPERATIONS.md` (5 lines) and `docs/BASELINE_ASSESSMENT_2026-12-26.md` (1 line); `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md` (6 lines). |
+| 5 | Local & personal paths / email in tracked files | RISK | `<repo-root>` in `docs/OPERATIONS.md` (5 lines) and `docs/BASELINE_ASSESSMENT_2026-12-26.md` (1 line); `[owner email redacted]` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md` (6 lines). |
 | 6 | Generated junk committed | PASS | 0 tracked hits for `__pycache__`, `*.pyc`, caches, `node_modules`, venvs, `*.log`, `*.db`, `*.sqlite*`, `m_suite*`, or editor folders. |
 | 7 | Licence & package metadata | RISK | `LICENSE` (Apache-2.0) and `pyproject.toml` (`0.1.0rc1`, `>=3.10`, `README.md`) agree, but `[project.urls]` is missing and `license` uses the `{ file = "LICENSE" }` table rather than SPDX string. |
 | 8 | Repo hygiene & CI | PASS | 888 tracked files, 0 mixed tab/space files > 100 lines, 0 committed logs, `.github/workflows/tests.yml` runs on `ubuntu-latest` for Python 3.10 and 3.12 with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`. |
@@ -179,9 +179,9 @@ Top 20 blobs by size:
 
 Findings (severity **should fix** for personal paths/email; **acceptable** for `<user>` placeholders and synthetic fixture paths):
 
-- `docs/OPERATIONS.md` lines 67, 112, 131, 327, 328 (added in `[5d9602e]` and `[63da72b]`): exposes `C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND/...` and `C:/Users/austi/AppData/Local/Temp/...`. **should fix**.
-- `docs/BASELINE_ASSESSMENT_2026-12-26.md` line 3 (added in `[f06d7bd]`): exposes `C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/AR TOOLS GLOBAL/CHAOSMIND`. **should fix**.
-- `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md` lines 9, 29–32: contains personal email `sa9841280@gmail.com` and notes referencing `C:/Users/austi/...`. **should fix**.
+- `docs/OPERATIONS.md` lines 67, 112, 131, 327, 328 (added in `[5d9602e]` and `[63da72b]`): exposes `<repo-root>/...` and `<local-temp>/...`. **should fix**.
+- `docs/BASELINE_ASSESSMENT_2026-12-26.md` line 3 (added in `[f06d7bd]`): exposes `<repo-root>`. **should fix**.
+- `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md` lines 9, 29–32: contains personal email `[owner email redacted]` and notes referencing `<local-user-path>/...`. **should fix**.
 - `README.md:229`, `docs/PROJECT_STATE.md:11`: mention `C:\Program Files\Git\usr\bin` (standard Windows Git install path). **acceptable**.
 - `security/baseline/v1/README.md:22`, `security/baseline/v1/manifest.example.json:165`, `tests/trust_fixtures.py:124,242`: mention `C:\WSL\chaosmind-exec` and `/home/chaosmind-exec`. **acceptable** (example/fixture paths).
 - `experiments/phase2/phase2_4/refmap_*.json` and `research/PHASE_2_*.md`: already redacted to `C:/Users/<user>/...` or `C:\Users\<you>\...`. **acceptable**.
@@ -216,7 +216,7 @@ Command: regex scan over all 888 tracked files from `git ls-files`.
 **Git/repo blockers:** **None** (no real secret, binary, or license conflict found in the 79 local commits).
 
 **Should fix before public release (`2027-01-02`):**
-1. Redact/replace `C:/Users/austi/OneDrive/...` in `docs/OPERATIONS.md` (5 lines) and `docs/BASELINE_ASSESSMENT_2026-12-26.md` (1 line), and review `sa9841280@gmail.com` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
+1. Redact/replace `<repo-root>` in `docs/OPERATIONS.md` (5 lines) and `docs/BASELINE_ASSESSMENT_2026-12-26.md` (1 line), and review `[owner email redacted]` in `research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md`.
 2. Add missing ignore rules to `.gitignore` (`.env`, `.env.*`, `!.env.example`, `*.pem`, `*.key`, `*.p12`, `credentials*.json`, `secrets*`, `*.log`, `*.sqlite`, `*.sqlite3`, `node_modules/`).
 3. Add `[project.urls]` to `pyproject.toml` (and consider SPDX license syntax if upgrading build tooling).
 4. Clarify or consolidate `src/chaosmind/benchmarks/bugs_in_py*.py` vs `bugsinpy*.py`.

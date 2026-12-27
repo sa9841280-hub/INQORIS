@@ -6,7 +6,7 @@ rewrite, or deletion of existing work was performed.
 ## 1. Copyright changes
 
 - Rights check: all 16 commits in `git log` are authored by one contributor,
-  `austin <sa9841280@gmail.com>`. No co-authors or external contributions
+  `austin <[owner email redacted]>`. No co-authors or external contributions
   appear. The project owner confirmed they are that contributor and hold the
   rights to license the work.
 - `LICENSE` line 189: copyright notice changed from
@@ -26,12 +26,12 @@ rewrite, or deletion of existing work was performed.
 | # | File | Location | Finding | Action |
 |---|------|----------|---------|--------|
 | 1 | `docs/GETTING_STARTED.md` | line 20 | GitHub handle `sa9841280-hub` in clone URL | Kept. It is the owner's public publication handle and is needed for the clone instruction. |
-| 2 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 23 | Email `sa9841280@gmail.com` in contributor note | Redacted to `contributor (austin)`. |
-| 3 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 38 | Absolute path `C:/Users/austi/.../d4j_lang63` | Redacted to `a local Defects4J Lang-63 checkout (path redacted)`. |
-| 4 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 183 | Email `sa9841280@gmail.com` in metadata note | Reworded to avoid printing the email. |
-| 5 | `research/CHAOSMIND_V0_1_RELEASE_PREPARATION.md` | line 118 | Absolute path `C:/Users/austi/.../d4j_lang63` | Redacted to `a hard-coded developer path (redacted)`. |
+| 2 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 23 | Email `[owner email redacted]` in contributor note | Redacted to `contributor (austin)`. |
+| 3 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 38 | Absolute path `<local-user-path>/.../d4j_lang63` | Redacted to `a local Defects4J Lang-63 checkout (path redacted)`. |
+| 4 | `research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md` | line 183 | Email `[owner email redacted]` in metadata note | Reworded to avoid printing the email. |
+| 5 | `research/CHAOSMIND_V0_1_RELEASE_PREPARATION.md` | line 118 | Absolute path `<local-user-path>/.../d4j_lang63` | Redacted to `a hard-coded developer path (redacted)`. |
 | 6 | `research/PHASE_2_3_ENVIRONMENT_SETUP.md` | line 43 | Machine/account name `AUSTIN\austi` | Redacted to `account name redacted`. |
-| 7 | `research/PHASE_2_3_ENVIRONMENT_SETUP.md` | lines 100, 102, 114 | Absolute paths `C:\Users\austi\.wslconfig` | Redacted to `C:\Users\<user>\.wslconfig`. |
+| 7 | `research/PHASE_2_3_ENVIRONMENT_SETUP.md` | lines 100, 102, 114 | Absolute paths `C:\Users\<user>\.wslconfig` | Redacted to `C:\Users\<user>\.wslconfig`. |
 | 8 | `experiments/phase2/phase2_4/refmap_Lang-28.json` | lines 2-4 | Absolute paths with username `austi` | Username replaced with `<user>`. |
 | 9 | `experiments/phase2/phase2_4/refmap_Lang-63.json` | lines 2-4 | Absolute paths with username `austi` | Username replaced with `<user>`. |
 | 10 | `experiments/phase2/phase2_4/refmap_Time-5.json` | lines 2-4 | Absolute paths with username `austi` | Username replaced with `<user>`. |
