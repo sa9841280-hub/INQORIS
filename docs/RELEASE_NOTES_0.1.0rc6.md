@@ -3,7 +3,7 @@
 > **Supersedes `v0.1.0rc5`:** `v0.1.0rc5` is superseded by `v0.1.0rc6`.
 
 - **Version:** `0.1.0rc6`
-- **Source commit:** (filled after commit)
+- **Source commit:** `45194ae` (`Document 0.1.0rc6 release`)
 - **SQLite schema version:** `32`
 - **Licence:** Apache License, Version 2.0 (`LICENSE`)
 - **Requires:** Python `>=3.10` (core runtime uses standard library only; sealing readable secrets requires optional extra `crypto = ["cryptography>=42.0"]`)
