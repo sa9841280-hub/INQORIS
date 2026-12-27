@@ -580,7 +580,9 @@ log paths, and tightened local SQLite file and directory permissions.
 ## Readiness check
 
 Run `inqoris doctor [--db PATH]` to check whether an install is ready to use.
-It prints six labelled lines and a final line:
+It prints labelled lines and a final line. On an uninitialised database it
+prints `database: not initialised; run: inqoris init --db PATH` and exits
+non-zero. Use `inqoris init --db PATH` to create and migrate the database first.
 
 - `database`: schema version matches the code version.
 - `secrets`: sealed values can be unsealed with the current key.
@@ -589,7 +591,7 @@ It prints six labelled lines and a final line:
 - `rate limiter`: backend in use.
 - `sandbox`: external workload sandbox enabled or off.
 
-Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `0`
+Each line is `ok`, `warn`, `fail`, or `skipped`. The final line is `ready` with exit code `0`
 when no check fails, or `not ready` with exit code `1` when any check fails.
 
 

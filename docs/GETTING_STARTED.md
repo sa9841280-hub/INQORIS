@@ -238,3 +238,19 @@ The script signs in, opens the Executions tab, fills the project field with the 
 See [BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md) for
 the tracked current security and capability status. Historical reports are not
 authoritative.
+
+## First run
+
+After installing the package, create the database and check readiness:
+
+```bash
+inqoris init --db chaosmind_platform.db
+inqoris doctor --db chaosmind_platform.db
+```
+
+The first command prints `initialised ... schema 32`. The second prints `ready`
+with exit code `0`. To start the server:
+
+```bash
+inqoris serve --host 127.0.0.1 --port 8000 --db chaosmind_platform.db
+```
