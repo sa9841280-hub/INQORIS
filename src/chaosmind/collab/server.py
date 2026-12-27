@@ -200,7 +200,8 @@ def create_server(db_path: str = "chaosmind_platform.db",
                                    db_backend=db_backend,
                                    database_url=database_url,
                                    storage_backend=storage_backend)
-    api = PlatformAPI(svc, rate_limiter=__import__("chaosmind.collab.rate_limit", fromlist=["RateLimiter"]).RateLimiter())
+    from .rate_limit import SQLiteRateLimiter
+    api = PlatformAPI(svc, rate_limiter=SQLiteRateLimiter(svc.db))
     try:
         svc.jobs.start_workers(1)
     except Exception:

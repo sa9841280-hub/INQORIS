@@ -1,14 +1,145 @@
-"""Bounded, thread-safe, in-memory token-bucket rate limiter."""
+"""Rate limiters: durable SQLite-backed store (server default) and in-memory token bucket."""
 
 from __future__ import annotations
 
+import logging
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
-from typing import Callable, Optional, Tuple
+from typing import Any, Callable, Optional, Tuple
 
 
 DEFAULT_MAX_BUCKETS = 10_000
+DEFAULT_REQUESTS_PER_MINUTE = 120
+DEFAULT_WINDOW_SECONDS = 60.0
+RATE_LIMIT_LOGGER = logging.getLogger("chaosmind.rate_limit")
+
+
+def _ensure_rate_limit_table(conn: Any) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS http_rate_limit_buckets ("
+        "bucket_key TEXT PRIMARY KEY, "
+        "window_start REAL NOT NULL, "
+        "count INTEGER NOT NULL, "
+        "expires_at REAL NOT NULL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_http_rate_limit_expires "
+        "ON http_rate_limit_buckets(expires_at)"
+    )
+
+
+class SQLiteRateLimiter:
+    """Cross-process fixed-window rate limiter backed by SQLite.
+
+    Uses a self-bootstrapping ``http_rate_limit_buckets`` table (no schema
+    version bump; schema stays ``32``) with wall-clock ``time.time()`` window
+    bounds so independent worker processes sharing the same SQLite database
+    agree atomically.
+
+    Atomicity & bounds:
+    - Each ``allow(key)`` runs inside ``db.immediate_transaction()``
+      (``BEGIN IMMEDIATE``) so two processes cannot both pass the final slot.
+    - Expired rows (``expires_at <= now``) are deleted on write; live buckets
+      are never evicted by the sweep.
+    - If the table is already at ``max_buckets`` live rows and a brand-new key
+      arrives, the new key is denied (``False`` -> HTTP ``429``) instead of
+      evicting a live bucket or growing without bound.
+    - On ``sqlite3.Error``, logs a warning (class name only) and **fails open**
+      (returns ``True``), matching the repository's durable ``login_attempts``
+      policy in ``auth.py`` so transient DB errors do not lock out traffic.
+    """
+
+    def __init__(
+        self,
+        db: Any,
+        requests_per_minute: int = DEFAULT_REQUESTS_PER_MINUTE,
+        window_seconds: float = DEFAULT_WINDOW_SECONDS,
+        max_buckets: int = DEFAULT_MAX_BUCKETS,
+        limit: Optional[int] = None,
+        clock: Callable[[], float] = time.time,
+    ):
+        if requests_per_minute <= 0:
+            raise ValueError("requests_per_minute must be positive")
+        if window_seconds <= 0:
+            raise ValueError("window_seconds must be positive")
+        if max_buckets < 1:
+            raise ValueError("max_buckets must be at least 1")
+        if limit is None:
+            resolved_limit = max(
+                1, int(round(requests_per_minute * (float(window_seconds) / 60.0)))
+            )
+        else:
+            if limit < 1:
+                raise ValueError("limit must be at least 1")
+            resolved_limit = int(limit)
+        self.db = db
+        self.limit = resolved_limit
+        self.window_seconds = float(window_seconds)
+        self.max_buckets = int(max_buckets)
+        self._clock = clock
+        self._table_ready = False
+
+    def _sweep_expired(self, conn: Any, now: float) -> int:
+        cur = conn.execute(
+            "DELETE FROM http_rate_limit_buckets WHERE expires_at <= ?",
+            (now,),
+        )
+        return int(cur.rowcount or 0)
+
+    def _check_and_increment(self, conn: Any, key: str, now: float) -> bool:
+        if not self._table_ready:
+            _ensure_rate_limit_table(conn)
+            self._table_ready = True
+        self._sweep_expired(conn, now)
+        expires_at = now + self.window_seconds
+        existing = conn.execute(
+            "SELECT 1 FROM http_rate_limit_buckets WHERE bucket_key = ?",
+            (key,),
+        ).fetchone()
+        if existing is None:
+            live_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM http_rate_limit_buckets"
+                ).fetchone()[0]
+            )
+            if live_count >= self.max_buckets:
+                return False
+        row = conn.execute(
+            "INSERT INTO http_rate_limit_buckets "
+            "(bucket_key, window_start, count, expires_at) "
+            "VALUES (?, ?, 1, ?) "
+            "ON CONFLICT(bucket_key) DO UPDATE SET "
+            "window_start = CASE "
+            "  WHEN http_rate_limit_buckets.expires_at <= excluded.window_start "
+            "  THEN excluded.window_start "
+            "  ELSE http_rate_limit_buckets.window_start END, "
+            "count = CASE "
+            "  WHEN http_rate_limit_buckets.expires_at <= excluded.window_start "
+            "  THEN 1 "
+            "  ELSE http_rate_limit_buckets.count + 1 END, "
+            "expires_at = CASE "
+            "  WHEN http_rate_limit_buckets.expires_at <= excluded.window_start "
+            "  THEN excluded.expires_at "
+            "  ELSE http_rate_limit_buckets.expires_at END "
+            "RETURNING count",
+            (key, now, expires_at),
+        ).fetchone()
+        new_count = int(row[0]) if row is not None else 1
+        return new_count <= self.limit
+
+    def allow(self, key: str) -> bool:
+        now = float(self._clock())
+        try:
+            with self.db.immediate_transaction() as conn:
+                return self._check_and_increment(conn, str(key), now)
+        except sqlite3.Error as exc:
+            RATE_LIMIT_LOGGER.warning(
+                "http rate limit store error (failing open): %s",
+                type(exc).__name__,
+            )
+            return True
 
 
 class RateLimiter:
