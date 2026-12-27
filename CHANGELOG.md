@@ -1,8 +1,13 @@
 # Changelog
 
-`0.1.0rc4` is the latest published GitHub pre-release (superseding `0.1.0rc3`,
+`0.1.0rc6` is the latest published GitHub pre-release (superseding `0.1.0rc3`,
 `0.1.0rc2`, and `0.1.0rc1`). `2027-01-02` is the target public `0.1.0` release
 date.
+
+## 0.1.0rc6, 2026-12-27 (published pre-release)
+
+- **Version bump:** `0.1.0rc6` in `pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, and server user agent.
+- **Email verification resend control**, **secret rotation (`inqoris secrets rotate`)**, **doctor (`inqoris doctor`)**, **install verification workflow**, **OpenAPI at `/api/v1/openapi.json`**, **security response headers with 1 MiB request body limit**, **backup/restore (`inqoris backup`/`restore`)**, **session-protected `/api/metrics`**.
 
 ## 0.1.0, 2027-01-02 (draft, not yet released)
 
