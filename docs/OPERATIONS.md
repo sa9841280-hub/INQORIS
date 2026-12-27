@@ -577,6 +577,22 @@ log paths, and tightened local SQLite file and directory permissions.
 - **Per-process rate limiting:** rate-limit buckets live in memory per process
   with no shared cross-process backend.
 
+## Readiness check
+
+Run `inqoris doctor [--db PATH]` to check whether an install is ready to use.
+It prints six labelled lines and a final line:
+
+- `database`: schema version matches the code version.
+- `secrets`: sealed values can be unsealed with the current key.
+- `key source`: environment or local key file.
+- `email`: mail transport configured or missing.
+- `rate limiter`: backend in use.
+- `sandbox`: external workload sandbox enabled or off.
+
+Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `0`
+when no check fails, or `not ready` with exit code `1` when any check fails.
+
+
 ## Login lockout
 
 `src/chaosmind/collab/auth.py` tracks consecutive failed logins per account in

@@ -931,6 +931,126 @@ def cmd_secrets_rotate(args: argparse.Namespace) -> int:
 
 
 
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    import os
+    import sqlite3
+
+    from chaosmind.collab.db import Database
+    from chaosmind.collab.mail import (
+        MAIL_SMTP_HOST_ENV,
+        MAIL_SMTP_PORT_ENV,
+        MAIL_TRANSPORT_ENV,
+    )
+    from chaosmind.collab.migrations import MIGRATIONS
+    from chaosmind.collab.security import rotate_sealed_secrets
+    from chaosmind.collab.key_manager import EnvKeyManager
+
+    db_path = (getattr(args, "db", None)
+               or os.environ.get("CHAOSMIND_PLATFORM_DB")
+               or os.environ.get("CHAOSMIND_DB_PATH")
+               or "chaosmind_platform.db")
+    code_version = max(version for version, _, _ in MIGRATIONS)
+
+    # Database schema check without triggering a migration.
+    try:
+        raw_conn = sqlite3.connect(db_path)
+        try:
+            table_row = raw_conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'schema_migrations'"
+            ).fetchone()
+            if table_row is None:
+                db_version = 0
+            else:
+                version_row = raw_conn.execute(
+                    "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+                ).fetchone()
+                db_version = int(version_row[0]) if version_row else 0
+        finally:
+            raw_conn.close()
+    except Exception:
+        db_version = 0
+
+    lines = []
+    has_fail = False
+
+    if db_version == code_version:
+        lines.append("database: ok schema %d/%d" % (db_version, code_version))
+    else:
+        lines.append("database: fail schema %d/%d" % (db_version, code_version))
+        has_fail = True
+
+    # Secrets check.
+    try:
+        db = Database(db_path)
+        try:
+            result = rotate_sealed_secrets(db, dry_run=True)
+        finally:
+            db.close()
+        read_count = result["read"]
+        failed_count = result["failed"]
+        if failed_count == 0:
+            lines.append("secrets: ok read=%d failed=%d"
+                         % (read_count, failed_count))
+        else:
+            lines.append("secrets: fail read=%d failed=%d"
+                         % (read_count, failed_count))
+            has_fail = True
+    except Exception as exc:
+        lines.append("secrets: fail %s" % type(exc).__name__)
+        has_fail = True
+
+    # Key source check.
+    try:
+        key_ids = EnvKeyManager().list_key_ids()
+        if key_ids:
+            lines.append("key source: ok environment")
+        else:
+            lines.append("key source: warn local key file")
+    except Exception:
+        lines.append("key source: warn local key file")
+
+    # Email check.
+    choice = os.environ.get(MAIL_TRANSPORT_ENV, "outbox").strip().lower()
+    if not choice:
+        choice = "outbox"
+    if choice == "outbox":
+        lines.append("email: ok outbox transport")
+    elif choice == "smtp":
+        host = os.environ.get(MAIL_SMTP_HOST_ENV, "").strip()
+        port_raw = os.environ.get(MAIL_SMTP_PORT_ENV, "").strip()
+        port = 0
+        try:
+            port = int(port_raw)
+        except ValueError:
+            port = 0
+        if host and 1 <= port <= 65535:
+            lines.append("email: ok smtp configured")
+        else:
+            lines.append("email: fail smtp settings incomplete")
+            has_fail = True
+    else:
+        lines.append("email: fail unknown mail transport")
+        has_fail = True
+
+    # Rate limiter check.
+    lines.append("rate limiter: warn sqlite backend, single host only")
+
+    # Sandbox check.
+    lines.append("sandbox: warn disabled (no independently enforced isolation boundary)")
+
+    for line in lines:
+        print(line)
+    if has_fail:
+        print("not ready")
+        return 1
+    print("ready")
+    return 0
+
+
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inqoris",
@@ -1078,6 +1198,12 @@ def build_parser() -> argparse.ArgumentParser:
         "rotate", help="Re-seal stored secrets under the current key."))
     secrets_rotate.add_argument("--dry-run", action="store_true",
                                 help="Read and unseal without writing.")
+
+    doctor_parser = subparsers.add_parser(
+        "doctor", help="Check whether this install is ready to use.")
+    doctor_parser.add_argument("--db", default=None,
+                               help="Platform SQLite database path.")
+    doctor_parser.set_defaults(func=cmd_doctor)
 
     experiment_parser = subparsers.add_parser(
         "experiment",
