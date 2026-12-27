@@ -791,7 +791,8 @@ SMTP transport (opt-in only):
 
 - Selected only when `CHAOSMIND_MAIL_TRANSPORT=smtp` and both
   `CHAOSMIND_MAIL_SMTP_HOST` and `CHAOSMIND_MAIL_SMTP_PORT` are set. It is
-  never enabled by default and is not tested against a live SMTP server.
+  never enabled by default. It is now tested against a local SMTP conversation
+  (standard library only); it is not tested against a real provider.
 - If `CHAOSMIND_MAIL_TRANSPORT=smtp` is set without valid host and port, no
   SMTP connection is made; delivery fails honestly and the response reports
   `verification_sent: false` with a `delivery_error`.
@@ -806,15 +807,27 @@ SMTP transport (opt-in only):
   `on` enables STARTTLS.
 - `CHAOSMIND_MAIL_SMTP_TIMEOUT_SECONDS`: optional, default `10`.
 
+What is now proven over a real SMTP conversation: a verification email is
+delivered over a live SMTP session, the recorded message has the expected
+sender, recipient, subject and a working verification link, the message carries
+the required RFC 5322 headers (From, To, Subject, Date, Message-ID), STARTTLS
+is requested only when configured, a refused MAIL FROM makes the send fail
+visibly and does not mark the email as delivered, and the outbox transport is
+unchanged when SMTP is not configured. The harness binds only to 127.0.0.1.
+
+What is still not proven: real provider delivery, real TLS certificate
+validation against a public host, and bounce handling.
+
 ### Limitations of email verification
 
 - **No paid mail service:** INQORIS uses only the standard-library SMTP client
   or the local outbox file. There is no hosted email provider, API key, or paid
   delivery service.
 - **No delivery guarantee:** the outbox file stays on local disk and does not
-  send mail to the internet. The SMTP path is operator-provided and untested
-  against a live server. There is no bounce handling, retry queue, SPF/DKIM/DMARC
-  setup, or proof that a message reached an inbox.
+  send mail to the internet. The SMTP path is tested against a local SMTP
+  conversation only. It is not tested against a real provider, real TLS
+  certificate validation against a public host, or bounce handling. There is no
+  retry queue, SPF/DKIM/DMARC setup, or proof that a message reached an inbox.
 - **No email step on sign-up or login:** existing accounts work as before and
   unverified accounts are not locked out. The verified flag is informative in
   this round.
