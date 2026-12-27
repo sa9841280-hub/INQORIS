@@ -593,6 +593,14 @@ Each line is `ok`, `warn`, or `fail`. The final line is `ready` with exit code `
 when no check fails, or `not ready` with exit code `1` when any check fails.
 
 
+## API description
+
+`GET /api/v1/openapi.json` returns the OpenAPI 3.0.3 document. It needs no
+session. It contains every served route with its methods, summaries, and
+response codes. The document is built from the live route table, so it cannot
+drift from the code.
+
+
 ## Login lockout
 
 `src/chaosmind/collab/auth.py` tracks consecutive failed logins per account in
