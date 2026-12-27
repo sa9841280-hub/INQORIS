@@ -901,11 +901,14 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
 
 ### Limitations of TOTP MFA
 
-- **Stored secret with no KMS or Vault:** the TOTP secret is stored as plain
-  Base32 text in the SQLite table `user_mfa`. It is not encrypted. There is no
-  KMS, Vault, HSM, or automatic secret rotation. This sits next to the existing
-  key-storage limitation: environment-variable `EnvKeyManager` and a local
-  SQLite secret store only, with no KMS, Vault, or HSM integration.
+- **Stored secret with no KMS or Vault:** TOTP secrets (`user_mfa.secret` and
+  `user_mfa.pending_secret`) are encrypted at rest with Fernet (`enc:v1:`) via
+  `seal_secret()` / `unseal_secret()` (requiring the optional `cryptography`
+  extra; legacy plaintext rows are upgraded by
+  `seal_existing_plaintext_secrets()` inside `Database.migrate()`). Keys come
+  from `EnvKeyManager` (`INQORIS_SECRET_KEY_V*` or `INQORIS_SECRET_MASTER_KEY`),
+  falling back to a local `0600` `.secret_master.key` file beside the database.
+  There is no KMS, Vault, HSM, or automatic secret rotation.
 - **SHA-1 only:** TOTP uses SHA-1 because it is the RFC 6238 default for
   authenticator app compatibility. There is no SHA-256 or SHA-512 option.
 - **No SMS and no hardware keys:** MFA is TOTP authenticator apps plus recovery
