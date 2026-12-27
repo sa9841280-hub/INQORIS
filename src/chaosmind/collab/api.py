@@ -121,6 +121,9 @@ HANDLER_MAP: Dict[str, Tuple[Optional[str], int]] = {
     "reset_password": ("reset_password", 200),
     "sessions": ("list_sessions", 200),
     "revoke_session": ("revoke_session", 200),
+    "list_api_keys": ("list_api_keys_for_actor", 200),
+    "create_api_key": ("create_api_key_for_actor", 201),
+    "revoke_api_key": ("revoke_api_key_for_actor", 200),
     "user_profile": ("get_user_profile", 200),
     "create_org": ("create_organization", 201),
     "list_orgs": ("list_organizations", 200),
@@ -446,6 +449,9 @@ class PlatformAPI:
         r("POST", r"/api/auth/mfa/disable", "required", self._h_mfa_disable)
         r("GET", r"/api/auth/sessions", "required", self._h_sessions)
         r("DELETE", r"/api/auth/sessions/(?P<session_id>[^/]+)", "required", self._h_revoke_session)
+        r("GET", r"/api/auth/api-keys", "required", self._h_list_api_keys)
+        r("POST", r"/api/auth/api-keys", "required", self._h_create_api_key)
+        r("DELETE", r"/api/auth/api-keys/(?P<prefix>[^/]+)", "required", self._h_revoke_api_key)
         r("GET", r"/api/users/(?P<username>[^/]+)", "optional", self._h_user_profile)
         r("POST", r"/api/organizations", "required", self._h_create_org)
         r("GET", r"/api/organizations", "required", self._h_list_orgs)
@@ -1188,6 +1194,23 @@ class PlatformAPI:
     def _h_update_me(self, ctx):
         d = ctx.get("data") or {}
         return self.service.update_profile(ctx.get("actor_id"), d.get("display_name"), d.get("bio"))
+
+    def _h_list_api_keys(self, ctx):
+        return 200, {"keys": self.service.list_api_keys_for_actor(ctx.get("actor_id"))}
+
+    def _h_create_api_key(self, ctx):
+        d = ctx.get("data") or {}
+        name = d.get("name") or "key"
+        scope = d.get("scope") or "read"
+        expires_days = d.get("expires_days")
+        return 201, self.service.create_api_key_for_actor(
+            ctx.get("actor_id"), name, scope, expires_days)
+
+    def _h_revoke_api_key(self, ctx):
+        params = ctx.get("params") or {}
+        prefix = params.get("prefix")
+        count = self.service.revoke_api_key_for_actor(ctx.get("actor_id"), prefix)
+        return 200, {"revoked": count}
 
     # ------------------------------------------------------------------
     # Phase 16 developer platform

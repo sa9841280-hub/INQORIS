@@ -82,6 +82,7 @@
         <button data-view="invitations">Invitations</button>
         <button data-view="notifications">Notifications <span id="unread-badge" class="badge hidden"></span></button>
         <button data-view="security">Security</button>
+        <button data-view="apikeys">API keys</button>
       </nav>
 
       <div id="global-message" class="message hidden"></div>
@@ -191,6 +192,35 @@
           <button type="submit">Disable two-factor</button>
           <p id="mfa-disable-message" class="meta"></p>
         </form>
+      </section>
+
+      <section id="view-apikeys" class="view hidden">
+        <h2>API keys</h2>
+        <div id="apikeys-message" class="message hidden"></div>
+        <form id="create-api-key-form" class="card inline-form">
+          <h3>Create key</h3>
+          <div class="row wrap">
+            <label>Name <input name="name" placeholder="my-script"></label>
+            <label>Scope
+              <select name="scope">
+                <option value="read">read</option>
+                <option value="write">write</option>
+              </select>
+            </label>
+            <label>Expires in days <input name="expires_days" type="number" min="1" placeholder="optional"></label>
+          </div>
+          <button type="submit">Create key</button>
+          <p id="create-api-key-error" class="error"></p>
+          <div id="create-api-key-result" class="hidden">
+            <p class="meta">New key (shown once, will not be shown again):</p>
+            <div id="new-api-key-value" class="token-box"></div>
+            <p class="meta error">Save this key now. It will not be shown again.</p>
+          </div>
+        </form>
+        <div class="card">
+          <h3>Your keys</h3>
+          <div id="api-keys-list" class="list"></div>
+        </div>
       </section>
 
       <section id="view-autonomous" class="view hidden">

@@ -189,7 +189,7 @@
   }
 
   function showView(name) {
-    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "security"].forEach(function (v) {
+    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "security", "apikeys"].forEach(function (v) {
       var node = $("view-" + v);
       if (node) node.classList.add("hidden");
     });
@@ -491,6 +491,7 @@
       if (view === "federation") loadFederation();
       if (view === "invitations") loadInvitations();
       if (view === "notifications") loadNotifications();
+      if (view === "apikeys") loadApiKeys();
     });
   });
 
@@ -1738,6 +1739,49 @@
       .then(function () { loadNotifications(); }).catch(function (err) { message(err.message, true); });
   });
 
+
+  function loadApiKeys() {
+    api("/api/auth/api-keys").then(function (data) {
+      var box = $("api-keys-list");
+      clear(box);
+      if (!data.keys || !data.keys.length) {
+        box.appendChild(el("p", {class: "meta", text: "No API keys yet."}));
+        return;
+      }
+      data.keys.forEach(function (k) {
+        var row = el("div", {class: "item"}, [
+          el("div", {text: k.name + "  " + k.prefix}),
+          el("div", {class: "meta", text: "scope: " + k.scope + " · created " + k.created_at +
+            " · expires " + (k.expires_at || "never") + " · last used " + (k.last_used_at || "never")})
+        ]);
+        var revokeBtn = el("button", {class: "small secondary", text: "Revoke", onclick: function () {
+          if (!window.confirm("Revoke key " + k.prefix + "?")) return;
+          api("/api/auth/api-keys/" + encodeURIComponent(k.prefix), {method: "DELETE"})
+            .then(function () { loadApiKeys(); message("Key revoked."); })
+            .catch(function (err) { message(err.message, true); });
+        }});
+        row.appendChild(revokeBtn);
+        box.appendChild(row);
+      });
+    }).catch(function (err) { message(err.message, true); });
+  }
+
+  var createApiKeyForm = $("create-api-key-form");
+  if (createApiKeyForm) {
+    createApiKeyForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fd = new FormData(createApiKeyForm);
+      var body = {name: fd.get("name") || "", scope: fd.get("scope") || "read"};
+      var days = fd.get("expires_days");
+      if (days) body.expires_days = parseInt(days, 10);
+      api("/api/auth/api-keys", {method: "POST", body: body}).then(function (data) {
+        $("new-api-key-value").textContent = data.key;
+        $("create-api-key-result").classList.remove("hidden");
+        message("Key created. Save it now.");
+        loadApiKeys();
+      }).catch(function (err) { $("create-api-key-error").textContent = err.message; });
+    });
+  }
   /* ---------------- Autonomous investigations ---------------- */
   function loadDomainsForAuto() {
     if (state.domains && state.domains.length) return Promise.resolve(state.domains);

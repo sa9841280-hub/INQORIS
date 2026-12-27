@@ -1232,6 +1232,29 @@ class AuthMixin:
                     "scope": scope, "expires_at": expires_at,
                     "user_id": user["id"]}
 
+    def create_api_key_for_actor(self, actor_id: str, name: str, scope: str = "read",
+                                expires_days: Optional[int] = None) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            user = self._require_actor(conn, actor_id)
+        return self.create_api_key(actor_id=actor_id, user_email=user["email"],
+                                  name=name, scope=scope,
+                                  expires_days=expires_days)
+
+    def list_api_keys_for_actor(self, actor_id: str) -> list:
+        with self.db.transaction() as conn:
+            user = self._require_actor(conn, actor_id)
+        return self.list_api_keys(user_email=user["email"])
+
+    def revoke_api_key_for_actor(self, actor_id: str, prefix: str) -> int:
+        with self.db.transaction() as conn:
+            user = self._require_actor(conn, actor_id)
+            row = conn.execute(
+                "SELECT * FROM api_keys WHERE key_prefix = ? AND user_id = ?",
+                (prefix, user["id"])).fetchone()
+        if row is None:
+            raise NotFoundError("api key not found")
+        return self.revoke_api_key(prefix=prefix)
+
     def list_api_keys(self, user_email: Optional[str] = None) -> list:
         with self.db.transaction() as conn:
             if user_email:
