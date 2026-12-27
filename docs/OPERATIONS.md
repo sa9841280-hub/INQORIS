@@ -916,3 +916,11 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
   Enrollment, confirmation, verify, and disable are available in the workspace
   Security tab and sign-in flow, through the HTTP routes, and through the
   Python `PlatformService` methods.
+
+## Release checks
+
+`.github/workflows/guards.yml` runs on every `push` to `main` and every
+`pull_request` to scan tracked files for secret patterns (printing only file and
+line, never matched values) and build the wheel to reject forbidden suffixes
+(`.db`, `.sqlite`, `.pyc`, `.key`, `.pem`, `.env`) or paths (`data/`,
+`backups/`, `research/`).
