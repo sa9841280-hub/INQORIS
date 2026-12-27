@@ -120,7 +120,18 @@ def write_state(state: dict) -> None:
     with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(state, handle, sort_keys=True, indent=2)
         handle.write("\n")
-    os.replace(tmp, target)
+        handle.flush()
+        os.fsync(handle.fileno())
+    # On Windows the atomic replace can fail with PermissionError when another
+    # process briefly holds the target open; retry instead of crashing.
+    for attempt in range(10):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.05)
 
 
 def _log(message: str) -> None:
