@@ -97,6 +97,11 @@ class SmtpTransport(MailTransport):
         message["From"] = self.sender
         message["To"] = to
         message["Subject"] = subject
+        from email.utils import formatdate, make_msgid
+        if "Date" not in message:
+            message["Date"] = formatdate(localtime=True)
+        if "Message-ID" not in message:
+            message["Message-ID"] = make_msgid(domain=self.host or "inqoris.local")
         message.set_content(body)
         try:
             with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as client:
