@@ -24,6 +24,8 @@ from .security import (
     hash_password,
     hash_token,
     public_user,
+    seal_secret,
+    unseal_secret,
     validate_email,
     validate_password,
     validate_username,
@@ -508,7 +510,7 @@ class AuthMixin:
             "SELECT secret FROM user_mfa WHERE user_id = ?", (user_id,)
         ).fetchone()
         if row is not None and row["secret"]:
-            return str(row["secret"])
+            return unseal_secret(str(row["secret"]), self.db)
         return None
 
     def _match_recovery_code(self, conn: Any, user_id: str,
@@ -575,7 +577,7 @@ class AuthMixin:
                 "ON CONFLICT(user_id) DO UPDATE SET "
                 "pending_secret = excluded.pending_secret, "
                 "updated_at = excluded.updated_at",
-                (actor["id"], secret, now, now),
+                (actor["id"], seal_secret(secret, self.db), now, now),
             )
             self._activity(
                 conn, actor["id"], "auth.mfa_enrollment_started",
@@ -615,7 +617,8 @@ class AuthMixin:
             ).fetchone()
             if row is None or not row["pending_secret"]:
                 raise ConflictError(MFA_NOT_PENDING_MESSAGE)
-            pending = str(row["pending_secret"])
+            stored_pending = str(row["pending_secret"])
+            pending = unseal_secret(stored_pending, self.db)
             if not verify_totp(pending, code, now):
                 raise UnauthorizedError(MFA_INVALID_CODE_MESSAGE)
             codes = _generate_recovery_codes()
@@ -623,7 +626,7 @@ class AuthMixin:
                 "UPDATE user_mfa SET secret = ?, pending_secret = NULL, "
                 "activated_at = ?, updated_at = ? "
                 "WHERE user_id = ? AND pending_secret = ?",
-                (pending, now, now, actor["id"], pending),
+                (seal_secret(pending, self.db), now, now, actor["id"], stored_pending),
             )
             if int(cursor.rowcount or 0) != 1:
                 raise ConflictError(MFA_NOT_PENDING_MESSAGE)
@@ -682,7 +685,7 @@ class AuthMixin:
                     )
                     error = UnauthorizedError(MFA_CHALLENGE_ERROR_MESSAGE)
                 else:
-                    secret = str(mfa["secret"])
+                    secret = unseal_secret(str(mfa["secret"]), self.db)
                     matched_totp = (
                         verify_totp(secret, code, now)
                         if isinstance(code, str) else False
@@ -781,7 +784,7 @@ class AuthMixin:
                                     actor["password_hash"],
                                     actor["password_iterations"]):
                 raise UnauthorizedError("current password is incorrect")
-            secret = str(row["secret"])
+            secret = unseal_secret(str(row["secret"]), self.db)
             matched_totp = verify_totp(secret, code, now)
             recovery_hash = None
             if not matched_totp:

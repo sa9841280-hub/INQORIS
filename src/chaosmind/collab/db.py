@@ -108,6 +108,8 @@ class Database:
                         raise PlatformError("migration %d failed: %s" % (version, exc),
                                             code="migration_error", status=500) from exc
                     raise
+        from .security import seal_existing_plaintext_secrets
+        seal_existing_plaintext_secrets(self)
         secure_sqlite_path(getattr(self, "path", ""))
         return applied
 

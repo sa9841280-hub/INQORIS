@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -9,7 +10,7 @@ import os
 import re
 import secrets
 import unicodedata
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from .errors import ValidationError
 
@@ -50,6 +51,249 @@ def generate_token(nbytes: int = 32) -> str:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+SEALED_PREFIX_FERNET = "enc:v1:"
+SEALED_PREFIX_STDLIB = "enc:s1:"
+_LOCAL_MASTER_KEY_FILE = ".secret_master.key"
+
+
+def is_sealed_secret(value: Any) -> bool:
+    """Return True if *value* already carries a sealed-secret prefix."""
+    return isinstance(value, str) and value.startswith(
+        (SEALED_PREFIX_FERNET, SEALED_PREFIX_STDLIB))
+
+
+def _derive_fernet_key(material: bytes) -> bytes:
+    return base64.urlsafe_b64encode(hashlib.sha256(material).digest())
+
+
+def _chmod_owner_only(path: str) -> None:
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _local_secret_key_bytes(db: Any = None) -> bytes:
+    """Return a stable 32-byte URL-safe base64 Fernet key for local fallback."""
+    db_path = getattr(db, "path", None) if db is not None else None
+    if not db_path or str(db_path) == ":memory:":
+        if db is not None:
+            cached = getattr(db, "_local_secret_master_key", None)
+            if isinstance(cached, bytes) and len(cached) > 0:
+                return cached
+            fresh = base64.urlsafe_b64encode(secrets.token_bytes(32))
+            setattr(db, "_local_secret_master_key", fresh)
+            return fresh
+        return base64.urlsafe_b64encode(secrets.token_bytes(32))
+
+    parent = os.path.dirname(os.path.abspath(str(db_path))) or "."
+    key_path = os.path.join(parent, _LOCAL_MASTER_KEY_FILE)
+    if os.path.exists(key_path):
+        with open(key_path, "rb") as fh:
+            raw = fh.read().strip()
+        if raw:
+            return raw
+    os.makedirs(parent, exist_ok=True)
+    key = base64.urlsafe_b64encode(secrets.token_bytes(32))
+    tmp_path = key_path + ".tmp." + secrets.token_hex(6)
+    with open(tmp_path, "wb") as fh:
+        fh.write(key)
+    _chmod_owner_only(tmp_path)
+    try:
+        os.replace(tmp_path, key_path)
+    except OSError:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        with open(key_path, "rb") as fh:
+            return fh.read().strip()
+    _chmod_owner_only(key_path)
+    return key
+
+
+def _env_key_manager_if_configured() -> Optional[Any]:
+    from .key_manager import EnvKeyManager
+    km = EnvKeyManager()
+    if km.list_key_ids():
+        return km
+    return None
+
+
+def _stdlib_etm_encrypt(key_bytes: bytes, plaintext: str) -> str:
+    raw_key = hashlib.sha256(key_bytes).digest()
+    enc_key = hmac.new(raw_key, b"inqoris-enc", hashlib.sha256).digest()
+    mac_key = hmac.new(raw_key, b"inqoris-mac", hashlib.sha256).digest()
+    nonce = secrets.token_bytes(16)
+    data = plaintext.encode("utf-8")
+    out = bytearray(len(data))
+    for i in range(0, len(data), 32):
+        block = hmac.new(
+            enc_key, nonce + (i // 32).to_bytes(4, "big"), hashlib.sha256
+        ).digest()
+        chunk = data[i:i + 32]
+        for j, b in enumerate(chunk):
+            out[i + j] = b ^ block[j]
+    body = nonce + bytes(out)
+    tag = hmac.new(mac_key, body, hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(body + tag).decode("ascii")
+
+
+def _stdlib_etm_decrypt(key_bytes: bytes, token: str) -> str:
+    raw_key = hashlib.sha256(key_bytes).digest()
+    enc_key = hmac.new(raw_key, b"inqoris-enc", hashlib.sha256).digest()
+    mac_key = hmac.new(raw_key, b"inqoris-mac", hashlib.sha256).digest()
+    raw = base64.urlsafe_b64decode(token.encode("ascii"))
+    if len(raw) < 48:
+        raise ValueError("sealed secret payload too short")
+    body, tag = raw[:-32], raw[-32:]
+    expected = hmac.new(mac_key, body, hashlib.sha256).digest()
+    if not hmac.compare_digest(expected, tag):
+        raise ValueError("sealed secret authentication failed")
+    nonce, ct = body[:16], body[16:]
+    out = bytearray(len(ct))
+    for i in range(0, len(ct), 32):
+        block = hmac.new(
+            enc_key, nonce + (i // 32).to_bytes(4, "big"), hashlib.sha256
+        ).digest()
+        chunk = ct[i:i + 32]
+        for j, b in enumerate(chunk):
+            out[i + j] = b ^ block[j]
+    return bytes(out).decode("utf-8")
+
+
+def seal_secret(value: str, db: Any = None) -> str:
+    """Encrypt a readable secret for at-rest storage in SQLite.
+
+    Uses ``EnvKeyManager`` (``INQORIS_SECRET_KEY_V*`` or
+    ``INQORIS_SECRET_MASTER_KEY``) when configured, otherwise falls back to a
+    per-database owner-only ``.secret_master.key`` file (or an in-memory key
+    for ``:memory:``). Uses Fernet when ``cryptography`` is installed and a
+    stdlib Encrypt-then-MAC fallback only when it is absent.
+    """
+    if not isinstance(value, str) or not value or is_sealed_secret(value):
+        return value
+    km = _env_key_manager_if_configured()
+    try:
+        from cryptography.fernet import Fernet  # noqa: F401
+        has_fernet = True
+    except ImportError:
+        has_fernet = False
+
+    if km is not None:
+        if has_fernet:
+            from .key_manager import encrypt_with_manager
+            return SEALED_PREFIX_FERNET + encrypt_with_manager(km, value)
+        key_id = km.current_key_id()
+        return f"{SEALED_PREFIX_STDLIB}{key_id}:{_stdlib_etm_encrypt(km.get_key_bytes(key_id), value)}"
+
+    local_key = _local_secret_key_bytes(db)
+    if has_fernet:
+        from .key_manager import _fernet_encrypt
+        return f"{SEALED_PREFIX_FERNET}local:{_fernet_encrypt(local_key, value)}"
+    return f"{SEALED_PREFIX_STDLIB}local:{_stdlib_etm_encrypt(local_key, value)}"
+
+
+def unseal_secret(value: str, db: Any = None) -> str:
+    """Decrypt a sealed SQLite secret; returns legacy plaintext unchanged."""
+    if not isinstance(value, str) or not value or not is_sealed_secret(value):
+        return value
+    if value.startswith(SEALED_PREFIX_FERNET):
+        payload = value[len(SEALED_PREFIX_FERNET):]
+        if ":" in payload:
+            key_id, token = payload.split(":", 1)
+            if key_id == "local":
+                from .key_manager import _fernet_decrypt
+                return _fernet_decrypt(_local_secret_key_bytes(db), token)
+        km = _env_key_manager_if_configured()
+        if km is None:
+            raise ValueError(
+                "cannot unseal secret: set INQORIS_SECRET_MASTER_KEY or INQORIS_SECRET_KEY_V*"
+            )
+        from .key_manager import decrypt_with_manager
+        return decrypt_with_manager(km, payload)
+
+    payload = value[len(SEALED_PREFIX_STDLIB):]
+    if ":" not in payload:
+        raise ValueError("malformed sealed secret")
+    key_id, token = payload.split(":", 1)
+    if key_id == "local":
+        return _stdlib_etm_decrypt(_local_secret_key_bytes(db), token)
+    km = _env_key_manager_if_configured()
+    if km is None:
+        raise ValueError(
+            "cannot unseal secret: set INQORIS_SECRET_MASTER_KEY or INQORIS_SECRET_KEY_V*"
+        )
+    return _stdlib_etm_decrypt(km.get_key_bytes(key_id), token)
+
+
+def seal_existing_plaintext_secrets(db: Any) -> Dict[str, int]:
+    """Idempotently encrypt any legacy plaintext rows in self-bootstrapped tables.
+
+    Called from ``Database.migrate()`` so schema version stays at ``32`` while
+    upgrading ``user_mfa`` (``secret``, ``pending_secret``) and
+    ``extension_trusted_signers`` (``secret`` for HMAC rows only; Ed25519
+    public keys are left as-is).
+    """
+    counts = {"user_mfa": 0, "extension_trusted_signers": 0}
+    with db._lock:
+        tables = {
+            row[0] for row in db.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name IN ('user_mfa', 'extension_trusted_signers')"
+            ).fetchall()
+        }
+        changed = False
+        if "user_mfa" in tables:
+            rows = db.conn.execute(
+                "SELECT user_id, secret, pending_secret FROM user_mfa"
+            ).fetchall()
+            for row in rows:
+                sec = row["secret"]
+                pend = row["pending_secret"]
+                new_sec = seal_secret(sec, db) if sec and not is_sealed_secret(sec) else sec
+                new_pend = seal_secret(pend, db) if pend and not is_sealed_secret(pend) else pend
+                if new_sec != sec or new_pend != pend:
+                    db.conn.execute(
+                        "UPDATE user_mfa SET secret = ?, pending_secret = ? "
+                        "WHERE user_id = ?",
+                        (new_sec, new_pend, row["user_id"]),
+                    )
+                    counts["user_mfa"] += 1
+                    changed = True
+        if "extension_trusted_signers" in tables:
+            cols = {
+                r[1] for r in db.conn.execute(
+                    "PRAGMA table_info(extension_trusted_signers)"
+                ).fetchall()
+            }
+            if "key_type" in cols:
+                rows = db.conn.execute(
+                    "SELECT key_id, secret, key_type FROM extension_trusted_signers"
+                ).fetchall()
+            else:
+                rows = db.conn.execute(
+                    "SELECT key_id, secret, 'hmac' AS key_type "
+                    "FROM extension_trusted_signers"
+                ).fetchall()
+            for row in rows:
+                ktype = (row["key_type"] or "hmac").lower()
+                if ktype == "ed25519":
+                    continue
+                sec = row["secret"]
+                if sec and not is_sealed_secret(sec):
+                    db.conn.execute(
+                        "UPDATE extension_trusted_signers SET secret = ? "
+                        "WHERE key_id = ?",
+                        (seal_secret(sec, db), row["key_id"]),
+                    )
+                    counts["extension_trusted_signers"] += 1
+                    changed = True
+        if changed:
+            db.conn.commit()
+    return counts
 
 
 _SECRET_ENV_NAMES = (

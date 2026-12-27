@@ -31,6 +31,7 @@ from .errors import (
     ValidationError,
 )
 from .extension_schema import ensure_extension_schema
+from .security import seal_secret, unseal_secret
 
 PROTOCOL_VERSION = "1"
 
@@ -504,7 +505,7 @@ class ExtensionExecutionMixin:
         if key_type == "hmac":
             if not isinstance(secret, str) or not secret:
                 raise ValidationError("secret is required")
-            material = secret
+            material = seal_secret(secret, self.db)
         else:
             if not isinstance(public_key, str) or not public_key:
                 raise ValidationError("public_key is required")
@@ -546,10 +547,14 @@ class ExtensionExecutionMixin:
             ensure_extension_schema(self.db)
             with self.db.transaction() as conn:
                 rows = conn.execute(
-                    "SELECT key_id, secret FROM extension_trusted_signers "
+                    "SELECT key_id, secret, key_type FROM extension_trusted_signers "
                     "WHERE revoked_at IS NULL").fetchall()
             for r in rows:
-                keys[r["key_id"]] = r["secret"]
+                ktype = (r["key_type"] or "hmac").lower()
+                if ktype == "ed25519":
+                    keys[r["key_id"]] = r["secret"]
+                else:
+                    keys[r["key_id"]] = unseal_secret(r["secret"], self.db)
         except Exception:  # noqa: BLE001
             pass
         # From env (overrides/adds).

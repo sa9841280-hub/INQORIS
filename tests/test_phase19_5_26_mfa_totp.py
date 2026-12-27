@@ -26,6 +26,7 @@ from chaosmind.collab.auth import (
     verify_totp,
 )
 from chaosmind.collab.errors import UnauthorizedError
+from chaosmind.collab.security import is_sealed_secret, unseal_secret
 from chaosmind.collab.service import PlatformService
 
 
@@ -130,7 +131,10 @@ class MfaTotpTests(unittest.TestCase):
             "SELECT secret, pending_secret, activated_at FROM user_mfa "
             "WHERE user_id = ?", (self.user_id,)).fetchone()
         self.assertIsNone(row["secret"])
-        self.assertEqual(row["pending_secret"], start["secret"])
+        self.assertTrue(is_sealed_secret(row["pending_secret"]))
+        self.assertNotEqual(row["pending_secret"], start["secret"])
+        self.assertEqual(unseal_secret(row["pending_secret"], self.svc.db),
+                         start["secret"])
         self.assertIsNone(row["activated_at"])
 
         status, err = _post(
@@ -142,7 +146,10 @@ class MfaTotpTests(unittest.TestCase):
             "SELECT secret, pending_secret, activated_at FROM user_mfa "
             "WHERE user_id = ?", (self.user_id,)).fetchone()
         self.assertIsNone(row["secret"])
-        self.assertEqual(row["pending_secret"], start["secret"])
+        self.assertTrue(is_sealed_secret(row["pending_secret"]))
+        self.assertNotEqual(row["pending_secret"], start["secret"])
+        self.assertEqual(unseal_secret(row["pending_secret"], self.svc.db),
+                         start["secret"])
         self.assertIsNone(row["activated_at"])
         count = self.svc.db.conn.execute(
             "SELECT COUNT(*) FROM mfa_recovery_codes WHERE user_id = ?",
@@ -165,7 +172,9 @@ class MfaTotpTests(unittest.TestCase):
         row = self.svc.db.conn.execute(
             "SELECT secret, pending_secret, activated_at FROM user_mfa "
             "WHERE user_id = ?", (self.user_id,)).fetchone()
-        self.assertEqual(row["secret"], secret)
+        self.assertTrue(is_sealed_secret(row["secret"]))
+        self.assertNotEqual(row["secret"], secret)
+        self.assertEqual(unseal_secret(row["secret"], self.svc.db), secret)
         self.assertIsNone(row["pending_secret"])
         self.assertIsNotNone(row["activated_at"])
         # Recovery codes are stored only as SHA-256 hashes, never raw.
@@ -347,7 +356,9 @@ class MfaTotpTests(unittest.TestCase):
         row = self.svc.db.conn.execute(
             "SELECT secret, pending_secret FROM user_mfa WHERE user_id = ?",
             (self.user_id,)).fetchone()
-        self.assertEqual(row["secret"], secret)
+        self.assertTrue(is_sealed_secret(row["secret"]))
+        self.assertNotEqual(row["secret"], secret)
+        self.assertEqual(unseal_secret(row["secret"], self.svc.db), secret)
         self.assertIsNone(row["pending_secret"])
         code_count = self.svc.db.conn.execute(
             "SELECT COUNT(*) FROM mfa_recovery_codes "

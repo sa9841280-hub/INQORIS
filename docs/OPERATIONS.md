@@ -464,11 +464,24 @@ log paths, and tightened local SQLite file and directory permissions.
 
 ### Stored as-is or encrypted at rest (and why)
 
-- `user_mfa.secret` and `user_mfa.pending_secret`: plain Base32 text in SQLite.
-  Required to compute and verify TOTP codes.
-- `extension_trusted_signers.secret`: plain text HMAC shared secret in SQLite
-  (Ed25519 signers store only a public key). Required to verify extension
-  manifest HMAC signatures.
+- `user_mfa.secret` and `user_mfa.pending_secret`: **encrypted at rest**
+  (Round 54) using `seal_secret()` / `unseal_secret()` in
+  `src/chaosmind/collab/security.py`. Format is
+  `enc:v1:<key_id>:<fernet_token>` via `EnvKeyManager`
+  (`INQORIS_SECRET_KEY_V*` or `INQORIS_SECRET_MASTER_KEY`) when configured,
+  otherwise a per-database `0600` `.secret_master.key` file (in-memory for
+  `:memory:`). A stdlib Encrypt-then-MAC fallback (`enc:s1:`) is used only when
+  `cryptography` is not installed. Must stay decryptable to compute and verify
+  TOTP codes.
+- `extension_trusted_signers.secret`: **encrypted at rest** (Round 54) for
+  `key_type = 'hmac'` using the same `seal_secret()` / `unseal_secret()`
+  mechanism because HMAC-SHA256 verification needs the shared secret to compute
+  the MAC. Rows with `key_type = 'ed25519'` store public keys (not secrets) and
+  remain unencrypted.
+- Legacy plaintext rows in `user_mfa` and `extension_trusted_signers` are
+  upgraded automatically by `seal_existing_plaintext_secrets()` inside
+  `Database.migrate()`; schema version stays `32` because both tables are
+  self-bootstrapping outside `MIGRATIONS`.
 - `federation_identity/installation.key`: private signing seed file (mode
   `0600` inside a `0700` directory). Required to sign federation messages.
 - `provider_secret_versions.ciphertext`: encrypted in SQLite via
@@ -516,12 +529,15 @@ log paths, and tightened local SQLite file and directory permissions.
 
 - **No KMS, Vault, or HSM:** secrets rely on local SQLite storage and operator
   environment variables only.
-- **Env-var master key:** `EncryptedSQLiteSecretStore` reads
+- **Env-var master key and local fallback key file:**
+  `EncryptedSQLiteSecretStore` and `seal_secret()` read
   `INQORIS_SECRET_MASTER_KEY` (and `EnvKeyManager` reads
   `INQORIS_SECRET_KEY_V*`) from the process environment with no automatic
-  rotation or external key service.
-- **Plaintext readable secrets in SQLite:** `user_mfa.secret` /
-  `pending_secret` and `extension_trusted_signers.secret` are not encrypted.
+  rotation or external key service. When no env key is set, `seal_secret()`
+  creates a `0600` `.secret_master.key` file next to the SQLite database:
+  this keeps raw SQLite bytes free of plaintext secrets, but does **not**
+  protect against an attacker who can read the entire data directory. Operators
+  should set `INQORIS_SECRET_MASTER_KEY` externally.
 - **Per-process rate limiting:** rate-limit buckets live in memory per process
   with no shared cross-process backend.
 
