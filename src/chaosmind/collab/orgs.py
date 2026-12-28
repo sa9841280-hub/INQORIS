@@ -282,6 +282,16 @@ class OrgMixin:
                 sub_test_mode = bool(sub["test_mode"]) if sub is not None else False
                 total_seats += int(seats_used)
                 total_operations += int(ops_used)
+                org_has_sub = (sub_status == "test_mode_active" and bool(sub_test_mode))
+                org_seats_warning = bool(
+                    org_has_sub and max_seats and int(seats_used) / int(max_seats) >= 0.8)
+                org_ops_warning = bool(
+                    org_has_sub and max_operations and int(ops_used) / int(max_operations) >= 0.8)
+                org_warnings = []
+                if org_seats_warning:
+                    org_warnings.append("close to your seat limit")
+                if org_ops_warning:
+                    org_warnings.append("close to your monthly operation limit")
                 orgs_usage.append({
                     "id": org["id"], "slug": org["slug"], "name": org["name"],
                     "role": org["role"],
@@ -292,6 +302,9 @@ class OrgMixin:
                     "period": period,
                     "subscription_status": sub_status,
                     "test_mode": sub_test_mode,
+                    "seats_warning": org_seats_warning,
+                    "operations_warning": org_ops_warning,
+                    "warnings": org_warnings,
                 })
             # personal projects usage when no organization
             if not orgs_usage:
@@ -313,6 +326,9 @@ class OrgMixin:
                 "period": period,
                 "subscription_status": None,
                 "test_mode": False,
+                "seats_warning": False,
+                "operations_warning": False,
+                "warnings": [],
             })
             total_seats = 0
         top_status = None
@@ -325,6 +341,16 @@ class OrgMixin:
         if top_status is None and orgs_usage:
             top_status = orgs_usage[0].get("subscription_status")
             top_test_mode = orgs_usage[0].get("test_mode", False)
+        has_sub = (top_status == "test_mode_active" and bool(top_test_mode))
+        seats_warning = bool(has_sub and max_seats and
+                             int(total_seats) / int(max_seats) >= 0.8)
+        operations_warning = bool(has_sub and max_operations and
+                                  int(total_operations) / int(max_operations) >= 0.8)
+        warnings = []
+        if seats_warning:
+            warnings.append("close to your seat limit")
+        if operations_warning:
+            warnings.append("close to your monthly operation limit")
         return {
             "seats_used": int(total_seats),
             "seats_limit": int(max_seats) if max_seats is not None else None,
@@ -334,6 +360,12 @@ class OrgMixin:
             "subscription_status": top_status,
             "test_mode": top_test_mode,
             "organizations": orgs_usage,
+            "seats_warning": seats_warning,
+            "operations_warning": operations_warning,
+            "warnings": warnings,
+            "seat_warning": seats_warning,
+            "operation_warning": operations_warning,
+            "usage_warnings": list(warnings),
         }
 
 
@@ -1078,3 +1110,75 @@ class OrgMixin:
                            target_type="invitation", target_id=invitation_id,
                            summary="revoked " + inv["scope_type"] + " invitation")
             return {"revoked": True, "invitation_id": invitation_id}
+
+
+    def get_onboarding(self, actor_id: Optional[str]) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            org_rows = conn.execute(
+                "SELECT o.id, o.slug, o.name FROM organizations o "
+                "JOIN organization_members om ON om.org_id = o.id "
+                "WHERE om.user_id = ? ORDER BY o.created_at ASC",
+                (actor["id"],),
+            ).fetchall()
+            has_org = len(org_rows) > 0
+            org_ids = [r["id"] for r in org_rows]
+
+            project_rows = conn.execute(
+                "SELECT id, owner_id, org_id, team_id, visibility FROM projects").fetchall()
+            accessible_project_ids = []
+            for project in project_rows:
+                if self._project_role(conn, project, actor["id"]) is not None:
+                    accessible_project_ids.append(project["id"])
+            has_project = len(accessible_project_ids) > 0
+
+            finished_count = 0
+            if accessible_project_ids:
+                placeholders = ",".join("?" for _ in accessible_project_ids)
+                finished_count = conn.execute(
+                    "SELECT COUNT(*) FROM workflow_executions "
+                    "WHERE project_id IN (%s) AND status = 'succeeded'" % placeholders,
+                    tuple(accessible_project_ids),
+                ).fetchone()[0]
+            has_finished_operation = int(finished_count or 0) > 0
+
+            has_test_mode_subscription = False
+            if org_ids:
+                placeholders = ",".join("?" for _ in org_ids)
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM organization_subscriptions "
+                    "WHERE org_id IN (%s) AND status = 'test_mode_active'" % placeholders,
+                    tuple(org_ids),
+                ).fetchone()[0]
+                has_test_mode_subscription = int(count or 0) > 0
+
+            if not has_org:
+                next_step = "create_organization"
+                next_step_text = "Create an organisation to get started."
+            elif not has_project:
+                next_step = "create_project"
+                next_step_text = "Create a project in your organisation."
+            elif not has_finished_operation:
+                next_step = "run_first_operation"
+                next_step_text = "Run your first operation."
+            elif not has_test_mode_subscription:
+                next_step = "review_plan"
+                next_step_text = ("You are using the Starter plan at 19.00 USD per "
+                                  "month. Test mode is active. No payment is taken.")
+            else:
+                next_step = "set_up"
+                next_step_text = "You are set up. Run more operations or invite teammates."
+
+            return {
+                "has_organization": has_org,
+                "has_project": has_project,
+                "has_finished_operation": has_finished_operation,
+                "has_test_mode_subscription": has_test_mode_subscription,
+                "next_step": next_step,
+                "next_step_text": next_step_text,
+                "has_org": has_org,
+                "has_operation": has_finished_operation,
+                "has_subscription": has_test_mode_subscription,
+                "state": next_step,
+                "message": next_step_text,
+            }

@@ -468,6 +468,7 @@ class PlatformAPI:
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/plans", "none", self._h_list_plans)
         r("GET", r"/api/usage", "required", self._h_usage)
+        r("GET", r"/api/onboarding", "required", self._h_onboarding)
         r("POST", r"/api/leads", "none", self._h_submit_lead)
         r("GET", r"/api/models", "none", self._h_models)
         r("POST", r"/api/auth/register", "none", self._h_register)
@@ -1230,6 +1231,9 @@ class PlatformAPI:
 
     def _h_usage(self, ctx):
         return 200, self.service.get_usage(ctx.get("actor_id"))
+
+    def _h_onboarding(self, ctx):
+        return 200, self.service.get_onboarding(ctx.get("actor_id"))
 
     def _h_submit_lead(self, ctx):
         d = ctx.get("data") or {}

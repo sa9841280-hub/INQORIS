@@ -188,6 +188,7 @@
     loadUnread();
     loadPlan();
     loadUsage();
+    loadOnboarding();
   }
 
   function loadPlan() {
@@ -215,6 +216,10 @@
         if (data.test_mode) stateText += " (TEST MODE)";
       }
       $("subscription-state").textContent = stateText;
+      var warnings = data.warnings || data.usage_warnings || [];
+      if (data.operations_warning || data.operation_warning) warnings = warnings.concat(["close to your monthly operation limit"]).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (data.seats_warning || data.seat_warning) warnings = warnings.concat(["close to your seat limit"]).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      $("usage-warning").textContent = warnings.length ? warnings.join(" ") : "";
     }).catch(function () {});
   }
 
@@ -544,6 +549,58 @@
   });
 
   /* ---------------- Discover ---------------- */
+  function loadOnboarding() {
+    api("/api/onboarding").then(function (data) {
+      var text = data.next_step_text || data.message || "";
+      $("next-step-text").textContent = text;
+      var box = $("next-step-action");
+      clear(box);
+      if (data.next_step === "create_organization" || data.state === "create_organization") {
+        var form = document.createElement("form");
+        form.className = "row wrap";
+        var input = document.createElement("input");
+        input.name = "name";
+        input.placeholder = "Organisation name";
+        input.required = true;
+        var btn = document.createElement("button");
+        btn.type = "submit";
+        btn.textContent = "Create organisation";
+        form.appendChild(input);
+        form.appendChild(btn);
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          api("/api/organizations", {method: "POST", body: {name: input.value.trim()}})
+            .then(function () { loadOrganizations(); loadOnboarding(); loadUsage(); })
+            .catch(function (err) { $("global-message").textContent = err.message || String(err); $("global-message").classList.remove("hidden"); });
+        });
+        box.appendChild(form);
+      } else if (data.next_step === "create_project" || data.state === "create_project") {
+        var form2 = document.createElement("form");
+        form2.className = "row wrap";
+        var input2 = document.createElement("input");
+        input2.name = "name";
+        input2.placeholder = "Project name";
+        input2.required = true;
+        var btn2 = document.createElement("button");
+        btn2.type = "submit";
+        btn2.textContent = "Create project";
+        form2.appendChild(input2);
+        form2.appendChild(btn2);
+        form2.addEventListener("submit", function (e) {
+          e.preventDefault();
+          api("/api/organizations").then(function (orgData) {
+            var orgId = (orgData.organizations && orgData.organizations.length) ? orgData.organizations[0].id : null;
+            return api("/api/projects", {method: "POST", body: {name: input2.value.trim(), org_id: orgId}});
+          }).then(function () { loadProjects(); loadOnboarding(); loadUsage(); })
+            .catch(function (err) { $("global-message").textContent = err.message || String(err); $("global-message").classList.remove("hidden"); });
+        });
+        box.appendChild(form2);
+      }
+      $("next-step-warning").textContent = (data.warnings && data.warnings.length) ? data.warnings.join(" ") : "";
+    }).catch(function () {});
+
+  }
+
   function loadDiscover() {
     var params = new URLSearchParams();
     var q = $("discover-q").value.trim();
