@@ -12,6 +12,7 @@ from .db import Database
 from .workflow_execution import start_execution, complete_execution
 from .failure_codes import resolve_code, FailureCode, PLATFORM_TO_FAILURE
 from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError, ValidationError
+from .plans import get_plan
 from .security import redact_data, redact_text
 from .operations import get as get_operation, names as operation_names
 
@@ -275,6 +276,44 @@ def _create_execution_impl(
                 "heartbeat_at": row["heartbeat_at"],
                 "finished_at": row["finished_at"],
             }
+        # Enforce the plan's monthly operation limit for this tenancy scope.
+        try:
+            project_row = conn.execute(
+                "SELECT org_id, owner_id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        except Exception:
+            project_row = None
+        org_id = project_row["org_id"] if project_row is not None else None
+        month_start = now_iso[:7] + "-01T00:00:00Z"
+        if org_id is not None:
+            used_row = conn.execute(
+                "SELECT COUNT(*) FROM workflow_executions we "
+                "JOIN projects p ON p.id = we.project_id "
+                "WHERE p.org_id = ? AND we.created_at >= ?",
+                (org_id, month_start),
+            ).fetchone()
+        else:
+            used_row = conn.execute(
+                "SELECT COUNT(*) FROM workflow_executions we "
+                "JOIN projects p ON p.id = we.project_id "
+                "WHERE p.org_id IS NULL AND p.owner_id = ? AND we.created_at >= ?",
+                (actor_id, month_start),
+            ).fetchone()
+        used = int(used_row[0]) if used_row is not None else 0
+        plan = None
+        try:
+            plan = get_plan(db)
+        except Exception:
+            plan = None
+        limit = None
+        if isinstance(plan, dict):
+            limit = (plan.get("limits") or {}).get("max_operations_per_month")
+            if limit is None:
+                limit = (plan.get("limits") or {}).get("operations_per_month")
+        if limit is not None and used >= int(limit):
+            raise ValidationError(
+                "operation limit reached for this plan (%d per month); "
+                "current usage %d; raise it with inqoris plan set "
+                "--max-operations-per-month N" % (int(limit), used))
         real_id = str(uuid.uuid4())
         conn.execute(
             "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, parent_execution_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

@@ -467,6 +467,7 @@ class PlatformAPI:
         r("GET", r"/api/metrics", "required", self._h_metrics)
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/plans", "none", self._h_list_plans)
+        r("GET", r"/api/usage", "required", self._h_usage)
         r("POST", r"/api/leads", "none", self._h_submit_lead)
         r("GET", r"/api/models", "none", self._h_models)
         r("POST", r"/api/auth/register", "none", self._h_register)
@@ -1226,6 +1227,9 @@ class PlatformAPI:
     def _h_list_plans(self, ctx):
         from .plans import list_plans
         return 200, {"plans": list_plans(self.service.db)}
+
+    def _h_usage(self, ctx):
+        return 200, self.service.get_usage(ctx.get("actor_id"))
 
     def _h_submit_lead(self, ctx):
         d = ctx.get("data") or {}

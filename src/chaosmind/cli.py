@@ -1849,6 +1849,11 @@ def build_parser() -> argparse.ArgumentParser:
                           default=None, help="Introductory price flag.")
     plan_set.add_argument("--max-api-keys", type=int, dest="max_api_keys",
                           default=None, help="Maximum API keys.")
+    plan_set.add_argument("--max-seats", type=int, dest="max_seats",
+                          default=None, help="Maximum seats per organization.")
+    plan_set.add_argument("--max-operations-per-month", type=int,
+                          dest="max_operations_per_month", default=None,
+                          help="Maximum operations per month.")
     plan_set.set_defaults(func=cmd_plan)
 
     leads_parser = subparsers.add_parser(
@@ -1981,6 +1986,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
                     billing_period=getattr(args, "period", None),
                     introductory=getattr(args, "introductory", None),
                     max_api_keys=getattr(args, "max_api_keys", None),
+                    max_seats=getattr(args, "max_seats", None),
+                    max_operations_per_month=getattr(
+                        args, "max_operations_per_month", None),
                 )
             except Exception as exc:
                 print("plan set failed: %s" % exc)

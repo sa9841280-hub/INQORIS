@@ -187,6 +187,7 @@
     loadDiscover();
     loadUnread();
     loadPlan();
+    loadUsage();
   }
 
   function loadPlan() {
@@ -201,6 +202,13 @@
       $("plan-limits").textContent = keys.length
         ? "Limits: " + keys.map(function (k) { return k + " " + limits[k]; }).join(", ")
         : "Limits: none advertised.";
+    }).catch(function () {});
+  }
+
+  function loadUsage() {
+    api("/api/usage").then(function (data) {
+      $("usage-seats").textContent = "Seats: " + data.seats_used + " / " + data.seats_limit;
+      $("usage-operations").textContent = "Operations this month: " + data.operations_used + " / " + data.operations_limit;
     }).catch(function () {});
   }
 

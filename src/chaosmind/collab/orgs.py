@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from .errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from .plans import get_plan
+from datetime import datetime, timezone
 from .security import clean_text, generate_token, hash_token, slugify, validate_email, validate_slug
 
 
@@ -235,6 +237,79 @@ class OrgMixin:
                 }
                 for o in rows
             ]}
+
+
+    def get_usage(self, actor_id: Optional[str]) -> Dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0,
+                                 microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+        period = now.strftime("%Y-%m")
+        plan = get_plan(self.db)
+        limits = (plan.get("limits") or {}) if isinstance(plan, dict) else {}
+        max_seats = limits.get("max_seats", limits.get("seats", 5))
+        max_operations = limits.get("max_operations_per_month",
+                                    limits.get("operations_per_month", 100))
+        orgs_usage = []
+        total_seats = 0
+        total_operations = 0
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            rows = conn.execute(
+                "SELECT o.id, o.slug, o.name, om.role FROM organizations o "
+                "JOIN organization_members om ON om.org_id = o.id "
+                "WHERE om.user_id = ? AND om.role IN ('owner', 'admin') "
+                "ORDER BY o.created_at ASC",
+                (actor["id"],),
+            ).fetchall()
+            for org in rows:
+                seats_used = conn.execute(
+                    "SELECT COUNT(*) FROM organization_members WHERE org_id = ?",
+                    (org["id"],)).fetchone()[0]
+                ops_used = conn.execute(
+                    "SELECT COUNT(*) FROM workflow_executions we "
+                    "JOIN projects p ON p.id = we.project_id "
+                    "WHERE p.org_id = ? AND we.created_at >= ?",
+                    (org["id"], month_start),
+                ).fetchone()[0]
+                total_seats += int(seats_used)
+                total_operations += int(ops_used)
+                orgs_usage.append({
+                    "id": org["id"], "slug": org["slug"], "name": org["name"],
+                    "role": org["role"],
+                    "seats_used": int(seats_used),
+                    "seats_limit": int(max_seats) if max_seats is not None else None,
+                    "operations_used": int(ops_used),
+                    "operations_limit": int(max_operations) if max_operations is not None else None,
+                    "period": period,
+                })
+            # personal projects usage when no organization
+            if not orgs_usage:
+                ops_used = conn.execute(
+                    "SELECT COUNT(*) FROM workflow_executions we "
+                    "JOIN projects p ON p.id = we.project_id "
+                    "WHERE p.org_id IS NULL AND p.owner_id = ? "
+                    "AND we.created_at >= ?",
+                    (actor["id"], month_start),
+                ).fetchone()[0]
+                total_operations += int(ops_used)
+        if not orgs_usage:
+            orgs_usage.append({
+                "id": None, "slug": None, "name": None, "role": "owner",
+                "seats_used": 0,
+                "seats_limit": int(max_seats) if max_seats is not None else None,
+                "operations_used": int(total_operations),
+                "operations_limit": int(max_operations) if max_operations is not None else None,
+                "period": period,
+            })
+            total_seats = 0
+        return {
+            "seats_used": int(total_seats),
+            "seats_limit": int(max_seats) if max_seats is not None else None,
+            "operations_used": int(total_operations),
+            "operations_limit": int(max_operations) if max_operations is not None else None,
+            "period": period,
+            "organizations": orgs_usage,
+        }
 
     def invite_org_member(self, actor_id: Optional[str], org_reference: str,
                           email: str, role: str = "viewer") -> Dict[str, Any]:
@@ -671,6 +746,17 @@ class OrgMixin:
                 ).fetchone()
                 if existing is not None:
                     raise ConflictError("already a member of this organization")
+                plan = get_plan(self.db)
+                limit = (plan.get("limits") or {}).get("max_seats")
+                if limit is not None:
+                    used = conn.execute(
+                        "SELECT COUNT(*) FROM organization_members WHERE org_id = ?",
+                        (org["id"],)).fetchone()[0]
+                    if int(used) >= int(limit):
+                        raise ValidationError(
+                            "organization seat limit reached for this plan (%d); "
+                            "raise it with inqoris plan set --max-seats N"
+                            % int(limit))
                 conn.execute(
                     "INSERT INTO organization_members(org_id, user_id, role, joined_at) "
                     "VALUES (?, ?, ?, ?)",
@@ -691,6 +777,17 @@ class OrgMixin:
                 if existing is not None:
                     raise ConflictError("already a member of this team")
                 if self._org_role(conn, team["org_id"], actor["id"]) is None:
+                    plan = get_plan(self.db)
+                    limit = (plan.get("limits") or {}).get("max_seats")
+                    if limit is not None:
+                        used = conn.execute(
+                            "SELECT COUNT(*) FROM organization_members WHERE org_id = ?",
+                            (team["org_id"],)).fetchone()[0]
+                        if int(used) >= int(limit):
+                            raise ValidationError(
+                                "organization seat limit reached for this plan (%d); "
+                                "raise it with inqoris plan set --max-seats N"
+                                % int(limit))
                     conn.execute(
                         "INSERT INTO organization_members(org_id, user_id, role, joined_at) "
                         "VALUES (?, ?, 'viewer', ?)",

@@ -1537,7 +1537,7 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
                            created_at, updated_at)
         VALUES ('starter', 'Starter',
                 'For independent developers, solo founders and small software teams using AI coding agents.',
-                19, 'USD', 'month', 1, '{"max_api_keys": 10, "api_keys": 10}',
+                19, 'USD', 'month', 1, '{"max_api_keys": 10, "api_keys": 10, "max_seats": 5, "seats": 5, "max_operations_per_month": 100, "operations_per_month": 100}',
                 '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
         ON CONFLICT(id) DO NOTHING;
         """,

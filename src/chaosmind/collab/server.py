@@ -81,6 +81,11 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         api: PlatformAPI = self.server.api  # type: ignore[attr-defined]
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
+        if method == "GET" and path == "/favicon.ico":
+            headers = dict(SECURITY_HEADERS)
+            self._send(204, headers, b"")
+            self._log_access(method, self.path, 204, 0, started)
+            return
         if method == "GET" and path in STATIC_FILES:
             filename, content_type = STATIC_FILES[path]
             file_path = STATIC_DIR / filename
