@@ -22,6 +22,7 @@ VOLATILE_KEYS = {
     "run_id", "project_id", "investigation_id", "agent_id", "task_id",
     "origin_task_id", "finding_id", "challenge_id", "generated_at",
     "created_at", "resolved_by", "resolved_at", "status_updated_at",
+    "duration_ms",
 }
 
 

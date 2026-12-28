@@ -1008,7 +1008,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         MAIL_TRANSPORT_ENV,
     )
     from chaosmind.collab.migrations import MIGRATIONS
-    from chaosmind.collab.security import rotate_sealed_secrets
+    from chaosmind.collab.security import local_master_key_source, rotate_sealed_secrets
+    from chaosmind.collab.db import secure_sqlite_path
     from chaosmind.collab.key_manager import EnvKeyManager
 
     db_path = (getattr(args, "db", None)
@@ -1077,15 +1078,35 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             lines.append("secrets: fail %s" % type(exc).__name__)
             has_fail = True
 
+    # Permission check for database files.
+    try:
+        permission_failures = secure_sqlite_path(db_path)
+        if permission_failures:
+            lines.append("permissions: fail " + "; ".join(permission_failures))
+            has_fail = True
+        else:
+            lines.append("permissions: ok")
+    except Exception as exc:
+        lines.append("permissions: fail %s" % type(exc).__name__)
+        has_fail = True
+
     # Key source check.
     try:
         key_ids = EnvKeyManager().list_key_ids()
         if key_ids:
             lines.append("key source: ok environment")
         else:
-            lines.append("key source: warn local key file")
+            source, key_path = local_master_key_source(db_path)
+            if source == "user":
+                lines.append("key source: ok user key file %s" % key_path)
+            elif source == "legacy":
+                lines.append("key source: warn legacy key file %s" % key_path)
+            else:
+                lines.append("key source: warn no local key file (new keys: %s)"
+                             % key_path)
     except Exception:
-        lines.append("key source: warn local key file")
+        source, key_path = local_master_key_source(db_path)
+        lines.append("key source: warn local key file %s" % key_path)
 
     # Email check.
     choice = os.environ.get(MAIL_TRANSPORT_ENV, "outbox").strip().lower()
@@ -1304,11 +1325,16 @@ def cmd_restore(args: argparse.Namespace) -> int:
                 dst_conn.close()
         finally:
             src_conn.close()
+        if safety_copy is not None and os.path.exists(safety_copy):
+            try:
+                os.unlink(safety_copy)
+            except OSError:
+                pass
     except Exception:
         print("restore failed: cannot restore")
         return 1
 
-    safety_text = safety_copy if safety_copy is not None else "-"
+    safety_text = "-"
     print("%s %d %s" % (db_path, code_version, safety_text))
     return 0
 

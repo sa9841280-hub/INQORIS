@@ -92,6 +92,7 @@ def restore_sqlite(backup_path: str, target_path: str,
     os.close(tmp_fd)
     if os.path.exists(tmp_path):
         os.unlink(tmp_path)
+    safety = None
     try:
         src = sqlite3.connect("file:%s?mode=ro" % backup_path, uri=True)
         dst = sqlite3.connect(tmp_path)
@@ -115,6 +116,11 @@ def restore_sqlite(backup_path: str, target_path: str,
                 pass
         os.replace(tmp_path, target_path)
         secure_sqlite_path(target_path)
+        if safety is not None and os.path.exists(safety):
+            try:
+                os.unlink(safety)
+            except OSError:
+                pass
     except Exception:
         try:
             os.unlink(tmp_path)

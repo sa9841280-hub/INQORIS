@@ -191,7 +191,8 @@ class SealedSecretsTests(unittest.TestCase):
         self.assertNotIn(legacy_signer.encode("utf-8"), raw_bytes)
 
     def test_03_local_key_file_fallback_seals_without_env_key(self):
-        # No INQORIS_SECRET_MASTER_KEY set: still seals with .secret_master.key.
+        # No INQORIS_SECRET_MASTER_KEY set: still seals with the user key file.
+        os.environ["XDG_DATA_HOME"] = os.path.join(self.tmp.name, "xdg")
         db_path = os.path.join(self.tmp.name, "local_fallback.db")
         storage_dir = os.path.join(self.tmp.name, "local_uploads")
         svc = PlatformService(db_path=db_path, storage_dir=storage_dir)
@@ -208,8 +209,8 @@ class SealedSecretsTests(unittest.TestCase):
         raw_bytes = _raw_sqlite_bytes(db_path)
         self.assertNotIn(totp_secret.encode("utf-8"), raw_bytes)
         self.assertNotIn(signer_secret.encode("utf-8"), raw_bytes)
-        self.assertTrue(os.path.exists(
-            os.path.join(self.tmp.name, ".secret_master.key")))
+        from chaosmind.collab.security import user_master_key_path
+        self.assertTrue(os.path.exists(user_master_key_path()))
 
         svc2 = PlatformService(db_path=db_path, storage_dir=storage_dir)
         self.addCleanup(svc2.close)

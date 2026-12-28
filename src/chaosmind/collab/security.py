@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import base64
+import getpass
 import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import subprocess
 import unicodedata
 from typing import Any, Dict, Optional, Tuple
 
@@ -85,11 +87,121 @@ def _derive_fernet_key(material: bytes) -> bytes:
     return base64.urlsafe_b64encode(hashlib.sha256(material).digest())
 
 
-def _chmod_owner_only(path: str) -> None:
+MASTER_KEY_FILE_NAME = "secret_master.key"
+_LEGACY_MASTER_KEY_FILE = ".secret_master.key"
+
+
+def user_key_dir() -> str:
+    """Return the per-user folder for new local master key files."""
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        if not base:
+            base = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        return os.path.join(base, "INQORIS", "keys")
+    xdg = os.environ.get("XDG_DATA_HOME")
+    if xdg:
+        base = xdg
+    else:
+        base = os.path.join(os.path.expanduser("~"), ".inqoris")
+    return os.path.join(base, "keys")
+
+
+def user_master_key_path() -> str:
+    return os.path.join(user_key_dir(), MASTER_KEY_FILE_NAME)
+
+
+def windows_acl_command(path: str, *, is_dir: bool = False) -> list:
+    """Build the icacls argument list used to restrict a path on Windows."""
+    user = getpass.getuser()
+    if is_dir:
+        ace = "%s:(OI)(CI)F" % user
+    else:
+        ace = "%s:(F)" % user
+    return ["icacls", str(path), "/inheritance:r", "/grant:r", ace]
+
+
+# Backward-compatible aliases for tests and callers.
+build_windows_acl_command = windows_acl_command
+build_icacls_command = windows_acl_command
+icacls_command = windows_acl_command
+
+
+def restrict_to_current_user(path: str, *, is_dir: bool = False,
+                            runner: Any = None) -> None:
+    """Restrict *path* to the current user. Raises PlatformError on Windows failure."""
+    if runner is None:
+        runner = subprocess.run
+    if os.name == "nt":
+        cmd = windows_acl_command(path, is_dir=is_dir)
+        try:
+            result = runner(cmd, capture_output=True, text=True)
+        except OSError as exc:
+            raise PlatformError(
+                "could not restrict permissions on %s: %s" % (path, cmd),
+                code="secret_permission_error", status=500,
+            ) from exc
+        returncode = getattr(result, "returncode", 0)
+        if returncode not in (0, None):
+            stderr = getattr(result, "stderr", "") or ""
+            raise PlatformError(
+                "could not restrict permissions on %s: %s failed: %s"
+                % (path, " ".join(cmd), stderr.strip()),
+                code="secret_permission_error", status=500,
+            )
+        return
+    mode = 0o700 if is_dir else 0o600
     try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+        os.chmod(path, mode)
+    except OSError as exc:
+        raise PlatformError(
+            "could not restrict permissions on %s" % path,
+            code="secret_permission_error", status=500,
+        ) from exc
+
+
+_restrict_to_current_user = restrict_to_current_user
+_restrict_path_to_current_user = restrict_to_current_user
+
+
+def _legacy_local_key_paths(db_path: str) -> list:
+    parent = os.path.dirname(os.path.abspath(str(db_path))) or "."
+    base = os.path.basename(str(db_path))
+    paths = [os.path.join(parent, _LEGACY_MASTER_KEY_FILE)]
+    if base:
+        paths.append(os.path.join(parent, "." + base + ".secret_master.key"))
+    result = []
+    for path in paths:
+        if path not in result:
+            result.append(path)
+    return result
+
+
+def local_master_key_source(db: Any = None) -> tuple:
+    """Return (source, path) for the local fallback master key."""
+    if isinstance(db, str):
+        db_path = db
+    else:
+        db_path = getattr(db, "path", None) if db is not None else None
+    new_path = user_master_key_path()
+    if os.path.isfile(new_path):
+        try:
+            if os.path.getsize(new_path) > 0:
+                return ("user", new_path)
+        except OSError:
+            pass
+    if db_path and str(db_path) not in ("", ":memory:"):
+        for path in _legacy_local_key_paths(str(db_path)):
+            if os.path.isfile(path):
+                try:
+                    if os.path.getsize(path) > 0:
+                        return ("legacy", path)
+                except OSError:
+                    pass
+    return ("none", new_path)
+
+
+def _secure_key_file(path: str, runner: Any = None) -> None:
+    restrict_to_current_user(path, is_dir=False, runner=runner)
 
 
 def _local_secret_key_bytes(db: Any = None) -> bytes:
@@ -105,29 +217,48 @@ def _local_secret_key_bytes(db: Any = None) -> bytes:
             return fresh
         return base64.urlsafe_b64encode(secrets.token_bytes(32))
 
-    parent = os.path.dirname(os.path.abspath(str(db_path))) or "."
-    key_path = os.path.join(parent, _LOCAL_MASTER_KEY_FILE)
-    if os.path.exists(key_path):
-        with open(key_path, "rb") as fh:
-            raw = fh.read().strip()
+    # Read order: new user key folder, then legacy files beside the database.
+    candidate_paths = [user_master_key_path()]
+    candidate_paths.extend(_legacy_local_key_paths(str(db_path)))
+    for key_path in candidate_paths:
+        if not os.path.isfile(key_path):
+            continue
+        try:
+            with open(key_path, "rb") as fh:
+                raw = fh.read().strip()
+        except OSError:
+            continue
         if raw:
             return raw
-    os.makedirs(parent, exist_ok=True)
+
+    # Create new keys only in the per-user key folder.
+    key_dir = user_key_dir()
+    os.makedirs(key_dir, exist_ok=True)
+    restrict_to_current_user(key_dir, is_dir=True, runner=subprocess.run)
+    key_path = user_master_key_path()
     key = base64.urlsafe_b64encode(secrets.token_bytes(32))
     tmp_path = key_path + ".tmp." + secrets.token_hex(6)
-    with open(tmp_path, "wb") as fh:
-        fh.write(key)
-    _chmod_owner_only(tmp_path)
     try:
+        with open(tmp_path, "wb") as fh:
+            fh.write(key)
+        restrict_to_current_user(tmp_path, is_dir=False, runner=subprocess.run)
         os.replace(tmp_path, key_path)
-    except OSError:
+        restrict_to_current_user(key_path, is_dir=False, runner=subprocess.run)
+    except PlatformError:
         try:
             os.unlink(tmp_path)
         except OSError:
             pass
-        with open(key_path, "rb") as fh:
-            return fh.read().strip()
-    _chmod_owner_only(key_path)
+        raise
+    except OSError as exc:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise PlatformError(
+            "could not create master key file at %s" % key_path,
+            code="secret_key_create_error", status=500,
+        ) from exc
     return key
 
 

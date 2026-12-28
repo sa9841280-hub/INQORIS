@@ -12,29 +12,42 @@ from .errors import PlatformError
 from .migrations import MIGRATIONS, PYTHON_MIGRATIONS
 
 
-def secure_sqlite_path(path: str) -> None:
+def secure_sqlite_path(path: str, runner: Any = None) -> list:
     """Best-effort owner-only permissions for a local SQLite file and its folder.
 
-    Platforms that do not support POSIX mode bits are skipped silently.
+    On Windows this uses icacls through restrict_to_current_user. Permission
+    failures are returned as strings instead of raising, so callers can report
+    them and keep working.
     """
+    failures = []
     if not path or str(path) == ":memory:":
-        return
+        return failures
     try:
-        db_file = os.path.abspath(str(path))
-        parent = os.path.dirname(db_file) or "."
-        for candidate in (db_file, db_file + "-wal", db_file + "-shm"):
-            if not os.path.exists(candidate):
-                continue
-            try:
-                os.chmod(candidate, 0o600)
-            except OSError:
-                pass
+        from .security import restrict_to_current_user
+    except Exception:
+        restrict_to_current_user = None
+    db_file = os.path.abspath(str(path))
+    parent = os.path.dirname(db_file) or "."
+    candidates = [db_file, db_file + "-wal", db_file + "-shm"]
+    for candidate in candidates:
+        if not os.path.exists(candidate):
+            continue
         try:
-            os.chmod(parent, 0o700)
-        except OSError:
-            pass
-    except OSError:
-        pass
+            if os.name == "nt" and restrict_to_current_user is not None:
+                restrict_to_current_user(candidate, is_dir=False, runner=runner)
+            else:
+                os.chmod(candidate, 0o600)
+        except Exception as exc:
+            failures.append("%s: %s" % (candidate, exc))
+    try:
+        if os.path.exists(parent):
+            if os.name == "nt" and restrict_to_current_user is not None:
+                restrict_to_current_user(parent, is_dir=True, runner=runner)
+            else:
+                os.chmod(parent, 0o700)
+    except Exception as exc:
+        failures.append("%s: %s" % (parent, exc))
+    return failures
 
 
 class Database:

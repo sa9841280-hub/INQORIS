@@ -652,6 +652,12 @@ first writes a safety copy named `<db>.pre-restore-<UTC timestamp>`. Restore
 replaces the whole database, so stop the server first.
 
 
+## Backups and keys
+
+Backups hold the database, including sealed secrets. They can only be unsealed
+with the same master key, which is stored outside the backup. Keep the key
+separate from the backup. Backups are not encrypted themselves.
+
 ## Security response headers
 
 Every HTTP response carries these headers:

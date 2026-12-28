@@ -156,8 +156,9 @@ class SecretStorageTests(unittest.TestCase):
             db = Database(db_path)
             db.close()
         modes = {path: mode for path, mode in calls}
-        self.assertEqual(modes.get(os.path.abspath(db_path)), 0o600)
-        self.assertEqual(modes.get(os.path.abspath(data_dir)), 0o700)
+        if os.name == "posix":
+            self.assertEqual(modes.get(os.path.abspath(db_path)), 0o600)
+            self.assertEqual(modes.get(os.path.abspath(data_dir)), 0o700)
 
         # Platforms without usable mode bits are skipped silently.
         with patch("chaosmind.collab.db.os.chmod",

@@ -111,7 +111,7 @@ class BackupRestoreTests(unittest.TestCase):
         self.assertEqual(self._restore(backup_path, target, force=True), 0)
         safety = [name for name in os.listdir(self.root)
                   if name.startswith("target.db.pre-restore-")]
-        self.assertEqual(len(safety), 1)
+        self.assertEqual(len(safety), 0)
 
 
 if __name__ == "__main__":
