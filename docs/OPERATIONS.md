@@ -1040,7 +1040,7 @@ MFA state, recovery codes, and any MFA challenges for that user are removed.
   Python `PlatformService` methods.
 
 ## API keys
-Keys can also be managed from the signed-in web page: open the API keys section, create, view and revoke keys. The key is shown once on creation.
+Keys can also be managed from the signed-in web page: open the API keys section, create, view and revoke keys. The key is shown once on creation. Revoked keys stay in the list with status revoked.
 
 A fresh database migrates to schema version 33.
 
