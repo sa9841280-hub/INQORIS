@@ -1137,3 +1137,7 @@ The paid plan is defined by a single row in the `plans` table of the SQLite data
 - Validation: the price must be a positive number, the currency a three-letter code, and the billing period `month` or `year`. Bad input prints a clear error and changes nothing.
 - The plan is also readable without authentication at `GET /api/v1/plans`.
 - No payment is taken in the product. There is no payment provider, no card fields and no billing code. See `docs/MONETISATION.md`.
+
+## Leads
+
+Read landing-page sign-ups with `inqoris leads list` or `inqoris leads list --json`. The output shows email, time and consent version, plus a count.

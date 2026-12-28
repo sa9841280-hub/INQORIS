@@ -116,5 +116,5 @@ Round 104: release gate review from clean clone; verdict READY FOR 2 JANUARY.
 
 ## Round 106
 
-- Schema version: 34 (migration 34: `plans` table with seeded `starter` plan).
+- Schema version: 35 (migration 35: `leads` and `lead_submissions` tables).
 - Paid plan definition lives in the `plans` table; see `docs/MONETISATION.md` and `docs/OPERATIONS.md` ("Plans and pricing").
