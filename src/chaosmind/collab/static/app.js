@@ -1749,18 +1749,22 @@
         return;
       }
       data.keys.forEach(function (k) {
+        var status = k.revoked_at ? "revoked " + k.revoked_at : "active";
         var row = el("div", {class: "item"}, [
           el("div", {text: k.name + "  " + k.prefix}),
           el("div", {class: "meta", text: "scope: " + k.scope + " · created " + k.created_at +
-            " · expires " + (k.expires_at || "never") + " · last used " + (k.last_used_at || "never")})
+            " · expires " + (k.expires_at || "never") + " · last used " + (k.last_used_at || "never") +
+            " · status: " + status})
         ]);
-        var revokeBtn = el("button", {class: "small secondary", text: "Revoke", onclick: function () {
-          if (!window.confirm("Revoke key " + k.prefix + "?")) return;
-          api("/api/auth/api-keys/" + encodeURIComponent(k.prefix), {method: "DELETE"})
-            .then(function () { loadApiKeys(); message("Key revoked."); })
-            .catch(function (err) { message(err.message, true); });
-        }});
-        row.appendChild(revokeBtn);
+        if (!k.revoked_at) {
+          var revokeBtn = el("button", {class: "small secondary", text: "Revoke", onclick: function () {
+            if (!window.confirm("Revoke key " + k.prefix + "?")) return;
+            api("/api/auth/api-keys/" + encodeURIComponent(k.prefix), {method: "DELETE"})
+              .then(function () { loadApiKeys(); message("Key revoked."); })
+              .catch(function (err) { message(err.message, true); });
+          }});
+          row.appendChild(revokeBtn);
+        }
         box.appendChild(row);
       });
     }).catch(function (err) { message(err.message, true); });

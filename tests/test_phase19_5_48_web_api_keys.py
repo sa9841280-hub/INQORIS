@@ -55,5 +55,31 @@ class WebApiKeysGuardTests(unittest.TestCase):
                 svc.close()
 
 
+    def test_04_app_js_revoke_uses_confirmation_and_marks_revoked(self):
+        js = _read_static("/static/app.js")
+        self.assertIn("window.confirm(", js)
+        self.assertIn('status: ', js)
+
+    def test_05_revoked_key_shows_revoked_at_in_list(self):
+        with tempfile.TemporaryDirectory(prefix="p19-5-48-", ignore_cleanup_errors=True) as tmp:
+            svc = PlatformService(db_path=os.path.join(tmp, "platform.db"))
+            try:
+                reg = svc.register("alice", "alice@example.com", "Password123!")
+                created = svc.create_api_key(actor_id=reg["user"]["id"], user_email="alice@example.com",
+                                           name="web", scope="read")
+                svc.revoke_api_key_for_actor(reg["user"]["id"], created["prefix"])
+                api = PlatformAPI(svc)
+                status, _h, body = api.dispatch(
+                    "GET", "/api/auth/api-keys",
+                    headers={"Authorization": "Bearer " + reg["token"]})
+                self.assertEqual(status, 200)
+                payload = json.loads(body)
+                key = payload["keys"][0]
+                self.assertIsNotNone(key["revoked_at"])
+            finally:
+                svc.close()
+
+
+
 if __name__ == "__main__":
     unittest.main()
