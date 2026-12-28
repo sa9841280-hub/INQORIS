@@ -2,13 +2,13 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `f78b044` (`Bump version to 0.1.0rc4`; `v0.1.0rc4` tagged at `b023ba7` on `main`, published pre-release)
+- Current code HEAD: `32a0311` (Round 111: document first run steps; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main` before Round 67 docs commit)
 - Untracked files: `428` docs/research files preserved untouched, not committed (still local)
-- Active milestone: `0.1.0rc4` published pre-release (`https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc4`; supersedes `v0.1.0rc3`, `v0.1.0rc2`, `v0.1.0rc1`; public release target `2027-01-02`)
-- Version: `0.1.0rc4` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
-- Schema version: `32` (latest migration: `phase 19.5.17 execution key time column types`)
-- Last full test suite: Round 86 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, `C:\Program Files\Git\usr\bin` on `PATH`): `Ran 2065 tests in 698.615s`, `OK (skipped=56)`, exit `0`; prior GitHub Actions Linux CI run `52106048426` on `b9e33b7`: **`success`** on both `test (3.10)` and `test (3.12)`
+- Active milestone: `0.1.0rc9` (latest tag; no new release this round)
+- Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
+- Schema version: `36` (latest migration: 36)
+- Last full test suite: Round 111 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2151 tests in 561.826s`, `OK (skipped=56)`, exit `0`; CI green on final commit `32a0311`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
