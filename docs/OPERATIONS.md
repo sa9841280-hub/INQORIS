@@ -1093,3 +1093,21 @@ line, never matched values) and build the wheel to reject forbidden suffixes
 `.github/workflows/install.yml` runs on every `push` to `main` and every
 `pull_request` to prove a real wheel installs, passes `inqoris doctor`, and
 serves `/api/v1/health`.
+
+
+## JSON request body limits
+
+Request bodies are limited to 1 MiB and JSON nesting to 64 levels and 100000
+elements. Deeper or larger JSON is refused with HTTP 400 and code
+`json_too_deep` or `json_too_many_elements`.
+
+## Rate limiter
+
+The rate limiter is per process on a shared SQLite file. Multi-host
+deployments need a shared backend; multi-host is NOT VERIFIED.
+
+## Reverse proxy and HTTPS
+
+Bind the app to localhost. Terminate TLS at the reverse proxy. Set secure
+cookies and forwarded headers (X-Forwarded-Proto). The app itself does not
+terminate TLS.

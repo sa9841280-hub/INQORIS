@@ -34,12 +34,12 @@ Owner-only route reachable by plain member: none found in review.
 ## Findings
 
 Critical: none.
-Medium:
-- JSON depth/size not explicitly limited beyond body size.
-- Rate limiter is single-host SQLite.
-- Optional cryptography not installed by default.
-Low:
-- No HTTPS enforcement in the app (expected to be terminated by a proxy).
+Medium (closed):
+- JSON depth/size: closed by JSON_MAX_DEPTH and JSON_MAX_ITEMS (tests.test_phase19_5_49_request_hardening).
+- Rate limiter is single-host SQLite: documented; multi-host NOT VERIFIED.
+- Optional cryptography: doctor reports secret backend (tests.test_phase19_5_37_doctor).
+Low (closed):
+- HTTPS: documented reverse-proxy guide in OPERATIONS.md.
 
 ## Honest limitations
 
