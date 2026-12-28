@@ -8,8 +8,8 @@ Previous identity: **CHAOSMIND**. See
 [docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md](docs/IDENTITY_TRANSITION_CHAOSMIND_TO_INQORIS.md)
 for compatibility details and retained legacy identifiers.
 
-Status: **research prototype / pre-release candidate, version 0.1.0rc8 (GitHub pre-release published; Linux CI green on Python 3.10 and 3.12)**
-Download: [v0.1.0rc8 release page](https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc8)
+Status: **research prototype / pre-release candidate, version 0.1.0rc9 (GitHub pre-release published; Linux CI green on Python 3.10 and 3.12)**
+Download: [v0.1.0rc9 release page](https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9)
 (target RC date `2026-12-28`). Development and local/self-hosted use only.
 No billing, no cloud service, and no live external model backend verified.
 
@@ -44,7 +44,7 @@ reliability. The long-term vision is general-purpose and extensible. See
 - Generic static reasoning primitives over source structure (`src/chaosmind/analysis/static_reasoning.py`).
 - A program relationship graph and cross-file data-flow evidence
   (`src/chaosmind/analysis/program_graph.py`, `cross_file.py`).
-- 2,105 automated tests in the last full suite run on `2026-12-28` (standard library `unittest` only; `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, including optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
+- 2,109 automated tests in the last full suite run on `2026-12-28` (standard library `unittest` only; `OK (skipped=56)` with `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, including optional/environment skips plus 18 dynamic repository-fixture tests that require `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1`).
 - `SoftwareDebuggingDomain` performs static AST/source inspection only. It
   never imports target modules or executes caller-supplied target code.
 - A fail-closed trust and sandbox layer. External workload execution is
@@ -106,7 +106,7 @@ pip install -e .
 ```bash
 cd INQORIS
 export PYTHONPATH=src
-python -m unittest discover -s tests -t .          # 2,105 tests (56 skipped), last full run 2026-12-28
+python -m unittest discover -s tests -t .          # 2,109 tests (56 skipped), last full run 2026-12-28
 python -m inqoris list-tasks
 python -m inqoris run-task --task dev-balanced-00
 python -m inqoris run --splits dev --replicates 5
@@ -162,7 +162,7 @@ As of `2026-12-26` (`git ls-files` check):
 | `benchmarks/` | Benchmark definitions and harnesses |
 | `docs/` | User and contributor documentation |
 | `src/chaosmind/` | Core Python package |
-| `tests/` | 2,105 automated tests (`unittest`, standard library only; 56 skipped, last full run `2026-12-28`; dynamic fixture class is opt-in) |
+| `tests/` | 2,109 automated tests (`unittest`, standard library only; 56 skipped, last full run `2026-12-28`; dynamic fixture class is opt-in) |
 | `demos/` | Debugging, discovery and generalization demonstrations |
 | `examples/` | Reserved for runnable examples |
 | `plugins/` | Domain and model plugins |

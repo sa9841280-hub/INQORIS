@@ -1,3 +1,9 @@
+## 0.1.0rc9, 2026-12-28 (published pre-release)
+
+- Version bump to `0.1.0rc9`.
+- JSON depth and element limits; doctor secret backend.
+- Security review and review package docs.
+
 ## 0.1.0rc8, 2026-12-28 (published pre-release)
 
 - Version bump to `0.1.0rc8`.
