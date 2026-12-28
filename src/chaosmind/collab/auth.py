@@ -440,8 +440,10 @@ class AuthMixin:
                 (account_key,),
             ).fetchone()
         except sqlite3.Error as exc:
-            AUTH_LOGGER.warning("login lockout read failed: %s", exc)
-            return
+            AUTH_LOGGER.warning("login lockout read failed: %s",
+                                type(exc).__name__)
+            raise PlatformError(_LOCKED_MESSAGE, code="rate_limited",
+                                status=429)
         if attempt is None or attempt["locked_until"] is None:
             return
         locked_until = float(attempt["locked_until"])
@@ -1060,7 +1062,13 @@ class AuthMixin:
                 (identifier, normalized),
             ).fetchone()
             account_key = _lockout_key(row["id"] if row is not None else None, normalized)
-            self._check_login_lock(conn, account_key, now, lockout_seconds)
+            try:
+                self._check_login_lock(conn, account_key, now, lockout_seconds)
+            except sqlite3.Error as exc:
+                AUTH_LOGGER.warning("login lockout read failed: %s",
+                                    type(exc).__name__)
+                raise PlatformError(_LOCKED_MESSAGE, code="rate_limited",
+                                    status=429)
 
         # Verify password outside the DB transaction so hashing does not hold
         # the SQLite lock, and commit failure counts in their own transaction

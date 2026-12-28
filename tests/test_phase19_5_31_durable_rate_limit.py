@@ -141,9 +141,9 @@ class DurableRateLimitTests(unittest.TestCase):
         now[0] += 61.0
         self.assertTrue(limiter.allow("after-expiry"))
 
-    def test_05_database_error_fails_open_matching_login_lockout_policy(self):
-        # Matches auth.py login_attempts policy: on sqlite3.Error, log a warning
-        # and fail open (return True) so transient DB errors do not block traffic.
+    def test_05_database_error_fails_closed_and_fallback_throttles(self):
+        # On sqlite3.Error, deny the request and keep an in-memory counter so
+        # a database outage still throttles by source.
         db = Database(self.db_path)
         self.addCleanup(db.close)
         limiter = SQLiteRateLimiter(db, limit=1, window_seconds=60.0)
@@ -152,9 +152,11 @@ class DurableRateLimitTests(unittest.TestCase):
             side_effect=sqlite3.OperationalError("database is locked"),
         ):
             with self.assertLogs("chaosmind.rate_limit", level="WARNING") as logs:
-                self.assertTrue(limiter.allow("ip:GET:/api/v1/health"))
+                self.assertFalse(limiter.allow("ip:GET:/api/v1/health"))
             self.assertTrue(any("OperationalError" in line for line in logs.output))
             self.assertFalse(any("ip:GET" in line for line in logs.output))
+            # Fallback still blocks after the window limit.
+            self.assertFalse(limiter.allow("ip:GET:/api/v1/health"))
 
 
 if __name__ == "__main__":

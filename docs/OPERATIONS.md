@@ -648,8 +648,9 @@ Backup uses the SQLite online backup API, not a file copy. Restore checks the
 source is a SQLite file, has a `schema_migrations` table, and its highest
 applied version is 32; otherwise it exits without touching the target. If the
 target already has tables, restore refuses unless `--force`; with `--force` it
-first writes a safety copy named `<db>.pre-restore-<UTC timestamp>`. Restore
-replaces the whole database, so stop the server first.
+first writes a safety copy named `<db>.pre-restore-<UTC timestamp>`. The safety
+copy is removed after a successful restore and is kept only when the restore
+fails. Restore replaces the whole database, so stop the server first.
 
 
 ## Backups and keys
@@ -668,9 +669,14 @@ Every HTTP response carries these headers:
 - `Permissions-Policy: geolocation=(), microphone=(), camera=()`
 - `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`
 
-The maximum request body size defaults to 1 MiB and is set with
-`CHAOSMIND_MAX_REQUEST_BYTES`. A larger body gets HTTP `413` with a short
-JSON error. HSTS is left to the TLS reverse proxy.
+The maximum request body size defaults to 2 MiB and is set with
+`CHAOSMIND_MAX_REQUEST_BYTES`. Authentication routes (login, registration,
+password reset, email verification and MFA) use a stricter 64 KiB cap. JSON
+array and object item counts default to 10000 and are set with
+`CHAOSMIND_JSON_MAX_ITEMS`. JSON nesting depth defaults to 32 and is set with
+`CHAOSMIND_JSON_MAX_DEPTH`. A too large body gets HTTP `413` and too deep or
+too many JSON items get HTTP `400` with a short JSON error. HSTS is left to
+the TLS reverse proxy.
 
 
 ## API description

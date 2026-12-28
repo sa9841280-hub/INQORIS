@@ -42,9 +42,9 @@ local SQLite and local key file). Documentation only; no code changes.
 
 - T-01 | HIGH | `src/chaosmind/collab/security.py:95-131` | Status: fixed in Round 113 (key moved to per-user folder). | Local fallback master key is stored as `.secret_master.key` beside the database and protected only by best-effort `chmod 0600`; require `INQORIS_SECRET_MASTER_KEY` (or OS key storage) for desktop and keep the key out of the database folder.
 - T-02 | MEDIUM | `src/chaosmind/collab/db.py:15-36` | Status: fixed in Round 113 (Windows ACL helper and reporting). | SQLite permission hardening uses `os.chmod` and silently ignores `OSError`, so Windows ACLs may leave database and key files readable; implement OS-specific ACL restriction or fail closed.
-- T-03 | MEDIUM | `src/chaosmind/collab/rate_limit.py:138-145` | `SQLiteRateLimiter` fails open on `sqlite3.Error`, allowing traffic when the database is unavailable; fail closed or apply a stricter fallback.
-- T-04 | MEDIUM | `src/chaosmind/collab/auth.py:438-443` | Login lockout read failure fails open and returns without enforcing the lock; treat read errors as locked or retry.
-- T-05 | MEDIUM | `src/chaosmind/collab/api.py:18-24,434` | Request body limit defaults to at least 12 MB and JSON allows up to 100000 items and depth 64, which can exhaust memory; lower defaults and add per-route limits.
+- T-03 | MEDIUM | `src/chaosmind/collab/rate_limit.py:138-145` | Status: fixed in Round 114 (fail closed with in-memory fallback). | `SQLiteRateLimiter` fails open on `sqlite3.Error`, allowing traffic when the database is unavailable; fail closed or apply a stricter fallback.
+- T-04 | MEDIUM | `src/chaosmind/collab/auth.py:438-443` | Status: fixed in Round 114 (read failure treated as locked). | Login lockout read failure fails open and returns without enforcing the lock; treat read errors as locked or retry.
+- T-05 | MEDIUM | `src/chaosmind/collab/api.py:18-24,434` | Status: fixed in Round 114 (2 MiB body, 10000 items, depth 32, 64 KiB auth cap). | Request body limit defaults to at least 12 MB and JSON allows up to 100000 items and depth 64, which can exhaust memory; lower defaults and add per-route limits.
 - T-06 | MEDIUM | `src/chaosmind/collab/backup.py:36-113` | Status: fixed in Round 113 (safety copy removed after success). | Backup and restore files contain sealed secrets and are protected only by best-effort `chmod 0600`, and restore keeps a `.pre-restore` safety copy; encrypt backups or document key handling and remove the safety copy after success.
 - T-07 | LOW | `src/chaosmind/collab/backup.py:109-113` | Status: fixed in Round 113 (safety copy removed after success). | Restore leaves a `.pre-restore` safety copy of the database that is not cleaned up; delete it after a successful restore.
 - T-08 | HIGH | repository root / `pyproject.toml` | No desktop launcher or installer exists and no signing or integrity check is defined; add a signed installer pipeline before any public desktop distribution.
@@ -56,8 +56,5 @@ local SQLite and local key file). Documentation only; no code changes.
 
 ## Top findings to fix before public desktop distribution
 
-- T-01: local master key storage and permissions.
 - T-08: unsigned installer with no integrity check.
-- T-02: best-effort file permissions on Windows.
-- T-06: unencrypted backups and leftover safety copy.
 - T-10: bearer token in browser storage for a local service.

@@ -30,7 +30,7 @@ class RequestHardeningGuardTests(unittest.TestCase):
             # depth 64 nested objects
             obj = {}
             cur = obj
-            for _ in range(32):
+            for _ in range(16):
                 cur["a"] = {}
                 cur = cur["a"]
             cur["x"] = 1
@@ -57,7 +57,7 @@ class RequestHardeningGuardTests(unittest.TestCase):
     def test_04_one_mib_rule_present_in_server(self):
         with open("src/chaosmind/collab/server.py", "r", encoding="utf-8") as fh:
             src = fh.read()
-        self.assertIn("max_request_bytes = 1048576", src)
+        self.assertIn("max_request_bytes = 2 * 1024 * 1024", src)
 
 
 if __name__ == "__main__":

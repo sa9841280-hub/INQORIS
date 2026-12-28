@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import inspect
 import json
+import os
 import re
 import urllib.parse
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -64,8 +65,50 @@ SECURITY_HEADERS = {
 }
 
 
-JSON_MAX_DEPTH = 64
-JSON_MAX_ITEMS = 100000
+DEFAULT_JSON_MAX_DEPTH = 32
+DEFAULT_JSON_MAX_ITEMS = 10000
+DEFAULT_MAX_REQUEST_BYTES = 2 * 1024 * 1024
+AUTH_ROUTE_MAX_REQUEST_BYTES = 64 * 1024
+
+
+def _env_int(name, default):
+    raw = os.environ.get(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return int(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _json_max_depth():
+    return _env_int("CHAOSMIND_JSON_MAX_DEPTH", DEFAULT_JSON_MAX_DEPTH)
+
+
+def _json_max_items():
+    return _env_int("CHAOSMIND_JSON_MAX_ITEMS", DEFAULT_JSON_MAX_ITEMS)
+
+
+def _max_request_bytes():
+    value = _env_int("CHAOSMIND_MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES)
+    if value < 1:
+        return DEFAULT_MAX_REQUEST_BYTES
+    return value
+
+
+JSON_MAX_DEPTH = _json_max_depth()
+JSON_MAX_ITEMS = _json_max_items()
+MAX_REQUEST_BYTES = _max_request_bytes()
+
+
+def _is_auth_route(path):
+    return "/auth/" in (path or "")
+
+
+def _request_body_cap(path):
+    if _is_auth_route(path):
+        return AUTH_ROUTE_MAX_REQUEST_BYTES
+    return _max_request_bytes()
 
 
 def _validate_json_body(value):
@@ -74,27 +117,27 @@ def _validate_json_body(value):
     total = 0
     while stack:
         obj, depth = stack.pop()
-        if depth > JSON_MAX_DEPTH:
+        if depth > _json_max_depth():
             raise ValueError("json_too_deep")
         if isinstance(obj, dict):
-            if len(obj) > JSON_MAX_ITEMS:
+            if len(obj) > _json_max_items():
                 raise ValueError("json_too_many_elements")
             total += len(obj)
-            if total > JSON_MAX_ITEMS:
+            if total > _json_max_items():
                 raise ValueError("json_too_many_elements")
             for v in obj.values():
                 stack.append((v, depth + 1))
         elif isinstance(obj, list):
-            if len(obj) > JSON_MAX_ITEMS:
+            if len(obj) > _json_max_items():
                 raise ValueError("json_too_many_elements")
             total += len(obj)
-            if total > JSON_MAX_ITEMS:
+            if total > _json_max_items():
                 raise ValueError("json_too_many_elements")
             for v in obj:
                 stack.append((v, depth + 1))
         else:
             total += 1
-            if total > JSON_MAX_ITEMS:
+            if total > _json_max_items():
                 raise ValueError("json_too_many_elements")
 
 
@@ -1863,6 +1906,11 @@ class PlatformAPI:
 
     def _dispatch(self, method, path, headers=None, body=None, client_ip=None, original_path=None):
         headers = headers or {}
+        raw_body = body or b""
+        if len(raw_body) > _request_body_cap(path):
+            return 413, self._json_headers(), json.dumps(
+                {"error": {"code": "payload_too_large",
+                           "message": "request body exceeds maximum size"}}).encode()
         # token (parsed early so rate limiting can be keyed per credential)
         auth_header = None
         for key, val in headers.items():

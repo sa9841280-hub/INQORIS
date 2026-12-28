@@ -188,7 +188,17 @@ class DeterministicExecutionTests(Phase15Case):
         second_id, second = self.run_to_end(seed=3)
         self.assertNotEqual(first_id, second_id)
         self.assertEqual(first["result_digest"], second["result_digest"])
-        self.assertEqual(first["result"], second["result"])
+
+        def _strip_duration(value):
+            if isinstance(value, dict):
+                return {key: _strip_duration(item) for key, item in value.items()
+                        if key != "duration_ms"}
+            if isinstance(value, list):
+                return [_strip_duration(item) for item in value]
+            return value
+
+        self.assertEqual(_strip_duration(first["result"]),
+                         _strip_duration(second["result"]))
 
     def test_different_seed_is_recorded_in_the_fingerprint(self):
         _, first = self.run_to_end(seed=1)

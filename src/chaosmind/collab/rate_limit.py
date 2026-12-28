@@ -49,9 +49,9 @@ class SQLiteRateLimiter:
     - If the table is already at ``max_buckets`` live rows and a brand-new key
       arrives, the new key is denied (``False`` -> HTTP ``429``) instead of
       evicting a live bucket or growing without bound.
-    - On ``sqlite3.Error``, logs a warning (class name only) and **fails open**
-      (returns ``True``), matching the repository's durable ``login_attempts``
-      policy in ``auth.py`` so transient DB errors do not lock out traffic.
+    - On ``sqlite3.Error``, logs a warning (class name only) and **fails closed**
+      (returns ``False``), using a small in-memory counter so a database outage
+      still throttles by source.
     """
 
     def __init__(
@@ -83,6 +83,8 @@ class SQLiteRateLimiter:
         self.max_buckets = int(max_buckets)
         self._clock = clock
         self._table_ready = False
+        self._fallback_lock = threading.Lock()
+        self._fallback_buckets = {}
 
     def _sweep_expired(self, conn: Any, now: float) -> int:
         cur = conn.execute(
@@ -132,6 +134,20 @@ class SQLiteRateLimiter:
         new_count = int(row[0]) if row is not None else 1
         return new_count <= self.limit
 
+    def _fallback_allow(self, key: str, now: float) -> bool:
+        with self._fallback_lock:
+            entry = self._fallback_buckets.get(key)
+            if entry is None or now >= entry[0] + self.window_seconds:
+                entry = (now, 0)
+            window_start, count = entry
+            count += 1
+            self._fallback_buckets[key] = (window_start, count)
+            if len(self._fallback_buckets) > self.max_buckets:
+                oldest = next(iter(self._fallback_buckets))
+                if oldest != key:
+                    del self._fallback_buckets[oldest]
+            return count <= self.limit
+
     def allow(self, key: str) -> bool:
         now = float(self._clock())
         try:
@@ -139,10 +155,9 @@ class SQLiteRateLimiter:
                 return self._check_and_increment(conn, str(key), now)
         except sqlite3.Error as exc:
             RATE_LIMIT_LOGGER.warning(
-                "http rate limit store error (failing open): %s",
-                type(exc).__name__,
-            )
-            return True
+                "http rate limit store error: %s", type(exc).__name__)
+            self._fallback_allow(str(key), now)
+            return False
 
 
 class RateLimiter:
