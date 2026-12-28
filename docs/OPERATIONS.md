@@ -1143,3 +1143,14 @@ The paid plan is defined by a single row in the `plans` table of the SQLite data
 ## Leads
 
 Read landing-page sign-ups with `inqoris leads list` or `inqoris leads list --json`. The output shows email, time and consent version, plus a count.
+
+## Payment in test mode
+
+The product has no live payment. The only payment path is TEST MODE.
+
+- Show a subscription: `inqoris subscription show --org NAME` (or `--json`).
+- Activate in test mode: `inqoris subscription activate --org NAME --test-mode`. The `--test-mode` flag is required; without it the command refuses to run.
+- Cancel: `inqoris subscription cancel --org NAME`.
+- List: `inqoris subscription list` (or `--json`).
+- An organisation with a test-mode active subscription reports `subscription_status = test_mode_active` and `test_mode = true` in `GET /api/usage` and on the signed-in page.
+- No card data is taken or stored. No payment provider or network call is used.

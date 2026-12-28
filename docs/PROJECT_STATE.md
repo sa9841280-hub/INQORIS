@@ -122,3 +122,7 @@ Round 104: release gate review from clean clone; verdict READY FOR 2 JANUARY.
 ## Round 108
 
 - Enforced 5 seats per organisation and 100 operations per organisation per month, both configurable in the plan record; added usage endpoint and UI; served /favicon.ico as 204; browser proof PASS (console errors 0, HTTP 500s 0, screenshot C:/Users/austi/round108-browser.png).
+
+## Round 109
+
+- Added test-mode-only subscriptions: migration 36, CLI subscription commands, usage/API and signed-in page state; no live payment, card data or network calls.

@@ -31,3 +31,12 @@ These are not advertised because the product does not enforce them yet.
 - Email sign-up posts to `POST /api/leads` with one email field and consent version `v1`.
 - The page lists what is not yet proven: Docker, PostgreSQL, S3, live AI provider, real email delivery, public TLS, KMS, multi-host operation and the external sandbox.
 - Leads are read with `inqoris leads list` (table of email, time and consent version, plus count).
+
+## Payment state
+
+| Item | State |
+|---|---|
+| Live payment | NOT AUTHORISED, NOT VERIFIED |
+| Test-mode subscription | Proven (test mode only; no money moves) |
+
+The only proven payment path is test mode. It creates a subscription record with status `test_mode_active` and `test_mode = 1`. No card data is taken or stored and no external service is called.
