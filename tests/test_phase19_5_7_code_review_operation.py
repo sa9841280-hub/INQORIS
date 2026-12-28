@@ -146,11 +146,10 @@ class CodeReviewValidationTests(CodeReviewStaticTestBase):
         self.assertIn("unknown request key: bogus", errors)
         self.assertIn("unknown request key: extra", errors)
 
-    def test_04_validate_rejects_missing_or_empty_root(self):
+    def test_04_validate_accepts_missing_or_empty_root(self):
         for request in ({}, {"files": []}, {"root": ""}, {"root": "   "},
                         {"root": None}):
-            errors = self.op.validate(request)
-            self.assertIn("root is required", errors, request)
+            self.assertEqual(self.op.validate(request), [], request)
 
     def test_05_validate_rejects_relative_root(self):
         errors = self.op.validate({"root": "pkg"})

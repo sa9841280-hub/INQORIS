@@ -124,6 +124,68 @@ class TestPhase115SecurityCloseout(unittest.TestCase):
         payload = json.loads(data)
         self.assertEqual(payload["error"]["code"], "json_too_many_elements")
 
+    def test_wildcard_origin_rejected_at_startup(self):
+        old = os.environ.get("CHAOSMIND_ALLOWED_ORIGINS")
+        os.environ["CHAOSMIND_ALLOWED_ORIGINS"] = "https://example.com,*"
+        self.addCleanup(self._restore_env, "CHAOSMIND_ALLOWED_ORIGINS", old)
+        with self.assertRaises(ValueError) as ctx:
+            create_server(db_path=self.db_path, host="127.0.0.1", port=0,
+                         access_log=False)
+        self.assertIn("*", str(ctx.exception))
+
+    def test_exact_origin_accepted(self):
+        old = os.environ.get("CHAOSMIND_ALLOWED_ORIGINS")
+        os.environ["CHAOSMIND_ALLOWED_ORIGINS"] = "https://example.com"
+        self.addCleanup(self._restore_env, "CHAOSMIND_ALLOWED_ORIGINS", old)
+        httpd, svc = create_server(db_path=self.db_path, host="127.0.0.1",
+                                   port=0, access_log=False)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(svc.close)
+        from chaosmind.collab.server import _allowed_origins
+        self.assertIn("https://example.com", _allowed_origins())
+
+    def test_analysis_root_defaults_to_user_data_folder(self):
+        old_local = os.environ.get("LOCALAPPDATA")
+        old_xdg = os.environ.get("XDG_DATA_HOME")
+        os.environ["LOCALAPPDATA"] = self.tmp.name
+        os.environ["XDG_DATA_HOME"] = self.tmp.name
+        self.addCleanup(self._restore_env, "LOCALAPPDATA", old_local)
+        self.addCleanup(self._restore_env, "XDG_DATA_HOME", old_xdg)
+        data_dir = os.path.dirname(user_key_dir())
+        os.makedirs(data_dir, exist_ok=True)
+        op = CodeReviewStaticOperation()
+        result = op.run({}, {})
+        self.assertEqual(
+            result["provenance"]["root"],
+            os.path.realpath(data_dir))
+
+    def test_analysis_root_outside_allowed_base_refused(self):
+        base = os.path.join(self.tmp.name, "allowed")
+        outside = os.path.join(self.tmp.name, "outside")
+        os.makedirs(base, exist_ok=True)
+        os.makedirs(outside, exist_ok=True)
+        old_roots = os.environ.get("CHAOSMIND_ANALYSIS_ROOTS")
+        old_root = os.environ.get("CHAOSMIND_ANALYSIS_ROOT")
+        os.environ["CHAOSMIND_ANALYSIS_ROOTS"] = base
+        os.environ.pop("CHAOSMIND_ANALYSIS_ROOT", None)
+        self.addCleanup(self._restore_env, "CHAOSMIND_ANALYSIS_ROOTS", old_roots)
+        self.addCleanup(self._restore_env, "CHAOSMIND_ANALYSIS_ROOT", old_root)
+        op = CodeReviewStaticOperation()
+        with self.assertRaises(ValueError) as ctx:
+            op.run({}, {"root": outside})
+        self.assertIn("outside the allowed", str(ctx.exception))
+
+    def test_analysis_root_inside_allowed_base_works(self):
+        base = os.path.join(self.tmp.name, "allowed")
+        os.makedirs(base, exist_ok=True)
+        old_roots = os.environ.get("CHAOSMIND_ANALYSIS_ROOTS")
+        os.environ["CHAOSMIND_ANALYSIS_ROOTS"] = base
+        self.addCleanup(self._restore_env, "CHAOSMIND_ANALYSIS_ROOTS", old_roots)
+        op = CodeReviewStaticOperation()
+        self.assertEqual(op.validate({"root": base}), [])
+        result = op.run({}, {"root": base})
+        self.assertEqual(result["provenance"]["root"], os.path.realpath(base))
+
 
 if __name__ == "__main__":
     unittest.main()

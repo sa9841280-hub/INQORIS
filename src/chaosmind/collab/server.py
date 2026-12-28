@@ -153,8 +153,17 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):  # noqa: N802
         started = time.perf_counter()
         origin = self.headers.get("Origin")
-        allowed = os.environ.get("CHAOSMIND_ALLOWED_ORIGINS", "").split(",")
-        allowed = [a.strip() for a in allowed if a.strip()]
+        try:
+            allowed = _allowed_origins()
+        except ValueError as exc:
+            body = json.dumps({"error": {"code": "invalid_origin",
+                                        "message": str(exc)}}).encode()
+            headers = dict(SECURITY_HEADERS)
+            headers["Content-Type"] = "application/json; charset=utf-8"
+            headers["Content-Length"] = str(len(body))
+            self._send(500, headers, body)
+            self._log_access("OPTIONS", self.path, 500, len(body), started)
+            return
         headers = dict(SECURITY_HEADERS)
         if origin and origin in allowed:
             headers["Access-Control-Allow-Origin"] = origin
@@ -202,6 +211,17 @@ def start_app_transport_server(svc: Any) -> Any:
                                    certfile=certfile, keyfile=keyfile)
 
 
+def _allowed_origins() -> list:
+    raw = os.environ.get("CHAOSMIND_ALLOWED_ORIGINS", "")
+    allowed = [item.strip() for item in raw.split(",") if item.strip()]
+    for origin in allowed:
+        if "*" in origin:
+            raise ValueError(
+                "CHAOSMIND_ALLOWED_ORIGINS must not contain a wildcard origin: %s"
+                % origin)
+    return allowed
+
+
 def create_server(db_path: str = "chaosmind_platform.db",
                   storage_dir: Optional[str] = None,
                   host: str = "127.0.0.1", port: int = 8000,
@@ -216,6 +236,7 @@ def create_server(db_path: str = "chaosmind_platform.db",
     ``access_log`` or ``CHAOSMIND_ACCESS_LOG`` (default ``False`` here so
     tests stay quiet; ``serve()`` defaults it to ``True``).
     """
+    _allowed_origins()
     svc = service or PlatformService(db_path=db_path, storage_dir=storage_dir,
                                    db_backend=db_backend,
                                    database_url=database_url,

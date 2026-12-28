@@ -653,6 +653,11 @@ copy is removed after a successful restore and is kept only when the restore
 fails. Restore replaces the whole database, so stop the server first.
 
 
+## Model provider keys
+
+Provider API keys are read from environment variables only. They are never
+stored in the database and are never logged.
+
 ## Backups and keys
 
 Backups hold the database, including sealed secrets. They can only be unsealed
@@ -677,6 +682,9 @@ array and object item counts default to 10000 and are set with
 `CHAOSMIND_JSON_MAX_DEPTH`. A too large body gets HTTP `413` and too deep or
 too many JSON items get HTTP `400` with a short JSON error. HSTS is left to
 the TLS reverse proxy.
+
+`CHAOSMIND_ALLOWED_ORIGINS` must hold full exact origins and never a
+wildcard.
 
 
 ## API description

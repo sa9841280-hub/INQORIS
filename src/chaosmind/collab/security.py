@@ -134,8 +134,11 @@ def restrict_to_current_user(path: str, *, is_dir: bool = False,
     if os.name == "nt":
         cmd = windows_acl_command(path, is_dir=is_dir)
         try:
-            result = runner(cmd, capture_output=True, text=True)
-        except OSError as exc:
+            try:
+                result = runner(cmd, capture_output=True, text=True, timeout=2)
+            except TypeError:
+                result = runner(cmd, capture_output=True, text=True)
+        except Exception as exc:
             raise PlatformError(
                 "could not restrict permissions on %s: %s" % (path, cmd),
                 code="secret_permission_error", status=500,

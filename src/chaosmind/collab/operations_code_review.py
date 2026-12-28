@@ -24,6 +24,7 @@ from chaosmind.analysis.cross_file import analyze_program
 from chaosmind.paths import PathContractError, resolve_in_root
 
 from .operations import Operation, register
+from .security import user_key_dir
 
 OPERATION_NAME = "code.review.static"
 MAX_FILES = 200
@@ -35,19 +36,77 @@ SEVERITY_RANK = {"high": 3, "medium": 2, "low": 1}
 ANALYSIS_FUNCTION = "analyze_program"
 
 
+def _inqoris_user_data_dir() -> str:
+    return os.path.dirname(user_key_dir())
+
+
+def _analysis_root_env_entries() -> List[str]:
+    entries: List[str] = []
+    for name in ("CHAOSMIND_ANALYSIS_ROOT", "CHAOSMIND_ANALYSIS_ROOTS"):
+        raw = os.environ.get(name)
+        if not raw or not raw.strip():
+            continue
+        if name.endswith("ROOTS"):
+            entries.extend(part.strip() for part in raw.split(os.pathsep)
+                           if part.strip())
+        else:
+            entries.append(raw.strip())
+    return entries
+
+
 def _allowed_roots() -> List[str]:
-    raw = os.environ.get("CHAOSMIND_ANALYSIS_ROOTS")
-    if raw is None or not raw.strip():
-        candidates = [os.getcwd()]
-    else:
-        candidates = [entry for entry in raw.split(os.pathsep) if entry.strip()]
-        if not candidates:
-            candidates = [os.getcwd()]
+    entries = _analysis_root_env_entries()
+    if not entries:
+        entries = [_inqoris_user_data_dir()]
+    # The INQORIS user data folder is always an allowed base.
+    entries.append(_inqoris_user_data_dir())
     roots = []
-    for entry in candidates:
-        roots.append(os.path.normcase(
-            os.path.realpath(os.path.abspath(entry.strip()))))
+    seen = set()
+    for entry in entries:
+        root = os.path.normcase(
+            os.path.realpath(os.path.abspath(entry)))
+        if root not in seen:
+            seen.add(root)
+            roots.append(root)
     return roots
+
+
+def _default_analysis_root() -> str:
+    entries = _analysis_root_env_entries()
+    if entries:
+        return entries[0]
+    return _inqoris_user_data_dir()
+
+
+def _protected_analysis_paths() -> List[str]:
+    paths = [user_key_dir()]
+    db_path = os.environ.get("CHAOSMIND_DB_PATH", "chaosmind_platform.db")
+    paths.append(os.path.abspath(db_path))
+    result = []
+    for path in paths:
+        try:
+            result.append(os.path.normcase(
+                os.path.realpath(os.path.abspath(path))))
+        except OSError:
+            result.append(os.path.normcase(os.path.abspath(path)))
+    return result
+
+
+def _root_contains_protected_path(root: str) -> bool:
+    target = os.path.normcase(os.path.realpath(os.path.abspath(root)))
+    # The default INQORIS user data folder is allowed even though it
+    # contains the key folder; explicit roots that contain protected
+    # paths are refused.
+    if target == os.path.normcase(
+            os.path.realpath(os.path.abspath(_inqoris_user_data_dir()))):
+        return False
+    for protected in _protected_analysis_paths():
+        try:
+            if os.path.commonpath([target, protected]) == target:
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def _within_allowed_base(path: str) -> bool:
@@ -94,6 +153,10 @@ def _require_readable_root(root: str) -> str:
     if not _within_allowed_base(real_root):
         raise ValueError(
             "analysis root is outside the allowed analysis roots: %s" % root)
+    if _root_contains_protected_path(real_root):
+        raise ValueError(
+            "analysis root must not contain the INQORIS database or key folder: %s"
+            % root)
     try:
         os.listdir(real_root)
     except OSError as exc:
@@ -116,9 +179,8 @@ class CodeReviewStaticOperation(Operation):
                 errors.append("unknown request key: %s" % key)
 
         root = request.get("root")
-        if "root" not in request or root is None or (
-                isinstance(root, str) and not root.strip()):
-            errors.append("root is required")
+        if root is None or (isinstance(root, str) and not root.strip()):
+            root = None
         elif not isinstance(root, str):
             errors.append("root must be a string")
         elif not os.path.isabs(root):
@@ -129,6 +191,9 @@ class CodeReviewStaticOperation(Operation):
                 errors.append("root must be an existing directory")
             elif not _within_allowed_base(real_root):
                 errors.append("root is outside the allowed analysis roots")
+            elif _root_contains_protected_path(real_root):
+                errors.append(
+                    "root must not contain the INQORIS database or key folder")
 
         if "files" in request:
             files = request["files"]
@@ -167,7 +232,10 @@ class CodeReviewStaticOperation(Operation):
         errors = self.validate(request)
         if errors:
             raise ValueError("; ".join(errors))
-        real_root = _require_readable_root(request["root"])
+        root = request.get("root")
+        if root is None or (isinstance(root, str) and not root.strip()):
+            root = _default_analysis_root()
+        real_root = _require_readable_root(root)
 
         if "files" in request:
             selected = list(request["files"])
