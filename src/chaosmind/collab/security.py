@@ -93,10 +93,11 @@ _LEGACY_MASTER_KEY_FILE = ".secret_master.key"
 
 def user_key_dir() -> str:
     """Return the per-user folder for new local master key files."""
+    base = os.environ.get("LOCALAPPDATA")
+    if base:
+        return os.path.join(base, "INQORIS", "keys")
     if os.name == "nt":
-        base = os.environ.get("LOCALAPPDATA")
-        if not base:
-            base = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        base = os.path.join(os.path.expanduser("~"), "AppData", "Local")
         return os.path.join(base, "INQORIS", "keys")
     xdg = os.environ.get("XDG_DATA_HOME")
     if xdg:
