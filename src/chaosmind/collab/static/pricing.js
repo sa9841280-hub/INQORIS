@@ -11,9 +11,9 @@ async function loadPlan() {
       document.getElementById('plan-introductory').textContent =
         plan.introductory ? 'Introductory price.' : '';
       const limits = plan.limits || {};
-      const parts = Object.keys(limits).map(function (key) {
-        return key + '=' + limits[key];
-      });
+      const parts = [];
+      if (limits.max_seats != null) parts.push(limits.max_seats + ' seats per organisation');
+      if (limits.max_operations_per_month != null) parts.push(limits.max_operations_per_month + ' operations per month');
       document.getElementById('plan-limits').textContent =
         parts.length ? 'Limits: ' + parts.join(', ') : '';
     }
