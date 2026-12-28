@@ -71,7 +71,7 @@ class BackupRestoreTests(unittest.TestCase):
         self.assertTrue(os.path.exists(target))
         db = Database(target)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
         finally:
             db.close()
 
@@ -90,7 +90,7 @@ class BackupRestoreTests(unittest.TestCase):
         shutil.copyfile(backup_path, old)
         conn = sqlite3.connect(old)
         try:
-            conn.execute("DELETE FROM schema_migrations WHERE version = 35")
+            conn.execute("DELETE FROM schema_migrations WHERE version = 36")
             conn.commit()
             self.assertEqual(
                 conn.execute(

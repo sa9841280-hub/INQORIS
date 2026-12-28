@@ -103,10 +103,10 @@ class PlatformTestCase(unittest.TestCase):
 
 class TestPersistenceAndStorage(PlatformTestCase):
     def test_schema_migrations_are_idempotent_and_persistent(self):
-        self.assertEqual(self.svc.db.schema_version(), 35)
+        self.assertEqual(self.svc.db.schema_version(), 36)
         db2 = Database(self.db_path)
         self.assertEqual(db2.migrate(), [])
-        self.assertEqual(db2.schema_version(), 35)
+        self.assertEqual(db2.schema_version(), 36)
         db2.close()
         tables = set()
         with self.svc.db.transaction() as conn:

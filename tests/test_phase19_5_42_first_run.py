@@ -38,7 +38,7 @@ class FirstRunTests(unittest.TestCase):
         with redirect_stdout(buf):
             rc = cmd_init(self._ns(db=db_path, force=False))
         self.assertEqual(rc, 0)
-        self.assertIn("schema 35", buf.getvalue())
+        self.assertIn("schema 36", buf.getvalue())
         buf2 = io.StringIO()
         with redirect_stdout(buf2):
             rc2 = cmd_doctor(self._ns(db=db_path))
@@ -54,7 +54,7 @@ class FirstRunTests(unittest.TestCase):
         with redirect_stdout(buf):
             rc = cmd_doctor(self._ns(db=db_path))
         self.assertEqual(rc, 0)
-        self.assertIn("database: ok schema 35/35", buf.getvalue())
+        self.assertIn("database: ok schema 36/36", buf.getvalue())
         tmp.cleanup()
 
     def test_04_doctor_behind_schema_not_ready(self):
@@ -62,7 +62,7 @@ class FirstRunTests(unittest.TestCase):
         db_path = os.path.join(tmp.name, "platform.db")
         cmd_init(self._ns(db=db_path, force=False))
         conn = sqlite3.connect(db_path)
-        conn.execute("DELETE FROM schema_migrations WHERE version = 35")
+        conn.execute("DELETE FROM schema_migrations WHERE version = 36")
         conn.commit()
         conn.close()
         buf = io.StringIO()

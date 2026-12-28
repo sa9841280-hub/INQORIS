@@ -25,7 +25,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
         path = os.path.join(self.tmp, "fresh.sqlite")
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             try:
                 row = conn.execute(
@@ -87,7 +87,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
             conn.close()
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             try:
                 versions = [r[0] for r in conn.execute(

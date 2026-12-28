@@ -1856,6 +1856,50 @@ def build_parser() -> argparse.ArgumentParser:
                           help="Maximum operations per month.")
     plan_set.set_defaults(func=cmd_plan)
 
+    subscription_parser = subparsers.add_parser(
+        "subscription", help="Manage organisation subscriptions (test mode only).")
+    subscription_parser.add_argument("--db", default=None,
+                                     help="Platform SQLite database path.")
+    subscription_sub = subscription_parser.add_subparsers(
+        dest="subscription_command", required=True)
+
+    subscription_show = subscription_sub.add_parser(
+        "show", help="Show an organisation subscription.")
+    subscription_show.add_argument("--db", default=argparse.SUPPRESS,
+                                   help="Platform SQLite database path.")
+    subscription_show.add_argument("--org", required=True,
+                                    help="Organization id or slug.")
+    subscription_show.add_argument("--json", action="store_true",
+                                   help="Print subscription as JSON.")
+    subscription_show.set_defaults(func=cmd_subscription)
+
+    subscription_activate = subscription_sub.add_parser(
+        "activate", help="Activate a test-mode subscription.")
+    subscription_activate.add_argument("--db", default=argparse.SUPPRESS,
+                                       help="Platform SQLite database path.")
+    subscription_activate.add_argument("--org", required=True,
+                                        help="Organization id or slug.")
+    subscription_activate.add_argument("--test-mode", dest="test_mode",
+                                       action="store_true",
+                                       help="Required. Runs in TEST MODE only; no money moves.")
+    subscription_activate.set_defaults(func=cmd_subscription)
+
+    subscription_cancel = subscription_sub.add_parser(
+        "cancel", help="Cancel an active test-mode subscription.")
+    subscription_cancel.add_argument("--db", default=argparse.SUPPRESS,
+                                     help="Platform SQLite database path.")
+    subscription_cancel.add_argument("--org", required=True,
+                                      help="Organization id or slug.")
+    subscription_cancel.set_defaults(func=cmd_subscription)
+
+    subscription_list = subscription_sub.add_parser(
+        "list", help="List subscriptions.")
+    subscription_list.add_argument("--db", default=argparse.SUPPRESS,
+                                    help="Platform SQLite database path.")
+    subscription_list.add_argument("--json", action="store_true",
+                                   help="Print subscriptions as JSON.")
+    subscription_list.set_defaults(func=cmd_subscription)
+
     leads_parser = subparsers.add_parser(
         "leads", help="Read landing-page lead sign-ups.")
     leads_parser.add_argument("--db", default=None,
@@ -2040,3 +2084,70 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
+
+def cmd_subscription(args):
+    import json
+
+    from chaosmind.collab.service import PlatformService
+
+    db_path = _db_path_from_args(args)
+    svc = PlatformService(db_path=db_path)
+    try:
+        command = getattr(args, "subscription_command", None)
+        if command == "show":
+            org = getattr(args, "org", None)
+            sub = svc.get_subscription(None, org)
+            if getattr(args, "json", False):
+                print(json.dumps(sub, indent=2, sort_keys=True, default=str))
+                return 0
+            if sub is None:
+                print("no subscription for %s" % org)
+                return 0
+            print("subscription %s: %s TEST MODE=%s price=%.2f %s" % (
+                org, sub.get("status"), "yes" if sub.get("test_mode") else "no",
+                sub.get("price_amount", 0.0), sub.get("currency")))
+            return 0
+        if command == "activate":
+            if not getattr(args, "test_mode", False):
+                print("subscription activate failed: --test-mode is required")
+                return 1
+            org = getattr(args, "org", None)
+            try:
+                sub = svc.activate_subscription(None, org, test_mode=True)
+            except Exception as exc:
+                print("subscription activate failed: %s" % exc)
+                return 1
+            print("activated TEST MODE subscription for %s: %s" % (
+                org, sub.get("status")))
+            return 0
+        if command == "cancel":
+            org = getattr(args, "org", None)
+            try:
+                sub = svc.cancel_subscription(None, org)
+            except Exception as exc:
+                print("subscription cancel failed: %s" % exc)
+                return 1
+            print("cancelled TEST MODE subscription for %s: %s" % (
+                org, sub.get("status")))
+            return 0
+        if command == "list":
+            rows = svc.list_subscriptions()
+            if getattr(args, "json", False):
+                print(json.dumps({"subscriptions": rows, "count": len(rows)},
+                                 indent=2, sort_keys=True, default=str))
+                return 0
+            print("count: %d" % len(rows))
+            for row in rows:
+                print("%s  %s  TEST MODE=%s  %.2f %s" % (
+                    row.get("org_id"), row.get("status"),
+                    "yes" if row.get("test_mode") else "no",
+                    row.get("price_amount", 0.0), row.get("currency")))
+            return 0
+        print("subscription failed: unknown command %r" % command)
+        return 1
+    finally:
+        try:
+            svc.close()
+        except Exception:
+            pass
+

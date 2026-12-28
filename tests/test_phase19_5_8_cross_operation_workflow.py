@@ -347,7 +347,7 @@ class WorkflowMigrationTests(CrossOperationWorkflowTestBase):
     def test_10_fresh_schema_30_and_upgrade_from_28(self):
         fresh = Database(os.path.join(self.tmp.name, "fresh.sqlite"))
         self.addCleanup(fresh.close)
-        self.assertEqual(fresh.schema_version(), 35)
+        self.assertEqual(fresh.schema_version(), 36)
         conn = fresh.connect()
         versions = [row[0] for row in conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version")]
@@ -400,7 +400,7 @@ class WorkflowMigrationTests(CrossOperationWorkflowTestBase):
             raw.close()
         upgraded = Database(path)
         self.addCleanup(upgraded.close)
-        self.assertEqual(upgraded.schema_version(), 35)
+        self.assertEqual(upgraded.schema_version(), 36)
         old = get_execution(upgraded, "exec-old")
         self.assertEqual(old["operation"], "workflow.execution")
         with upgraded.transaction() as conn:

@@ -492,7 +492,7 @@ class LifecycleMigrationTests(unittest.TestCase):
     def test_fresh_database_reaches_version_21(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
@@ -559,7 +559,7 @@ class LifecycleMigrationTests(unittest.TestCase):
         self.assertEqual(set(before.keys()), {"inv-active", "inv-done"})
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             after = {}
             for row in conn.execute(

@@ -122,7 +122,7 @@ class ApiKeyTests(unittest.TestCase):
             self._create_key(name="dup", scope="read")
 
     def test_09_schema_version(self):
-        self.assertEqual(self.svc.db.schema_version(), 35)
+        self.assertEqual(self.svc.db.schema_version(), 36)
 
 
 if __name__ == "__main__":

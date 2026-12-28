@@ -60,7 +60,7 @@ class Phase13Migration19Tests(unittest.TestCase):
     def test_fresh_database_reaches_version_19(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
@@ -109,7 +109,7 @@ class Phase13Migration19Tests(unittest.TestCase):
         columns, before = self._build_version_18_database(path)
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             row = conn.execute(
                 "SELECT * FROM investigations WHERE id = 'inv-1'").fetchone()

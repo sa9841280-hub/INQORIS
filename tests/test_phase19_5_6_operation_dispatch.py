@@ -282,7 +282,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
     def test_07_fresh_database_schema_30_has_operation_default(self):
         db = Database(os.path.join(self.tmp.name, "fresh.sqlite"))
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 35)
+        self.assertEqual(db.schema_version(), 36)
         conn = db.connect()
         columns = {row[1]: row for row in conn.execute(
             "PRAGMA table_info(workflow_executions)")}
@@ -337,7 +337,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
             conn.close()
         db = Database(path)
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 35)
+        self.assertEqual(db.schema_version(), 36)
         row = get_execution(db, "exec-old")
         self.assertEqual(row["operation"], "workflow.execution")
         self.assertEqual(row["status"], "queued")

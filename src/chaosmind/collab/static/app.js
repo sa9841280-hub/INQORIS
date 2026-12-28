@@ -209,6 +209,12 @@
     api("/api/usage").then(function (data) {
       $("usage-seats").textContent = "Seats: " + data.seats_used + " / " + data.seats_limit;
       $("usage-operations").textContent = "Operations this month: " + data.operations_used + " / " + data.operations_limit;
+      var stateText = "Subscription: none";
+      if (data.subscription_status) {
+        stateText = "Subscription: " + data.subscription_status.toUpperCase().replace(/_/g, " ");
+        if (data.test_mode) stateText += " (TEST MODE)";
+      }
+      $("subscription-state").textContent = stateText;
     }).catch(function () {});
   }
 

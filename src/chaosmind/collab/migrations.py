@@ -1565,6 +1565,30 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        36,
+        "phase 109 test-mode subscriptions",
+        """
+        CREATE TABLE IF NOT EXISTS organization_subscriptions (
+            id TEXT PRIMARY KEY,
+            org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            plan_id TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('test_mode_active', 'cancelled')),
+            test_mode INTEGER NOT NULL DEFAULT 1,
+            price_amount REAL NOT NULL,
+            currency TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            cancelled_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_org_subscriptions_org
+            ON organization_subscriptions(org_id);
+        CREATE INDEX IF NOT EXISTS idx_org_subscriptions_status
+            ON organization_subscriptions(status);
+        """,
+    ),
+
 ]
 
 #: Migrations that need more than plain SQL: version -> callable(connection).

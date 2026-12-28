@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
+import uuid
 
 from .errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from .plans import get_plan
@@ -271,6 +272,14 @@ class OrgMixin:
                     "WHERE p.org_id = ? AND we.created_at >= ?",
                     (org["id"], month_start),
                 ).fetchone()[0]
+                self._ensure_subscriptions_table(conn)
+                sub = conn.execute(
+                    "SELECT status, test_mode FROM organization_subscriptions "
+                    "WHERE org_id = ? ORDER BY created_at DESC LIMIT 1",
+                    (org["id"],),
+                ).fetchone()
+                sub_status = sub["status"] if sub is not None else None
+                sub_test_mode = bool(sub["test_mode"]) if sub is not None else False
                 total_seats += int(seats_used)
                 total_operations += int(ops_used)
                 orgs_usage.append({
@@ -281,6 +290,8 @@ class OrgMixin:
                     "operations_used": int(ops_used),
                     "operations_limit": int(max_operations) if max_operations is not None else None,
                     "period": period,
+                    "subscription_status": sub_status,
+                    "test_mode": sub_test_mode,
                 })
             # personal projects usage when no organization
             if not orgs_usage:
@@ -300,16 +311,163 @@ class OrgMixin:
                 "operations_used": int(total_operations),
                 "operations_limit": int(max_operations) if max_operations is not None else None,
                 "period": period,
+                "subscription_status": None,
+                "test_mode": False,
             })
             total_seats = 0
+        top_status = None
+        top_test_mode = False
+        for org_usage in orgs_usage:
+            if org_usage.get("subscription_status") == "test_mode_active":
+                top_status = org_usage.get("subscription_status")
+                top_test_mode = org_usage.get("test_mode", False)
+                break
+        if top_status is None and orgs_usage:
+            top_status = orgs_usage[0].get("subscription_status")
+            top_test_mode = orgs_usage[0].get("test_mode", False)
         return {
             "seats_used": int(total_seats),
             "seats_limit": int(max_seats) if max_seats is not None else None,
             "operations_used": int(total_operations),
             "operations_limit": int(max_operations) if max_operations is not None else None,
             "period": period,
+            "subscription_status": top_status,
+            "test_mode": top_test_mode,
             "organizations": orgs_usage,
         }
+
+
+    def _ensure_subscriptions_table(self, conn) -> None:
+        conn.execute("""CREATE TABLE IF NOT EXISTS organization_subscriptions (
+            id TEXT PRIMARY KEY,
+            org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            plan_id TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('test_mode_active', 'cancelled')),
+            test_mode INTEGER NOT NULL DEFAULT 1,
+            price_amount REAL NOT NULL,
+            currency TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            cancelled_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_org_subscriptions_org ON organization_subscriptions(org_id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_org_subscriptions_status ON organization_subscriptions(status)")
+
+    def _resolve_subscription_org(self, conn, org_reference, actor_id):
+        if actor_id:
+            return self._require_org_role(conn, org_reference, actor_id, "admin")
+        org = self._org_row(conn, org_reference)
+        if org is None:
+            raise NotFoundError("organization not found")
+        org_dict = dict(org)
+        org_dict["_role"] = "owner"
+        return org_dict
+
+    def _subscription_to_dict(self, row) -> Dict[str, Any]:
+        if row is None:
+            return None
+        data = dict(row)
+        data["test_mode"] = bool(data.get("test_mode"))
+        return data
+
+    def activate_subscription(self, actor_id, org_reference, test_mode: bool = False,
+                              plan_id: Optional[str] = None) -> Dict[str, Any]:
+        if not test_mode:
+            raise ValidationError("subscription activation requires --test-mode")
+        now = self.now_iso()
+        with self.db.transaction() as conn:
+            self._ensure_subscriptions_table(conn)
+            org = self._resolve_subscription_org(conn, org_reference, actor_id)
+            existing = conn.execute(
+                "SELECT * FROM organization_subscriptions "
+                "WHERE org_id = ? AND status = 'test_mode_active'",
+                (org["id"],),
+            ).fetchone()
+            if existing is not None:
+                raise ConflictError(
+                    "organization already has an active test-mode subscription")
+            plan = get_plan(self.db)
+            if plan_id is not None and plan_id != plan.get("id"):
+                raise ValidationError("unknown plan: %s" % plan_id)
+            sub_id = str(uuid.uuid4())
+            conn.execute(
+                "INSERT INTO organization_subscriptions "
+                "(id, org_id, plan_id, status, test_mode, price_amount, currency, "
+                "started_at, cancelled_at, created_at, updated_at) "
+                "VALUES (?, ?, ?, 'test_mode_active', 1, ?, ?, ?, NULL, ?, ?)",
+                (sub_id, org["id"], plan.get("id"), float(plan.get("price_amount")),
+                 plan.get("currency"), now, now, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM organization_subscriptions WHERE id = ?", (sub_id,)).fetchone()
+            self._activity(conn, actor_id, "subscription.activated",
+                           org_id=org["id"], target_type="subscription",
+                           target_id=sub_id, summary="activated test-mode subscription")
+            return self._subscription_to_dict(row)
+
+    def cancel_subscription(self, actor_id, org_reference) -> Dict[str, Any]:
+        now = self.now_iso()
+        with self.db.transaction() as conn:
+            self._ensure_subscriptions_table(conn)
+            org = self._resolve_subscription_org(conn, org_reference, actor_id)
+            row = conn.execute(
+                "SELECT * FROM organization_subscriptions "
+                "WHERE org_id = ? AND status = 'test_mode_active'",
+                (org["id"],),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("no active test-mode subscription for this organization")
+            conn.execute(
+                "UPDATE organization_subscriptions SET status = 'cancelled', "
+                "cancelled_at = ?, updated_at = ? WHERE id = ?",
+                (now, now, row["id"]),
+            )
+            updated = conn.execute(
+                "SELECT * FROM organization_subscriptions WHERE id = ?",
+                (row["id"],)).fetchone()
+            self._activity(conn, actor_id, "subscription.cancelled",
+                           org_id=org["id"], target_type="subscription",
+                           target_id=row["id"], summary="cancelled test-mode subscription")
+            return self._subscription_to_dict(updated)
+
+    def get_subscription(self, actor_id, org_reference) -> Optional[Dict[str, Any]]:
+        with self.db.transaction() as conn:
+            self._ensure_subscriptions_table(conn)
+            if actor_id:
+                org = self._require_org_role(conn, org_reference, actor_id, "viewer")
+            else:
+                org = self._org_row(conn, org_reference)
+                if org is None:
+                    raise NotFoundError("organization not found")
+            row = conn.execute(
+                "SELECT * FROM organization_subscriptions WHERE org_id = ? "
+                "ORDER BY created_at DESC LIMIT 1",
+                (org["id"],),
+            ).fetchone()
+            return self._subscription_to_dict(row)
+
+    def list_subscriptions(self, actor_id=None) -> List[Dict[str, Any]]:
+        with self.db.transaction() as conn:
+            self._ensure_subscriptions_table(conn)
+            if actor_id:
+                rows = conn.execute(
+                    "SELECT s.* FROM organization_subscriptions s "
+                    "JOIN organization_members om ON om.org_id = s.org_id "
+                    "WHERE om.user_id = ? ORDER BY s.created_at DESC",
+                    (actor_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM organization_subscriptions ORDER BY created_at DESC",
+                ).fetchall()
+            return [self._subscription_to_dict(r) for r in rows]
+
+    # aliases for callers
+    activate_org_subscription = activate_subscription
+    cancel_org_subscription = cancel_subscription
+    get_org_subscription = get_subscription
+    list_org_subscriptions = list_subscriptions
 
     def invite_org_member(self, actor_id: Optional[str], org_reference: str,
                           email: str, role: str = "viewer") -> Dict[str, Any]:

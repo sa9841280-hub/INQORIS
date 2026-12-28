@@ -605,7 +605,7 @@ class ExperimentMigrationTests(unittest.TestCase):
     def test_fresh_database_reaches_version_24(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
@@ -701,7 +701,7 @@ class ExperimentMigrationTests(unittest.TestCase):
         self.assertGreater(before["investigation_lifecycle_events"][0], 0)
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 35)
+            self.assertEqual(db.schema_version(), 36)
             conn = db.connect()
             after = {table: self._digest(conn, table) for table in (
                 "projects", "investigations",
