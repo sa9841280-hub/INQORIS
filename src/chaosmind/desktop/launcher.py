@@ -108,10 +108,16 @@ class Launcher:
                 proc.terminate()
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=5)
-            except OSError:
-                pass
+                try:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                except Exception:
+                    pass
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
         self.process = None
 
     def _read_log_tail(self) -> str:
@@ -167,9 +173,12 @@ class Launcher:
                 print("Secret file: %s" % self.secret_file)
                 print("Press Ctrl+C to stop.")
                 try:
-                    self.process.wait()
+                    while not self._stopping:
+                        if self.process is None or self.process.poll() is not None:
+                            break
+                        time.sleep(0.25)
                 except KeyboardInterrupt:
-                    pass
+                    self._stopping = True
                 exit_code = 0
             else:
                 try:
