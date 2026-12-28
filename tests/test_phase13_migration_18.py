@@ -58,11 +58,11 @@ class Phase13Migration18Tests(unittest.TestCase):
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 36)))
+            self.assertEqual(versions, list(range(1, 37)))
             self.assertEqual(len(versions), len(set(versions)))
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 35)
+                .fetchone()[0], 36)
         finally:
             db.close()
 

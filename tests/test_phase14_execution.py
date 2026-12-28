@@ -583,7 +583,7 @@ class ExecutionMigrationTests(unittest.TestCase):
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 36)))
+            self.assertEqual(versions, list(range(1, 37)))
             self.assertEqual(len(versions), len(set(versions)))
             columns = [r[1] for r in conn.execute(
                 "PRAGMA table_info(experiment_runs)")]
@@ -661,7 +661,7 @@ class ExecutionMigrationTests(unittest.TestCase):
             self.assertEqual(tuple(row), ("exp-1", "planned", "simulated"))
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 35)
+                .fetchone()[0], 36)
         finally:
             db.close()
 

@@ -290,7 +290,7 @@ class OperationDispatchTests(OperationDispatchTestBase):
         self.assertEqual(columns["operation"][4], "'workflow.execution'")
         versions = [r[0] for r in conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version")]
-        self.assertEqual(versions, list(range(1, 36)))
+        self.assertEqual(versions, list(range(1, 37)))
 
     def test_08_upgrade_from_schema_28_keeps_rows_with_default_operation(self):
         path = os.path.join(self.tmp.name, "upgrade.sqlite")

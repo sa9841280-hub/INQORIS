@@ -42,7 +42,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
                 self.assertEqual(row[0], 1)
                 versions = [r[0] for r in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version")]
-                self.assertEqual(versions, list(range(1, 36)))
+                self.assertEqual(versions, list(range(1, 37)))
             finally:
                 conn.close()
         finally:
@@ -92,7 +92,7 @@ class Phase12MigrationIntegrityTests(unittest.TestCase):
             try:
                 versions = [r[0] for r in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version")]
-                self.assertEqual(versions, list(range(1, 36)))
+                self.assertEqual(versions, list(range(1, 37)))
                 row = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' "
                     "AND name='problem_workflows'").fetchone()

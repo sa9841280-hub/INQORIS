@@ -1332,7 +1332,7 @@ class TestAPIAndHTTPWorkflow(PlatformTestCase):
         status, data, headers = self.call("GET", "/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["status"], "ok")
-        self.assertEqual(data["schema_version"], 35)
+        self.assertEqual(data["schema_version"], 36)
         self.assertIn("Content-Security-Policy", headers)
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         status, domains, _ = self.call("GET", "/api/domains")

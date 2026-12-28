@@ -351,7 +351,7 @@ class WorkflowMigrationTests(CrossOperationWorkflowTestBase):
         conn = fresh.connect()
         versions = [row[0] for row in conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version")]
-        self.assertEqual(versions, list(range(1, 36)))
+        self.assertEqual(versions, list(range(1, 37)))
         columns = {row[1] for row in conn.execute(
             "PRAGMA table_info(workflow_execution_steps)")}
         self.assertEqual(columns, {

@@ -95,7 +95,7 @@ class BackupRestoreTests(unittest.TestCase):
             self.assertEqual(
                 conn.execute(
                     "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
-                ).fetchone()[0], 34)
+                ).fetchone()[0], 35)
         finally:
             conn.close()
         target = os.path.join(self.root, "target.db")

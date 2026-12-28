@@ -496,7 +496,7 @@ class LifecycleMigrationTests(unittest.TestCase):
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 36)))
+            self.assertEqual(versions, list(range(1, 37)))
             self.assertEqual(len(versions), len(set(versions)))
             columns = [r[1] for r in conn.execute(
                 "PRAGMA table_info(investigation_lifecycle_events)")]
@@ -588,7 +588,7 @@ class LifecycleMigrationTests(unittest.TestCase):
                 self.assertEqual(metadata["migration"], 21)
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 35)
+                .fetchone()[0], 36)
             with self.assertRaises(sqlite3.IntegrityError):
                 with db.transaction() as tx:
                     tx.execute(

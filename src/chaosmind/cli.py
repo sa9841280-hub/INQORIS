@@ -2082,9 +2082,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     return int(args.func(args))
 
 
-if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(main())
-
 def cmd_subscription(args):
     import json
 
@@ -2150,4 +2147,7 @@ def cmd_subscription(args):
             svc.close()
         except Exception:
             pass
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
 
