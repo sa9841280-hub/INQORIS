@@ -1127,3 +1127,13 @@ Downgrade is not supported. Pointing the older rc8 binary at the upgraded databa
 See docs/OPERATOR_DRILL_0.1.0rc9.md for the published-release operator drill.
 
 See docs/RELEASE_GATE_0.1.0.md for the 0.1.0 release gate decision.
+
+## Plans and pricing
+
+The paid plan is defined by a single row in the `plans` table of the SQLite database. This row is the only place where the plan price and its enforced limits live.
+
+- Show the plan: `inqoris plan show` or `inqoris plan show --json`.
+- Change the plan: `inqoris plan set --price 25 --name "Starter"` (and `--description`, `--currency`, `--period`, `--introductory`/`--no-introductory`, `--max-api-keys`).
+- Validation: the price must be a positive number, the currency a three-letter code, and the billing period `month` or `year`. Bad input prints a clear error and changes nothing.
+- The plan is also readable without authentication at `GET /api/v1/plans`.
+- No payment is taken in the product. There is no payment provider, no card fields and no billing code. See `docs/MONETISATION.md`.
