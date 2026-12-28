@@ -23,7 +23,7 @@ Gate table (PASS/FAIL/NOT VERIFIED):
 | Health schema 33 | PASS | health output above |
 | Full local suite | PASS | suite line above |
 | Linux CI 3.10/3.12 | PASS | prior CI runs green; see RC checklist |
-| Browser E2E | NOT VERIFIED | not re-run this round; prior Round 73 evidence exists |
+| Browser E2E | PASS | clean clone 316a6b9f858aaf276cc93016b3499c5b02f4059c; wheel inqoris-0.1.0rc9-py3-none-any.whl SHA-256 e8752c6fd75b2fb2fd36cb9bc69019adeaa7ba99a15fbd8b002eefe52cf71268; steps a-e PASS (sign in, operation finished succeeded, operations view listed, /status version 0.1.0rc9 schema 33 no not-available, API key shown once then prefix-only after reload then revoked); console errors 0; HTTP 500 0; screenshot C:/Users/austi/AppData/Local/Temp/r105_browser_proof.png |
 | Secret scan | PASS | scan counts above |
 | Private data gate | PASS | prior Round 71 evidence; no new hits |
 | Known limitations list | PASS | docs/RELEASE_NOTES_0.1.0.md |
