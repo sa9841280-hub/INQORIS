@@ -291,3 +291,5 @@ The tracked current status summary lives in
 [docs/BASELINE_ASSESSMENT_2026-12-26.md](docs/BASELINE_ASSESSMENT_2026-12-26.md)
 and [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). Historical reports in
 `research/` are retained for audit history and may contain superseded claims.
+
+First customer runbook: docs/FIRST_CUSTOMER_RUNBOOK.md

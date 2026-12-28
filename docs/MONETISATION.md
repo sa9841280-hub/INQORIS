@@ -40,3 +40,12 @@ These are not advertised because the product does not enforce them yet.
 | Test-mode subscription | Proven (test mode only; no money moves) |
 
 The only proven payment path is test mode. It creates a subscription record with status `test_mode_active` and `test_mode = 1`. No card data is taken or stored and no external service is called.
+
+## Revenue status
+
+Status words: IMPLEMENTED, TESTED, VERIFIED, NOT ACHIEVED.
+
+- IMPLEMENTED: test-mode subscription records and limits enforcement.
+- TESTED: full test suite and browser proof on a wheel.
+- VERIFIED: test-mode payment path only.
+- REVENUE-ACHIEVED: NOT ACHIEVED. There are no customers yet and no evidence of revenue.

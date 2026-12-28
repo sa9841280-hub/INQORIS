@@ -126,3 +126,5 @@ Round 104: release gate review from clean clone; verdict READY FOR 2 JANUARY.
 ## Round 109
 
 - Added test-mode-only subscriptions: migration 36, CLI subscription commands, usage/API and signed-in page state; no live payment, card data or network calls.
+
+First customer runbook: docs/FIRST_CUSTOMER_RUNBOOK.md
