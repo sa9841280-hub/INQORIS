@@ -1125,3 +1125,5 @@ Proven on 2026-12-28: upgraded an rc8 database with real data (user `alice`, org
 Downgrade is not supported. Pointing the older rc8 binary at the upgraded database reported `ready` and served health in this test, but this is not a supported path.
 
 See docs/OPERATOR_DRILL_0.1.0rc9.md for the published-release operator drill.
+
+See docs/RELEASE_GATE_0.1.0.md for the 0.1.0 release gate decision.
