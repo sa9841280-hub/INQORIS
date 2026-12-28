@@ -1174,3 +1174,24 @@ The product has no live payment. The only payment path is TEST MODE.
 - List: `inqoris subscription list` (or `--json`).
 - An organisation with a test-mode active subscription reports `subscription_status = test_mode_active` and `test_mode = true` in `GET /api/usage` and on the signed-in page.
 - No card data is taken or stored. No payment provider or network call is used.
+
+## Execution retry for unknown outcomes (Round 118)
+
+Command:
+
+```
+inqoris execution retry --id <execution id> --confirm
+```
+
+`inqoris executions retry --id <execution id> --confirm` is the same command.
+Without `--id`, the command prints an error and exits. Without `--confirm`,
+an `unknown` execution is not retried.
+
+The command moves an `unknown` execution to `failed` (with an
+`INTERRUPTED` failure code) and then retries it through the normal retry path.
+It writes one audit record (`execution.unknown_retried` or `execution.retried`).
+Only owners and admins may run it through the API.
+
+The command does not delete data. It increments `attempt_count` by one and may
+run the operation again. If the retry succeeds, the execution becomes
+`succeeded` and stores a new result.

@@ -1836,18 +1836,36 @@ class PlatformAPI:
         if not execution_id:
             from .errors import ValidationError
             raise ValidationError("execution_id parameter required")
-        from .errors import PlatformError
+        from .errors import PlatformError, ForbiddenError
+        from .execution_lifecycle import retry_unknown_execution, require_project_admin
         row = get_execution(self.service.db, execution_id=execution_id)
         project = row["project_id"]
-        _require_project_contributor(self.service.db, project, actor_id)
+        # Owner or admin only: retrying (especially an unknown outcome) is an
+        # operator action, not a contributor action.
+        require_project_admin(self.service.db, project, actor_id)
+        confirm = bool(data.get("confirm", False)) if isinstance(data, dict) else False
         try:
-            result = retry_run(self.service.db, execution_id=execution_id, actor_id=actor_id)
+            if row["status"] == "unknown":
+                if not confirm:
+                    result = retry_run(
+                        self.service.db, execution_id=execution_id, actor_id=actor_id)
+                else:
+                    result = retry_unknown_execution(
+                        self.service.db, execution_id=execution_id, actor_id=actor_id,
+                        confirm=True)
+            else:
+                result = retry_run(
+                    self.service.db, execution_id=execution_id, actor_id=actor_id)
             self._audit_execution(
-                actor_id, "execution.retried", project_id=project,
+                actor_id, "execution.unknown_retried" if row["status"] == "unknown"
+                else "execution.retried", project_id=project,
                 target_id=execution_id, summary="retried execution",
                 metadata={"outcome": result["status"],
-                          "attempt_count": result["attempt_count"]})
+                          "attempt_count": result["attempt_count"],
+                          "confirmed": confirm})
             return 200, {"status": result["status"], "attempt_count": result["attempt_count"], "id": result["id"]}
+        except ForbiddenError as e:
+            return 403, {"error": {"message": str(e)}}
         except PlatformError as e:
             return 409, {"error": {"message": str(e)}, "status": row["status"]}
         except Exception:

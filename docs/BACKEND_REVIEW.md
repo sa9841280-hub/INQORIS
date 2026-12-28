@@ -104,14 +104,21 @@ review only. It does not change code.
 ## 6. Findings
 
 - HIGH: An interrupted execution becomes `unknown` and cannot be retried.
-  Source: `src/chaosmind/collab/execution_lifecycle.py:484-512` and
-  `src/chaosmind/collab/execution_lifecycle.py:514-532`.
+  Status: FIXED in Round 118. `retry_unknown_execution(..., confirm=True)` moves
+  an unknown row to failed and retries it; plain `retry_run` still refuses
+  unknown. Source: `src/chaosmind/collab/execution_lifecycle.py`.
 - HIGH: A crash after side effects but before `record_success(...)` leaves
   completed work marked as unfinished.
-  Source: `src/chaosmind/collab/execution_lifecycle.py:449-483`.
+  Status: FIXED in Round 118 for the double-write case: `record_success` and
+  `record_failure` are idempotent no-ops on finished rows and use one immediate
+  transaction. Remaining window: a crash between the side effect and the
+  success write still needs the operator retry path above. Source:
+  `src/chaosmind/collab/execution_lifecycle.py`.
 - MEDIUM: Background job recovery requeues by lease expiry. A slow job can be
   recovered while it is still running.
-  Source: `src/chaosmind/collab/jobs.py:228-258`.
+  Status: FIXED in Round 118 by lease fencing: a claimed job carries a lease
+  token and aborts before running or writing when another worker owns it.
+  Source: `src/chaosmind/collab/jobs.py`.
 - MEDIUM: The in-process `RLock` only serialises one process. Multiple
   processes can write at the same time and rely on SQLite locking.
   Source: `src/chaosmind/collab/db.py:130-148`.

@@ -115,16 +115,21 @@ class TestExecutionLifecycle(unittest.TestCase):
         record_failure(self.db, execution_id=row2["id"], exc=ValueError("test error"))
         result2 = retry_run(self.db, execution_id=row2["id"], actor_id="user1")
         self.assertEqual(result2["attempt_count"], 1)
-        # Mark as failed again for another retry
-        record_failure(self.db, execution_id=row2["id"], exc=ValueError("test error"))
+        # Reset to failed for another retry (record_failure no longer overwrites a
+        # finished row after Round 118 idempotency).
+        with self.db.immediate_transaction() as conn:
+            conn.execute("UPDATE workflow_executions SET status='failed' WHERE id=?", (row2["id"],))
         result3 = retry_run(self.db, execution_id=row2["id"], actor_id="user1")
         self.assertEqual(result3["attempt_count"], 2)
-        # Mark as failed again for another retry
-        record_failure(self.db, execution_id=row2["id"], exc=ValueError("test error"))
+        # Reset to failed for another retry (record_failure no longer overwrites a
+        # finished row after Round 118 idempotency).
+        with self.db.immediate_transaction() as conn:
+            conn.execute("UPDATE workflow_executions SET status='failed' WHERE id=?", (row2["id"],))
         result4 = retry_run(self.db, execution_id=row2["id"], actor_id="user1")
         self.assertEqual(result4["attempt_count"], 3)
-        # Mark as failed again - should now be at limit
-        record_failure(self.db, execution_id=row2["id"], exc=ValueError("test error"))
+        # Reset to failed - should now be at limit
+        with self.db.immediate_transaction() as conn:
+            conn.execute("UPDATE workflow_executions SET status='failed' WHERE id=?", (row2["id"],))
         with self.assertRaises(PlatformError):
             retry_run(self.db, execution_id=row2["id"], actor_id="user1")
 

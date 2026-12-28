@@ -528,7 +528,11 @@ def cmd_executions(args: argparse.Namespace) -> int:
             _print_execution_row(row)
             return 0
         if action == "retry":
-            eid = args.execution_id
+            eid = getattr(args, "execution_id", None)
+            if eid is None:
+                print("Error: --id is required to retry an execution.",
+                      file=sys.stderr)
+                return 2
             if not _valid_execution_id(eid):
                 print("Error: invalid execution id %r; expected a UUID." % eid,
                       file=sys.stderr)
@@ -539,7 +543,13 @@ def cmd_executions(args: argparse.Namespace) -> int:
                 print("Error: execution %s not found." % eid, file=sys.stderr)
                 return 1
             try:
-                result = retry_run(db, eid, actor_id=row["actor_id"])
+                if row["status"] == "unknown":
+                    from chaosmind.collab.execution_lifecycle import retry_unknown_execution
+                    result = retry_unknown_execution(
+                        db, eid, actor_id=row["actor_id"],
+                        confirm=getattr(args, "confirm", False))
+                else:
+                    result = retry_run(db, eid, actor_id=row["actor_id"])
             except NotFoundError:
                 print("Error: execution %s not found." % eid, file=sys.stderr)
                 return 1
@@ -1775,7 +1785,7 @@ def build_parser() -> argparse.ArgumentParser:
     a_report.add_argument("run_id")
 
     executions_parser = subparsers.add_parser(
-        "executions",
+        "executions", aliases=["execution"],
         help="List, show, retry and run workflow executions from the command line.")
     executions_parser.add_argument(
         "--db", default=None, help="Platform SQLite database path.")
@@ -1800,7 +1810,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     ex_retry = _exec_common(exec_sub.add_parser(
         "retry", help="Retry a failed execution."))
-    ex_retry.add_argument("execution_id")
+    ex_retry.add_argument("execution_id", nargs="?")
+    ex_retry.add_argument("--id", dest="execution_id",
+                          help="Execution id to retry.")
+    ex_retry.add_argument("--confirm", action="store_true",
+                          help="Confirm retry of an unknown execution.")
 
     ex_run_once = _exec_common(exec_sub.add_parser(
         "run-once", help="Run the worker once for queued executions."))

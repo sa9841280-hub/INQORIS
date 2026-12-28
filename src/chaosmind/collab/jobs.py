@@ -343,6 +343,11 @@ class BackgroundJobManager:
     def _execute(self, job: Dict[str, Any]) -> None:
         job_id = job["id"]
         lease_token = job["lease_token"]
+        # Fencing: a requeued job whose lease was taken by another worker
+        # must abort before it runs its handler or writes any state.
+        with self.db.transaction() as conn:
+            if not self._lease_matches(conn, job_id, lease_token):
+                return
         job_type = job["job_type"]
         handler = self._handlers.get(job_type)
         timeout = job.get("timeout_seconds") or 300

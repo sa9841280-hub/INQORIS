@@ -393,15 +393,29 @@ def claim_execution(db, execution_id):
         return updated is not None and updated["status"] == "running"
 
 
+_FINISHED_STATUSES = ("succeeded", "failed", "unknown", "cancelled")
+
+
 def record_success(db, execution_id, result):
+    """Record a successful execution outcome.
+
+    The write is a single immediate transaction: either every field lands or
+    none of it does. A second call on an already-finished execution is a no-op
+    and never raises, so a crash-retry cannot corrupt the stored result.
+    """
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
-        existing = conn.execute("SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
-        if existing is not None and existing["status"] in ("succeeded", "failed", "unknown", "cancelled"):
+        existing = conn.execute(
+            "SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if existing is not None and existing["status"] in _FINISHED_STATUSES:
             return
-        conn.execute("UPDATE workflow_executions SET status = 'succeeded', result_json = ?, workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? WHERE id = ?", (json.dumps(redact_data(result), sort_keys=True), result.get("workflow_id"), now_iso, now_iso, execution_id))
-        conn.commit()
+        conn.execute(
+            "UPDATE workflow_executions SET status = 'succeeded', result_json = ?, "
+            "workflow_id = COALESCE(?, workflow_id), finished_at = ?, updated_at = ? "
+            "WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'unknown', 'cancelled')",
+            (json.dumps(redact_data(result), sort_keys=True), result.get("workflow_id"),
+             now_iso, now_iso, execution_id))
 
 
 def record_failure(db, execution_id, exc, failure_code=None):
@@ -412,8 +426,15 @@ def record_failure(db, execution_id, exc, failure_code=None):
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with db.immediate_transaction() as conn:
         _ensure_table(conn)
-        conn.execute("UPDATE workflow_executions SET status = 'failed', failure_code = ?, error_json = ?, finished_at = ?, updated_at = ? WHERE id = ? AND NOT (status = 'failed' AND COALESCE(failure_code, '') = 'timeout')", (failure_code, error_json, now_iso, now_iso, execution_id))
-        conn.commit()
+        existing = conn.execute(
+            "SELECT status FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if existing is not None and existing["status"] in _FINISHED_STATUSES:
+            return
+        conn.execute(
+            "UPDATE workflow_executions SET status = 'failed', failure_code = ?, "
+            "error_json = ?, finished_at = ?, updated_at = ? "
+            "WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'unknown', 'cancelled')",
+            (failure_code, error_json, now_iso, now_iso, execution_id))
 
 
 def record_unknown(db, execution_id, reason):
@@ -511,6 +532,48 @@ def retry_run(db, execution_id, actor_id, max_attempts=None):
     # call run_execution outside the transaction, as before
     return run_execution(db, execution_id)
 
+def retry_unknown_execution(db, execution_id, actor_id, confirm=False, max_attempts=None, **kwargs):
+    """Retry an execution that ended in ``unknown`` status.
+
+    Moving an unknown outcome to a retry is destructive: the operator must
+    explicitly confirm it.  Without ``confirm=True`` (or ``confirmed=True``)
+    the function refuses and leaves the row untouched.  When confirmed, the
+    row is first moved to ``failed`` and then retried through ``retry_run``.
+    """
+    if kwargs.get("confirmed") is not None:
+        confirm = bool(confirm or kwargs.get("confirmed"))
+    if not confirm:
+        raise PlatformError(
+            "retrying an unknown execution requires explicit confirmation "
+            "(pass confirm=True)")
+    with db.immediate_transaction() as conn:
+        _ensure_table(conn)
+        row = conn.execute(
+            "SELECT * FROM workflow_executions WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            raise PlatformError("execution %s not found" % execution_id)
+        if row["status"] != "unknown":
+            raise PlatformError(
+                "retry_unknown_execution requires an unknown execution, "
+                "got %r" % row["status"])
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn.execute(
+            "UPDATE workflow_executions SET status = 'failed', "
+            "failure_code = COALESCE(failure_code, 'INTERRUPTED'), "
+            "error_json = COALESCE(error_json, ?), updated_at = ? "
+            "WHERE id = ? AND status = 'unknown'",
+            (json.dumps({"reason": "confirmed retry of unknown outcome"},
+                        sort_keys=True), now_iso, execution_id))
+    return retry_run(db, execution_id, actor_id, max_attempts=max_attempts)
+
+
+# Aliases for callers that use a different but equivalent name.
+retry_unknown = retry_unknown_execution
+retry_unknown_run = retry_unknown_execution
+retry_from_unknown = retry_unknown_execution
+reconcile_and_retry_unknown = retry_unknown_execution
+
+
 def recover_stale_executions(db, timeout_seconds=300.0, now=None, project_id=None):
     if now is None:
         now = time.time()
@@ -566,3 +629,24 @@ def list_execution_children(db, execution_id, limit=200):
         return [{"id": row["id"], "operation": row["operation"],
                  "status": row["status"], "attempt_count": row["attempt_count"],
                  "created_at": row["created_at"]} for row in rows]
+
+
+def require_project_admin(db, project_reference, actor_id):
+    """Return project id when actor is owner or admin; raise ForbiddenError otherwise."""
+    if not _valid_project_reference_shape(project_reference):
+        raise ValidationError("project reference must be a project id or slug")
+    with db.transaction() as conn:
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (actor_id,)).fetchone()
+        if user is None:
+            user = conn.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (actor_id,)).fetchone()
+        if user is None:
+            raise ForbiddenError("authentication is required")
+        project = conn.execute("SELECT * FROM projects WHERE id = ? OR slug = ? COLLATE NOCASE", (project_reference, project_reference)).fetchone()
+        if project is None:
+            raise NotFoundError("project %s not found" % project_reference)
+        if project["owner_id"] == user["id"]:
+            return project["id"]
+        member_role = conn.execute("SELECT role FROM project_members WHERE project_id = ? AND user_id = ?", (project["id"], user["id"])).fetchone()
+        if member_role is None or member_role["role"] not in ("admin", "owner"):
+            raise ForbiddenError("insufficient project permission")
+        return project["id"]
