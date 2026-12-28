@@ -10,11 +10,11 @@
 ## Enforced limits
 
 - `max_api_keys` / `api_keys`: 10 API keys per user. Enforced in `create_api_key`. A test proves the 11th key is refused.
+- `max_seats` / `seats`: 5 seats per organisation. Enforced when an invitation is accepted; the owner is never locked out. A test proves the seat beyond the limit is refused.
+- `max_operations_per_month` / `operations_per_month`: 100 operations per organisation per calendar month. Enforced in `create_execution`; the count resets in a new month. A test proves the operation beyond the limit is refused and that the count resets.
 
 ## Limits not yet enforced
 
-- Number of users or seats.
-- Number of operations per month.
 - Storage size.
 
 These are not advertised because the product does not enforce them yet.
@@ -22,7 +22,6 @@ These are not advertised because the product does not enforce them yet.
 ## Still to come
 
 - Landing page and lead capture.
-- Entitlement enforcement for the paid plan.
 - Payment test mode (no payment provider is wired yet).
 
 ## Public page and lead capture

@@ -118,3 +118,7 @@ Round 104: release gate review from clean clone; verdict READY FOR 2 JANUARY.
 
 - Schema version: 35 (migration 35: `leads` and `lead_submissions` tables).
 - Paid plan definition lives in the `plans` table; see `docs/MONETISATION.md` and `docs/OPERATIONS.md` ("Plans and pricing").
+
+## Round 108
+
+- Enforced 5 seats per organisation and 100 operations per organisation per month, both configurable in the plan record; added usage endpoint and UI; served /favicon.ico as 204; browser proof PASS (console errors 0, HTTP 500s 0, screenshot C:/Users/austi/round108-browser.png).
