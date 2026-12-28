@@ -111,3 +111,4 @@ Round 99: security and release-readiness audit docs added.
 Round 100: closed medium/low audit findings (JSON depth, doctor crypto, docs).
 Round 101: version bump to 0.1.0rc9; release notes and artifacts.
 Round 102: proved in-place upgrade from rc8 to rc9 with real data; downgrade not supported.
+Round 103: operator drill from published rc9 wheel; backup restore into fresh install proven.

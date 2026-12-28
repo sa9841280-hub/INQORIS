@@ -1123,3 +1123,5 @@ Supported order:
 Proven on 2026-12-28: upgraded an rc8 database with real data (user `alice`, organization `OrgA`, workspace `WS1`, project `Proj1`, one investigation record `Op1` with lifecycle `concluded` and status `completed`, one API key `inq_UKrQnkT5...`) to rc9. After upgrade, `/api/v1/health` returned schema version 33, the user signed in, all records were present, and `GET /api/v1/auth/me` with the API key returned 200. `inqoris backup --out` succeeded on the upgraded database.
 
 Downgrade is not supported. Pointing the older rc8 binary at the upgraded database reported `ready` and served health in this test, but this is not a supported path.
+
+See docs/OPERATOR_DRILL_0.1.0rc9.md for the published-release operator drill.
