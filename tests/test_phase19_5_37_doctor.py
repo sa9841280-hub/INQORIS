@@ -73,9 +73,9 @@ class DoctorTests(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             cmd_doctor(self._args(db_path))
         lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
-        self.assertEqual(len(lines), 7)
+        self.assertEqual(len(lines), 8)
         labels = ("database:", "secrets:", "key source:", "email:",
-                  "rate limiter:", "sandbox:")
+                  "secret backend:", "rate limiter:", "sandbox:")
         for label in labels:
             self.assertTrue(any(ln.startswith(label) for ln in lines),
                             msg=label)

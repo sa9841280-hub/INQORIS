@@ -64,6 +64,40 @@ SECURITY_HEADERS = {
 }
 
 
+JSON_MAX_DEPTH = 64
+JSON_MAX_ITEMS = 100000
+
+
+def _validate_json_body(value):
+    """Iteratively bound JSON depth and total item count."""
+    stack = [(value, 0)]
+    total = 0
+    while stack:
+        obj, depth = stack.pop()
+        if depth > JSON_MAX_DEPTH:
+            raise ValueError("json_too_deep")
+        if isinstance(obj, dict):
+            if len(obj) > JSON_MAX_ITEMS:
+                raise ValueError("json_too_many_elements")
+            total += len(obj)
+            if total > JSON_MAX_ITEMS:
+                raise ValueError("json_too_many_elements")
+            for v in obj.values():
+                stack.append((v, depth + 1))
+        elif isinstance(obj, list):
+            if len(obj) > JSON_MAX_ITEMS:
+                raise ValueError("json_too_many_elements")
+            total += len(obj)
+            if total > JSON_MAX_ITEMS:
+                raise ValueError("json_too_many_elements")
+            for v in obj:
+                stack.append((v, depth + 1))
+        else:
+            total += 1
+            if total > JSON_MAX_ITEMS:
+                raise ValueError("json_too_many_elements")
+
+
 class RawResponse:
     def __init__(self, body: bytes, content_type: str,
                  headers: Optional[Dict[str, str]] = None,
@@ -1852,6 +1886,11 @@ class PlatformAPI:
                 try:
                     parsed_body = json.loads(raw_body.decode("utf-8"))
                     if isinstance(parsed_body, dict):
+                        try:
+                            _validate_json_body(parsed_body)
+                        except ValueError as exc:
+                            code = str(exc)
+                            return 400, self._json_headers(), json.dumps({"error": {"code": code, "message": "request body exceeds JSON limits"}}).encode()
                         data = parsed_body
                     else:
                         return 400, self._json_headers(), json.dumps({"error": {"code": "validation_error", "message": "request body must be an object"}}).encode()

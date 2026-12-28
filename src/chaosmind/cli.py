@@ -1110,6 +1110,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         lines.append("email: fail unknown mail transport")
         has_fail = True
 
+    # Secret backend check.
+    try:
+        import cryptography  # noqa: F401
+        lines.append("secret backend: ok cryptography present")
+    except ImportError:
+        lines.append("secret backend: warn cryptography absent; using fallback")
+
     # Rate limiter check.
     lines.append("rate limiter: warn sqlite backend, single host only")
 
