@@ -1211,6 +1211,24 @@ class AuthMixin:
                 (user["id"], clean_name)).fetchone()
             if dup is not None:
                 raise ConflictError("api key name already exists for this user")
+            from .plans import get_plan
+            plan = None
+            try:
+                plan = get_plan(self.db)
+            except Exception:
+                plan = None
+            limit = None
+            if isinstance(plan, dict):
+                limit = (plan.get("limits") or {}).get("max_api_keys")
+                if limit is None:
+                    limit = (plan.get("limits") or {}).get("api_keys")
+            if limit is not None:
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM api_keys WHERE user_id = ?",
+                    (user["id"],)).fetchone()[0]
+                if int(count) >= int(limit):
+                    raise ValidationError(
+                        "api key limit reached for this plan (%d)" % int(limit))
             now = self.now_iso()
             expires_at = None
             if expires_days is not None and expires_days > 0:

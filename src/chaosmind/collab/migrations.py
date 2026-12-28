@@ -1516,6 +1516,33 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        34,
+        "phase 19.6 paid plan definition",
+        """
+        CREATE TABLE IF NOT EXISTS plans (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            price_amount REAL NOT NULL CHECK (price_amount > 0),
+            currency TEXT NOT NULL CHECK (length(currency) = 3),
+            billing_period TEXT NOT NULL CHECK (billing_period IN ('month', 'year')),
+            introductory INTEGER NOT NULL DEFAULT 0,
+            limits_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        INSERT INTO plans (id, name, description, price_amount, currency,
+                           billing_period, introductory, limits_json,
+                           created_at, updated_at)
+        VALUES ('starter', 'Starter',
+                'For independent developers, solo founders and small software teams using AI coding agents.',
+                19, 'USD', 'month', 1, '{"max_api_keys": 10, "api_keys": 10}',
+                '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+        ON CONFLICT(id) DO NOTHING;
+        """,
+    ),
+
 ]
 
 #: Migrations that need more than plain SQL: version -> callable(connection).

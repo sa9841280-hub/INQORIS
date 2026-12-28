@@ -44,7 +44,7 @@ class MetricsEndpointTests(unittest.TestCase):
         status, _, body = self._get("/api/v1/metrics", token=self.token)
         self.assertEqual(status, 200)
         data = json.loads(body.decode("utf-8"))
-        self.assertEqual(data["schema_version"], 33)
+        self.assertEqual(data["schema_version"], 34)
         self.assertEqual(data["package_version"], chaosmind.__version__)
         self.assertIn("uptime_seconds", data)
         self.assertIn("database", data)

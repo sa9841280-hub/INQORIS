@@ -579,11 +579,11 @@ class ExecutionMigrationTests(unittest.TestCase):
     def test_fresh_database_reaches_version_24(self):
         db = Database(self._path("fresh.sqlite"))
         try:
-            self.assertEqual(db.schema_version(), 33)
+            self.assertEqual(db.schema_version(), 34)
             conn = db.connect()
             versions = [r[0] for r in conn.execute(
                 "SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(versions, list(range(1, 34)))
+            self.assertEqual(versions, list(range(1, 35)))
             self.assertEqual(len(versions), len(set(versions)))
             columns = [r[1] for r in conn.execute(
                 "PRAGMA table_info(experiment_runs)")]
@@ -644,7 +644,7 @@ class ExecutionMigrationTests(unittest.TestCase):
         self.assertEqual(before["experiments"][0], 1)
         db = Database(path)
         try:
-            self.assertEqual(db.schema_version(), 33)
+            self.assertEqual(db.schema_version(), 34)
             conn = db.connect()
             after = {table: self._digest(conn, table) for table in (
                 "projects", "investigations", "experiments")}
@@ -661,7 +661,7 @@ class ExecutionMigrationTests(unittest.TestCase):
             self.assertEqual(tuple(row), ("exp-1", "planned", "simulated"))
             self.assertEqual(
                 conn.execute("SELECT MAX(version) FROM schema_migrations")
-                .fetchone()[0], 33)
+                .fetchone()[0], 34)
         finally:
             db.close()
 

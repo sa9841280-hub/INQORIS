@@ -186,6 +186,22 @@
     showView("discover");
     loadDiscover();
     loadUnread();
+    loadPlan();
+  }
+
+  function loadPlan() {
+    api("/api/plans").then(function (data) {
+      var plan = (data.plans && data.plans.length) ? data.plans[0] : {};
+      $("plan-name").textContent = plan.name || "";
+      $("plan-description").textContent = plan.description || "";
+      $("plan-price").textContent = plan.price_amount + " " + plan.currency + " / " + plan.billing_period;
+      $("plan-introductory").textContent = plan.introductory ? "Introductory price." : "";
+      var limits = plan.limits || {};
+      var keys = Object.keys(limits);
+      $("plan-limits").textContent = keys.length
+        ? "Limits: " + keys.map(function (k) { return k + " " + limits[k]; }).join(", ")
+        : "Limits: none advertised.";
+    }).catch(function () {});
   }
 
   function showView(name) {

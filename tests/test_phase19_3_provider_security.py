@@ -183,11 +183,11 @@ class TestPhase193ProviderSecurity(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db = _db(Path(d) / "fresh.sqlite")
             try:
-                self.assertEqual(db.schema_version(), 33)
+                self.assertEqual(db.schema_version(), 34)
                 conn = db.connect()
                 versions = [r[0] for r in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version")]
-                self.assertEqual(versions, list(range(1, 34)))
+                self.assertEqual(versions, list(range(1, 35)))
             finally:
                 db.close()
 
@@ -217,7 +217,7 @@ class TestPhase193ProviderSecurity(unittest.TestCase):
                 conn.close()
             db = _db(db_path)
             try:
-                self.assertEqual(db.schema_version(), 33)
+                self.assertEqual(db.schema_version(), 34)
                 conn2 = db.connect()
                 tables = {r[0] for r in conn2.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}

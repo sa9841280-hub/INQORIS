@@ -63,7 +63,7 @@ class TestDatabaseConfig(unittest.TestCase):
         cfg = DatabaseConfig(backend="sqlite", sqlite_path=":memory:")
         cfg.validate()
         db = create_database(cfg)
-        self.assertEqual(db.schema_version(), 33)
+        self.assertEqual(db.schema_version(), 34)
         db.close()
 
     def test_from_env_postgres_requires_url(self):

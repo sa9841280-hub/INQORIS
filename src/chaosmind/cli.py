@@ -1819,6 +1819,38 @@ def build_parser() -> argparse.ArgumentParser:
     auth_reset.add_argument("--token", required=True)
     auth_reset.add_argument("--new-password", required=True)
 
+    plan_parser = subparsers.add_parser(
+        "plan", help="Show or change the paid plan definition.")
+    plan_parser.add_argument("--db", default=None,
+                             help="Platform SQLite database path.")
+    plan_sub = plan_parser.add_subparsers(dest="plan_command", required=True)
+
+    plan_show = plan_sub.add_parser("show", help="Show the paid plan.")
+    plan_show.add_argument("--db", default=argparse.SUPPRESS,
+                           help="Platform SQLite database path.")
+    plan_show.add_argument("--json", action="store_true",
+                           help="Print plan as JSON.")
+    plan_show.set_defaults(func=cmd_plan)
+
+    plan_set = plan_sub.add_parser("set", help="Change the paid plan.")
+    plan_set.add_argument("--db", default=argparse.SUPPRESS,
+                          help="Platform SQLite database path.")
+    plan_set.add_argument("--id", default="starter",
+                          help="Plan id to change (default: starter).")
+    plan_set.add_argument("--name", default=None, help="Display name.")
+    plan_set.add_argument("--description", default=None, help="Short description.")
+    plan_set.add_argument("--price", type=float, default=None,
+                          help="Price amount (positive number).")
+    plan_set.add_argument("--currency", default=None,
+                          help="Three-letter currency code.")
+    plan_set.add_argument("--period", choices=("month", "year"), default=None,
+                          help="Billing period.")
+    plan_set.add_argument("--introductory", action=argparse.BooleanOptionalAction,
+                          default=None, help="Introductory price flag.")
+    plan_set.add_argument("--max-api-keys", type=int, dest="max_api_keys",
+                          default=None, help="Maximum API keys.")
+    plan_set.set_defaults(func=cmd_plan)
+
     return parser
 
 
@@ -1886,6 +1918,68 @@ def cmd_apikey_revoke(args: argparse.Namespace) -> int:
     print("revoked %d key(s)" % count)
     service.close()
     return 0
+
+
+
+def cmd_plan(args: argparse.Namespace) -> int:
+    import os
+
+    from chaosmind.collab.db import Database
+    from chaosmind.collab.plans import (
+        DEFAULT_PLAN_ID, get_plan, list_plans, update_plan,
+        VALID_BILLING_PERIODS)
+
+    db_path = _db_path_from_args(args)
+    action = getattr(args, "plan_command", None)
+    try:
+        db = Database(db_path)
+    except Exception as exc:
+        print("plan failed: %s" % type(exc).__name__)
+        return 1
+    try:
+        if action == "show":
+            plans = list_plans(db)
+            if getattr(args, "json", False):
+                import json
+                print(json.dumps({"plans": plans}, indent=2, sort_keys=True))
+            else:
+                for plan in plans:
+                    print(plan["name"])
+                    print(plan["description"])
+                    intro = " (introductory)" if plan["introductory"] else ""
+                    print("Price: %.2f %s / %s%s" % (
+                        plan["price_amount"], plan["currency"],
+                        plan["billing_period"], intro))
+                    limits = plan.get("limits") or {}
+                    if limits:
+                        print("Limits: " + ", ".join(
+                            "%s=%s" % (k, v) for k, v in sorted(limits.items())))
+            return 0
+        if action == "set":
+            plan_id = getattr(args, "id", None) or DEFAULT_PLAN_ID
+            try:
+                updated = update_plan(
+                    db,
+                    plan_id=plan_id,
+                    name=getattr(args, "name", None),
+                    description=getattr(args, "description", None),
+                    price_amount=getattr(args, "price", None),
+                    currency=getattr(args, "currency", None),
+                    billing_period=getattr(args, "period", None),
+                    introductory=getattr(args, "introductory", None),
+                    max_api_keys=getattr(args, "max_api_keys", None),
+                )
+            except Exception as exc:
+                print("plan set failed: %s" % exc)
+                return 1
+            print("updated %s: %.2f %s / %s" % (
+                updated["name"], updated["price_amount"], updated["currency"],
+                updated["billing_period"]))
+            return 0
+        print("plan failed: unknown action %r" % action)
+        return 1
+    finally:
+        db.close()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
