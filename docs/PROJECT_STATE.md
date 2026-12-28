@@ -106,3 +106,4 @@ Phase 19.5.4: 5 workspace Executions UI tests added in tests/test_phase19_5_4_wo
 Round 94: added programmatic, revocable API keys (schema 33, api_keys table), CLI `inqoris apikey`, Bearer auth, scopes, rate limiting, audit. Tests `tests/test_phase19_5_47_api_keys.py`.
 Round 96: web UI for API keys and HTTP routes.
 Round 97: browser proof for API keys page; revoked keys marked in list.
+Round 98: version bump to 0.1.0rc8; release notes and artifacts.

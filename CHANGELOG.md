@@ -1,3 +1,9 @@
+## 0.1.0rc8, 2026-12-28 (published pre-release)
+
+- Version bump to `0.1.0rc8`.
+- API keys for scripts and web page, schema 33.
+- Windows worker state-file write hardened.
+
 # Changelog
 
 ## 0.1.0rc7, 2026-12-27 (published pre-release)
