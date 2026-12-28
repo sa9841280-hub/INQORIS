@@ -265,6 +265,8 @@ inqoris serve --host 127.0.0.1 --port 8000 --db chaosmind_platform.db
 
 ## API keys
 
+API keys can also be managed from the signed-in web page.
+
 Create a revocable key for a script or customer:
 
 ```bash
