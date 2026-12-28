@@ -21,6 +21,7 @@ from .templates import TemplateMixin
 from .cross_project import CrossProjectKnowledgeMixin
 from .governance import KnowledgeGovernanceMixin
 from .knowledge_analytics import KnowledgeNetworkAnalyticsMixin
+from .leads import LeadMixin
 from .federation import FederationMixin
 from .federation_platform import FederationPlatformMixin
 from .workflows import WorkflowMixin
@@ -36,6 +37,7 @@ from .agent_orchestration import AgentOrchestrationMixin
 
 class PlatformService(
     AuthMixin,
+    LeadMixin,
     OrgMixin,
     ProjectMixin,
     WorkspaceMixin,

@@ -1543,6 +1543,28 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+    (
+        35,
+        "phase 107 landing leads",
+        """
+        CREATE TABLE IF NOT EXISTS leads (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            consent_version TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_leads_created_at
+            ON leads(created_at);
+        CREATE TABLE IF NOT EXISTS lead_submissions (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_lead_submissions_email_created
+            ON lead_submissions(email, created_at);
+        """,
+    ),
+
 ]
 
 #: Migrations that need more than plain SQL: version -> callable(connection).

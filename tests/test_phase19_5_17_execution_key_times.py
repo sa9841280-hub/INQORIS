@@ -68,7 +68,7 @@ class Migration32KeyTimeTests(unittest.TestCase):
     def test_01_fresh_database_reaches_32_with_real_time_columns(self):
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 34)
+            self.assertEqual(db.schema_version(), 35)
             self.assertEqual(db.migrate(), [])
         finally:
             db.close()
@@ -132,7 +132,7 @@ class Migration32KeyTimeTests(unittest.TestCase):
 
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 34)
+            self.assertEqual(db.schema_version(), 35)
             self.assertEqual(db.migrate(), [])
             rows = {
                 r["id"]: r
@@ -239,7 +239,7 @@ class Migration32KeyTimeTests(unittest.TestCase):
             conn.close()
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 34)
+            self.assertEqual(db.schema_version(), 35)
             self.assertEqual(db.migrate(), [])
         finally:
             db.close()
@@ -313,7 +313,7 @@ class Migration32KeyTimeTests(unittest.TestCase):
 
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 34)
+            self.assertEqual(db.schema_version(), 35)
             live_cols = list(
                 db.conn.execute("PRAGMA table_info(workflow_execution_keys)").fetchall()
             )

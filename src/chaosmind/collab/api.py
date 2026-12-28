@@ -467,6 +467,7 @@ class PlatformAPI:
         r("GET", r"/api/metrics", "required", self._h_metrics)
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/plans", "none", self._h_list_plans)
+        r("POST", r"/api/leads", "none", self._h_submit_lead)
         r("GET", r"/api/models", "none", self._h_models)
         r("POST", r"/api/auth/register", "none", self._h_register)
         r("POST", r"/api/auth/login", "none", self._h_login)
@@ -1225,6 +1226,13 @@ class PlatformAPI:
     def _h_list_plans(self, ctx):
         from .plans import list_plans
         return 200, {"plans": list_plans(self.service.db)}
+
+    def _h_submit_lead(self, ctx):
+        d = ctx.get("data") or {}
+        result = self.service.submit_lead(
+            d.get("email"), consent_version=d.get("consent_version"))
+        status = 200 if result.get("status") == "already_on_list" else 201
+        return status, result
 
     def _h_models(self, ctx):
         return 200, {"adapters": list_adapters()}

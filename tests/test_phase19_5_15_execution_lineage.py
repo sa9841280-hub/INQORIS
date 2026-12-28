@@ -52,7 +52,7 @@ class MigrationLineageTests(unittest.TestCase):
     def test_01_fresh_database_reaches_version_32_with_parent_column(self):
         db = Database(self.db_path)
         try:
-            self.assertEqual(db.schema_version(), 34)
+            self.assertEqual(db.schema_version(), 35)
         finally:
             db.close()
         conn = sqlite3.connect(self.db_path)
@@ -82,7 +82,7 @@ class MigrationLineageTests(unittest.TestCase):
             conn.close()
         db = Database(self.db_path)
         self.addCleanup(db.close)
-        self.assertEqual(db.schema_version(), 34)
+        self.assertEqual(db.schema_version(), 35)
         row = get_execution(db, row_id)
         self.assertEqual(row["id"], row_id)
         self.assertEqual(row["status"], "succeeded")

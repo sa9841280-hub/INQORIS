@@ -1851,6 +1851,19 @@ def build_parser() -> argparse.ArgumentParser:
                           default=None, help="Maximum API keys.")
     plan_set.set_defaults(func=cmd_plan)
 
+    leads_parser = subparsers.add_parser(
+        "leads", help="Read landing-page lead sign-ups.")
+    leads_parser.add_argument("--db", default=None,
+                             help="Path to the platform database.")
+    leads_sub = leads_parser.add_subparsers(
+        dest="leads_command", required=True)
+    leads_list = leads_sub.add_parser("list", help="List lead sign-ups.")
+    leads_list.add_argument("--db", default=argparse.SUPPRESS,
+                            help="Path to the platform database.")
+    leads_list.add_argument("--json", action="store_true",
+                            help="Print leads as JSON.")
+    leads_list.set_defaults(func=cmd_leads)
+
     return parser
 
 
@@ -1980,6 +1993,35 @@ def cmd_plan(args: argparse.Namespace) -> int:
         return 1
     finally:
         db.close()
+
+
+def cmd_leads(args: argparse.Namespace) -> int:
+    import json
+
+    from chaosmind.collab.service import PlatformService
+
+    db_path = _db_path_from_args(args)
+    svc = PlatformService(db_path=db_path)
+    try:
+        rows = svc.list_leads()
+    except Exception as exc:
+        print("leads failed: %s" % type(exc).__name__)
+        svc.close()
+        return 1
+    finally:
+        try:
+            svc.close()
+        except Exception:
+            pass
+    if getattr(args, "json", False):
+        print(json.dumps({"leads": rows, "count": len(rows)},
+                        indent=2, sort_keys=True))
+        return 0
+    print("count: %d" % len(rows))
+    for row in rows:
+        print("%s  %s  %s" % (
+            row["email"], row["created_at"], row["consent_version"]))
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
