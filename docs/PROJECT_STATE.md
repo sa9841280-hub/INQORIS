@@ -107,3 +107,4 @@ Round 94: added programmatic, revocable API keys (schema 33, api_keys table), CL
 Round 96: web UI for API keys and HTTP routes.
 Round 97: browser proof for API keys page; revoked keys marked in list.
 Round 98: version bump to 0.1.0rc8; release notes and artifacts.
+Round 99: security and release-readiness audit docs added.
