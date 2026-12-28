@@ -9,6 +9,6 @@ Assets:
 - inqoris-0.1.0rc8.tar.gz: 864170 bytes, SHA-256 b80c9707996e733ca22c80828047756e61cf072cba29e4e1a84dc19628119379
 
 CI run ids:
-- tests: 52197491789
-- guards: 52197491842
-- install: 52197491786
+- tests: 52198787195
+- guards: 52198787115
+- install: 52198787172
