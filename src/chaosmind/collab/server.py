@@ -35,6 +35,79 @@ STATIC_FILES = {
 }
 
 
+def _is_already_closed_socket(exc: BaseException) -> bool:
+    """Return True only for the already-closed socket condition."""
+    winerror = getattr(exc, "winerror", None)
+    if winerror == 10038:
+        return True
+    errno = getattr(exc, "errno", None)
+    if errno in (9, 10038):  # EBADF on POSIX, WSAENOTSOCK on Windows
+        return True
+    message = str(exc).lower()
+    return ("not a socket" in message
+            or "bad file descriptor" in message)
+
+
+class _ShutdownSafeMixin:
+    """Make server shutdown and close idempotent and tolerant of a closed socket."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._chaosmind_closed = False
+        self._chaosmind_serving = False
+
+    def serve_forever(self, poll_interval=0.5):
+        self._chaosmind_serving = True
+        try:
+            return super().serve_forever(poll_interval)
+        finally:
+            self._chaosmind_serving = False
+
+    def shutdown(self):
+        if self._chaosmind_closed:
+            logging.getLogger("chaosmind.server").debug(
+                "shutdown ignored: server socket is already closed")
+            return
+        if not self._chaosmind_serving:
+            return
+        try:
+            super().shutdown()
+        except OSError as exc:
+            if _is_already_closed_socket(exc):
+                logging.getLogger("chaosmind.server").debug(
+                    "shutdown ignored: socket already closed (%s)", exc)
+                self._chaosmind_closed = True
+            else:
+                raise
+        finally:
+            self._chaosmind_serving = False
+
+    def server_close(self):
+        if self._chaosmind_closed:
+            logging.getLogger("chaosmind.server").debug(
+                "server_close ignored: server socket is already closed")
+            return
+        if self._chaosmind_serving:
+            try:
+                self.shutdown()
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            super().server_close()
+        except OSError as exc:
+            if _is_already_closed_socket(exc):
+                logging.getLogger("chaosmind.server").debug(
+                    "server_close ignored: socket already closed (%s)", exc)
+            else:
+                self._chaosmind_closed = False
+                raise
+        self._chaosmind_closed = True
+
+
+class _ShutdownSafeThreadingHTTPServer(_ShutdownSafeMixin, ThreadingHTTPServer):
+    pass
+
+
 class PlatformRequestHandler(BaseHTTPRequestHandler):
     server_version = "INQORISPlatform/0.1.0rc9"
 
@@ -248,7 +321,7 @@ def create_server(db_path: str = "chaosmind_platform.db",
         svc.jobs.start_workers(1)
     except Exception:
         pass
-    httpd = ThreadingHTTPServer((host, int(port)), PlatformRequestHandler)
+    httpd = _ShutdownSafeThreadingHTTPServer((host, int(port)), PlatformRequestHandler)
     httpd.api = api  # type: ignore[attr-defined]
     httpd.service = svc  # type: ignore[attr-defined]
 

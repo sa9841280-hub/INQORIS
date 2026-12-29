@@ -161,7 +161,52 @@ class FederationTransportHTTPHandler(BaseHTTPRequestHandler):
         self._send_json(200, response)
 
 
-class _BoundedTransportServer(ThreadingHTTPServer):
+class _ShutdownSafeMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._chaosmind_closed = False
+        self._chaosmind_serving = False
+
+    def serve_forever(self, poll_interval=0.5):
+        self._chaosmind_serving = True
+        try:
+            return super().serve_forever(poll_interval)
+        finally:
+            self._chaosmind_serving = False
+
+    def shutdown(self):
+        if self._chaosmind_closed:
+            return
+        if not self._chaosmind_serving:
+            return
+        try:
+            super().shutdown()
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 10038 or getattr(exc, "errno", None) in (9, 10038) or "not a socket" in str(exc).lower():
+                self._chaosmind_closed = True
+            else:
+                raise
+        finally:
+            self._chaosmind_serving = False
+
+    def server_close(self):
+        if self._chaosmind_closed:
+            return
+        if self._chaosmind_serving:
+            try:
+                self.shutdown()
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            super().server_close()
+        except OSError as exc:
+            if not (getattr(exc, "winerror", None) == 10038 or getattr(exc, "errno", None) in (9, 10038) or "not a socket" in str(exc).lower()):
+                self._chaosmind_closed = False
+                raise
+        self._chaosmind_closed = True
+
+
+class _BoundedTransportServer(_ShutdownSafeMixin, ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address, handler, worker_limit: int):
