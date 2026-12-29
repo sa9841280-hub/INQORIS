@@ -50,6 +50,10 @@ class Launcher:
     def _backend_command(self) -> List[str]:
         if self.backend_argv is not None:
             return list(self.backend_argv)
+        if getattr(sys, "frozen", False):
+            return [sys.executable, "serve-backend", "serve",
+                    "--db", str(self.db_path), "--host", "127.0.0.1",
+                    "--port", str(self.port)]
         return [sys.executable, "-m", "chaosmind.cli", "serve",
                 "--db", str(self.db_path), "--host", "127.0.0.1",
                 "--port", str(self.port)]
@@ -171,9 +175,9 @@ class Launcher:
 
             url = "http://127.0.0.1:%d" % self.port
             if self.no_window:
-                print("URL: %s" % url)
-                print("Secret file: %s" % self.secret_file)
-                print("Press Ctrl+C to stop.")
+                print("URL: %s" % url, flush=True)
+                print("Secret file: %s" % self.secret_file, flush=True)
+                print("Press Ctrl+C to stop.", flush=True)
                 try:
                     while not self._stopping:
                         if self.process is None or self.process.poll() is not None:
