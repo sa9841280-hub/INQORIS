@@ -1117,9 +1117,11 @@ serves `/api/v1/health`.
 
 ## JSON request body limits
 
-Request bodies are limited to 1 MiB and JSON nesting to 64 levels and 100000
-elements. Deeper or larger JSON is refused with HTTP 400 and code
-`json_too_deep` or `json_too_many_elements`.
+Request bodies are limited to 2 MiB by default (CHAOSMIND_MAX_REQUEST_BYTES);
+authentication routes use a 64 KiB cap. JSON nesting defaults to 32 levels
+(CHAOSMIND_JSON_MAX_DEPTH) and JSON item counts default to 10000
+(CHAOSMIND_JSON_MAX_ITEMS). Deeper or larger JSON is refused with HTTP 400
+and code `json_too_deep` or `json_too_many_elements`.
 
 ## Rate limiter
 

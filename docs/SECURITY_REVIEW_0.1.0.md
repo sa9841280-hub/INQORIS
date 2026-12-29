@@ -28,7 +28,7 @@ Owner-only route reachable by plain member: none found in review.
 3. Secret scan: PASS (384 hits, all variable names or test passwords; no real secrets).
 4. Dependency and licence: PASS (zero runtime dependencies; optional `cryptography`; pip-audit found only pip advisories, not applicable).
 5. Leakage: PASS (error bodies redacted; access log stores path only, no query/headers/body; /api/metrics and /status no personal data).
-6. Request handling limits: PASS (body limit 1 MB default, uploads 5 MB, CORS none, security headers set).
+6. Request handling limits: PASS (body limit 2 MiB default via CHAOSMIND_MAX_REQUEST_BYTES, 64 KiB on auth routes, uploads 5 MB, CORS origins exact-match with wildcard rejected, security headers set).
 7. Files and backups: PASS (chmod 0o600 best effort, restore validates SQLite integrity, master key file not world readable).
 
 ## Findings
