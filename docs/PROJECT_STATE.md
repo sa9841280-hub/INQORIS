@@ -153,4 +153,4 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Live payments: NOT AUTHORISED, test-mode only.
 - Report: `docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md`.
 - CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
-- Pre-round HEAD: 8888240d5f4d86c240a6f54075137a9bbca492e7.
+- Final HEAD: 17dcf8a (this commit). Pre-round HEAD: 8888240d5f4d86c240a6f54075137a9bbca492e7.
