@@ -10,6 +10,12 @@ Self-audit by the implementer (Round 146). Not independent verification.
 - **D Installer and distribution:** PASS WITH DOCUMENTED LIMITATIONS. Portable zip SHA-256 and size match `docs/release_manifest.json` and `site/download.html` (8baba...c89, 17958898 bytes). Inno Setup is not installed; no installer artifact and no code signing. Installer source is consistent by inspection only.
 - **E Release readiness for 2027-01-02:** PASS WITH DOCUMENTED LIMITATIONS. Tests pass, release consistency check passes, clean checkout installs and runs `inqoris --version` (0.1.0rc9) and `inqoris doctor`. Open limitations: GUI teardown, installer/code signing, live payments, untracked research files, owner decisions pending.
 
+## CI for final HEAD `11f10b6a421fd4052f99a03b0d3fb76bea4aead7`
+
+- guards: `52609499027` success
+- tests: `52609499049` success
+- install: `52609499080` success
+
 ## Open limitations from rounds 140-145
 
 | Limitation | Status | Changed this round |

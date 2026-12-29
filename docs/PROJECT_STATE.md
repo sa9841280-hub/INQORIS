@@ -2,7 +2,7 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `9e419d23f04b044836edfba7df78d138f8bc5ff5` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
+- Current code HEAD: `11f10b6a421fd4052f99a03b0d3fb76bea4aead7` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
@@ -153,4 +153,5 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Live payments: NOT AUTHORISED, test-mode only.
 - Report: `docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md`.
 - CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
+- CI run ids for `11f10b6a421fd4052f99a03b0d3fb76bea4aead7`: guards `52609499027` success, tests `52609499049` success, install `52609499080` success.
 - Final HEAD of report commit: 17dcf8a. Bookkeeping commit: 53d92e908918d83094294768fcc27d5ae6bad1d2. Pre-round HEAD: 8888240d5f4d86c240a6f54075137a9bbca492e7.
