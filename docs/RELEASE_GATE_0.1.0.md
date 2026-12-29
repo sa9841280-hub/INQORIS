@@ -127,3 +127,22 @@ READY FOR 2 JANUARY
 | Security subset and secret scan | PASS | 66 tests OK, secret scan clean |
 | Backup and restore | PASS | backup/restore completed |
 
+
+## Round 139 gate results (2026-12-29)
+
+- Round 138 local suite result was FAILED and this round supersedes it.
+- Flaky test: `test_repeated_identical_runs_store_the_same_result` in `tests/test_phase15_1_integrity.py`. It compared two full stored result dictionaries for equality, including `contributions[*].duration_ms`, which is wall-clock timing. Under full-suite load the value changed from 0 to 2 ms.
+- Fix: compare stored results after removing `duration_ms` from the comparison; keep `result_digest` and `needs_human` equality checks; add `test_repeated_runs_record_non_negative_elapsed_time` to assert each `duration_ms` is an int >= 0. No product code changed.
+- Reproduction: 200 single runs and 20 full-module runs passed; failure seen only in the full suite under load (1 of 2239 tests in round 138). Class passed 100 of 100 after the fix.
+- Full suite run 1: `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit code 0.
+- Full suite run 2: `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit code 0.
+- CI run ids: to be recorded after push of this commit.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Flaky test root cause | PASS WITH DOCUMENTED LIMITATIONS | timing field in full-dict equality |
+| Test fix | PASS | equality excludes duration_ms; timing test added |
+| Full suite run 1 | PASS | 2240 tests, skipped 59, exit 0 |
+| Full suite run 2 | PASS | 2240 tests, skipped 59, exit 0 |
+| Release gate status after fix | PASS WITH DOCUMENTED LIMITATIONS | round 138 FAILED superseded |
+
