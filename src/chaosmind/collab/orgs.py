@@ -419,9 +419,13 @@ class OrgMixin:
             if existing is not None:
                 raise ConflictError(
                     "organization already has an active test-mode subscription")
-            plan = get_plan(self.db)
-            if plan_id is not None and plan_id != plan.get("id"):
-                raise ValidationError("unknown plan: %s" % plan_id)
+            if plan_id is None:
+                plan = get_plan(self.db)
+            else:
+                try:
+                    plan = get_plan(self.db, plan_id)
+                except ValidationError:
+                    raise ValidationError("unknown plan: %s" % plan_id)
             sub_id = str(uuid.uuid4())
             conn.execute(
                 "INSERT INTO organization_subscriptions "

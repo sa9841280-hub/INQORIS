@@ -7,7 +7,7 @@
 - Untracked files: `428` docs/research files preserved untouched, not committed (still local)
 - Active milestone: `0.1.0rc9` (latest tag; no new release this round)
 - Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
-- Schema version: `36` (latest migration: 36)
+- Schema version: `37` (latest migration: 37)
 - Last full test suite: Round 111 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2151 tests in 561.826s`, `OK (skipped=56)`, exit `0`; CI green on final commit `32a0311`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
@@ -129,3 +129,8 @@ Round 104: release gate review from clean clone; verdict READY FOR 2 JANUARY.
 
 First customer runbook: docs/FIRST_CUSTOMER_RUNBOOK.md
 First run steps: docs/GETTING_STARTED.md#first-run
+
+## Round 124
+
+- Free plan is the default for a new install: 5 API keys, 5 seats, 50 operations per month.
+- The old Starter plan still exists as a configuration record; no live payment is taken.

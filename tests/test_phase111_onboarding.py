@@ -57,6 +57,7 @@ class OnboardingTests(unittest.TestCase):
 
     def test_02_warning_at_eighty_percent(self):
         from chaosmind.collab.plans import update_plan
+        # Free default is 50 ops/month; set 100 to test the 80% warning threshold.
         update_plan(self.svc.db, max_operations_per_month=100)
         org = self.svc.create_organization(self.actor, "Acme")
         project = self.svc.create_project(self.actor, "First", org_id=org["id"])
@@ -77,6 +78,7 @@ class OnboardingTests(unittest.TestCase):
 
     def test_03_warning_absent_without_subscription(self):
         from chaosmind.collab.plans import update_plan
+        # Free default is 50 ops/month; set 100 to test the 80% warning threshold.
         update_plan(self.svc.db, max_operations_per_month=100)
         org = self.svc.create_organization(self.actor, "Acme")
         project = self.svc.create_project(self.actor, "First", org_id=org["id"])

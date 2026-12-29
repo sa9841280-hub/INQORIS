@@ -33,7 +33,7 @@ class LandingLeadsTests(unittest.TestCase):
 
     def _plan_args(self, **kwargs):
         defaults = {"db": self.db_path, "plan_command": "show", "json": False,
-                    "id": "free", "name": None, "description": None,
+                    "id": "starter", "name": None, "description": None,
                     "price": None, "currency": None, "period": None,
                     "introductory": None, "max_api_keys": None}
         defaults.update(kwargs)
@@ -72,11 +72,12 @@ class LandingLeadsTests(unittest.TestCase):
         status, headers, body = self.api.dispatch("GET", "/api/v1/plans")
         self.assertEqual(status, 200)
         data = json.loads(body.decode("utf-8"))
-        self.assertEqual(data["plans"][0]["price_amount"], 25.0)
+        starter = next(p for p in data["plans"] if p["id"] == "starter")
+        self.assertEqual(starter["price_amount"], 25.0)
         # restore
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            cmd_plan(self._plan_args(plan_command="set", price=0.0))
+            cmd_plan(self._plan_args(plan_command="set", price=19.0))
 
     def test_04_lead_submit_success(self):
         status, headers, body = self.api.dispatch(

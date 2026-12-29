@@ -69,6 +69,22 @@ class TestPhase124FreeEdition(unittest.TestCase):
         text = (Path(__file__).resolve().parents[1] / "docs" / "PRIVACY.md").read_text(encoding="utf-8")
         self.assertIn("no telemetry", text.lower())
 
+    def test_cli_default_plan_is_free(self):
+        import argparse
+        import contextlib
+        import io
+        import json
+
+        from chaosmind.cli import cmd_plan
+
+        args = argparse.Namespace(db=self.db_path, plan_command="show", json=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cmd_plan(args)
+        self.assertEqual(rc, 0)
+        data = json.loads(buf.getvalue())
+        self.assertEqual(data["plans"][0]["id"], "free")
+
     def test_tester_guide_exists_and_names_unsigned_warning(self):
         from pathlib import Path
         path = Path(__file__).resolve().parents[1] / "docs" / "TESTER_GUIDE.md"

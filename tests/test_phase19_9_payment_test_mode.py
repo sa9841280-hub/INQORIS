@@ -49,11 +49,11 @@ class PaymentTestModeTests(unittest.TestCase):
 
     def test_02_activation_succeeds(self):
         sub = self.svc.activate_subscription(self.owner_id, self.org_slug,
-                                             test_mode=True)
+                                             test_mode=True, plan_id="starter")
         self.assertEqual(sub["status"], "test_mode_active")
         self.assertTrue(sub["test_mode"])
-        self.assertEqual(sub["plan_id"], "free")
-        self.assertEqual(sub["price_amount"], 0.0)
+        self.assertEqual(sub["plan_id"], "starter")
+        self.assertEqual(sub["price_amount"], 19.0)
         self.assertEqual(sub["currency"], "USD")
 
     def test_03_usage_reports_subscription(self):
