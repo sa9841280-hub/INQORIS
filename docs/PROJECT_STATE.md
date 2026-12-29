@@ -141,3 +141,16 @@ First run steps: docs/GETTING_STARTED.md#first-run
 
 - Free plan is the default for a new install: 5 API keys, 5 seats, 50 operations per month.
 - The old Starter plan still exists as a configuration record; no live payment is taken.
+
+## Round 146
+
+- Final verification and consolidated report for INQORIS-CRISP-PRODUCT-03 (Workstream 10).
+- Full suite: 2256 tests run, 0 errors, 0 failures, 59 skipped.
+- Security guards and release consistency check pass; 45 tracked `research/` files remain; 365 untracked `research/` files present.
+- Desktop portable backend starts and stops without log errors; GUI teardown not verified.
+- Installer: none (Inno Setup not installed); portable zip hash/size verified.
+- Clean checkout: `inqoris --version` prints 0.1.0rc9; `inqoris doctor` reports not ready (database not initialised).
+- Live payments: NOT AUTHORISED, test-mode only.
+- Report: `docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md`.
+- CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
+- Pre-round HEAD: 8888240d5f4d86c240a6f54075137a9bbca492e7.

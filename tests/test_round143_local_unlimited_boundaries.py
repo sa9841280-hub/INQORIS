@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
+import socket
 import tempfile
+import threading
 import unittest
 
 from chaosmind.collab.errors import ValidationError
@@ -161,6 +164,93 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
                              request={"data": "run"}, idempotency_key="r1",
                              client_ip="127.0.0.1")
         self.assertIn("operation limit", str(ctx.exception))
+
+
+    def _send_raw_http(self, port, request_bytes):
+        sock = socket.socket()
+        sock.bind(("127.0.0.2", 0))
+        sock.settimeout(10)
+        sock.connect(("127.0.0.1", port))
+        sock.sendall(request_bytes)
+        chunks = []
+        while True:
+            try:
+                data = sock.recv(65536)
+            except socket.timeout:
+                break
+            if not data:
+                break
+            chunks.append(data)
+        sock.close()
+        raw = b"".join(chunks)
+        status = None
+        if raw.startswith(b"HTTP/"):
+            try:
+                status = int(raw.split(None, 2)[1])
+            except (IndexError, ValueError):
+                status = None
+        return status, raw
+
+    def test_boundary_01_live_http_remote_cannot_enable(self):
+        os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        from chaosmind.collab.server import create_server
+        httpd, svc = create_server(
+            db_path=self.db_path, host="127.0.0.1", port=0)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(svc.close)
+        update_plan(svc.db, max_operations_per_month=1)
+        owner = svc.register("owner", "owner@example.com", "password123")
+        owner_id = owner["user"]["id"]
+        project = svc.create_project(owner_id, "Proj", "proj", visibility="public")
+        project_id = project["id"]
+        token = owner["token"]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(lambda: (httpd.shutdown(), httpd.server_close(), thread.join(5)))
+        try:
+            port = httpd.server_address[1]
+            crlf = chr(13) + chr(10)
+            body1 = json.dumps({"domain": "engineering", "request": {"data": "run"},
+                               "idempotency_key": "live-1"})
+            headers1 = crlf.join([
+                "POST /api/projects/%s/executions HTTP/1.1" % project_id,
+                "Host: 127.0.0.1:%d" % port,
+                "Authorization: Bearer %s" % token,
+                "Content-Type: application/json",
+                "Content-Length: %d" % len(body1),
+                "X-Forwarded-For: 127.0.0.1",
+                "Forwarded: for=127.0.0.1;proto=https",
+                "Cookie: CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS=1",
+                "Connection: close",
+                "",
+                body1,
+            ])
+            request_bytes1 = headers1.encode("utf-8")
+            status1, raw1 = self._send_raw_http(port, request_bytes1)
+            self.assertEqual(status1, 201, raw1)
+            body2 = json.dumps({"domain": "engineering", "request": {"data": "run2"},
+                               "idempotency_key": "live-2"})
+            headers2 = crlf.join([
+                "POST /api/projects/%s/executions HTTP/1.1" % project_id,
+                "Host: 127.0.0.1:%d" % port,
+                "Authorization: Bearer %s" % token,
+                "Content-Type: application/json",
+                "Content-Length: %d" % len(body2),
+                "X-Forwarded-For: 127.0.0.1",
+                "Forwarded: for=127.0.0.1;proto=https",
+                "Cookie: CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS=1",
+                "Connection: close",
+                "",
+                body2,
+            ])
+            request_bytes2 = headers2.encode("utf-8")
+            status2, raw2 = self._send_raw_http(port, request_bytes2)
+            self.assertNotEqual(status2, 201, raw2)
+            self.assertIn(b"operation limit", raw2.lower())
+        finally:
+            httpd.shutdown()
+            thread.join(timeout=5)
+            httpd.server_close()
 
 
 if __name__ == "__main__":
