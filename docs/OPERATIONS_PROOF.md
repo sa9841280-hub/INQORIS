@@ -29,8 +29,8 @@ Server log lines (from the running process stdout):
 
 ```
 INQORIS collaborative platform listening on http://127.0.0.1:8123
-Database: C:\Users\austi\AppData\Local\Temp\round117.db
-Storage: C:\Users\austi\AppData\Local\Temp\round117-uploads
+Database: <temp>/round117.db
+Storage: <temp>/round117-uploads
 Press Ctrl+C to stop.
 ```
 
@@ -60,9 +60,9 @@ Steps for `9e94b360-bbf9-49f9-8d4c-b79618068ec7` (from `/api/executions/{id}/ste
 
 The report step consumed the review step output (0 findings) and wrote:
 
-- Report path: `C:\Users\austi\AppData\Local\INQORIS\sample_project\code-review-20261228T200144Z-5b3df386.md`
+- Report path: `<localappdata>/INQORIS/sample_project/code-review-...md`
 - Report size: 285 bytes
-- Workflow report path: `C:\Users\austi\AppData\Local\INQORIS\sample_project\code-review-20261228T200145Z-b4d43be2.md`
+- Workflow report path: `<localappdata>/INQORIS/sample_project/code-review-...md`
 - Workflow report size: 280 bytes
 
 Because there are 0 findings, the "links every finding to a file and a line"

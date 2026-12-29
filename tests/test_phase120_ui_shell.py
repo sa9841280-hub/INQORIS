@@ -94,5 +94,10 @@ class TestPhase120UiShell(unittest.TestCase):
             self.assertIn(token, css)
 
 
+    def test_first_run_setup_loaded_on_auth_screen(self):
+        js = self._read("app.js")
+        self.assertGreaterEqual(js.count("loadFirstRunSetup();"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

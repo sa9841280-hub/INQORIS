@@ -85,3 +85,22 @@ READY FOR 2 JANUARY
 | External sandbox | NOT VERIFIED | disabled |
 | Clean export build (wheel/sdist) | NOT VERIFIED | portable zip only; no wheel/sdist built this round |
 | Install from wheel/sdist | NOT VERIFIED | not run this round |
+
+## Round 127 gate results (2026-12-29)
+
+- Commit: `ce40c4756ffbfa9628ac3d9238ef1fe9ec9f796b` (before this round's doc commit)
+- Clean-clone package proof: PASS. Wheel `inqoris-0.1.0rc9-py3-none-any.whl`, 680535 bytes, SHA-256 `068c6fec2d561a1ba9ff8462ab712b490acbfc5bc437329fa715baf06e59ea6e`; sdist `inqoris-0.1.0rc9.tar.gz`, 902470 bytes, SHA-256 `6e8cf080e9f45b5fbfe41ae3009899ec916c3c226bda8651c1992b9a7014492c`. Fresh venv install succeeded; `inqoris init` exit 0, `inqoris doctor` exit 0, health 200 `{"status":"ok","schema_version":37}`.
+- Browser end-to-end: PASS. First-run setup panel, owner registration, Free edition choice, operations page, one succeeded operation with detail, sign out and sign back in all passed. Screenshots: `docs/evidence/round127/round127-first-run-1366x768.png`, `round127-operations-1366x768.png`, `round127-first-run-1920x1080.png`, `round127-operations-1920x1080.png`.
+- Secret scan: PASS. Tracked tree and full history searched for private keys, cloud tokens, passwords, connection strings. 17 hits, all synthetic test/script values; no real secret found.
+- Private data gate: PARTIAL. No tracked database, backup, or uploaded files; personal home paths removed from `docs/OPERATIONS_PROOF.md`. 45 files under `research/` remain tracked.
+- Backup and restore: PASS. Backup exit 0 (`C:/temp/backup.zip 1626112 37`), restore exit 0 (`C:/temp/restored.db 37 -`), doctor exit 0, operation history survived (1 execution before and after).
+- UI first-run fix: PASS. `showAuth()` now calls `loadFirstRunSetup()`; test `test_first_run_setup_loaded_on_auth_screen` added and passed.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Clean-clone package proof | PASS | wheel/sdist hashes and doctor/init/health above |
+| Browser end-to-end | PASS | screenshots above |
+| Secret scan | PASS | 17 synthetic hits only |
+| Private data gate | PARTIAL | research/ tracked; personal paths redacted |
+| Backup and restore | PASS | 1 execution before and after |
+| UI first-run setup on auth screen | PASS | test added |

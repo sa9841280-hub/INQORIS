@@ -10,7 +10,8 @@
 - Schema version: `37` (latest migration: 37)
 - Desktop edition is on main; portable package built from main.
 - Free plan is the default: 5 API keys, 5 seats, 50 operations per month; Starter remains a configuration record with no live payment.
-- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2216 tests`, `OK (skipped=59)`, exit `0`; CI green on merge commit `6782c72`
+- Round 127 gates: clean-clone package PASS, browser E2E PASS, secret scan PASS, backup/restore PASS, private data gate PARTIAL (45 tracked research files), UI first-run fix PASS.
+- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2216 tests in 892.150s`, `OK (skipped=59)`, exit `0`; CI green on merge commit `6782c72`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).

@@ -176,6 +176,7 @@
     $("app-panel").classList.add("hidden");
     $("logout-btn").classList.add("hidden");
     $("whoami").textContent = "Not signed in";
+    loadFirstRunSetup();
   }
 
   function showApp() {
