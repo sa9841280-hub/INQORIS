@@ -2,13 +2,15 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `32a0311` (Round 111: document first run steps; latest tag `v0.1.0rc9`)
+- Current code HEAD: `6782c72` (Round 126: merge desktop-0.2 to main; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main` before Round 67 docs commit)
 - Untracked files: `428` docs/research files preserved untouched, not committed (still local)
 - Active milestone: `0.1.0rc9` (latest tag; no new release this round)
 - Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
 - Schema version: `37` (latest migration: 37)
-- Last full test suite: Round 111 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2151 tests in 561.826s`, `OK (skipped=56)`, exit `0`; CI green on final commit `32a0311`
+- Desktop edition is on main; portable package built from main.
+- Free plan is the default: 5 API keys, 5 seats, 50 operations per month; Starter remains a configuration record with no live payment.
+- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2216 tests`, `OK (skipped=59)`, exit `0`; CI green on merge commit `6782c72`
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).

@@ -39,6 +39,12 @@ published pre-release. See
 [docs/RELEASE_NOTES_0.1.0.md](docs/RELEASE_NOTES_0.1.0.md) and
 [docs/RC_CHECKLIST_0.1.0.md](docs/RC_CHECKLIST_0.1.0.md).
 
+- **Desktop app:** merged `desktop-0.2` into `main`; PyInstaller portable Windows build (`INQORIS.exe`, `--no-window`), single-instance lock, WebView2 window mode, and per-user data under `%LOCALAPPDATA%\INQORIS`.
+- **Portable package:** `INQORIS-0.1.0rc9-x64-portable.zip` (18M) with `SHA256SUMS.txt`; unsigned build, no installer, no auto-update.
+- **Free edition:** free plan is the default for new installs (5 API keys, 5 seats, 50 operations per month); Starter remains a configuration record with no live payment.
+- **Onboarding:** first-run setup state and `/api/setup` flow.
+- **Honest limitations:** unsigned build, no installer, no auto-update, WebView2 required for window mode, no live payment, SQLite single-host.
+
 - **CI & compatibility:** Installed `.[crypto]` extra in GitHub Actions, added Python 3.10 `pyproject.toml` fallback, and fixed Linux symlink handling with `O_NOFOLLOW`.
 - **Security:** Sealed `user_mfa` and HMAC `extension_trusted_signers` secrets at rest using Fernet (`cryptography` required; custom fallback removed; loud missing-library and key-change errors).
 - **Investigations & UI:** Made manual evidence and manual findings routes durable and live (schema stays `32`, zero `capability_unavailable` routes left) with browser-verified workspace forms.

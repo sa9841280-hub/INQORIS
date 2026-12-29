@@ -51,3 +51,37 @@ NOT VERIFIED gates and what would close them:
 Exceptions made: none (no schema version or doctor line count changed).
 
 READY FOR 2 JANUARY
+
+## Round 126 gate results (2026-12-29)
+
+- Merge commit on `main`: `6782c72e517ccd40c64515b1822b370bbcd35590`
+- CI for `db1c594` on `desktop-0.2`: tests `52460045575` success, guards `52460045594` success, install `52460045498` success.
+- Full local suite on `main`: `Ran 2216 tests`, `OK (skipped=59)`, exit code `0`.
+- Portable package: `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 18M, SHA-256 `4101dc1f0fd8e5b4e6212dcddb57e059d35d0f6a738936d67e35d3151a5b86be`; `SHA256SUMS.txt` recorded.
+- Portable proof from empty folder on a different path: health `200 {"status":"ok","schema_version":37}`; app data created under `%LOCALAPPDATA%\INQORIS`; second launch refused with `another INQORIS desktop instance is already running`; no child process left after stop.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| CI (tests/guards/install) | PASS | run ids above |
+| Merge to main | PASS | merge commit above |
+| Full local suite | PASS | 2216 tests, skipped 59, exit 0 |
+| Portable package build | PASS | zip size and hash above |
+| Portable package proof | PASS | health 200, data created, second launch refused, no child process |
+| Health schema 37 | PASS | `/api/health` returned schema_version 37 |
+| Desktop single-instance lock | PASS | second launch refused |
+| Desktop app on main | PASS | merged and built from main |
+| Free edition default | PASS WITH DOCUMENTED LIMITATIONS | free plan default; Starter remains config record; no live payment |
+| Browser E2E | NOT VERIFIED | not run this round |
+| Secret scan | NOT VERIFIED | not re-run this round |
+| Private data gate | NOT VERIFIED | not re-run this round |
+| Restore into fresh install | NOT VERIFIED | not run this round |
+| Docker/Compose | NOT VERIFIED | no Docker available |
+| PostgreSQL | NOT VERIFIED | not implemented |
+| S3/live Groq | NOT VERIFIED | not verified |
+| Provider email delivery | NOT VERIFIED | not verified |
+| Public TLS | NOT VERIFIED | no public host |
+| KMS/Vault | NOT VERIFIED | not implemented |
+| Multi-host | NOT VERIFIED | single-host SQLite |
+| External sandbox | NOT VERIFIED | disabled |
+| Clean export build (wheel/sdist) | NOT VERIFIED | portable zip only; no wheel/sdist built this round |
+| Install from wheel/sdist | NOT VERIFIED | not run this round |

@@ -1,8 +1,8 @@
 # Review package for 0.1.0
 
 Repository: https://github.com/sa9841280-hub/INQORIS
-Tag: v0.1.0rc8
-Commit: 91a7ee4f9d01cef7c1a94952ca5ca56426bb6771
+Tag: v0.1.0rc9
+Commit: 6782c72e517ccd40c64515b1822b370bbcd35590 (main, Round 126 merge)
 
 ## Install and run
 
@@ -20,7 +20,7 @@ python -m venv .venv
 ```
 CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
-Expected: Ran 2105 tests, OK (skipped=56).
+Expected: Ran 2216 tests, OK (skipped=59).
 
 ## Route table
 
@@ -32,7 +32,15 @@ See docs/SECURITY_REVIEW_0.1.0.md (findings by severity).
 
 ## Release gates already passed
 
-Tests, guards, install jobs green on final commit. Full suite 2105 tests OK.
+Tests, guards, install jobs green on final commit. Full suite 2216 tests OK. Desktop edition and portable package are on main.
+
+
+## Round 126 merged state
+
+- Desktop app and portable package are on `main`.
+- Free edition is the default plan for new installs.
+- Portable zip: `INQORIS-0.1.0rc9-x64-portable.zip`, SHA-256 `4101dc1f0fd8e5b4e6212dcddb57e059d35d0f6a738936d67e35d3151a5b86be`.
+- Health returns `schema_version: 37`.
 
 ## Five highest-risk areas for independent review
 
