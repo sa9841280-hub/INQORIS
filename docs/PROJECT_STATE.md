@@ -2,20 +2,20 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `98d5e3da9c263f59380131b954566670520dc7da` (Round 143: local unlimited operations boundary tests; no source code changes; latest tag `v0.1.0rc9`)
+- Current code HEAD: `9e419d23f04b044836edfba7df78d138f8bc5ff5` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
 - Round 144 CI run ids for `ca984f4073d573862c9d772f33d02843e24c6954` (docs-only research untracking proposal): tests `52594894376`, guards `52594894422`, install `52594894410` (all success).
 - Round 145 CI run ids for `14fe01c94bdfcabead695d24123967c6bf28a81e`: tests `52599031086`, guards `52599031155`, install `52599031270` (all success).
-- Untracked files: `428` docs/research files preserved untouched, not committed (still local)
+- Untracked files: `438` docs/research/example files preserved untouched, not committed (still local); `research/` has 365 untracked
 - Active milestone: `0.1.0rc9` (latest tag; no new release this round)
 - Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
 - Schema version: `37` (latest migration: 37)
 - Desktop edition is on main; portable package built from main.
 - Free plan is the default: 5 API keys, 5 seats, 50 operations per month; Starter remains a configuration record with no live payment.
 - Round 127 gates: clean-clone package PASS, browser E2E PASS, secret scan PASS, backup/restore PASS, private data gate PARTIAL (45 tracked research files), UI first-run fix PASS.
-- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2240 tests in 886.746s`, `OK (skipped=59)`, exit `0`. No full suite re-run in Rounds 127/128 (docs/UI-only changes); Round 127 CI green on `5b35b0c`: tests `52467883320`, guards `52467883411`, install `52467883395`.
+- Last full test suite: Round 146 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, absolute top-level path): `Ran 2256 tests in full run`, `OK (skipped=59)`, exit `0`.
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
