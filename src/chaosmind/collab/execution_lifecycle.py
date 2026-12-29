@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import time
@@ -16,6 +17,18 @@ from .plans import get_plan
 from .security import redact_data, redact_text
 from .operations import get as get_operation, names as operation_names
 
+
+
+def local_unlimited_operations_enabled() -> bool:
+    raw = os.environ.get("CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS", "")
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _is_local_client(client_ip: Any) -> bool:
+    if not isinstance(client_ip, str):
+        return False
+    value = client_ip.strip().lower()
+    return value in ("127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1")
 
 _PROJECT_ID_SHAPE_RE = re.compile(r"^[0-9a-f]{32}$")
 _PROJECT_SLUG_SHAPE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -228,6 +241,7 @@ def _create_execution_impl(
     max_attempts: int = 3,
     operation: str = "workflow.execution",
     parent_execution_id: Any = None,
+    client_ip: Any = None,
 ) -> dict:
     project_id = _require_project_contributor(db, project_reference, actor_id)
     _validate_execution_request(request)
@@ -288,15 +302,17 @@ def _create_execution_impl(
             used_row = conn.execute(
                 "SELECT COUNT(*) FROM workflow_executions we "
                 "JOIN projects p ON p.id = we.project_id "
-                "WHERE p.org_id = ? AND we.created_at >= ?",
-                (org_id, month_start),
+                "WHERE p.org_id = ? AND we.created_at >= ? "
+                "AND (we.progress_json IS NULL OR we.progress_json NOT LIKE ?)",
+                (org_id, month_start, "%quota_exempt%"),
             ).fetchone()
         else:
             used_row = conn.execute(
                 "SELECT COUNT(*) FROM workflow_executions we "
                 "JOIN projects p ON p.id = we.project_id "
-                "WHERE p.org_id IS NULL AND p.owner_id = ? AND we.created_at >= ?",
-                (actor_id, month_start),
+                "WHERE p.org_id IS NULL AND p.owner_id = ? AND we.created_at >= ? "
+                "AND (we.progress_json IS NULL OR we.progress_json NOT LIKE ?)",
+                (actor_id, month_start, "%quota_exempt%"),
             ).fetchone()
         used = int(used_row[0]) if used_row is not None else 0
         plan = None
@@ -314,10 +330,12 @@ def _create_execution_impl(
                 "operation limit reached for this plan (%d per month); "
                 "current usage %d; raise it with inqoris plan set "
                 "--max-operations-per-month N" % (int(limit), used))
+        quota_exempt = bool(local_unlimited_operations_enabled() and _is_local_client(client_ip))
+        progress_json = "{\"quota_exempt\": true}" if quota_exempt else "{}"
         real_id = str(uuid.uuid4())
         conn.execute(
             "INSERT INTO workflow_executions (id, project_id, workflow_id, actor_id, domain, operation, status, failure_code, attempt_count, max_attempts, idempotency_key, request_json, result_json, error_json, progress_json, parent_execution_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, safe_request_json, None, None, "{}", parent_execution_id, now_iso, now_iso),
+            (real_id, project_id, None, actor_id, domain, operation_name, "queued", None, 0, max_attempts, idempotency_key, safe_request_json, None, None, progress_json, parent_execution_id, now_iso, now_iso),
         )
         conn.commit()
     # Store the execution id in the idempotency key for replay
@@ -368,13 +386,15 @@ def create_execution(
     max_attempts: int = 3,
     operation: str = "workflow.execution",
     parent_execution_id: Any = None,
+    client_ip: Any = None,
 ) -> dict:
     try:
         return _create_execution_impl(
             db, project_reference=project_reference, actor_id=actor_id,
             domain=domain, request=request, idempotency_key=idempotency_key,
             max_attempts=max_attempts, operation=operation,
-            parent_execution_id=parent_execution_id)
+            parent_execution_id=parent_execution_id,
+            client_ip=client_ip)
     except sqlite3.IntegrityError as exc:
         raise _constraint_error(exc, project_reference) from exc
 

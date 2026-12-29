@@ -1272,7 +1272,9 @@ class PlatformAPI:
 
     def _h_list_plans(self, ctx):
         from .plans import list_plans
-        return 200, {"plans": list_plans(self.service.db)}
+        from .execution_lifecycle import local_unlimited_operations_enabled
+        return 200, {"plans": list_plans(self.service.db),
+                     "local_unlimited_operations": local_unlimited_operations_enabled()}
 
     def _h_setup(self, ctx):
         return 200, self.service.get_setup_state(ctx.get("actor_id"))
@@ -1656,6 +1658,7 @@ class PlatformAPI:
             max_attempts=max_attempts,
             operation=operation,
             parent_execution_id=parent_execution_id,
+            client_ip=ctx.get("client_ip"),
         )
         is_replay = row.pop("_replay", False)
         if not is_replay:
@@ -2046,6 +2049,7 @@ class PlatformAPI:
                 "body": raw_body,
                 "content_type": content_type,
                 "token": token,
+                "client_ip": client_ip,
                 "path": original_path if original_path is not None else path,
             }
             try:

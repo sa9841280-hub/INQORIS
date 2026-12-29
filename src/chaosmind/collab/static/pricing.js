@@ -17,7 +17,7 @@ async function loadPlan() {
       const limits = plan.limits || {};
       const parts = [];
       if (limits.max_seats != null) parts.push(limits.max_seats + ' seats per organisation');
-      if (limits.max_operations_per_month != null) parts.push(limits.max_operations_per_month + ' operations per month');
+      if (!data.local_unlimited_operations && limits.max_operations_per_month != null) parts.push(limits.max_operations_per_month + ' operations per month');
       document.getElementById('plan-limits').textContent =
         parts.length ? 'Limits: ' + parts.join(', ') : '';
     }
