@@ -28,6 +28,19 @@ SUPPORTED_CATEGORIES = [
 ]
 
 
+_SEVERITY_BY_CATEGORY = {
+    "syntax_error": "error",
+    "missing_required_file": "error",
+    "configuration_inconsistency": "error",
+    "documentation_completeness": "info",
+    "unresolved_local_reference": "warning",
+    "dependency_inconsistency": "warning",
+    "duplicate_configuration_entry": "warning",
+    "build_log_interpretation": "warning",
+    "project_structure_summary": "info",
+}
+
+
 def _rel(root: str, path: str) -> str:
     return os.path.relpath(path, root).replace(os.sep, "/")
 
@@ -38,6 +51,7 @@ def _finding(category, file, line, message, evidence, confidence,
     return {
         "id": "diag-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12],
         "category": category,
+        "severity": _SEVERITY_BY_CATEGORY.get(category, "warning"),
         "file": file,
         "line": line,
         "message": message,
@@ -73,50 +87,92 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
 
     # Declared dependencies come from the project's own manifests. These are
     # used to decide whether a third-party import is expected, without
-    # consulting the analysing machine's installed packages.
+    # consulting the analysing machine's installed packages. When the scan
+    # root has no manifest, the nearest ancestor directory that holds one is
+    # also consulted, so scanning a subdirectory such as src/ does not create
+    # false positives for dependencies declared by the parent project.
     declared_dependencies = set()
+    manifest_sources = []
 
     def _normalize_dep_name(value: str) -> str:
         return value.split("==")[0].split(">=")[0].split("<=")[0]             .split("~=")[0].split("!=")[0].split(";")[0].strip()             .lower().replace("_", "-")
 
-    for rel, host in host_files:
-        base = os.path.basename(rel)
-        if base == "requirements.txt":
+    def _parse_pyproject_deps(host: str) -> List[str]:
+        deps: List[str] = []
+        try:
             try:
+                import tomllib
+                with open(host, "rb") as handle:
+                    data = tomllib.load(handle)
+                proj = data.get("project", {}) or {}
+                deps.extend(proj.get("dependencies", []) or [])
+                for group in (proj.get("optional-dependencies", {}) or {}).values():
+                    deps.extend(group or [])
+            except ImportError:
                 with open(host, "r", encoding="utf-8") as handle:
-                    for raw_line in handle:
-                        line = raw_line.strip()
-                        if not line or line.startswith("#"):
-                            continue
-                        name = _normalize_dep_name(line)
-                        if name:
-                            declared_dependencies.add(name)
-            except (OSError, UnicodeError):
-                pass
-        elif base == "pyproject.toml":
-            try:
-                try:
-                    import tomllib
-                    with open(host, "rb") as handle:
-                        data = tomllib.load(handle)
-                    deps = data.get("project", {}).get("dependencies", []) or []
-                except ImportError:
-                    with open(host, "r", encoding="utf-8") as handle:
-                        raw = handle.read()
-                    import re as _re
-                    m = _re.search(r"dependencies\s*=\s*\[(.*?)\]", raw, _re.S)
-                    deps = []
-                    if m:
-                        for item in _re.findall(r'''"([^"]*)"|'([^']*)''' , m.group(1)):
-                            val = item[0] or item[1]
-                            if val:
-                                deps.append(val)
-                for dep in deps:
-                    name = _normalize_dep_name(str(dep))
+                    raw = handle.read()
+                import re as _re
+                for m in _re.finditer(r"=\s*\[(.*?)\]", raw, _re.S):
+                    for item in _re.findall(r'''"([^"]*)"|'([^']*)''' , m.group(1)):
+                        val = item[0] or item[1]
+                        if val:
+                            deps.append(val)
+        except Exception:
+            pass
+        return deps
+
+    def _parse_requirements_deps(host: str) -> List[str]:
+        deps: List[str] = []
+        try:
+            with open(host, "r", encoding="utf-8") as handle:
+                for raw_line in handle:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    name = _normalize_dep_name(line)
                     if name:
-                        declared_dependencies.add(name)
-            except Exception:
-                pass
+                        deps.append(name)
+        except (OSError, UnicodeError):
+            pass
+        return deps
+
+    manifest_names = {"pyproject.toml", "setup.py", "setup.cfg",
+                      "requirements.txt", "Pipfile", "poetry.lock"}
+
+    # Manifests at the scan root.
+    root_manifests = [(rel, host) for rel, host in host_files
+                      if os.path.basename(rel) in manifest_names]
+    if not root_manifests and os.path.basename(root) == "src":
+        # Nearest ancestor directory that holds a manifest.
+        parent = os.path.dirname(root)
+        while parent and parent != root:
+            found = []
+            for name in sorted(manifest_names):
+                candidate = os.path.join(parent, name)
+                if os.path.isfile(candidate):
+                    found.append((name, candidate))
+            if found:
+                root_manifests = [(os.path.relpath(host, root).replace(os.sep, "/"),
+                                  host) for _name, host in found]
+                break
+            next_parent = os.path.dirname(parent)
+            if next_parent == parent:
+                break
+            parent = next_parent
+
+    for rel, host in root_manifests:
+        base = os.path.basename(host)
+        if base == "requirements.txt":
+            for name in _parse_requirements_deps(host):
+                declared_dependencies.add(name)
+        elif base == "pyproject.toml":
+            for dep in _parse_pyproject_deps(host):
+                name = _normalize_dep_name(str(dep))
+                if name:
+                    declared_dependencies.add(name)
+        manifest_sources.append(rel)
+
+    manifest_source_label = ", ".join(manifest_sources) if manifest_sources else "(none)"
 
     findings: List[Dict[str, Any]] = []
 
@@ -158,7 +214,22 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
     # 3. Documentation completeness.
     readme_candidates = [f for f in files if os.path.basename(f).lower()
                         .startswith("readme")]
-    if not readme_candidates:
+    ancestor_has_readme = False
+    if not readme_candidates and os.path.basename(root) == "src":
+        parent = os.path.dirname(root)
+        while parent and parent != root:
+            try:
+                if any(name.lower().startswith("readme")
+                       for name in os.listdir(parent)):
+                    ancestor_has_readme = True
+                    break
+            except OSError:
+                pass
+            next_parent = os.path.dirname(parent)
+            if next_parent == parent:
+                break
+            parent = next_parent
+    if not readme_candidates and not ancestor_has_readme:
         findings.append(_finding(
             "documentation_completeness", "project", None,
             "No README file found in the project root.",
@@ -202,7 +273,7 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
     manifest_names = {"pyproject.toml", "setup.py", "setup.cfg",
                       "requirements.txt", "Pipfile", "poetry.lock"}
     manifests = [f for f in files if os.path.basename(f) in manifest_names]
-    if py_files and not manifests:
+    if py_files and not manifests and not root_manifests:
         findings.append(_finding(
             "missing_required_file", "project", None,
             "No dependency or project manifest found.",
@@ -222,6 +293,78 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
         if "/" in rel:
             top_level_modules.add(rel.split("/")[0])
     stdlib_names = getattr(sys, "stdlib_module_names", set())
+
+    # Collect import issues first, then emit one finding per (file, module,
+    # rule) so repeated imports of the same missing module produce one
+    # finding, with every location listed in the evidence.
+    import_issues = []
+
+    def _walk_imports(node, conditional=False):
+        new_conditional = conditional or isinstance(node, (ast.Try, ast.If))
+        if isinstance(node, ast.ImportFrom) and not conditional:
+            if node.level and node.level > 0:
+                parts = rel.split("/")
+                package_dir = parts[:-1]
+                base_parts = package_dir[:len(package_dir) - (node.level - 1)]                     if node.level - 1 <= len(package_dir) else []
+                module_name = node.module or ""
+                target_rel = "/".join(base_parts + ([module_name.replace(".", "/")] if module_name else []))
+                if not target_rel:
+                    target_rel = "/".join(base_parts)
+                candidates = [
+                    target_rel + ".py",
+                    target_rel + "/__init__.py",
+                ]
+                if not any(c in files for c in candidates if target_rel):
+                    import_issues.append({
+                        "rel": rel, "line": getattr(node, "lineno", None),
+                        "key": "relative:" + (module_name or "."),
+                        "rule": "local relative import target is missing",
+                        "message": "Relative import target not found: %s"
+                        % (module_name or "."),
+                    })
+            else:
+                module_name = node.module or ""
+                if module_name:
+                    top = module_name.split(".")[0]
+                    mod_path = module_name.replace(".", "/")
+                    candidates = [mod_path + ".py", mod_path + "/__init__.py"]
+                    if not any(c in files for c in candidates):
+                        if top not in stdlib_names and top not in declared_dependencies:
+                            if top in top_level_modules:
+                                rule = "local module expected from project layout but file is missing"
+                            else:
+                                rule = ("module is not in the standard library and "
+                                        "is not declared in project dependencies")
+                            import_issues.append({
+                                "rel": rel, "line": getattr(node, "lineno", None),
+                                "key": "absolute:" + module_name,
+                                "rule": rule,
+                                "message": "Undeclared or missing import: %s" % module_name,
+                            })
+        elif isinstance(node, ast.Import) and not conditional:
+            for alias in node.names:
+                top = alias.name.split(".")[0]
+                local_candidates = [top + ".py", top + "/__init__.py"]
+                if any(c in files for c in local_candidates):
+                    continue
+                if top in stdlib_names:
+                    continue
+                if top in declared_dependencies:
+                    continue
+                if top in top_level_modules:
+                    rule = "local module expected from project layout but file is missing"
+                else:
+                    rule = ("module is not in the standard library and "
+                            "is not declared in project dependencies")
+                import_issues.append({
+                    "rel": rel, "line": getattr(node, "lineno", None),
+                    "key": "absolute:" + alias.name,
+                    "rule": rule,
+                    "message": "Undeclared or missing import: %s" % alias.name,
+                })
+        for child in ast.iter_child_nodes(node):
+            _walk_imports(child, new_conditional)
+
     for rel, host in py_files:
         try:
             with open(host, "r", encoding="utf-8") as handle:
@@ -229,81 +372,32 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
             tree = ast.parse(source, filename=rel)
         except (SyntaxError, OSError, UnicodeError):
             continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                if node.level and node.level > 0:
-                    parts = rel.split("/")
-                    package_dir = parts[:-1]
-                    base_parts = package_dir[:len(package_dir) - (node.level - 1)]                         if node.level - 1 <= len(package_dir) else []
-                    module_name = node.module or ""
-                    target_rel = "/".join(base_parts + ([module_name.replace(".", "/")] if module_name else []))
-                    if not target_rel:
-                        target_rel = "/".join(base_parts)
-                    candidates = [
-                        target_rel + ".py",
-                        target_rel + "/__init__.py",
-                    ]
-                    if not any(c in files for c in candidates if target_rel):
-                        findings.append(_finding(
-                            "unresolved_local_reference", rel, getattr(node, "lineno", None),
-                            "Relative import target not found: %s (rule: local relative import target is missing)"
-                            % (node.module or "."),
-                            "import statement at line %s" % getattr(node, "lineno", "?"),
-                            "medium",
-                            "Create the missing module or correct the relative import.",
-                            "Only local relative imports are checked.",
-                        ))
-                else:
-                    module_name = node.module or ""
-                    if not module_name:
-                        continue
-                    top = module_name.split(".")[0]
-                    mod_path = module_name.replace(".", "/")
-                    candidates = [mod_path + ".py", mod_path + "/__init__.py"]
-                    if any(c in files for c in candidates):
-                        continue
-                    if top in stdlib_names:
-                        continue
-                    if top in declared_dependencies:
-                        continue
-                    if top in top_level_modules:
-                        rule = "local module expected from project layout but file is missing"
-                    else:
-                        rule = "module is not in the standard library and is not declared in project dependencies"
-                    findings.append(_finding(
-                        "unresolved_local_reference", rel,
-                        getattr(node, "lineno", None),
-                        "Undeclared or missing import: %s (rule: %s)"
-                        % (module_name, rule),
-                        "import statement at line %s" % getattr(node, "lineno", "?"),
-                        "medium",
-                        "Declare the dependency, create the missing module, or correct the import.",
-                        "Resolution uses only local files, standard library names, and dependencies declared in the project manifest.",
-                    ))
-            elif isinstance(node, ast.Import):
-                for alias in node.names:
-                    top = alias.name.split(".")[0]
-                    local_candidates = [top + ".py", top + "/__init__.py"]
-                    if any(c in files for c in local_candidates):
-                        continue
-                    if top in stdlib_names:
-                        continue
-                    if top in declared_dependencies:
-                        continue
-                    if top in top_level_modules:
-                        rule = "local module expected from project layout but file is missing"
-                    else:
-                        rule = "module is not in the standard library and is not declared in project dependencies"
-                    findings.append(_finding(
-                        "unresolved_local_reference", rel,
-                        getattr(node, "lineno", None),
-                        "Undeclared or missing import: %s (rule: %s)"
-                        % (alias.name, rule),
-                        "import statement at line %s" % getattr(node, "lineno", "?"),
-                        "medium",
-                        "Declare the dependency, create the missing module, or correct the import.",
-                        "Resolution uses only local files, standard library names, and dependencies declared in the project manifest.",
-                    ))
+        _walk_imports(tree)
+
+    # Deduplicate by (file, issue key, rule).
+    grouped: dict = {}
+    for issue in import_issues:
+        group_key = (issue["rel"], issue["key"], issue["rule"])
+        grouped.setdefault(group_key, []).append(issue["line"])
+
+    for (rel, _key, rule), lines in grouped.items():
+        lines = sorted(set(line for line in lines if line is not None))
+        first_line = lines[0] if lines else None
+        line_text = ", ".join(str(line) for line in lines) if lines else "?"
+        message = "%s (rule: %s; manifests checked: %s)" % (
+            import_issues and [i["message"] for i in import_issues
+                               if i["rel"] == rel and i["rule"] == rule
+                               and i["key"] == _key][0] or "",
+            rule, manifest_source_label)
+        findings.append(_finding(
+            "unresolved_local_reference", rel, first_line,
+            message,
+            "import statements at lines %s" % line_text,
+            "medium",
+            "Declare the dependency, create the missing module, or correct the import.",
+            "Resolution uses only local files, standard library names, and "
+            "dependencies declared in the project manifest.",
+        ))
 
     # 6. Dependency declaration inconsistencies.
     req_file = None

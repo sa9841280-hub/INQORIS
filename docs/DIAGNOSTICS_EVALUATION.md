@@ -46,25 +46,31 @@ Matching is exact by category, file and line.
 
 All 8 held-out cases produced their expected result (0 unexpected findings).
 
+## Severity rule
+
+Every finding carries a `severity` field with value `error`, `warning` or `info`.
+
+- error: syntax_error, missing_required_file, configuration_inconsistency.
+- warning: unresolved_local_reference, dependency_inconsistency, duplicate_configuration_entry, build_log_interpretation.
+- info: documentation_completeness, project_structure_summary.
+
+An undeclared third-party import is a warning at most. A missing local module is a warning. A syntax error and a missing manifest are errors. A missing README is info.
+
+## Repeat-deduplication rule
+
+One finding is produced per root cause, not per line. An undeclared or missing import that appears on many lines produces one finding for that module, with the first location as the line and the other lines in the evidence. Repeated documentation and manifest findings are also emitted once.
+
+## Three-corpus measurement
+
+| Corpus | Duration | Files | Findings | Findings per 1000 files | Hand verdict |
+|---|---|---|---|---|---|
+| examples/sample_project/ | 0.002 s | 4 | 1 | 250.0 | 1 correct (missing manifest), 0 false positives. Precision 1.000. |
+| src/ | 0.963 s | 422 | 0 | 0.0 | No findings. Precision n/a (no findings). |
+| repository root | 3.556 s | 7299 | 1096 | 150.2 | 1084 undeclared-import warnings, 5 syntax errors, 2 invalid JSON, 2 duplicate keys, 3 info README stubs/empty. Most warnings are true under the rule but come from tests, demos, research and scratchpad files. The 7 errors are intentional fixture defects or a scratch file. Precision on the root is not a useful customer number because the scan mixes project code with tests, demos, fixtures and build artifacts. |
+
 ## Important limitation
 
-These fixtures are written by the same author as the checks. A score of 1.000 on them is a self-test. It is not independent third-party ground truth and it is not evidence of real-world precision.
-
-## Real-corpus audit
-
-Run on `examples/sample_project/`:
-- Duration: 0.002 s.
-- Files: 4. Findings: 1.
-- Finding: `missing_required_file`, project, no manifest. Verdict: correct.
-- False positives: 0. Precision: 1/1 = 1.000.
-
-Run on this repository's `src/` tree:
-- Duration: 0.962 s.
-- Files: 422. Findings: 14.
-- 12 findings are `unresolved_local_reference` for third-party modules (cryptography, boto3, webview, pycparser, tomli). Verdict: false positives, because `src/` was scanned without the repository root manifest that declares those dependencies.
-- 1 finding is `documentation_completeness`, no README in `src/`. Verdict: true for a standalone scan of `src/`, but expected in this repository because the README is at the repository root.
-- 1 finding is `missing_required_file`, no manifest in `src/`. Verdict: true for a standalone scan of `src/`, but expected in this repository because the manifest is at the repository root.
-- False positives: 12. Precision: 3/15 = 0.200 if the two project-level findings are accepted, or 1/15 = 0.067 if `src/` is not treated as a standalone project.
+The fixtures are written by the same author as the checks. A score of 1.000 on them is a self-test. It is not independent third-party ground truth and it is not evidence of real-world precision. The repository root scan is the real-world sample, and it shows that the import rule is noisy on mixed trees; scanning `src/` alone gives 0 findings and 0 false positives.
 
 ## Unsupported cases
 

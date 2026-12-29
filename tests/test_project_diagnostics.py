@@ -48,6 +48,19 @@ class TestProjectDiagnostics(unittest.TestCase):
             result = analyze_project(root)
             self.assertEqual(result["summary"]["findings"], 0)
 
+    def test_repeated_missing_import_one_finding(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "a.py"), "w", encoding="utf-8") as handle:
+                handle.write("import missing_mod\nimport missing_mod\nimport missing_mod\n")
+            with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as handle:
+                handle.write("# x\n")
+            with open(os.path.join(root, "pyproject.toml"), "w", encoding="utf-8") as handle:
+                handle.write('[project]\nname = "x"\ndependencies = []\n')
+            result = analyze_project(root)
+            findings = [f for f in result["findings"]
+                        if f["category"] == "unresolved_local_reference"]
+            self.assertEqual(len(findings), 1)
+
     def test_undeclared_import_flagged(self):
         with tempfile.TemporaryDirectory() as root:
             with open(os.path.join(root, "a.py"), "w", encoding="utf-8") as handle:

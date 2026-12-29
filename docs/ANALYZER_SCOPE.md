@@ -48,3 +48,17 @@ The finding message states which rule fired. The check does not use the installe
 - configuration_inconsistency: only syntax is checked.
 - build_log_interpretation: keyword matching only; false positives are possible.
 - project_structure_summary: counts only; no quality judgement.
+
+## Severity rule
+
+Every finding carries a `severity` field with value `error`, `warning` or `info`.
+
+- error: syntax_error, missing_required_file, configuration_inconsistency.
+- warning: unresolved_local_reference, dependency_inconsistency, duplicate_configuration_entry, build_log_interpretation.
+- info: documentation_completeness, project_structure_summary.
+
+An undeclared third-party import is a warning at most. A missing local module is a warning. A syntax error and a missing manifest are errors. A missing README is info.
+
+## Repeat-deduplication rule
+
+One finding is produced per root cause, not per line. An undeclared or missing import that appears on many lines produces one finding for that module, with the first location as the line and the other lines in the evidence. Repeated documentation and manifest findings are also emitted once.
