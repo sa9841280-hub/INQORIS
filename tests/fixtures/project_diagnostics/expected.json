@@ -1,69 +1,152 @@
 {
   "positive": {
-    "syntax_error": [
-      {
-        "category": "syntax_error",
-        "file": "bad.py"
-      }
-    ],
-    "missing_readme": [
-      {
-        "category": "documentation_completeness",
-        "file": "project"
-      }
-    ],
-    "unresolved_ref": [
-      {
-        "category": "unresolved_local_reference",
-        "file": "a.py"
-      }
-    ],
-    "duplicate_config": [
-      {
-        "category": "duplicate_configuration_entry",
-        "file": "config.json"
-      }
-    ],
-    "dep_mismatch": [
-      {
-        "category": "dependency_inconsistency",
-        "file": "requirements.txt"
-      }
-    ],
     "bad_json": [
       {
         "category": "configuration_inconsistency",
-        "file": "config.json"
+        "file": "config.json",
+        "line": 1
       }
     ],
     "build_log": [
       {
         "category": "build_log_interpretation",
-        "file": "build.log"
+        "file": "build.log",
+        "line": 2
+      }
+    ],
+    "build_log_two": [
+      {
+        "category": "build_log_interpretation",
+        "file": "build.log",
+        "line": 2
+      }
+    ],
+    "config_multi": [
+      {
+        "category": "configuration_inconsistency",
+        "file": "bad.json",
+        "line": 1
+      },
+      {
+        "category": "duplicate_configuration_entry",
+        "file": "dup.json",
+        "line": null
+      }
+    ],
+    "dep_mismatch": [
+      {
+        "category": "dependency_inconsistency",
+        "file": "requirements.txt",
+        "line": null
+      }
+    ],
+    "duplicate_config": [
+      {
+        "category": "duplicate_configuration_entry",
+        "file": "config.json",
+        "line": null
       }
     ],
     "empty_readme": [
       {
         "category": "documentation_completeness",
-        "file": "README.md"
+        "file": "README.md",
+        "line": 1
       }
     ],
     "missing_manifest": [
       {
         "category": "missing_required_file",
-        "file": "project"
+        "file": "project",
+        "line": null
+      }
+    ],
+    "missing_readme": [
+      {
+        "category": "documentation_completeness",
+        "file": "project",
+        "line": null
+      }
+    ],
+    "multi_defect": [
+      {
+        "category": "syntax_error",
+        "file": "bad.py",
+        "line": 1
+      },
+      {
+        "category": "missing_required_file",
+        "file": "project",
+        "line": null
+      }
+    ],
+    "nested_src": [
+      {
+        "category": "missing_required_file",
+        "file": "project",
+        "line": null
+      },
+      {
+        "category": "syntax_error",
+        "file": "src/pkg/mod.py",
+        "line": 1
+      }
+    ],
+    "readme_stub": [
+      {
+        "category": "documentation_completeness",
+        "file": "README.md",
+        "line": 1
+      }
+    ],
+    "syntax_error": [
+      {
+        "category": "syntax_error",
+        "file": "bad.py",
+        "line": 1
+      }
+    ],
+    "unresolved_multi": [
+      {
+        "category": "unresolved_local_reference",
+        "file": "a.py",
+        "line": 1
+      },
+      {
+        "category": "unresolved_local_reference",
+        "file": "a.py",
+        "line": 2
+      }
+    ],
+    "unresolved_ref": [
+      {
+        "category": "unresolved_local_reference",
+        "file": "a.py",
+        "line": 1
       }
     ]
   },
   "clean": {
-    "basic": []
+    "basic": [],
+    "data_only": [],
+    "declared_not_installed": [],
+    "nested_readme": [],
+    "src_layout": [],
+    "unusual_imports": []
   },
   "held_out": {
+    "agree_manifests": [],
     "case1": [
       {
         "category": "syntax_error",
-        "file": "bad.py"
+        "file": "bad.py",
+        "line": 1
       }
-    ]
+    ],
+    "empty_log": [],
+    "eval_comment": [],
+    "import_string": [],
+    "readme_title_only": [],
+    "valid_relative": []
   }
 }

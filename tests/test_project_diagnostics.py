@@ -37,6 +37,30 @@ class TestProjectDiagnostics(unittest.TestCase):
             result = analyze_project(root)
             self.assertEqual(result["summary"]["findings"], 0)
 
+    def test_declared_dependency_not_installed_no_finding(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "a.py"), "w", encoding="utf-8") as handle:
+                handle.write("import requests\n\ndef a():\n    return 1\n")
+            with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as handle:
+                handle.write("# x\n")
+            with open(os.path.join(root, "requirements.txt"), "w", encoding="utf-8") as handle:
+                handle.write("requests==2.0\n")
+            result = analyze_project(root)
+            self.assertEqual(result["summary"]["findings"], 0)
+
+    def test_undeclared_import_flagged(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "a.py"), "w", encoding="utf-8") as handle:
+                handle.write("import totally_unknown_pkg\n")
+            with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as handle:
+                handle.write("# x\n")
+            with open(os.path.join(root, "pyproject.toml"), "w", encoding="utf-8") as handle:
+                handle.write('[project]\nname = "x"\ndependencies = []\n')
+            result = analyze_project(root)
+            cats = [f["category"] for f in result["findings"]]
+            self.assertIn("unresolved_local_reference", cats)
+            self.assertTrue(any("rule:" in f["message"] for f in result["findings"]))
+
     def test_operations_registered(self):
         names = operations.names()
         self.assertIn("project.structure.summary", names)

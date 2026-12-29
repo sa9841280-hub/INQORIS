@@ -23,13 +23,18 @@ UNSUPPORTED = [
 ]
 
 
+def _fmt_metric(num, den):
+    if den == 0:
+        return "n/a"
+    return "%.3f" % (num / den)
+
+
 def evaluate(fixture_root):
     expected_path = os.path.join(fixture_root, "expected.json")
     with open(expected_path, "r", encoding="utf-8") as handle:
         expected_all = json.load(handle)
 
     start = time.perf_counter()
-    # Per-category accumulators.
     stats = {c: {"expected": 0, "actual": 0, "tp": 0, "fp": 0, "fn": 0}
              for c in SUPPORTED_CATEGORIES}
     overall = {"expected": 0, "actual": 0, "tp": 0, "fp": 0, "fn": 0}
@@ -48,39 +53,53 @@ def evaluate(fixture_root):
             if os.path.isfile(os.path.join(proj_dir, "build.log")):
                 log_path = "build.log"
             result = analyze_project(proj_dir, log_path=log_path)
-            actual = [{"category": f["category"], "file": f["file"]}
-                      for f in result["findings"]]
+            actual = [{"category": f["category"], "file": f["file"],
+                       "line": f["line"]} for f in result["findings"]]
 
-            # Match expected to actual by (category, file).
+            # Exact match by category, file and line.
             matched_actual = set()
             tp = 0
             for exp in expected:
                 for i, act in enumerate(actual):
                     if i in matched_actual:
                         continue
-                    if act["category"] == exp["category"] and act["file"] == exp["file"]:
+                    if (act["category"] == exp["category"]
+                            and act["file"] == exp["file"]
+                            and act["line"] == exp.get("line")):
                         matched_actual.add(i)
                         tp += 1
                         break
             fp = len(actual) - tp
             fn = len(expected) - tp
 
-            fixture_rows.append((group, name, len(expected), len(actual), fp, fn))
-            for exp in expected:
-                if exp["category"] in stats:
-                    stats[exp["category"]]["expected"] += 1
-            for act in actual:
-                if act["category"] in stats:
-                    stats[act["category"]]["actual"] += 1
-            # distribute tp/fp/fn per category approximately by category of findings
+            fixture_rows.append((group, name, len(expected), len(actual),
+                                fp, fn))
+            for item in expected:
+                cat = item["category"]
+                if cat in stats:
+                    stats[cat]["expected"] += 1
+            for item in actual:
+                cat = item["category"]
+                if cat in stats:
+                    stats[cat]["actual"] += 1
+            # Per-category tp/fp/fn by exact key.
             for cat in SUPPORTED_CATEGORIES:
-                exp_cat = sum(1 for e in expected if e["category"] == cat)
-                act_cat = sum(1 for a in actual if a["category"] == cat)
-                tp_cat = min(exp_cat, act_cat)
-                # adjust tp_cat to not exceed overall tp? Keep simple counts.
-                stats[cat]["tp"] += tp_cat
-                stats[cat]["fp"] += max(0, act_cat - tp_cat)
-                stats[cat]["fn"] += max(0, exp_cat - tp_cat)
+                exp_cat = [e for e in expected if e["category"] == cat]
+                act_cat = [a for a in actual if a["category"] == cat]
+                matched = 0
+                used = set()
+                for e in exp_cat:
+                    for j, a in enumerate(act_cat):
+                        if j in used:
+                            continue
+                        if (a["file"] == e["file"]
+                                and a["line"] == e.get("line")):
+                            used.add(j)
+                            matched += 1
+                            break
+                stats[cat]["tp"] += matched
+                stats[cat]["fp"] += len(act_cat) - matched
+                stats[cat]["fn"] += len(exp_cat) - matched
 
             overall["expected"] += len(expected)
             overall["actual"] += len(actual)
@@ -89,11 +108,6 @@ def evaluate(fixture_root):
             overall["fn"] += fn
 
     duration = time.perf_counter() - start
-
-    def pr(x, y):
-        if x + y == 0:
-            return 1.0
-        return x / (x + y)
 
     print("Project diagnostics evaluation")
     print("=" * 60)
@@ -106,21 +120,21 @@ def evaluate(fixture_root):
               (group, name, exp_n, act_n, fp, fn))
     print()
     print("Per-category metrics:")
-    header = "%-32s %8s %8s %8s %8s %8s %8s" % (
-        "category", "expected", "actual", "tp", "fp", "fn", "precision/recall")
-    print(header)
+    print("%-32s %8s %8s %8s %8s %8s %10s %10s" % (
+        "category", "expected", "actual", "tp", "fp", "fn", "precision",
+        "recall"))
     for cat in SUPPORTED_CATEGORIES:
         s = stats[cat]
-        prec = pr(s["tp"], s["fp"])
-        rec = pr(s["tp"], s["fn"])
-        print("%-32s %8d %8d %8d %8d %8d   %.2f / %.2f" % (
+        prec = _fmt_metric(s["tp"], s["tp"] + s["fp"])
+        rec = _fmt_metric(s["tp"], s["tp"] + s["fn"])
+        print("%-32s %8d %8d %8d %8d %8d %10s %10s" % (
             cat, s["expected"], s["actual"], s["tp"], s["fp"], s["fn"],
             prec, rec))
     print()
-    prec_o = pr(overall["tp"], overall["fp"])
-    rec_o = pr(overall["tp"], overall["fn"])
+    prec_o = _fmt_metric(overall["tp"], overall["tp"] + overall["fp"])
+    rec_o = _fmt_metric(overall["tp"], overall["tp"] + overall["fn"])
     print("Overall: expected=%d actual=%d tp=%d fp=%d fn=%d "
-          "precision=%.3f recall=%.3f" % (
+          "precision=%s recall=%s" % (
               overall["expected"], overall["actual"], overall["tp"],
               overall["fp"], overall["fn"], prec_o, rec_o))
     print()
