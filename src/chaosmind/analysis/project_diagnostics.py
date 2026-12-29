@@ -1,0 +1,571 @@
+"""Non-invasive software-quality diagnostics for a local project.
+
+This module never executes or imports project code. It parses files, reads
+configuration and logs, and reports findings with evidence. It does not scan
+for security vulnerabilities or run any project command.
+"""
+
+from __future__ import annotations
+
+import ast
+import configparser
+import hashlib
+import importlib.util
+import json
+import os
+import sys
+from typing import Any, Dict, List, Optional, Tuple
+
+SUPPORTED_CATEGORIES = [
+    "syntax_error",
+    "missing_required_file",
+    "documentation_completeness",
+    "unresolved_local_reference",
+    "dependency_inconsistency",
+    "duplicate_configuration_entry",
+    "configuration_inconsistency",
+    "build_log_interpretation",
+    "project_structure_summary",
+]
+
+
+def _rel(root: str, path: str) -> str:
+    return os.path.relpath(path, root).replace(os.sep, "/")
+
+
+def _finding(category, file, line, message, evidence, confidence,
+            remediation, limitation):
+    raw = "%s|%s|%s|%s" % (category, file, line, message)
+    return {
+        "id": "diag-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12],
+        "category": category,
+        "file": file,
+        "line": line,
+        "message": message,
+        "evidence": evidence,
+        "confidence": confidence,
+        "remediation": remediation,
+        "limitation": limitation,
+    }
+
+
+def analyze_project(root: str, files: Optional[List[str]] = None,
+                    log_text: Optional[str] = None,
+                    log_path: Optional[str] = None) -> Dict[str, Any]:
+    root = os.path.realpath(os.path.abspath(root))
+    if not os.path.isdir(root):
+        raise ValueError("project root does not exist: %s" % root)
+
+    if files is None:
+        discovered = []
+        for dirpath, _dirs, filenames in os.walk(root):
+            for name in filenames:
+                discovered.append(os.path.join(dirpath, name))
+        discovered.sort()
+        files = [_rel(root, p) for p in discovered]
+    else:
+        files = [str(item).replace("\\", "/") for item in files]
+
+    host_files = []
+    for rel in files:
+        host = os.path.join(root, *rel.split("/"))
+        if os.path.isfile(host):
+            host_files.append((rel, host))
+
+    findings: List[Dict[str, Any]] = []
+
+    # 1. Syntax and parsing errors (Python files only, parse only).
+    py_files = [(rel, host) for rel, host in host_files if rel.endswith(".py")]
+    for rel, host in py_files:
+        try:
+            with open(host, "r", encoding="utf-8") as handle:
+                source = handle.read()
+        except (OSError, UnicodeError) as exc:
+            findings.append(_finding(
+                "syntax_error", rel, None,
+                "Could not read Python file: %s" % exc,
+                str(exc), "low",
+                "Check file encoding and permissions.",
+                "Only UTF-8 text files are parsed.",
+            ))
+            continue
+        try:
+            ast.parse(source, filename=rel)
+        except SyntaxError as exc:
+            findings.append(_finding(
+                "syntax_error", rel, exc.lineno,
+                "Python syntax error: %s" % (exc.msg or "invalid syntax"),
+                (exc.text or "").strip() or "<no source line>",
+                "high",
+                "Fix the syntax error before running or importing this file.",
+                "Only syntax is checked; no execution or import is performed.",
+            ))
+
+    # 2. Project structure summary (informational, not a finding).
+    by_ext: Dict[str, int] = {}
+    for rel, _host in host_files:
+        ext = os.path.splitext(rel)[1].lower() or "(no extension)"
+        by_ext[ext] = by_ext.get(ext, 0) + 1
+    top_level = sorted({rel.split("/")[0] for rel in files if "/" not in rel})
+    dir_count = len({os.path.dirname(rel) for rel in files if "/" in rel})
+
+    # 3. Documentation completeness.
+    readme_candidates = [f for f in files if os.path.basename(f).lower()
+                        .startswith("readme")]
+    if not readme_candidates:
+        findings.append(_finding(
+            "documentation_completeness", "project", None,
+            "No README file found in the project root.",
+            "Expected one of README.md, README.rst, README.txt.",
+            "medium",
+            "Add a README describing the project and how to run it.",
+            "Only presence is checked; content quality is not assessed.",
+        ))
+    else:
+        for rel, host in host_files:
+            if os.path.basename(rel).lower().startswith("readme"):
+                try:
+                    with open(host, "r", encoding="utf-8") as handle:
+                        content = handle.read().strip()
+                except (OSError, UnicodeError):
+                    content = ""
+                if not content:
+                    findings.append(_finding(
+                        "documentation_completeness", rel, 1,
+                        "README file is empty.",
+                        "File size 0 bytes of meaningful content.",
+                        "medium",
+                        "Add project documentation to the README.",
+                        "Only emptiness is checked; completeness is not assessed.",
+                    ))
+
+    # 4. Missing required project files (manifest).
+    manifest_names = {"pyproject.toml", "setup.py", "setup.cfg",
+                      "requirements.txt", "Pipfile", "poetry.lock"}
+    manifests = [f for f in files if os.path.basename(f) in manifest_names]
+    if py_files and not manifests:
+        findings.append(_finding(
+            "missing_required_file", "project", None,
+            "No dependency or project manifest found.",
+            "Expected one of: " + ", ".join(sorted(manifest_names)) + ".",
+            "high",
+            "Add a project manifest (for example pyproject.toml) declaring "
+            "dependencies and metadata.",
+            "Required-file set is a small fixed list; other valid layouts may "
+            "be flagged.",
+        ))
+
+    # 5. Unresolved local project references (Python imports).
+    top_level_modules = set()
+    for rel, _host in host_files:
+        if rel.endswith(".py"):
+            top_level_modules.add(rel.split("/")[0].replace(".py", ""))
+        # packages
+        if "/" in rel:
+            top_level_modules.add(rel.split("/")[0])
+    for rel, host in py_files:
+        try:
+            with open(host, "r", encoding="utf-8") as handle:
+                source = handle.read()
+            tree = ast.parse(source, filename=rel)
+        except (SyntaxError, OSError, UnicodeError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if node.level and node.level > 0:
+                    # relative import
+                    parts = rel.split("/")
+                    package_dir = parts[:-1]
+                    # go up 'level' directories
+                    base_parts = package_dir[:len(package_dir) - (node.level - 1)] \
+                        if node.level - 1 <= len(package_dir) else []
+                    module_name = node.module or ""
+                    target_rel = "/".join(base_parts + ([module_name.replace(".", "/")] if module_name else []))
+                    if not target_rel:
+                        target_rel = "/".join(base_parts)
+                    # check module file or package
+                    candidates = [
+                        target_rel + ".py",
+                        target_rel + "/__init__.py",
+                    ]
+                    if not any(c in files for c in candidates if target_rel):
+                        findings.append(_finding(
+                            "unresolved_local_reference", rel, getattr(node, "lineno", None),
+                            "Relative import target not found: %s" % (node.module or "."),
+                            "import statement at line %s" % getattr(node, "lineno", "?"),
+                            "medium",
+                            "Create the missing module or correct the relative import.",
+                            "Only local relative imports are checked; third-party "
+                            "packages are not resolved.",
+                        ))
+                else:
+                    module_name = node.module or ""
+                    if not module_name:
+                        continue
+                    top = module_name.split(".")[0]
+                    mod_path = module_name.replace(".", "/")
+                    candidates = [mod_path + ".py", mod_path + "/__init__.py"]
+                    if any(c in files for c in candidates):
+                        continue
+                    if top in getattr(sys, "stdlib_module_names", set()):
+                        continue
+                    try:
+                        if importlib.util.find_spec(top) is not None:
+                            continue
+                    except Exception:
+                        pass
+                    # Flag if it looks local (top-level module present) or
+                    # not an installed/stdlib module.
+                    if top in top_level_modules or importlib.util.find_spec(top) is None:
+                        findings.append(_finding(
+                            "unresolved_local_reference", rel,
+                            getattr(node, "lineno", None),
+                            "Imported module not found locally or as an installed package: %s"
+                            % module_name,
+                            "import statement at line %s" % getattr(node, "lineno", "?"),
+                            "medium",
+                            "Create the missing module, install the dependency, or correct the import.",
+                            "Uses sys.stdlib_module_names and importlib.util.find_spec; "
+                            "some namespace packages may not be detected.",
+                        ))
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    # Resolve local or installed modules; flag only when no
+                    # local file and no installed/stdlib module is found.
+                    local_candidates = [top + ".py", top + "/__init__.py"]
+                    if any(c in files for c in local_candidates):
+                        continue
+                    if top in getattr(sys, "stdlib_module_names", set()):
+                        continue
+                    try:
+                        if importlib.util.find_spec(top) is not None:
+                            continue
+                    except Exception:
+                        pass
+                    findings.append(_finding(
+                        "unresolved_local_reference", rel,
+                        getattr(node, "lineno", None),
+                        "Imported module not found locally or as an installed package: %s"
+                        % alias.name,
+                        "import statement at line %s" % getattr(node, "lineno", "?"),
+                        "medium",
+                        "Create the missing module, install the dependency, or correct the import.",
+                        "Uses sys.stdlib_module_names and importlib.util.find_spec; "
+                        "some namespace packages may not be detected.",
+                    ))
+
+    # 6. Dependency declaration inconsistencies.
+    req_file = None
+    for rel, host in host_files:
+        if os.path.basename(rel) == "requirements.txt":
+            req_file = (rel, host)
+            break
+    req_packages: List[str] = []
+    if req_file:
+        rel, host = req_file
+        try:
+            with open(host, "r", encoding="utf-8") as handle:
+                for lineno, raw_line in enumerate(handle, 1):
+                    line = raw_line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    # duplicate detection within requirements.txt
+                    name = line.split("==")[0].split(">=")[0].split("<=")[0] \
+                        .split("~=")[0].split("!=")[0].split(";")[0].strip() \
+                        .lower().replace("_", "-")
+                    if name:
+                        req_packages.append(name)
+        except (OSError, UnicodeError):
+            pass
+        # duplicate entries
+        seen = set()
+        dupes = set()
+        for name in req_packages:
+            if name in seen:
+                dupes.add(name)
+            seen.add(name)
+        for name in sorted(dupes):
+            findings.append(_finding(
+                "dependency_inconsistency", rel, None,
+                "Duplicate dependency declaration: %s" % name,
+                "Package appears more than once in requirements.txt.",
+                "high",
+                "Remove the duplicate dependency line.",
+                "Only exact normalized package names are compared.",
+            ))
+
+    # pyproject dependencies
+    pyproject_file = None
+    for rel, host in host_files:
+        if os.path.basename(rel) == "pyproject.toml":
+            pyproject_file = (rel, host)
+            break
+    pyproject_packages: List[str] = []
+    if pyproject_file:
+        rel, host = pyproject_file
+        try:
+            import tomllib
+            with open(host, "rb") as handle:
+                data = tomllib.load(handle)
+            deps = data.get("project", {}).get("dependencies", []) or []
+            for dep in deps:
+                name = str(dep).split("==")[0].split(">=")[0].split("<=")[0] \
+                    .split("~=")[0].split("!=")[0].split(";")[0].strip() \
+                    .lower().replace("_", "-")
+                if name:
+                    pyproject_packages.append(name)
+            # duplicate detection
+            seen = set()
+            dupes = set()
+            for name in pyproject_packages:
+                if name in seen:
+                    dupes.add(name)
+                seen.add(name)
+            for name in sorted(dupes):
+                findings.append(_finding(
+                    "dependency_inconsistency", rel, None,
+                    "Duplicate dependency declaration: %s" % name,
+                    "Package appears more than once in pyproject.toml.",
+                    "high",
+                    "Remove the duplicate dependency entry.",
+                    "Only exact normalized package names are compared.",
+                ))
+        except Exception as exc:
+            findings.append(_finding(
+                "configuration_inconsistency", rel, None,
+                "Could not parse pyproject.toml: %s" % exc,
+                str(exc), "high",
+                "Fix the TOML syntax.",
+                "Uses the standard library tomllib; older Python may lack it.",
+            ))
+    # cross-file dependency inconsistency
+    if req_file and pyproject_file and req_packages and pyproject_packages:
+        req_set = set(req_packages)
+        py_set = set(pyproject_packages)
+        if req_set != py_set:
+            only_req = sorted(req_set - py_set)
+            only_py = sorted(py_set - req_set)
+            findings.append(_finding(
+                "dependency_inconsistency", req_file[0], None,
+                "Dependency sets differ between requirements.txt and pyproject.toml.",
+                "Only in requirements.txt: %s; only in pyproject.toml: %s"
+                % (", ".join(only_req) or "(none)",
+                   ", ".join(only_py) or "(none)"),
+                "medium",
+                "Align the two dependency lists.",
+                "Compares normalized package names only, not versions.",
+            ))
+
+    # 7. Duplicate configuration entries and config inconsistencies.
+    for rel, host in host_files:
+        base = os.path.basename(rel).lower()
+        if base.endswith(".json"):
+            try:
+                with open(host, "r", encoding="utf-8") as handle:
+                    raw = handle.read()
+                # detect duplicate keys
+                dup_keys = []
+
+                def _hook(pairs):
+                    seen_keys = set()
+                    for key, _value in pairs:
+                        if key in seen_keys:
+                            dup_keys.append(key)
+                        seen_keys.add(key)
+                    return dict(pairs)
+                try:
+                    json.loads(raw, object_pairs_hook=_hook)
+                except json.JSONDecodeError as exc:
+                    findings.append(_finding(
+                        "configuration_inconsistency", rel, exc.lineno,
+                        "Invalid JSON: %s" % exc.msg,
+                        (exc.doc or "").splitlines()[exc.lineno - 1]
+                        if exc.lineno and exc.doc else str(exc),
+                        "high",
+                        "Fix the JSON syntax.",
+                        "Only JSON syntax is checked.",
+                    ))
+                    continue
+                for key in sorted(set(dup_keys)):
+                    findings.append(_finding(
+                        "duplicate_configuration_entry", rel, None,
+                        "Duplicate JSON key: %s" % key,
+                        "Key appears more than once in the object.",
+                        "high",
+                        "Remove the duplicate key.",
+                        "Nested duplicate keys are reported by key name only.",
+                    ))
+            except (OSError, UnicodeError) as exc:
+                findings.append(_finding(
+                    "configuration_inconsistency", rel, None,
+                    "Could not read configuration file: %s" % exc,
+                    str(exc), "low",
+                    "Check file encoding and permissions.",
+                    "Only UTF-8 text files are parsed.",
+                ))
+        elif base.endswith((".ini", ".cfg")):
+            try:
+                with open(host, "r", encoding="utf-8") as handle:
+                    raw_lines = handle.readlines()
+            except (OSError, UnicodeError) as exc:
+                findings.append(_finding(
+                    "configuration_inconsistency", rel, None,
+                    "Could not read configuration file: %s" % exc,
+                    str(exc), "low",
+                    "Check file encoding and permissions.",
+                    "Only UTF-8 text files are parsed.",
+                ))
+                continue
+            # duplicate key detection by section
+            section = None
+            seen_keys: Dict[str, set] = {}
+            for lineno, raw_line in enumerate(raw_lines, 1):
+                stripped = raw_line.strip()
+                if not stripped or stripped.startswith(("#", ";")):
+                    continue
+                if stripped.startswith("[") and stripped.endswith("]"):
+                    section = stripped
+                    seen_keys.setdefault(section, set())
+                    continue
+                if "=" in stripped:
+                    key = stripped.split("=", 1)[0].strip()
+                    if section is None:
+                        section = "(global)"
+                        seen_keys.setdefault(section, set())
+                    if key in seen_keys.get(section, set()):
+                        findings.append(_finding(
+                            "duplicate_configuration_entry", rel, lineno,
+                            "Duplicate configuration key '%s' in section %s."
+                            % (key, section),
+                            stripped, "high",
+                            "Remove or merge the duplicate entry.",
+                            "Only exact key names within a section are compared.",
+                        ))
+                    seen_keys.setdefault(section, set()).add(key)
+            # configparser parse check
+            parser = configparser.ConfigParser()
+            try:
+                parser.read_string("".join(raw_lines))
+            except configparser.Error as exc:
+                findings.append(_finding(
+                    "configuration_inconsistency", rel, None,
+                    "Invalid INI configuration: %s" % exc,
+                    str(exc), "high",
+                    "Fix the configuration syntax.",
+                    "Uses configparser; some advanced syntax may differ.",
+                ))
+        elif base.endswith(".toml"):
+            try:
+                import tomllib
+                with open(host, "rb") as handle:
+                    tomllib.load(handle)
+            except Exception as exc:
+                findings.append(_finding(
+                    "configuration_inconsistency", rel, None,
+                    "Invalid TOML: %s" % exc,
+                    str(exc), "high",
+                    "Fix the TOML syntax.",
+                    "Uses the standard library tomllib.",
+                ))
+        elif base.endswith(".env"):
+            try:
+                with open(host, "r", encoding="utf-8") as handle:
+                    raw_lines = handle.readlines()
+            except (OSError, UnicodeError) as exc:
+                continue
+            seen_keys = set()
+            for lineno, raw_line in enumerate(raw_lines, 1):
+                stripped = raw_line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                if "=" in stripped:
+                    key = stripped.split("=", 1)[0].strip()
+                    if key in seen_keys:
+                        findings.append(_finding(
+                            "duplicate_configuration_entry", rel, lineno,
+                            "Duplicate environment variable: %s" % key,
+                            stripped, "high",
+                            "Remove the duplicate variable.",
+                            "Only exact key names are compared.",
+                        ))
+                    seen_keys.add(key)
+
+    # 8. Build and test log interpretation.
+    text = log_text
+    if text is None and log_path:
+        host_log = log_path
+        if not os.path.isabs(host_log):
+            host_log = os.path.join(root, *host_log.split("/"))
+        if os.path.isfile(host_log):
+            try:
+                with open(host_log, "r", encoding="utf-8", errors="replace") as handle:
+                    text = handle.read()
+                log_rel = _rel(root, host_log) if os.path.commonpath(
+                    [root, os.path.realpath(host_log)]) == root else host_log
+            except OSError:
+                text = None
+                log_rel = log_path
+        else:
+            log_rel = log_path
+    else:
+        log_rel = log_path or "supplied log"
+    if text:
+        issue_lines = []
+        for lineno, raw_line in enumerate(text.splitlines(), 1):
+            lowered = raw_line.lower()
+            if any(token in lowered for token in (
+                    "error", "fail", "traceback", "assertionerror",
+                    "modulenotfounderror", "exception")):
+                issue_lines.append((lineno, raw_line.strip()))
+        if issue_lines:
+            sample = "; ".join(line for _, line in issue_lines[:5])
+            findings.append(_finding(
+                "build_log_interpretation", log_rel, issue_lines[0][0],
+                "Build or test log contains %d issue line(s)." % len(issue_lines),
+                sample, "medium",
+                "Open the log and fix the reported failures.",
+                "Only keyword matching is used; false positives are possible.",
+            ))
+
+    # Sort findings by file, line, category.
+    findings.sort(key=lambda f: (f["file"] or "", f["line"] or 0, f["category"]))
+
+    return {
+        "summary": {
+            "files_analyzed": len(host_files),
+            "findings": len(findings),
+            "by_category": {
+                cat: sum(1 for f in findings if f["category"] == cat)
+                for cat in SUPPORTED_CATEGORIES
+            },
+            "structure": {
+                "total_files": len(host_files),
+                "by_extension": by_ext,
+                "top_level_entries": top_level,
+                "directory_count": dir_count,
+            },
+            "documentation": {
+                "readme_files": readme_candidates,
+            },
+            "dependencies": {
+                "manifests": manifests,
+                "requirements_packages": req_packages if req_file else [],
+                "pyproject_packages": pyproject_packages if pyproject_file else [],
+            },
+            "analysis": "project_diagnostics",
+        },
+        "findings": findings,
+        "provenance": {
+            "root": root,
+            "files": [
+                {"path": rel, "bytes": os.path.getsize(host)}
+                for rel, host in host_files
+            ],
+        },
+        "limits": {
+            "max_findings": None,
+            "skipped": [],
+        },
+        "generated_at": None,
+    }

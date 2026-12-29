@@ -1,0 +1,69 @@
+{
+  "positive": {
+    "syntax_error": [
+      {
+        "category": "syntax_error",
+        "file": "bad.py"
+      }
+    ],
+    "missing_readme": [
+      {
+        "category": "documentation_completeness",
+        "file": "project"
+      }
+    ],
+    "unresolved_ref": [
+      {
+        "category": "unresolved_local_reference",
+        "file": "a.py"
+      }
+    ],
+    "duplicate_config": [
+      {
+        "category": "duplicate_configuration_entry",
+        "file": "config.json"
+      }
+    ],
+    "dep_mismatch": [
+      {
+        "category": "dependency_inconsistency",
+        "file": "requirements.txt"
+      }
+    ],
+    "bad_json": [
+      {
+        "category": "configuration_inconsistency",
+        "file": "config.json"
+      }
+    ],
+    "build_log": [
+      {
+        "category": "build_log_interpretation",
+        "file": "build.log"
+      }
+    ],
+    "empty_readme": [
+      {
+        "category": "documentation_completeness",
+        "file": "README.md"
+      }
+    ],
+    "missing_manifest": [
+      {
+        "category": "missing_required_file",
+        "file": "project"
+      }
+    ]
+  },
+  "clean": {
+    "basic": []
+  },
+  "held_out": {
+    "case1": [
+      {
+        "category": "syntax_error",
+        "file": "bad.py"
+      }
+    ]
+  }
+}

@@ -369,3 +369,150 @@ def list_execution_steps(db: Any, execution_id: str) -> List[Dict[str, Any]]:
         "started_at": row["started_at"],
         "finished_at": row["finished_at"],
     } for row in rows]
+
+
+class ProjectDiagnosticsWorkflow(Workflow):
+    name = "workflow.project.diagnostics"
+    allowed_keys = frozenset({"root", "out_dir", "files", "max_findings", "log_file", "title"})
+    steps = [
+        WorkflowStep(
+            "summary", "project.structure.summary", [],
+            lambda request, outputs: {
+                key: request[key]
+                for key in ("root", "files", "log_file")
+                if key in request
+            },
+        ),
+        WorkflowStep(
+            "diagnostics", "project.diagnostics", ["summary"],
+            lambda request, outputs: {
+                key: value for key, value in (
+                    ("root", request.get("root")),
+                    ("files", request.get("files")),
+                    ("max_findings", request.get("max_findings")),
+                    ("log_file", request.get("log_file")),
+                ) if value is not None or key in ("root",)
+            },
+        ),
+        WorkflowStep(
+            "report", "project.diagnostics.report", ["diagnostics"],
+            lambda request, outputs: {
+                key: value for key, value in (
+                    ("diagnostics", outputs.get("diagnostics") or {"summary": {}, "findings": []}),
+                    ("out_dir", request.get("out_dir")),
+                    ("title", request.get("title") if "title" in request else None),
+                ) if value is not None or key == "out_dir"
+            },
+        ),
+    ]
+
+    def preview_outputs(self, request):
+        return {"diagnostics": {"summary": {}, "findings": []}}
+
+    def validate(self, request):
+        if not isinstance(request, dict):
+            return ["request must be an object"]
+        errors = []
+        for key in sorted(request.keys()):
+            if key not in self.allowed_keys:
+                errors.append("unknown request key: %s" % key)
+        root = request.get("root")
+        if "root" not in request or root is None or (isinstance(root, str) and not root.strip()):
+            errors.append("root is required")
+        elif not isinstance(root, str):
+            errors.append("root must be a string")
+        elif not os.path.isabs(root):
+            errors.append("root must be an absolute path")
+        else:
+            from .operations_code_review import _within_allowed_base
+            if not _within_allowed_base(root):
+                errors.append("root is outside the allowed analysis roots")
+        out_dir = request.get("out_dir")
+        if "out_dir" not in request or out_dir is None or (isinstance(out_dir, str) and not out_dir.strip()):
+            errors.append("out_dir is required")
+        elif not isinstance(out_dir, str):
+            errors.append("out_dir must be a string")
+        elif not os.path.isabs(out_dir):
+            errors.append("out_dir must be an absolute path")
+        else:
+            from .operations_code_review import _within_allowed_base
+            if not _within_allowed_base(out_dir):
+                errors.append("out_dir is outside the allowed analysis roots")
+        if "title" in request and not isinstance(request["title"], str):
+            errors.append("title must be a string")
+        return errors
+
+    def run(self, context, request):
+        errors = self.validate(request)
+        if errors:
+            raise ValueError("; ".join(errors))
+        db = context.get("db")
+        execution_id = context.get("execution_id")
+        if db is None or not execution_id:
+            raise ValueError("workflow requires a database and an execution id")
+        # delegate to base Workflow.run by temporarily acting as CodeReviewWorkflow-like
+        rows = _load_step_rows(db, execution_id)
+        preview_outputs = self.preview_outputs(request)
+        step_requests = {}
+        step_errors = {}
+        for step in self.steps:
+            try:
+                step_request = step.build_request(request, preview_outputs)
+            except Exception as exc:
+                step_errors[step.name] = ["could not build step request: %s" % exc]
+                continue
+            step_requests[step.name] = step_request
+            step_errors[step.name] = get_operation(step.operation).validate(step_request)
+        failed_name = next((step.name for step in self.steps if step_errors.get(step.name)), None)
+        if failed_name is not None:
+            self._record_failure_rows(db, execution_id, request, rows, step_requests, step_errors, failed_name)
+            messages = step_errors[failed_name]
+            raise WorkflowRunError("workflow step '%s' failed: %s" % (failed_name, "; ".join(messages)))
+        outputs = {}
+        final_rows = []
+        for index, step in enumerate(self.steps):
+            existing = rows.get(step.name)
+            if existing is not None and existing["status"] == "succeeded":
+                try:
+                    outputs[step.name] = json.loads(existing["output_json"] or "{}")
+                except Exception as exc:
+                    raise WorkflowRunError("workflow step '%s' stored output is not valid JSON: %s" % (step.name, exc)) from exc
+                final_rows.append({"step_name": step.name, "operation": step.operation, "status": "succeeded", "attempt": existing["attempt"]})
+                continue
+            attempt = int(existing["attempt"] if existing is not None else 0) + 1
+            started_at = _now_iso()
+            step_request = {}
+            validation_errors = []
+            try:
+                step_request = step.build_request(request, outputs)
+                validation_errors = get_operation(step.operation).validate(step_request)
+                if validation_errors:
+                    raise ValueError("; ".join(validation_errors))
+                output = get_operation(step.operation).run(context, step_request)
+                if not isinstance(output, dict):
+                    raise ValueError("step returned a non-object result")
+            except (KeyboardInterrupt, SystemExit):
+                raise
+            except Exception as exc:
+                message = "; ".join(validation_errors) if validation_errors else str(exc)
+                _write_step_row(db, execution_id, step, status="failed", attempt=attempt, input_json=_step_request_json(step_request), output_json=None, error=message, started_at=started_at, finished_at=_now_iso())
+                self._skip_after(db, execution_id, rows, index, step.name, message)
+                raise WorkflowRunError("workflow step '%s' failed: %s" % (step.name, message)) from exc
+            finished_at = _now_iso()
+            _write_step_row(db, execution_id, step, status="succeeded", attempt=attempt, input_json=_step_request_json(step_request), output_json=json.dumps(redact_data(output), sort_keys=True, default=str), error=None, started_at=started_at, finished_at=finished_at)
+            outputs[step.name] = output
+            final_rows.append({"step_name": step.name, "operation": step.operation, "status": "succeeded", "attempt": attempt})
+        report_output = outputs.get("report") or {}
+        return {
+            "workflow": self.name,
+            "status": "succeeded",
+            "steps": final_rows,
+            "report_path": report_output.get("report_path"),
+            "report_sha256": report_output.get("sha256"),
+            "summary": report_output.get("summary"),
+            "findings": report_output.get("findings"),
+            "generated_at": report_output.get("generated_at"),
+        }
+
+
+register_workflow(ProjectDiagnosticsWorkflow())

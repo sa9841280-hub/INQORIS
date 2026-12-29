@@ -105,3 +105,20 @@ Exit code: 0.
 - Proven by test: full suite pass.
 - Proven by browser: screenshots, console error count 0, HTTP 500 count 0.
 - Not proven: real-world coverage of the sample project (stated size and limits above).
+
+## Round 130 project diagnostics
+
+Date: 2026-12-29.
+
+Operations available:
+- `project.structure.summary`
+- `project.diagnostics`
+- `project.diagnostics.report`
+- `workflow.project.diagnostics`
+
+Honest result on `examples/sample_project/` (4 files, 5 planted defects):
+- `code.review.static`: 0 findings (planted defects are outside supported scope).
+- `project.diagnostics`: 1 finding: missing required project manifest (no pyproject.toml, setup.py, setup.cfg, requirements.txt, Pipfile, or poetry.lock).
+- The 5 planted defects (hardcoded secret, `shell=True`, `eval`, SQL string interpolation, swallowed exception) are not detected because security vulnerability scanning, shell injection checks, SQL injection semantics, and swallowed-exception semantics are unsupported by design.
+
+Full suite: `Ran 2221 tests in 893.220s`, `OK (skipped=59)`, exit code 0.
