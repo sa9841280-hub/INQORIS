@@ -560,6 +560,8 @@
         panel.classList.remove("hidden");
         var status = $("first-run-status");
         if (status) status.textContent = "No owner account exists yet.";
+        var folder = $("first-run-data-folder");
+        if (folder) folder.textContent = "Data folder: local app data (see INQORIS app data).";
       } else {
         panel.classList.add("hidden");
       }
@@ -571,6 +573,16 @@
     freeChoice.addEventListener("click", function () {
       var status = $("first-run-status");
       if (status) status.textContent = "Free edition selected.";
+    });
+  }
+  var themeSelect = $("first-run-theme");
+  if (themeSelect) {
+    themeSelect.addEventListener("change", function () {
+      var value = themeSelect.value;
+      if (value && value !== "system") {
+        try { localStorage.setItem("inqoris-theme", value); } catch (e) {}
+        document.documentElement.setAttribute("data-theme", value);
+      }
     });
   }
 
@@ -2786,6 +2798,104 @@
   });
 
   $("executions-refresh-btn").addEventListener("click", loadExecutions);
+
+  /* ---------------- Diagnostics ---------------- */
+  function renderDiagnosticsResult(data) {
+    var result = $("diag-result");
+    var findings = $("diag-findings");
+    clear(result);
+    clear(findings);
+    if (!data) { result.classList.add("hidden"); return; }
+    result.classList.remove("hidden");
+    var summary = data.summary || {};
+    result.appendChild(el("p", {text: "Files analyzed: " + (summary.files_analyzed || 0) + ", findings: " + (summary.findings || 0)}));
+    var list = data.findings || [];
+    list.forEach(function (f) {
+      var card = el("div", {cls: "card"});
+      card.appendChild(el("p", {text: (f.severity || "") + " " + (f.category || "") + " " + (f.file || "") + ":" + (f.line || "")}));
+      card.appendChild(el("p", {text: "Evidence: " + (f.evidence || "")}));
+      card.appendChild(el("p", {text: "Confidence: " + (f.confidence || "")}));
+      card.appendChild(el("p", {text: "Remediation: " + (f.remediation || "")}));
+      card.appendChild(el("p", {text: "Limitation: " + (f.limitation || "")}));
+      findings.appendChild(card);
+    });
+    if (list.length === 0) findings.appendChild(el("p", {text: "No findings."}));
+  }
+
+  function runDiagnostics() {
+    var project = (($("diag-project") && $("diag-project").value) || "").trim();
+    var root = (($("diag-root") && $("diag-root").value) || "").trim();
+    var status = $("diag-status");
+    var loading = $("diag-loading");
+    loading.classList.remove("hidden");
+    status.textContent = "Running diagnostics...";
+    var body = {root: root};
+    var url = project ? ("/api/projects/" + encodeURIComponent(project) + "/executions") : null;
+    if (!project) {
+      status.textContent = "Project id is required.";
+      loading.classList.add("hidden");
+      return;
+    }
+    var createdId = null;
+    api(url, {method: "POST", body: {
+      domain: "software_debugging",
+      request: body,
+      operation: "project.diagnostics",
+      idempotency_key: "diag-" + Date.now()
+    }}).then(function (created) {
+      createdId = created.id;
+      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {method: "POST", body: {}});
+    }).then(function () {
+      return api("/api/executions/" + encodeURIComponent(createdId));
+    }).then(function (detail) {
+      loading.classList.add("hidden");
+      status.textContent = "Completed.";
+      renderDiagnosticsResult(detail.output || {});
+    }).catch(function (err) {
+      loading.classList.add("hidden");
+      status.textContent = (err && err.message) ? err.message : "Diagnostics failed.";
+    });
+  }
+
+  function saveDiagnosticsReport() {
+    var project = (($("diag-project") && $("diag-project").value) || "").trim();
+    var root = (($("diag-root") && $("diag-root").value) || "").trim();
+    var status = $("diag-status");
+    if (!project) { status.textContent = "Project id is required."; return; }
+    api("/api/projects/" + encodeURIComponent(project) + "/executions", {method: "POST", body: {
+      domain: "software_debugging",
+      request: {root: root},
+      operation: "project.diagnostics",
+      idempotency_key: "diag-report-" + Date.now()
+    }}).then(function (created) {
+      var createdId = created.id;
+      window.__diagCreatedId = createdId;
+      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {method: "POST", body: {}}).then(function () { return createdId; });
+    }).then(function (createdId) {
+      return api("/api/executions/" + encodeURIComponent(createdId));
+    }).then(function (detail) {
+      var diag = detail.output || {};
+      return api("/api/projects/" + encodeURIComponent(project) + "/executions", {method: "POST", body: {
+        domain: "software_debugging",
+        request: {diagnostics: diag, out_dir: root, title: "Project diagnostics"},
+        operation: "project.diagnostics.report",
+        idempotency_key: "diag-report2-" + Date.now()
+      }});
+    }).then(function (created2) {
+      return api("/api/executions/" + encodeURIComponent(created2.id) + "/run", {method: "POST", body: {}});
+    }).then(function () {
+      status.textContent = "Report saved.";
+    }).catch(function (err) {
+      status.textContent = (err && err.message) ? err.message : "Report failed.";
+    });
+  }
+
+  var diagRun = $("diag-run");
+  if (diagRun) diagRun.addEventListener("click", runDiagnostics);
+  var diagReport = $("diag-report");
+  if (diagReport) diagReport.addEventListener("click", saveDiagnosticsReport);
+
+  try { window.runDiagnostics = runDiagnostics; window.saveDiagnosticsReport = saveDiagnosticsReport; } catch (e) {}
 
   /* ---------------- Boot ---------------- */
   var inviteParam = new URLSearchParams(window.location.search).get("invite");

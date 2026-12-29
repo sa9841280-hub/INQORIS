@@ -27,6 +27,8 @@
       <li>Open the operations page.</li>
     </ol>
     <p id="first-run-status" class="meta"></p>
+    <p id="first-run-data-folder" class="meta"></p>
+    <label>Theme <select id="first-run-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <button type="button" id="first-run-free-choice" class="secondary">Use the Free edition</button>
   </section>
 
@@ -96,6 +98,7 @@
         <button data-view="invitations">Invitations</button>
         <button data-view="notifications">Notifications <span id="unread-badge" class="badge hidden"></span></button>
         <button data-view="security">Security</button>
+        <button data-view="diagnostics">Diagnostics</button>
         <button data-view="apikeys">API keys</button>
       </nav>
 
@@ -490,6 +493,20 @@
         <div id="ptab-activity" class="ptab hidden"></div>
         <div id="ptab-research" class="ptab hidden"></div>
       </section>
+    <section id="view-diagnostics" class="view hidden">
+      <h2>Diagnostics</h2>
+      <p class="meta">Supported categories: syntax_error, missing_required_file, configuration_inconsistency, documentation_completeness, unresolved_local_reference, dependency_inconsistency, duplicate_configuration_entry, build_log_interpretation.</p>
+      <p class="meta">Operations: project.diagnostics, project.diagnostics.report.</p>
+      <label>Project id <input id="diag-project" placeholder="Project id"></label>
+      <label>Root folder <input id="diag-root" placeholder="Absolute path to project folder"></label>
+      <button type="button" id="diag-run">Run diagnostics</button>
+      <p id="diag-status" class="meta"></p>
+      <div id="diag-loading" class="hidden">Running diagnostics...</div>
+      <div id="diag-result" class="hidden"></div>
+      <div id="diag-findings"></div>
+      <button type="button" id="diag-report" class="secondary">Save report</button>
+      <p id="diag-unsupported" class="meta">Unsupported: security vulnerability scanning, secret detection, dynamic code execution, shell command injection checks, SQL injection semantics, swallowed exception semantics, performance profiling.</p>
+    </section>
     </section>
   </main>
 
