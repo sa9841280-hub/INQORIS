@@ -510,6 +510,8 @@ class PlatformAPI:
         r("GET", r"/api/metrics", "required", self._h_metrics)
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/plans", "none", self._h_list_plans)
+        r("GET", r"/api/setup", "none", self._h_setup)
+        r("GET", r"/api/setup/status", "none", self._h_setup)
         r("GET", r"/api/usage", "required", self._h_usage)
         r("GET", r"/api/onboarding", "required", self._h_onboarding)
         r("POST", r"/api/leads", "none", self._h_submit_lead)
@@ -1271,6 +1273,9 @@ class PlatformAPI:
     def _h_list_plans(self, ctx):
         from .plans import list_plans
         return 200, {"plans": list_plans(self.service.db)}
+
+    def _h_setup(self, ctx):
+        return 200, self.service.get_setup_state(ctx.get("actor_id"))
 
     def _h_usage(self, ctx):
         return 200, self.service.get_usage(ctx.get("actor_id"))

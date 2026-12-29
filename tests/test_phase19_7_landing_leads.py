@@ -72,7 +72,8 @@ class LandingLeadsTests(unittest.TestCase):
         status, headers, body = self.api.dispatch("GET", "/api/v1/plans")
         self.assertEqual(status, 200)
         data = json.loads(body.decode("utf-8"))
-        self.assertEqual(data["plans"][0]["price_amount"], 25.0)
+        starter = next(p for p in data["plans"] if p["id"] == "starter")
+        self.assertEqual(starter["price_amount"], 25.0)
         # restore
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

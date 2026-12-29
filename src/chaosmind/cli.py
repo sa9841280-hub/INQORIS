@@ -1875,7 +1875,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan_set = plan_sub.add_parser("set", help="Change the paid plan.")
     plan_set.add_argument("--db", default=argparse.SUPPRESS,
                           help="Platform SQLite database path.")
-    plan_set.add_argument("--id", default="starter",
+    plan_set.add_argument("--id", default="free",
                           help="Plan id to change (default: starter).")
     plan_set.add_argument("--name", default=None, help="Display name.")
     plan_set.add_argument("--description", default=None, help="Short description.")

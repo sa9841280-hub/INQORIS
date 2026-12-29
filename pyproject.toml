@@ -20,6 +20,7 @@ Issues = "https://github.com/sa9841280-hub/INQORIS/issues"
 
 [project.optional-dependencies]
 crypto = ["cryptography>=42.0"]
+desktop = ["pywebview>=5.0", "pyinstaller>=6.0"]
 
 [project.scripts]
 inqoris = "chaosmind.cli:main"

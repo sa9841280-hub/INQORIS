@@ -44,7 +44,7 @@ class PlanLimitsTests(unittest.TestCase):
         return argparse.Namespace(**defaults)
 
     def test_01_defaults_present(self):
-        plan = get_plan(self.db)
+        plan = get_plan(self.db, "starter")
         self.assertEqual(plan["limits"].get("max_seats"), 5)
         self.assertEqual(plan["limits"].get("seats"), 5)
         self.assertEqual(plan["limits"].get("max_operations_per_month"), 100)
@@ -65,7 +65,7 @@ class PlanLimitsTests(unittest.TestCase):
             rc = cmd_plan(self._args(plan_command="set", max_seats=7,
                                      max_operations_per_month=42))
         self.assertEqual(rc, 0)
-        plan = get_plan(self.db)
+        plan = get_plan(self.db, "starter")
         self.assertEqual(plan["limits"].get("max_seats"), 7)
         self.assertEqual(plan["limits"].get("max_operations_per_month"), 42)
 
@@ -163,7 +163,11 @@ class PlanLimitsTests(unittest.TestCase):
         self.assertEqual(data["seats_used"], 1)
         self.assertEqual(data["seats_limit"], 5)
         self.assertEqual(data["operations_used"], 1)
-        self.assertEqual(data["operations_limit"], 100)
+        self.assertEqual(data["operations_limit"], 50)
+        starter_plan = get_plan(self.db, "starter")
+        self.assertEqual(starter_plan["limits"].get("max_operations_per_month"), 100)
+        free_plan = get_plan(self.db, "free")
+        self.assertEqual(free_plan["limits"].get("max_operations_per_month"), 50)
         self.assertIn("organizations", data)
         self.assertEqual(data["organizations"][0]["seats_used"], 1)
         self.assertEqual(data["organizations"][0]["operations_used"], 1)
@@ -174,7 +178,7 @@ class PlanLimitsTests(unittest.TestCase):
             rc = cmd_plan(self._args(plan_command="set", price=19.0,
                                      max_seats=5, max_operations_per_month=100))
         self.assertEqual(rc, 0)
-        plan = get_plan(self.db)
+        plan = get_plan(self.db, "starter")
         self.assertEqual(plan["price_amount"], 19.0)
         self.assertEqual(plan["limits"].get("max_seats"), 5)
         self.assertEqual(plan["limits"].get("max_operations_per_month"), 100)

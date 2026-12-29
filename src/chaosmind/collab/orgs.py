@@ -419,9 +419,13 @@ class OrgMixin:
             if existing is not None:
                 raise ConflictError(
                     "organization already has an active test-mode subscription")
-            plan = get_plan(self.db)
-            if plan_id is not None and plan_id != plan.get("id"):
-                raise ValidationError("unknown plan: %s" % plan_id)
+            if plan_id is None:
+                plan = get_plan(self.db)
+            else:
+                try:
+                    plan = get_plan(self.db, plan_id)
+                except ValidationError:
+                    raise ValidationError("unknown plan: %s" % plan_id)
             sub_id = str(uuid.uuid4())
             conn.execute(
                 "INSERT INTO organization_subscriptions "
@@ -1112,6 +1116,19 @@ class OrgMixin:
             return {"revoked": True, "invitation_id": invitation_id}
 
 
+    def get_setup_state(self, actor_id: Optional[str] = None) -> Dict[str, Any]:
+        with self.db.transaction() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM users WHERE id NOT LIKE 'system:%'").fetchone()[0]
+            has_owner = int(count or 0) > 0
+            return {
+                "setup_required": not has_owner,
+                "has_owner": has_owner,
+                "owner_count": int(count or 0),
+            }
+
+    def has_owner_account(self) -> bool:
+        return self.get_setup_state().get("has_owner", False)
+
     def get_onboarding(self, actor_id: Optional[str]) -> Dict[str, Any]:
         with self.db.transaction() as conn:
             actor = self._require_actor(conn, actor_id)
@@ -1163,8 +1180,8 @@ class OrgMixin:
                 next_step_text = "Run your first operation."
             elif not has_test_mode_subscription:
                 next_step = "review_plan"
-                next_step_text = ("You are using the Starter plan at 19.00 USD per "
-                                  "month. Test mode is active. No payment is taken.")
+                next_step_text = ("You are using the Free edition. No payment is taken. "
+                                  "Test mode is active.")
             else:
                 next_step = "set_up"
                 next_step_text = "You are set up. Run more operations or invite teammates."

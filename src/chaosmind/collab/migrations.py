@@ -1565,6 +1565,7 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
         """,
     ),
 
+
     (
         36,
         "phase 109 test-mode subscriptions",
@@ -1586,6 +1587,42 @@ MIGRATIONS: List[Tuple[int, str, str]] = [
             ON organization_subscriptions(org_id);
         CREATE INDEX IF NOT EXISTS idx_org_subscriptions_status
             ON organization_subscriptions(status);
+        """,
+    ),
+
+    (
+        37,
+        "phase 124 free edition plan",
+        """
+        CREATE TABLE IF NOT EXISTS plans_new (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            price_amount REAL NOT NULL CHECK (price_amount >= 0),
+            currency TEXT NOT NULL CHECK (length(currency) = 3),
+            billing_period TEXT CHECK (billing_period IS NULL OR billing_period IN ('month', 'year')),
+            introductory INTEGER NOT NULL DEFAULT 0,
+            limits_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        INSERT INTO plans_new (id, name, description, price_amount, currency,
+                               billing_period, introductory, limits_json,
+                               created_at, updated_at)
+        SELECT id, name, description, price_amount, currency, billing_period,
+               introductory, limits_json, created_at, updated_at
+        FROM plans;
+        DROP TABLE plans;
+        ALTER TABLE plans_new RENAME TO plans;
+        INSERT INTO plans (id, name, description, price_amount, currency,
+                           billing_period, introductory, limits_json,
+                           created_at, updated_at)
+        VALUES ('free', 'Free',
+                'Free edition for one person on one computer. No payment required.',
+                0, 'USD', 'month', 0,
+                '{"max_api_keys": 5, "api_keys": 5, "max_seats": 5, "seats": 5, "max_operations_per_month": 50, "operations_per_month": 50}',
+                '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+        ON CONFLICT(id) DO NOTHING;
         """,
     ),
 

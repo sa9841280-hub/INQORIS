@@ -5,48 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>INQORIS — Collaborative Problem-Solving Infrastructure</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">INQORIS <span>Collaborative Problem-Solving Infrastructure</span></div>
     <div id="auth-status" class="auth-status">
+      <button id="theme-toggle" class="secondary small theme-toggle" type="button">Theme</button>
       <span id="whoami">Not signed in</span>
       <button id="logout-btn" class="secondary hidden">Sign out</button>
     </div>
   </header>
 
   <main>
-    <section id="auth-panel" class="panel">
+    <section id="first-run-panel" class="panel hidden">
+    <h2>First run setup</h2>
+    <p>Create your local owner account. The Free edition will be used. No email verification is needed to use this local install.</p>
+    <ol>
+      <li>Create the local owner account with the form below.</li>
+      <li>Choose the Free edition.</li>
+      <li>Open the operations page.</li>
+    </ol>
+    <p id="first-run-status" class="meta"></p>
+    <button type="button" id="first-run-free-choice" class="secondary">Use the Free edition</button>
+  </section>
+
+  <section id="auth-panel" class="panel">
       <div class="auth-grid">
         <form id="login-form" class="card">
           <h2>Sign in</h2>
-          <label>Username or email <input name="identifier" required autocomplete="username"></label>
-          <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+          <label>Username or email <input name="identifier" required autocomplete="username" aria-label="identifier"></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" aria-label="password"></label>
           <button type="submit">Sign in</button>
           <p id="login-error" class="error"></p>
           <p class="meta"><a href="#verify-email-form" id="open-verify-email-link">Verify your email with a code</a></p>
         </form>
         <form id="register-form" class="card">
           <h2>Create account</h2>
-          <label>Username <input name="username" required minlength="3" maxlength="32"></label>
-          <label>Email <input name="email" type="email" required></label>
-          <label>Display name <input name="display_name"></label>
-          <label>Password <input name="password" type="password" required minlength="8"></label>
+          <label>Username <input name="username" required minlength="3" maxlength="32" aria-label="username"></label>
+          <label>Email <input name="email" type="email" required aria-label="email"></label>
+          <label>Display name <input name="display_name" aria-label="display name"></label>
+          <label>Password <input name="password" type="password" required minlength="8" aria-label="password"></label>
           <button type="submit">Register</button>
           <p id="register-error" class="error"></p>
         </form>
         <form id="reset-password-form" class="card">
           <h2>Reset password</h2>
-          <label>Reset token (from operator) <input name="token" required autocomplete="off"></label>
-          <label>New password <input name="new_password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>Reset token (from operator) <input name="token" required autocomplete="off" aria-label="token"></label>
+          <label>New password <input name="new_password" type="password" required minlength="8" autocomplete="new-password" aria-label="new password"></label>
           <button type="submit">Reset password</button>
           <p id="reset-message" class="meta"></p>
         </form>
         <form id="mfa-login-form" class="card hidden">
           <h2>Two-factor sign-in</h2>
           <p id="mfa-login-hint" class="meta">Enter the 6-digit code from your authenticator app.</p>
-          <label>Code or recovery code <input id="mfa-login-code" name="code" required autocomplete="one-time-code" placeholder="6-digit code"></label>
-          <label><input type="checkbox" id="mfa-use-recovery"> Use a recovery code instead</label>
+          <label>Code or recovery code <input id="mfa-login-code" name="code" required autocomplete="one-time-code" placeholder="6-digit code" aria-label="6-digit code"></label>
+          <label><input type="checkbox" id="mfa-use-recovery" aria-label="mfa use recovery"> Use a recovery code instead</label>
           <button type="submit">Verify code</button>
           <p id="mfa-login-error" class="error"></p>
           <button type="button" id="mfa-login-cancel" class="secondary">Back to sign in</button>
@@ -54,7 +68,7 @@
         <form id="verify-email-form" class="card hidden">
           <h2>Verify email</h2>
           <p id="verify-email-notice" class="meta"><span id="verify-email-notice-text">Paste the verification code or token from your verification email to verify your address.</span> <button type="button" id="resend-verify-email" class="secondary small">Send a new link</button></p>
-          <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" placeholder="Verification token"></label>
+          <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" placeholder="Verification token" aria-label="Verification token"></label>
           <button type="submit">Verify email</button>
           <button type="button" id="verify-email-cancel" class="secondary">Back to sign in</button>
           <p id="verify-email-error" class="error"></p>
@@ -114,9 +128,9 @@
       <section id="view-discover" class="view">
         <h2>Public project discovery</h2>
         <div class="row">
-          <input id="discover-q" placeholder="Search public projects">
-          <input id="discover-category" placeholder="Category">
-          <input id="discover-tag" placeholder="Tag">
+          <input id="discover-q" placeholder="Search public projects" aria-label="Search public projects">
+          <input id="discover-category" placeholder="Category" aria-label="Category">
+          <input id="discover-tag" placeholder="Tag" aria-label="Tag">
           <button id="discover-btn">Search</button>
         </div>
         <div id="discover-results" class="list"></div>
@@ -127,7 +141,7 @@
         <form id="create-project-form" class="card inline-form">
           <h3>Create project</h3>
           <div class="row wrap">
-            <label>Name <input name="name" required></label>
+            <label>Name <input name="name" required aria-label="name"></label>
             <label>Visibility
               <select name="visibility">
                 <option value="private">Private</option>
@@ -138,8 +152,8 @@
             </label>
             <label>Organization <select name="org_id" id="project-org-select"><option value="">None</option></select></label>
             <label>Team <select name="team_id" id="project-team-select"><option value="">None</option></select></label>
-            <label>Category <input name="category"></label>
-            <label>Tags (comma separated) <input name="tags"></label>
+            <label>Category <input name="category" aria-label="category"></label>
+            <label>Tags (comma separated) <input name="tags" aria-label="tags"></label>
           </div>
           <label>Description <textarea name="description" rows="2"></textarea></label>
           <button type="submit">Create project</button>
@@ -155,8 +169,8 @@
         <form id="create-org-form" class="card inline-form">
           <h3>Create organization</h3>
           <div class="row wrap">
-            <label>Name <input name="name" required></label>
-            <label>Description <input name="description"></label>
+            <label>Name <input name="name" required aria-label="name"></label>
+            <label>Description <input name="description" aria-label="description"></label>
           </div>
           <button type="submit">Create organization</button>
         </form>
@@ -169,7 +183,7 @@
         <div class="card inline-form">
           <h3>Accept or reject an invitation</h3>
           <div class="row">
-            <input id="invite-token" placeholder="Invitation token from the inviter" size="45">
+            <input id="invite-token" placeholder="Invitation token from the inviter" size="45" aria-label="Invitation token from the inviter">
             <button id="accept-invite-btn">Accept</button>
             <button id="reject-invite-btn" class="secondary">Reject</button>
           </div>
@@ -198,7 +212,7 @@
             <div id="mfa-enroll-uri" class="token-box"></div>
           </div>
           <form id="mfa-confirm-form" class="hidden">
-            <label>Code from authenticator app <input id="mfa-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+            <label>Code from authenticator app <input id="mfa-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required aria-label="mfa confirm code"></label>
             <button type="submit">Confirm two-factor</button>
             <p id="mfa-confirm-message" class="meta"></p>
           </form>
@@ -210,8 +224,8 @@
         <form id="mfa-disable-form" class="card inline-form">
           <h3>Disable two-factor</h3>
           <div class="row wrap">
-            <label>Current password <input id="mfa-disable-password" name="password" type="password" required autocomplete="current-password"></label>
-            <label>Code or recovery code <input id="mfa-disable-code" name="code" required autocomplete="one-time-code"></label>
+            <label>Current password <input id="mfa-disable-password" name="password" type="password" required autocomplete="current-password" aria-label="mfa disable password"></label>
+            <label>Code or recovery code <input id="mfa-disable-code" name="code" required autocomplete="one-time-code" aria-label="mfa disable code"></label>
           </div>
           <button type="submit">Disable two-factor</button>
           <p id="mfa-disable-message" class="meta"></p>
@@ -224,14 +238,14 @@
         <form id="create-api-key-form" class="card inline-form">
           <h3>Create key</h3>
           <div class="row wrap">
-            <label>Name <input name="name" placeholder="my-script"></label>
+            <label>Name <input name="name" placeholder="my-script" aria-label="my-script"></label>
             <label>Scope
               <select name="scope">
                 <option value="read">read</option>
                 <option value="write">write</option>
               </select>
             </label>
-            <label>Expires in days <input name="expires_days" type="number" min="1" placeholder="optional"></label>
+            <label>Expires in days <input name="expires_days" type="number" min="1" placeholder="optional" aria-label="optional"></label>
           </div>
           <button type="submit">Create key</button>
           <p id="create-api-key-error" class="error"></p>
@@ -254,10 +268,10 @@
           <h3>Create autonomous investigation</h3>
           <div class="row wrap">
             <label>Project <select id="auto-project-select"></select></label>
-            <label>Title <input id="auto-title" placeholder="Investigation title"></label>
+            <label>Title <input id="auto-title" placeholder="Investigation title" aria-label="Investigation title"></label>
             <label>Domain <select id="auto-domain"></select></label>
-            <label>Max steps <input id="auto-max-steps" type="number" value="5" min="1"></label>
-            <label>Budget <input id="auto-budget" type="number" value="10" min="0" step="0.5"></label>
+            <label>Max steps <input id="auto-max-steps" type="number" value="5" min="1" aria-label="auto max steps"></label>
+            <label>Budget <input id="auto-budget" type="number" value="10" min="0" step="0.5" aria-label="auto budget"></label>
           </div>
           <label>Problem statement <textarea id="auto-problem" rows="2" placeholder="Describe the problem to investigate"></textarea></label>
           <div class="row"><button id="auto-create-btn">Create investigation</button><button id="auto-refresh-btn" class="secondary">Refresh list</button></div>
@@ -270,14 +284,14 @@
       <section id="view-knowledge" class="view hidden">
         <h2>Knowledge exploration</h2>
         <div class="row">
-          <input id="know-q" placeholder="Search knowledge">
+          <input id="know-q" placeholder="Search knowledge" aria-label="Search knowledge">
           <select id="know-status"><option value="">Any status</option>
             <option value="proposed">proposed</option><option value="under_review">under_review</option>
             <option value="evidence_supported">evidence_supported</option>
             <option value="independently_validated">independently_validated</option>
             <option value="contradicted">contradicted</option><option value="outdated">outdated</option>
             <option value="withdrawn">withdrawn</option></select>
-          <input id="know-domain" placeholder="Domain">
+          <input id="know-domain" placeholder="Domain" aria-label="Domain">
           <button id="know-search-btn">Search</button>
         </div>
         <div id="know-results" class="list"></div>
@@ -289,8 +303,8 @@
         <form id="create-template-form" class="card inline-form">
           <h3>Create template</h3>
           <div class="row wrap">
-            <label>Name <input name="name" required></label>
-            <label>Domain <input name="domain" placeholder="engineering"></label>
+            <label>Name <input name="name" required aria-label="name"></label>
+            <label>Domain <input name="domain" placeholder="engineering" aria-label="engineering"></label>
             <label>Visibility
               <select name="visibility">
                 <option value="private">Private</option>
@@ -303,7 +317,7 @@
           <button type="submit">Create template</button>
         </form>
         <div class="row">
-          <input id="template-q" placeholder="Search templates">
+          <input id="template-q" placeholder="Search templates" aria-label="Search templates">
           <button id="template-search-btn">Search</button>
         </div>
         <div id="templates-list" class="list"></div>
@@ -313,7 +327,7 @@
         <h2>Relationship explorer</h2>
         <div class="row">
           <select id="rel-type"><option value="project">project</option><option value="investigation">investigation</option><option value="knowledge">knowledge</option><option value="artifact">artifact</option></select>
-          <input id="rel-id" placeholder="Entity id">
+          <input id="rel-id" placeholder="Entity id" aria-label="Entity id">
           <button id="rel-load-btn">Load graph</button>
         </div>
         <div id="rel-results" class="list"></div>
@@ -322,9 +336,9 @@
       <section id="view-reviews" class="view hidden">
         <h2>Knowledge reviews</h2>
         <div class="row">
-          <input id="review-knowledge-id" placeholder="Knowledge id">
+          <input id="review-knowledge-id" placeholder="Knowledge id" aria-label="Knowledge id">
           <select id="review-type"><option value="challenge">challenge</option><option value="clarify">clarify</option><option value="support">support</option></select>
-          <input id="review-summary" placeholder="Summary">
+          <input id="review-summary" placeholder="Summary" aria-label="Summary">
           <button id="review-submit-btn">Submit review</button>
         </div>
         <div id="reviews-list" class="list"></div>
@@ -333,7 +347,7 @@
       <section id="view-network" class="view hidden">
         <h2>Knowledge network</h2>
         <div class="row">
-          <input id="net-knowledge-id" placeholder="Knowledge id for trust">
+          <input id="net-knowledge-id" placeholder="Knowledge id for trust" aria-label="Knowledge id for trust">
           <button id="net-trust-btn">Trust indicators</button>
           <button id="net-gaps-btn">Detect gaps</button>
           <button id="net-load-btn">Load network</button>
@@ -346,14 +360,14 @@
         <div id="fed-identity" class="list"></div>
         <h3>Peers</h3>
         <div class="row">
-          <input id="fed-peer-installation" placeholder="Peer installation id">
-          <input id="fed-peer-key" placeholder="Peer public key (hex)">
-          <input id="fed-peer-label" placeholder="Label">
+          <input id="fed-peer-installation" placeholder="Peer installation id" aria-label="Peer installation id">
+          <input id="fed-peer-key" placeholder="Peer public key (hex)" aria-label="Peer public key (hex)">
+          <input id="fed-peer-label" placeholder="Label" aria-label="Label">
           <button id="fed-register-peer">Register peer</button>
         </div>
         <div id="fed-peers" class="list"></div>
         <div class="row">
-          <input id="fed-challenge-peer" placeholder="Peer id for challenge">
+          <input id="fed-challenge-peer" placeholder="Peer id for challenge" aria-label="Peer id for challenge">
           <button id="fed-challenge-btn">Create challenge</button>
         </div>
         <div id="fed-challenge" class="list"></div>
@@ -362,7 +376,7 @@
           <textarea id="fed-import-package" rows="6" placeholder="Paste signed package JSON"></textarea>
         </div>
         <div class="row">
-          <input id="fed-import-project" placeholder="Target project id (optional)">
+          <input id="fed-import-project" placeholder="Target project id (optional)" aria-label="Target project id (optional)">
           <button id="fed-import-submit">Submit import</button>
           <button id="fed-import-refresh" class="secondary">Refresh imports</button>
         </div>
@@ -372,7 +386,7 @@
       <section id="view-search" class="view hidden">
         <h2>Global search</h2>
         <div class="row">
-          <input id="global-search-q" placeholder="Search across projects, knowledge, investigations">
+          <input id="global-search-q" placeholder="Search across projects, knowledge, investigations" aria-label="Search across projects, knowledge, investigations">
           <button id="global-search-btn">Search</button>
         </div>
         <div id="global-search-results" class="list"></div>
@@ -381,7 +395,7 @@
       <section id="view-reports" class="view hidden">
         <h2>Report centre</h2>
         <div class="row">
-          <input id="report-investigation-id" placeholder="Autonomous investigation id">
+          <input id="report-investigation-id" placeholder="Autonomous investigation id" aria-label="Autonomous investigation id">
           <button id="report-load-btn">Load report</button>
         </div>
         <div id="report-output"></div>
@@ -390,7 +404,7 @@
       <section id="view-ai" class="view hidden">
         <h2>AI assistance (advisory)</h2>
         <div class="card inline-form">
-          <label>Investigation id <input id="ai-investigation-id"></label>
+          <label>Investigation id <input id="ai-investigation-id" aria-label="ai investigation id"></label>
           <label>Adapter <select id="ai-adapter"><option value="mock">mock</option><option value="local">local</option></select></label>
           <button id="ai-assist-btn">Run advisory assistance</button>
         </div>
@@ -400,7 +414,7 @@
       <section id="view-executions" class="view hidden">
         <h2>Executions</h2>
         <div class="row">
-          <label>Project id <input id="executions-project" placeholder="Project id"></label>
+          <label>Project id <input id="executions-project" placeholder="Project id" aria-label="Project id"></label>
           <label>Status
             <select id="executions-status">
               <option value="">all</option>
@@ -418,10 +432,10 @@
           <form id="execution-create-form" class="inline-form">
             <h3>Start a run</h3>
             <div class="row wrap">
-              <label>Project id <input id="execution-create-project" name="project" placeholder="Project id"></label>
+              <label>Project id <input id="execution-create-project" name="project" placeholder="Project id" aria-label="Project id"></label>
               <label>Operation <select id="execution-create-operation" name="operation"></select></label>
               <label>Request (JSON) <textarea id="execution-create-request" name="request" rows="2" placeholder='{"root": "/path", "out_dir": "/out"}'>{}</textarea></label>
-              <label>Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id"></label>
+              <label>Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id" aria-label="Parent execution id"></label>
               <button type="submit">Start run</button>
             </div>
           </form>

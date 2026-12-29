@@ -5,9 +5,13 @@ async function loadPlan() {
       const plan = (data.plans || [])[0] || {};
       document.getElementById('plan-name').textContent = plan.name || '';
       document.getElementById('plan-description').textContent = plan.description || '';
-      document.getElementById('plan-price').textContent =
-        Number(plan.price_amount).toFixed(2) + ' ' + (plan.currency || '') +
-        ' / ' + (plan.billing_period || '');
+      if (Number(plan.price_amount) === 0) {
+        document.getElementById('plan-price').textContent = 'Free';
+      } else {
+        document.getElementById('plan-price').textContent =
+          Number(plan.price_amount).toFixed(2) + ' ' + (plan.currency || '') +
+          ' / ' + (plan.billing_period || '');
+      }
       document.getElementById('plan-introductory').textContent =
         plan.introductory ? 'Introductory price.' : '';
       const limits = plan.limits || {};

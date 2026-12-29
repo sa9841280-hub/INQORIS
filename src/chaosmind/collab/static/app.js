@@ -189,6 +189,7 @@
     loadPlan();
     loadUsage();
     loadOnboarding();
+  loadFirstRunSetup();
   }
 
   function loadPlan() {
@@ -329,6 +330,8 @@
         password: fd.get("password")
       }
     }).then(function (data) {
+      var panel = $("first-run-panel");
+      if (panel) panel.classList.add("hidden");
       e.target.reset();
       var ev = data && data.email_verification;
       var notice;
@@ -547,6 +550,28 @@
     showView("projects");
     loadProjects();
   });
+
+  function loadFirstRunSetup() {
+    api("/api/setup").then(function (data) {
+      var panel = $("first-run-panel");
+      if (!panel) return;
+      if (data && data.setup_required) {
+        panel.classList.remove("hidden");
+        var status = $("first-run-status");
+        if (status) status.textContent = "No owner account exists yet.";
+      } else {
+        panel.classList.add("hidden");
+      }
+    }).catch(function () {});
+  }
+
+  var freeChoice = $("first-run-free-choice");
+  if (freeChoice) {
+    freeChoice.addEventListener("click", function () {
+      var status = $("first-run-status");
+      if (status) status.textContent = "Free edition selected.";
+    });
+  }
 
   /* ---------------- Discover ---------------- */
   function loadOnboarding() {
