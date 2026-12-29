@@ -7,7 +7,7 @@
 #endif
 #define MyAppExeName "INQORIS.exe"
 #define MyAppPublisher "INQORIS"
-#define MyAppURL "https://inqoris.local"
+#define MyAppURL "https://github.com/sa9841280-hub/INQORIS"
 #define MyAppId "{{B7E2C3A1-4D5F-4A8B-9C1E-2F3A4B5C6D7E}"
 
 [Setup]
