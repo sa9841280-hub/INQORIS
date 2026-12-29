@@ -2,7 +2,9 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `36433825a98f2dcd22d994487f141e24e02422e5` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
+- Convention: the current code HEAD is the last commit that changed source, tests, scripts or configuration; any commits after it are documentation only and are named by short SHA and purpose.
+- Current code HEAD: `17dcf8a` (Round 146: final verification report and live HTTP boundary test; latest tag `v0.1.0rc9`)
+- Documentation-only commits after current code HEAD: `11f10b6` update HEAD and stale state references; `9bad64a` record CI run ids for 11f10b6; `3643382` record CI run ids for 9bad64a; `9e419d2` fix final HEAD references; `53d92e9` record final HEAD; `a090a1e` update current HEAD line
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
@@ -155,4 +157,6 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
 - CI run ids for `11f10b6a421fd4052f99a03b0d3fb76bea4aead7`: guards `52609499027` success, tests `52609499049` success, install `52609499080` success.
 - CI run ids for `9bad64ab80a55394c80bd9a0fbe2db94a714a553`: guards `52612332938` success, tests `52612332861` success, install `52612332992` success.
-- Final HEAD of report commit: 17dcf8a. Bookkeeping commit: 53d92e908918d83094294768fcc27d5ae6bad1d2. Pre-round HEAD: 8888240d5f4d86c240a6f54075137a9bbca492e7.
+- CI run ids for `36433825a98f2dcd22d994487f141e24e02422e5`: guards `52614173626` success, tests `52614173677` success, install `52614173551` success.
+- CI run ids for `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`: guards `52616030061` success, tests `52616030164` success, install `52616030106` success.
+- Documentation-only commits after current code HEAD are listed near the top.

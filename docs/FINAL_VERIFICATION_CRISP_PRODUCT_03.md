@@ -5,16 +5,16 @@ Self-audit by the implementer (Round 146). Not independent verification.
 ## Verdicts
 
 - **A Security:** PASS WITH DOCUMENTED LIMITATIONS. Security guards and `scripts/check_release_consistency.py` pass (exit 0). `git ls-files research/` = 45; no tracked `*.pem`, `*.key`, `*.token` or `*.secret` files. Live payments remain NOT AUTHORISED (test-mode only). 365 untracked files exist under `research/` (not tracked).
-- **B Stability:** PASS. Full suite: 2256 tests run, 0 errors, 0 failures, 59 skipped (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`). Focused suites pass: shutdown idempotency 4/4, boundaries 7 tests, desktop launcher, server, federation, release consistency 2/2. Live HTTP remote-boundary test passes.
+- **B Stability:** PASS. Full suite: 2256 tests run, 0 errors, 0 failures, 59 skipped (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`). Focused suites pass: shutdown idempotency 4/4, boundaries 8 tests, desktop launcher, server, federation, release consistency 2/2. Live HTTP remote-boundary test passes.
 - **C Desktop readiness:** PARTIAL. Portable backend starts and stops without log errors (no-window run printed URL and stopped cleanly; log 0 bytes). GUI window open/close/teardown was NOT VERIFIED on this machine.
 - **D Installer and distribution:** PASS WITH DOCUMENTED LIMITATIONS. Portable zip SHA-256 and size match `docs/release_manifest.json` and `site/download.html` (8baba...c89, 17958898 bytes). Inno Setup is not installed; no installer artifact and no code signing. Installer source is consistent by inspection only.
 - **E Release readiness for 2027-01-02:** PASS WITH DOCUMENTED LIMITATIONS. Tests pass, release consistency check passes, clean checkout installs and runs `inqoris --version` (0.1.0rc9) and `inqoris doctor`. Open limitations: GUI teardown, installer/code signing, live payments, untracked research files, owner decisions pending.
 
-## CI for final HEAD `9bad64ab80a55394c80bd9a0fbe2db94a714a553`
+## CI for final HEAD `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`
 
-- guards: `52612332938` success
-- tests: `52612332861` success
-- install: `52612332992` success
+- guards: `52616030061` success
+- tests: `52616030164` success
+- install: `52616030106` success
 
 ## Open limitations from rounds 140-145
 
