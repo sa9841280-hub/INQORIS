@@ -23,6 +23,46 @@ def make_service(prefix: str):
     return svc, actor_id, tmp
 
 
+def _write_self_signed_cert(cert_path, key_path, not_valid_before, not_valid_after):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name([
+        x509.NameAttribute(NameOID.COMMON_NAME, "localhost"),
+    ])
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(not_valid_before)
+        .not_valid_after(not_valid_after)
+        .add_extension(
+            x509.SubjectAlternativeName([x509.DNSName("localhost")]),
+            critical=False,
+        )
+        .add_extension(
+            x509.BasicConstraints(ca=True, path_length=None),
+            critical=True,
+        )
+        .sign(key, hashes.SHA256())
+    )
+    with open(key_path, "wb") as fh:
+        fh.write(key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.TraditionalOpenSSL,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
+    with open(cert_path, "wb") as fh:
+        fh.write(cert.public_bytes(serialization.Encoding.PEM))
+
+
+
+
 class ReplayStoreTests(unittest.TestCase):
     def test_ttl_and_cap(self):
         with tempfile.TemporaryDirectory() as td:
@@ -328,16 +368,14 @@ class TransportSecurityTests(unittest.TestCase):
 
 class TLSTransportTests(unittest.TestCase):
     def setUp(self):
-        import subprocess
+        from datetime import datetime, timedelta, timezone
         self.td = tempfile.TemporaryDirectory(prefix="tls_")
         self.cert = os.path.join(self.td.name, "cert.pem")
         self.key = os.path.join(self.td.name, "key.pem")
-        subprocess.run(
-            ["openssl", "req", "-x509", "-newkey", "rsa:2048",
-             "-keyout", self.key, "-out", self.cert, "-days", "1", "-nodes",
-             "-subj", "/CN=localhost",
-             "-addext", "subjectAltName=DNS:localhost"],
-            check=True, capture_output=True)
+        now = datetime.now(timezone.utc)
+        _write_self_signed_cert(
+            self.cert, self.key, now - timedelta(days=1),
+            now + timedelta(days=10))
         self.svc, self.actor, self.tmp = make_service("tls")
         identity = self.svc.get_federation_identity(self.actor)
         self.identity = identity
@@ -388,18 +426,14 @@ class TLSTransportTests(unittest.TestCase):
 
 class ExpiredCertTests(unittest.TestCase):
     def setUp(self):
-        import subprocess
+        from datetime import datetime, timezone
         self.td = tempfile.TemporaryDirectory(prefix="tls_exp_")
         self.cert = os.path.join(self.td.name, "cert.pem")
         self.key = os.path.join(self.td.name, "key.pem")
-        subprocess.run(
-            ["openssl", "req", "-x509", "-newkey", "rsa:2048",
-             "-keyout", self.key, "-out", self.cert, "-nodes",
-             "-subj", "/CN=localhost",
-             "-not_before", "20200101000000Z",
-             "-not_after", "20210101000000Z",
-             "-addext", "subjectAltName=DNS:localhost"],
-            check=True, capture_output=True)
+        _write_self_signed_cert(
+            self.cert, self.key,
+            datetime(2020, 1, 1, tzinfo=timezone.utc),
+            datetime(2021, 1, 1, tzinfo=timezone.utc))
         self.svc, self.actor, self.tmp = make_service("tls_exp")
         identity = self.svc.get_federation_identity(self.actor)
         self.identity = identity
