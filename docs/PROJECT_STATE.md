@@ -2,7 +2,7 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `9bad64ab80a55394c80bd9a0fbe2db94a714a553` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
+- Current code HEAD: `36433825a98f2dcd22d994487f141e24e02422e5` (Round 146: final verification and CI record; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
