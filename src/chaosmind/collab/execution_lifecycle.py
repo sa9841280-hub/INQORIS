@@ -556,6 +556,7 @@ def retry_unknown_execution(db, execution_id, actor_id, confirm=False, max_attem
             raise PlatformError(
                 "retry_unknown_execution requires an unknown execution, "
                 "got %r" % row["status"])
+        require_project_admin(db, row["project_id"], actor_id)
         now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         conn.execute(
             "UPDATE workflow_executions SET status = 'failed', "

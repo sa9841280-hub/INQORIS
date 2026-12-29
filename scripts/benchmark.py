@@ -207,7 +207,7 @@ def main():
         open_times.append(elapsed)
         try:
             seed_project(svc.db)
-            update_plan(svc.db, "starter", max_operations_per_month=1000000)
+            update_plan(svc.db, "free", max_operations_per_month=1000000)
 
             # Single operation.
             single_times.append(run_single_operation(svc))

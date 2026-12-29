@@ -544,6 +544,9 @@ def cmd_executions(args: argparse.Namespace) -> int:
                 return 1
             try:
                 if row["status"] == "unknown":
+                    if getattr(args, "confirm", False):
+                        print("Warning: retrying an unknown outcome may duplicate effects.",
+                              file=sys.stderr)
                     from chaosmind.collab.execution_lifecycle import retry_unknown_execution
                     result = retry_unknown_execution(
                         db, eid, actor_id=row["actor_id"],
