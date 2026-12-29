@@ -58,3 +58,13 @@ No bottleneck in the measured numbers requires a change. The write time is domin
 2. `retry_unknown_execution` did not enforce project permission. Fixed by calling `require_project_admin`.
 3. CLI did not warn the user that retrying an unknown outcome may duplicate effects. Fixed.
 4. `docs/DIAGNOSTICS_EVALUATION.md` and `docs/ANALYZER_SCOPE.md` were updated in Round 132.
+
+## Round 138 measurements
+
+Method: in-process server on 127.0.0.1 with a seeded SQLite database, Python 3.12, this machine.
+
+- Idle CPU over 60 seconds with no work: 0.026 percent of one core (0.0016 percent of all cores). Window: 60.00 seconds.
+- Worker pickup latency: not measured. Workflow executions are claimed and run synchronously by run_execution. No background worker picks them up.
+- Throughput, 2 operations at the same time: wall time runs 0.0222, 0.0257, 0.0225 seconds; throughput 89.9, 77.7, 88.9 operations per second.
+- Throughput, 4 operations at the same time: wall time runs 0.0645, 0.2002, 0.0729 seconds; throughput 62.0, 20.0, 54.9 operations per second.
+- Clean shutdown duration: runs 0.5153, 0.5198, 0.5161 seconds.

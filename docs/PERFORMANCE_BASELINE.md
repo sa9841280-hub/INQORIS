@@ -57,3 +57,10 @@ PowerShell `Get-Process ... PeakWorkingSet64`.
   their results.
 - `inqoris doctor` returned "ready" on all 3 runs.
 PY
+## Round 138 measurements
+
+- Idle CPU over 60 seconds: 0.026 percent of one core, 0.0016 percent of all cores.
+- Throughput, 2 concurrent operations: 0.022 to 0.026 seconds wall time, about 78 to 90 operations per second.
+- Throughput, 4 concurrent operations: 0.064 to 0.200 seconds wall time, about 20 to 62 operations per second.
+- Clean shutdown duration: 0.515 to 0.520 seconds.
+- Worker pickup latency: not measured; workflow executions run synchronously.
