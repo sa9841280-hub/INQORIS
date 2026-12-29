@@ -305,10 +305,22 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
     if pyproject_file:
         rel, host = pyproject_file
         try:
-            import tomllib
-            with open(host, "rb") as handle:
-                data = tomllib.load(handle)
-            deps = data.get("project", {}).get("dependencies", []) or []
+            try:
+                import tomllib
+                with open(host, "rb") as handle:
+                    data = tomllib.load(handle)
+                deps = data.get("project", {}).get("dependencies", []) or []
+            except ImportError:
+                with open(host, "r", encoding="utf-8") as handle:
+                    raw = handle.read()
+                import re as _re
+                m = _re.search(r"dependencies\s*=\s*\[(.*?)\]", raw, _re.S)
+                deps = []
+                if m:
+                    for item in _re.findall(r'"([^"]*)"|\'([^\']*)\'', m.group(1)):
+                        val = item[0] or item[1]
+                        if val:
+                            deps.append(val)
             for dep in deps:
                 name = str(dep).split("==")[0].split(">=")[0].split("<=")[0] \
                     .split("~=")[0].split("!=")[0].split(";")[0].strip() \
@@ -457,9 +469,16 @@ def analyze_project(root: str, files: Optional[List[str]] = None,
                 ))
         elif base.endswith(".toml"):
             try:
-                import tomllib
-                with open(host, "rb") as handle:
-                    tomllib.load(handle)
+                try:
+                    import tomllib
+                    with open(host, "rb") as handle:
+                        tomllib.load(handle)
+                except ImportError:
+                    import configparser
+                    with open(host, "r", encoding="utf-8") as handle:
+                        raw = handle.read()
+                    parser = configparser.ConfigParser()
+                    parser.read_string(raw)
             except Exception as exc:
                 findings.append(_finding(
                     "configuration_inconsistency", rel, None,
