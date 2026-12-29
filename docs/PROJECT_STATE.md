@@ -2,9 +2,9 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `ab7b611` (Round 140: artifact integrity, release evidence, founder desktop preparation; latest tag `v0.1.0rc9`)
+- Current code HEAD: `c57e73c` (Round 141: docs HEAD fix, visual review package, website readiness; latest tag `v0.1.0rc9`)
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
-- Round 140 CI green on `ab7b611`: tests `52563429151` (success), guards `52563429563` (success), install `52563429039` (success)
+- Round 141 CI run ids for `c57e73c`: pending at edit time; record real ids after runs finish.
 - Untracked files: `428` docs/research files preserved untouched, not committed (still local)
 - Active milestone: `0.1.0rc9` (latest tag; no new release this round)
 - Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)

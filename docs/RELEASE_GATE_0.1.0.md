@@ -154,7 +154,7 @@ READY FOR 2 JANUARY
 - Round 138 local suite result was FAILED and remains superseded by Round 139.
 - Latest verified green full suites: Round 139, `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit 0; and `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit 0.
 - Published v0.1.0rc9 GitHub release assets are immutable and contain no portable zip: wheel 657939 bytes SHA-256 `9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910`; sdist 865133 bytes SHA-256 `dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1`.
-- Verified portable build from candidate commit `ab7b611...`: `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 17957162 bytes, SHA-256 `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36`. This differs from the Round 138 local build `ff3aac736dc9036e130df5205c159ad596a0cba1a14394bf4c3d4f51befcbfcc` because the zip is not byte-reproducible across builds.
+- Verified portable build from candidate commit `c57e73c...` (Round 142): `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 17958898 bytes, SHA-256 `8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89`. This differs from the Round 140 local build `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36` because the zip is not byte-reproducible across builds.
 - Consistency check: `scripts/check_release_consistency.py` passes (site, manifest and on-disk artifact agree).
 - Release gate status: PASS WITH DOCUMENTED LIMITATIONS.
 
