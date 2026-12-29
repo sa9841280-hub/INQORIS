@@ -49,3 +49,32 @@ Tests, guards, install jobs green on final commit. Full suite 2216 tests OK. Des
 3. File upload and storage limits.
 4. Backup and restore integrity.
 5. Rate limiting and request body limits.
+
+## Round 138 final release candidate
+
+Candidate commit: final commit on `main` for this round (SHA recorded in the release report).
+
+### Verdict table
+
+| Verdict | Result |
+| --- | --- |
+| A Python and web release candidate | PASS WITH DOCUMENTED LIMITATIONS |
+| B portable desktop preview | PASS |
+| C Windows installer | BLOCKED (no compiler) |
+| D website | PASS |
+
+### Evidence summary
+
+- Version: 0.1.0rc9 in all stated places.
+- Full suite: `Ran 2239 tests in 1313.769s, FAILED (failures=1, skipped=59)`, exit code 1; single timing failure reran OK.
+- Security subset: 66 tests, OK (skipped=4); secret scan clean.
+- Artifacts: wheel 689857 bytes SHA-256 `c959d489952d209c048d1b303973a685ed6645f122f4ee51607e4eed10aaf6cc`; sdist 926400 bytes SHA-256 `bf223b232fe16b2962a7fbdda48bb2bc8ddbdf68b13de0cf460d253032ecd199`; portable zip 17959393 bytes SHA-256 `ff3aac736dc9036e130df5205c159ad596a0cba1a14394bf4c3d4f51befcbfcc`.
+- Portable zip: unsigned; health schema 37; user data written; no leftover process.
+- Measurements: idle CPU 0.026 percent of one core (0.0016 percent of all cores); throughput 2 ops 0.022 to 0.026s; 4 ops 0.064 to 0.200s; clean shutdown 0.515 to 0.520s. Worker pickup latency not measured.
+
+### Remaining owner decisions
+
+1. Untrack the 45 files under `research/`.
+2. Activate the local policy switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS`.
+3. Publish the website.
+4. Installer tooling and code signing.

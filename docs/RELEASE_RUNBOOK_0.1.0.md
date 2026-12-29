@@ -13,3 +13,8 @@ Pre-release decision point: Austin has not decided whether the 45 tracked `resea
 7. Post-release checks: install from wheel and sdist into fresh venvs, `inqoris init`, `inqoris doctor`, health `schema_version` 37, and one succeeded operation end to end. Record evidence in `docs/RELEASE_GATE_0.1.0.md`.
 
 Single owners of facts (do not restate numbers here): `docs/PROJECT_STATE.md`, `docs/RELEASE_GATE_0.1.0.md`, `CHANGELOG.md`, `docs/REVIEW_PACKAGE_0.1.0.md`. Update those instead of duplicating values. No tag, release, or version bump before Austin's go.
+## Round 138 candidate
+
+- Candidate commit: final commit on `main` for this round (SHA recorded in the release report).
+- Full suite: `Ran 2239 tests in 1313.769s, FAILED (failures=1, skipped=59)`, exit code 1; focused rerun of the single timing failure passed.
+- CI run ids: to be recorded after push of the final commit.

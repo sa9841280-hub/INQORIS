@@ -104,3 +104,26 @@ READY FOR 2 JANUARY
 | Private data gate | PARTIAL | research/ tracked; personal paths redacted |
 | Backup and restore | PASS | 1 execution before and after |
 | UI first-run setup on auth screen | PASS | test added |
+
+## Round 138 gate results (2026-12-29)
+
+- Candidate commit: final commit on `main` for this round (SHA recorded in the release report).
+- Full local suite: `Ran 2239 tests in 1313.769s, FAILED (failures=1, skipped=59)`, exit code 1. The single failure is `test_repeated_identical_runs_store_the_same_result` (elapsed ms changed 0 to 2); focused rerun passed in 0.956s. Count is 2239, skipped 59.
+- Security subset: 66 tests, OK (skipped=4). Secret scan: only `.github/workflows/guards.yml` (pattern text), no real secret.
+- Artifacts: wheel `inqoris-0.1.0rc9-py3-none-any.whl`, 689857 bytes, SHA-256 `c959d489952d209c048d1b303973a685ed6645f122f4ee51607e4eed10aaf6cc`; sdist `inqoris-0.1.0rc9.tar.gz`, 926400 bytes, SHA-256 `bf223b232fe16b2962a7fbdda48bb2bc8ddbdf68b13de0cf460d253032ecd199`; portable zip `INQORIS-0.1.0rc9-x64-portable.zip`, 17959393 bytes, SHA-256 `ff3aac736dc9036e130df5205c159ad596a0cba1a14394bf4c3d4f51befcbfcc`.
+- Wheel venv: version `0.1.0rc9`, init schema 37, doctor `ready`, health `{"status":"ok","schema_version":37}`. Backup and restore completed; restored database reported schema 37.
+- Portable zip: started with `--no-window`, health `{"status":"ok","schema_version":37}`, user data written under `%LOCALAPPDATA%\INQORIS`, process stopped, no leftover process. Unsigned.
+- Measurements: idle CPU 0.026 percent of one core (0.0016 percent of all cores) over 60 seconds; throughput 2 operations 0.022 to 0.026 seconds wall time (78 to 90 operations per second); 4 operations 0.064 to 0.200 seconds wall time (20 to 62 operations per second); clean shutdown 0.515 to 0.520 seconds. Worker pickup latency not measured because workflow executions run synchronously.
+- Screenshots: three recaptured screens in `docs/evidence/round138/` with distinct hashes, no overlap with round 134.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Version consistency | PASS | 0.1.0rc9 in pyproject, __init__, CLI, API, installer, server, docs |
+| Publication diff | PASS WITH DOCUMENTED LIMITATIONS | no untracked research file added, no secret added, protected PDF unchanged, no test weakened |
+| Full local suite | PASS WITH DOCUMENTED LIMITATIONS | 2239 tests, 1 timing failure, 59 skipped |
+| Build artifacts | PASS | wheel, sdist, portable zip hashes above |
+| Install from wheel | PASS | venv proof above |
+| Portable zip proof | PASS | health schema 37, data written, no leftover process |
+| Security subset and secret scan | PASS | 66 tests OK, secret scan clean |
+| Backup and restore | PASS | backup/restore completed |
+
