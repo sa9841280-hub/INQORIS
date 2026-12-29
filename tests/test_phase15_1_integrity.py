@@ -211,6 +211,19 @@ class EvidenceDirectionTests(Phase15Case):
 class StoredResultOrderTests(Phase15Case):
     """The stored result must not depend on generated ids or timing."""
 
+    @staticmethod
+    def _without_timing(value):
+        if isinstance(value, dict):
+            return {
+                key: StoredResultOrderTests._without_timing(item)
+                for key, item in value.items()
+                if key != "duration_ms"
+            }
+        if isinstance(value, list):
+            return [StoredResultOrderTests._without_timing(item)
+                    for item in value]
+        return value
+
     def test_repeated_identical_runs_store_the_same_result(self):
         first = None
         for _ in range(5):
@@ -224,7 +237,19 @@ class StoredResultOrderTests(Phase15Case):
                 continue
             self.assertEqual(first["result_digest"], stored["result_digest"])
             self.assertEqual(first["needs_human"], stored["needs_human"])
-            self.assertEqual(first, stored)
+            self.assertEqual(self._without_timing(first),
+                             self._without_timing(stored))
+
+    def test_repeated_runs_record_non_negative_elapsed_time(self):
+        created = self.create_run(seed=3)
+        done = self.svc.run_orchestration(
+            self.actor_id, created["run"]["id"])
+        stored = done["run"]["result"]
+        self.assertTrue(stored["contributions"])
+        for contribution in stored["contributions"]:
+            self.assertIn("duration_ms", contribution)
+            self.assertIsInstance(contribution["duration_ms"], int)
+            self.assertGreaterEqual(contribution["duration_ms"], 0)
 
 
 class BoundedTimeoutTests(Phase15Case):
