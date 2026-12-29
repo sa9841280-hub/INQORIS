@@ -18,7 +18,19 @@
   </header>
 
   <main>
-    <section id="auth-panel" class="panel">
+    <section id="first-run-panel" class="panel hidden">
+    <h2>First run setup</h2>
+    <p>Create your local owner account. The Free edition will be used. No email verification is needed to use this local install.</p>
+    <ol>
+      <li>Create the local owner account with the form below.</li>
+      <li>Choose the Free edition.</li>
+      <li>Open the operations page.</li>
+    </ol>
+    <p id="first-run-status" class="meta"></p>
+    <button type="button" id="first-run-free-choice" class="secondary">Use the Free edition</button>
+  </section>
+
+  <section id="auth-panel" class="panel">
       <div class="auth-grid">
         <form id="login-form" class="card">
           <h2>Sign in</h2>

@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from .errors import ValidationError
 
 VALID_BILLING_PERIODS = ("month", "year")
-DEFAULT_PLAN_ID = "starter"
+DEFAULT_PLAN_ID = "free"
 
 
 def _row_to_plan(row: Any) -> Dict[str, Any]:

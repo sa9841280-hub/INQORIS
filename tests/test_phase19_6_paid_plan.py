@@ -40,7 +40,7 @@ class PaidPlanTests(unittest.TestCase):
 
     def test_01_seeded_default_values(self):
         from chaosmind.collab.plans import get_plan
-        plan = get_plan(self.db)
+        plan = get_plan(self.db, "starter")
         self.assertEqual(plan["id"], "starter")
         self.assertEqual(plan["name"], "Starter")
         self.assertIn("independent developers", plan["description"])
@@ -67,8 +67,8 @@ class PaidPlanTests(unittest.TestCase):
             rc = cmd_plan(self._args(plan_command="show", json=True))
         self.assertEqual(rc, 0)
         data = json.loads(buf.getvalue())
-        self.assertEqual(data["plans"][0]["id"], "starter")
-        self.assertEqual(data["plans"][0]["price_amount"], 19.0)
+        starter = next(p for p in data["plans"] if p["id"] == "starter")
+        self.assertEqual(starter["price_amount"], 19.0)
 
     def test_04_cli_set_price_and_name(self):
         buf = io.StringIO()
@@ -76,7 +76,7 @@ class PaidPlanTests(unittest.TestCase):
             rc = cmd_plan(self._args(plan_command="set", price=25.0, name="Pro"))
         self.assertEqual(rc, 0)
         from chaosmind.collab.plans import get_plan
-        plan = get_plan(self.db)
+        plan = get_plan(self.db, "starter")
         self.assertEqual(plan["price_amount"], 25.0)
         self.assertEqual(plan["name"], "Pro")
 
@@ -111,8 +111,8 @@ class PaidPlanTests(unittest.TestCase):
         self.assertEqual(status, 200)
         data = json.loads(body.decode("utf-8"))
         self.assertIn("plans", data)
-        plan = data["plans"][0]
-        self.assertEqual(plan["id"], "starter")
+        starter = next(p for p in data["plans"] if p["id"] == "starter")
+        plan = starter
         self.assertEqual(plan["price_amount"], 19.0)
         self.assertEqual(plan["currency"], "USD")
         self.assertEqual(plan["billing_period"], "month")
@@ -136,6 +136,8 @@ class PaidPlanTests(unittest.TestCase):
 
     def test_08_enforced_limit_refuses(self):
         from chaosmind.collab.errors import ValidationError
+        from chaosmind.collab.plans import update_plan
+        update_plan(self.db, max_api_keys=10)
         reg = self.svc.register("oneuser", "oneuser@example.com", "password123")
         uid = reg["user"]["id"]
         for i in range(10):

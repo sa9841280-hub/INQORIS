@@ -56,6 +56,8 @@ class OnboardingTests(unittest.TestCase):
         self.assertIn("You are set up", self._onboarding()["next_step_text"])
 
     def test_02_warning_at_eighty_percent(self):
+        from chaosmind.collab.plans import update_plan
+        update_plan(self.svc.db, max_operations_per_month=100)
         org = self.svc.create_organization(self.actor, "Acme")
         project = self.svc.create_project(self.actor, "First", org_id=org["id"])
         self.svc.activate_subscription(self.actor, org["slug"], test_mode=True)
@@ -74,6 +76,8 @@ class OnboardingTests(unittest.TestCase):
         self.assertIn("close to your monthly operation limit", usage["warnings"])
 
     def test_03_warning_absent_without_subscription(self):
+        from chaosmind.collab.plans import update_plan
+        update_plan(self.svc.db, max_operations_per_month=100)
         org = self.svc.create_organization(self.actor, "Acme")
         project = self.svc.create_project(self.actor, "First", org_id=org["id"])
         for i in range(80):

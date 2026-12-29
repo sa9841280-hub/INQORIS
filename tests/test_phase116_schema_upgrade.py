@@ -86,7 +86,7 @@ class TestPhase116SchemaUpgrade(unittest.TestCase):
         original_db_migrations = list(db_module.MIGRATIONS)
         original_python = dict(PYTHON_MIGRATIONS)
         temp_migration = (
-            37,
+            38,
             "round 116 temporary migration",
             "ALTER TABLE organizations ADD COLUMN round116_temp TEXT; "
             "UPDATE organizations SET round116_temp = 'backfilled';",
@@ -96,7 +96,7 @@ class TestPhase116SchemaUpgrade(unittest.TestCase):
 
             upgraded = Database(self.db_path)
             try:
-                self.assertEqual(upgraded.schema_version(), 37)
+                self.assertEqual(upgraded.schema_version(), 38)
                 columns = {row["name"] for row in upgraded.conn.execute(
                     "PRAGMA table_info(organizations)").fetchall()}
                 self.assertIn("round116_temp", columns)
@@ -156,9 +156,9 @@ class TestPhase116SchemaUpgrade(unittest.TestCase):
             PYTHON_MIGRATIONS.clear()
             PYTHON_MIGRATIONS.update(original_python)
 
-        self.assertFalse(any(m[0] == 37 for m in MIGRATIONS))
-        self.assertEqual(MIGRATIONS[-1][0], 36)
-        self.assertEqual(max(m[0] for m in MIGRATIONS), 36)
+        self.assertFalse(any(m[0] == 38 for m in MIGRATIONS))
+        self.assertEqual(MIGRATIONS[-1][0], 37)
+        self.assertEqual(max(m[0] for m in MIGRATIONS), 37)
 
 
 if __name__ == "__main__":

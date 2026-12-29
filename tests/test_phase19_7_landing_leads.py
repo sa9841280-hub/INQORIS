@@ -33,7 +33,7 @@ class LandingLeadsTests(unittest.TestCase):
 
     def _plan_args(self, **kwargs):
         defaults = {"db": self.db_path, "plan_command": "show", "json": False,
-                    "id": "starter", "name": None, "description": None,
+                    "id": "free", "name": None, "description": None,
                     "price": None, "currency": None, "period": None,
                     "introductory": None, "max_api_keys": None}
         defaults.update(kwargs)
@@ -76,7 +76,7 @@ class LandingLeadsTests(unittest.TestCase):
         # restore
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            cmd_plan(self._plan_args(plan_command="set", price=19.0))
+            cmd_plan(self._plan_args(plan_command="set", price=0.0))
 
     def test_04_lead_submit_success(self):
         status, headers, body = self.api.dispatch(

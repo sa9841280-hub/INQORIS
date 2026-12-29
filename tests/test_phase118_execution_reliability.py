@@ -209,7 +209,7 @@ class TestPhase118ExecutionReliability(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_migration_keeps_rows(self):
-        self.assertEqual(self.db.schema_version(), 36)
+        self.assertEqual(self.db.schema_version(), 37)
 
 
 if __name__ == "__main__":
