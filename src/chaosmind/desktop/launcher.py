@@ -91,8 +91,10 @@ class Launcher:
 
     def _wait_for_health(self) -> bool:
         deadline = time.time() + self.health_timeout
-        while time.time() < deadline:
-            if self.process is not None and self.process.poll() is not None:
+        while time.time() < deadline and not self._stopping:
+            if self.process is None:
+                return False
+            if self.process.poll() is not None:
                 return False
             if self._check_health_once():
                 return True
@@ -152,7 +154,7 @@ class Launcher:
             self.db_path = database_path()
 
             self._spawn_backend()
-            if not self._wait_for_health():
+            if not self._wait_for_health() and not self._stopping:
                 print("INQORIS desktop: backend failed to start",
                       file=sys.stderr, flush=True)
                 if self.log_file is not None:

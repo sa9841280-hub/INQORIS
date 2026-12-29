@@ -31,8 +31,26 @@ Method: wheel built from branch, installed in fresh venv, server on 127.0.0.1:81
 
 Screenshots: round120-operations-1366x768.png, round120-operations-1920x1080.png, round120-operations-2560x1440.png, round120-signin-1366x768.png, round120-signin-1920x1080.png, round120-signin-2560x1440.png.
 
+## Dark theme contrast (measured)
+
+Script: `scratchpad/contrast_check.py` parses the CSS colour values from `src/chaosmind/collab/static/styles.css` and computes WCAG relative luminance contrast.
+
+| theme | text | background | ratio | pass (4.5:1) |
+|---|---|---|---|---|
+| dark | #e6edf3 | #0d1117 | 16.02 | yes |
+| dark (muted) | #8b949e | #0d1117 | 6.15 | yes |
+| light | #17202a | #f5f7fa | 15.33 | yes |
+| light (muted) | #475569 | #f5f7fa | 7.06 | yes |
+
+No token change was needed.
+
+## Round 121 browser proof additions
+
+Screenshots added:
+- `round120-onboarding-1366x768.png` (onboarding panel, 1366x768)
+- `round120-usage-1366x768.png` (usage panel, 1366x768)
+
 ## Still rough
 
 - The operations view has many tabs and wraps; at 1366x768 the tab row is tall but does not overflow horizontally.
-- Dark theme contrast on a few muted labels is close to the 4.5:1 limit and was not measured with a tool.
-- Onboarding panel and usage tables were not individually screenshotted; they share the same classes and were not separately verified in a browser.
+- Onboarding panel and usage panel now have individual 1366x768 screenshots (see Round 121 additions).

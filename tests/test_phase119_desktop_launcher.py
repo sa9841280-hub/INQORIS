@@ -95,7 +95,7 @@ class TestPhase119DesktopLauncher(unittest.TestCase):
         launcher_obj = Launcher(no_window=True, health_timeout=30.0)
         thread = threading.Thread(target=lambda: setattr(launcher_obj, "_rc",
                                                        launcher_obj.run()),
-                                  daemon=True)
+                                  daemon=True, name="chaosmind-launcher-run")
         thread.start()
         try:
             deadline = time.time() + 20.0
@@ -118,7 +118,14 @@ class TestPhase119DesktopLauncher(unittest.TestCase):
         finally:
             launcher_obj.stop()
             thread.join(timeout=20)
-            self.assertFalse(thread.is_alive())
+            ended = not thread.is_alive()
+            self.assertTrue(ended, "launcher thread did not exit within 20 seconds")
+            self.assertIsNone(launcher_obj.process,
+                              "backend process was not cleared by stop()")
+            leftover = [t for t in threading.enumerate()
+                        if t.name == "chaosmind-launcher-run" and t.is_alive()]
+            self.assertFalse(leftover,
+                             "a launcher-named thread outlived stop()")
 
     def test_clean_child_shutdown(self):
         launcher_obj = Launcher(no_window=True, health_timeout=20.0)
