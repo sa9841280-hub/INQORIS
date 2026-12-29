@@ -2,8 +2,9 @@
 
 - Repository: INQORIS collaborative platform
 - Branch: main
-- Current code HEAD: `6782c72` (Round 126: merge desktop-0.2 to main; latest tag `v0.1.0rc9`)
-- Local ahead: `0` (`0` ahead, `0` behind `origin/main` before Round 67 docs commit)
+- Current code HEAD: `5b35b0c` (Round 127: UI first-run fix, browser proof, docs; latest tag `v0.1.0rc9`)
+- Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
+- Round 127 CI green on `5b35b0c`: tests `52467883320` (success), guards `52467883411` (success), install `52467883395` (success)
 - Untracked files: `428` docs/research files preserved untouched, not committed (still local)
 - Active milestone: `0.1.0rc9` (latest tag; no new release this round)
 - Version: `0.1.0rc9` (`pyproject.toml`, `src/chaosmind/__init__.py`, `src/inqoris/sdk/__init__.py`, `src/chaosmind/collab/server.py`, `README.md`)
@@ -11,7 +12,7 @@
 - Desktop edition is on main; portable package built from main.
 - Free plan is the default: 5 API keys, 5 seats, 50 operations per month; Starter remains a configuration record with no live payment.
 - Round 127 gates: clean-clone package PASS, browser E2E PASS, secret scan PASS, backup/restore PASS, private data gate PARTIAL (45 tracked research files), UI first-run fix PASS.
-- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2216 tests in 892.150s`, `OK (skipped=59)`, exit `0`; CI green on merge commit `6782c72`
+- Last full test suite: Round 126 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`): `Ran 2216 tests in 892.150s`, `OK (skipped=59)`, exit `0`. No full suite re-run in Rounds 127/128 (docs/UI-only changes); Round 127 CI green on `5b35b0c`: tests `52467883320`, guards `52467883411`, install `52467883395`.
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
