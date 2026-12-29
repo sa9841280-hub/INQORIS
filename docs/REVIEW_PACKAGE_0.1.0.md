@@ -2,7 +2,7 @@
 
 Repository: https://github.com/sa9841280-hub/INQORIS
 Tag: v0.1.0rc9
-Commit: 6782c72e517ccd40c64515b1822b370bbcd35590 (main, Round 126 merge)
+Commit: ab7b6111051aa6300309ac77592139a44d70afd8 (main, Round 140)
 
 ## Install and run
 
@@ -20,7 +20,7 @@ python -m venv .venv
 ```
 CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .
 ```
-Expected: Ran 2216 tests, OK (skipped=59).
+Expected: Ran 2240 tests, OK (skipped=59).
 
 ## Route table
 
@@ -39,7 +39,7 @@ Tests, guards, install jobs green on final commit. Full suite 2216 tests OK. Des
 
 - Desktop app and portable package are on `main`.
 - Free edition is the default plan for new installs.
-- Portable zip: `INQORIS-0.1.0rc9-x64-portable.zip`, SHA-256 `4101dc1f0fd8e5b4e6212dcddb57e059d35d0f6a738936d67e35d3151a5b86be`.
+- Portable zip: `INQORIS-0.1.0rc9-x64-portable.zip`, 17957162 bytes, SHA-256 `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36` (verified local build; not a published release asset).
 - Health returns `schema_version: 37`.
 
 ## Five highest-risk areas for independent review
@@ -68,7 +68,7 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 - Version: 0.1.0rc9 in all stated places.
 - Full suite: `Ran 2239 tests in 1313.769s, FAILED (failures=1, skipped=59)`, exit code 1; single timing failure reran OK.
 - Security subset: 66 tests, OK (skipped=4); secret scan clean.
-- Artifacts: wheel 689857 bytes SHA-256 `c959d489952d209c048d1b303973a685ed6645f122f4ee51607e4eed10aaf6cc`; sdist 926400 bytes SHA-256 `bf223b232fe16b2962a7fbdda48bb2bc8ddbdf68b13de0cf460d253032ecd199`; portable zip 17959393 bytes SHA-256 `ff3aac736dc9036e130df5205c159ad596a0cba1a14394bf4c3d4f51befcbfcc`.
+- Artifacts: published release assets wheel 657939 bytes SHA-256 `9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910`; sdist 865133 bytes SHA-256 `dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1`; verified portable build 17957162 bytes SHA-256 `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36`.
 - Portable zip: unsigned; health schema 37; user data written; no leftover process.
 - Measurements: idle CPU 0.026 percent of one core (0.0016 percent of all cores); throughput 2 ops 0.022 to 0.026s; 4 ops 0.064 to 0.200s; clean shutdown 0.515 to 0.520s. Worker pickup latency not measured.
 

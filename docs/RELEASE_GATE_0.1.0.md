@@ -57,7 +57,7 @@ READY FOR 2 JANUARY
 - Merge commit on `main`: `6782c72e517ccd40c64515b1822b370bbcd35590`
 - CI for `db1c594` on `desktop-0.2`: tests `52460045575` success, guards `52460045594` success, install `52460045498` success.
 - Full local suite on `main`: `Ran 2216 tests`, `OK (skipped=59)`, exit code `0`.
-- Portable package: `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 18M, SHA-256 `4101dc1f0fd8e5b4e6212dcddb57e059d35d0f6a738936d67e35d3151a5b86be`; `SHA256SUMS.txt` recorded.
+- Portable package (historical Round 126 build): `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 18M, SHA-256 `4101dc1f0fd8e5b4e6212dcddb57e059d35d0f6a738936d67e35d3151a5b86be`; superseded by the Round 140 verified build `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36`.
 - Portable proof from empty folder on a different path: health `200 {"status":"ok","schema_version":37}`; app data created under `%LOCALAPPDATA%\INQORIS`; second launch refused with `another INQORIS desktop instance is already running`; no child process left after stop.
 
 | Gate | Result | Evidence |
@@ -136,7 +136,7 @@ READY FOR 2 JANUARY
 - Reproduction: 200 single runs and 20 full-module runs passed; failure seen only in the full suite under load (1 of 2239 tests in round 138). Class passed 100 of 100 after the fix.
 - Full suite run 1: `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit code 0.
 - Full suite run 2: `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit code 0.
-- CI run ids: to be recorded after push of this commit.
+- CI run ids: tests `52563429151`, guards `52563429563`, install `52563429039` (all success).
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
@@ -145,4 +145,16 @@ READY FOR 2 JANUARY
 | Full suite run 1 | PASS | 2240 tests, skipped 59, exit 0 |
 | Full suite run 2 | PASS | 2240 tests, skipped 59, exit 0 |
 | Release gate status after fix | PASS WITH DOCUMENTED LIMITATIONS | round 138 FAILED superseded |
+
+
+## Round 140 gate results (2026-12-29)
+
+- Candidate commit: `ab7b6111051aa6300309ac77592139a44d70afd8`.
+- CI: tests `52563429151`, guards `52563429563`, install `52563429039`, all success.
+- Round 138 local suite result was FAILED and remains superseded by Round 139.
+- Latest verified green full suites: Round 139, `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit 0; and `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit 0.
+- Published v0.1.0rc9 GitHub release assets are immutable and contain no portable zip: wheel 657939 bytes SHA-256 `9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910`; sdist 865133 bytes SHA-256 `dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1`.
+- Verified portable build from candidate commit `ab7b611...`: `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 17957162 bytes, SHA-256 `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36`. This differs from the Round 138 local build `ff3aac736dc9036e130df5205c159ad596a0cba1a14394bf4c3d4f51befcbfcc` because the zip is not byte-reproducible across builds.
+- Consistency check: `scripts/check_release_consistency.py` passes (site, manifest and on-disk artifact agree).
+- Release gate status: PASS WITH DOCUMENTED LIMITATIONS.
 
