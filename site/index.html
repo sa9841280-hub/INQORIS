@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INQORIS — Collaborative Problem-Solving Infrastructure</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container">
+      <nav class="site-nav" aria-label="Primary">
+        <span class="brand">INQORIS</span>
+        <a href="index.html">Home</a>
+        <a href="download.html">Download</a>
+        <a href="install.html">Install</a>
+        <a href="docs.html">Docs</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <section class="hero">
+      <h1>INQORIS</h1>
+      <p>Collaborative problem-solving infrastructure. A research prototype for discovering, experimenting with, and validating engineering solutions.</p>
+      <p>Status: research prototype and pre-release candidate, version 0.1.0rc9. Development and local or self-hosted use only.</p>
+    </section>
+    <section class="card">
+      <h2>What it is</h2>
+      <p>INQORIS studies one narrow question on controlled tasks: when does information-guided experiment selection outperform logical falsification and simpler selection strategies, under heterogeneous experiment costs, outcome noise, and different budgets.</p>
+      <p>The first application domain is software engineering and AI workflow reliability.</p>
+    </section>
+    <section class="card">
+      <h2>What currently works</h2>
+      <ul>
+        <li>A deterministic task generator with 48 tasks.</li>
+        <li>Six pre-registered selection policies plus one exploratory policy.</li>
+        <li>An episode runner with an enforced budget.</li>
+        <li>Metrics with bootstrap confidence intervals.</li>
+        <li>A command-line interface named inqoris.</li>
+        <li>A debugging demonstration on a synthetic target with three defects.</li>
+        <li>A hidden-defect discovery demonstration using a differential oracle.</li>
+        <li>A three-fixture generalization demonstration.</li>
+        <li>Static AST and source inspection only. No target code is executed.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Screenshots</h2>
+      <div class="grid">
+        <figure>
+          <img src="assets/screenshot-main-workspace.png" alt="INQORIS desktop main workspace screen">
+          <figcaption>Main workspace screen from the accepted round 134 capture.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/screenshot-operations-catalogue.png" alt="INQORIS operations catalogue screen">
+          <figcaption>Operations catalogue screen from the accepted round 134 capture.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/screenshot-diagnostic-report.png" alt="INQORIS diagnostic report screen">
+          <figcaption>Diagnostic report screen from the accepted round 134 capture.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Download</h2>
+      <p>The Windows desktop build is a portable preview. It is unsigned and needs the Microsoft Edge WebView2 Runtime. The installer configuration exists, but no installer file has been built yet, so only the portable zip is offered.</p>
+      <p><a href="download.html">Go to download page</a></p>
+    </section>
+  </main>
+  <footer class="container">
+    <p>INQORIS is a research prototype. It is not a production service. No live external model backend is verified.</p>
+  </footer>
+</body>
+</html>

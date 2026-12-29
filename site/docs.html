@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs — INQORIS</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container">
+      <nav class="site-nav" aria-label="Primary">
+        <span class="brand">INQORIS</span>
+        <a href="index.html">Home</a>
+        <a href="download.html">Download</a>
+        <a href="install.html">Install</a>
+        <a href="docs.html">Docs</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <h1>Docs</h1>
+    <section class="card">
+      <h2>Run from source</h2>
+      <pre><code>cd INQORIS
+export PYTHONPATH=src
+python -m unittest discover -s tests -t .
+python -m inqoris list-tasks
+python -m inqoris run-task --task dev-balanced-00</code></pre>
+      <p>Python 3.10 or newer is required. Standard library only.</p>
+    </section>
+    <section class="card">
+      <h2>Desktop app</h2>
+      <p>The desktop app starts the local collaboration server and opens a window by default. Use --no-window to run only the local web server.</p>
+      <p>Data is created under %LOCALAPPDATA%\INQORIS.</p>
+    </section>
+    <section class="card">
+      <h2>Capability statements</h2>
+      <ul>
+        <li>Static AST and source inspection only. No target code is executed.</li>
+        <li>External workload execution is disabled.</li>
+        <li>Production authorization is disabled.</li>
+        <li>No live external model backend is verified.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Evidence</h2>
+      <p>Screenshots in this site come from the accepted round 134 captures in docs/evidence/round134. Their hashes match the source files.</p>
+    </section>
+  </main>
+  <footer class="container">
+    <p>Documentation describes verified capabilities only.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security — INQORIS</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container">
+      <nav class="site-nav" aria-label="Primary">
+        <span class="brand">INQORIS</span>
+        <a href="index.html">Home</a>
+        <a href="download.html">Download</a>
+        <a href="install.html">Install</a>
+        <a href="docs.html">Docs</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <h1>Security</h1>
+    <section class="card">
+      <h2>Verified boundaries</h2>
+      <ul>
+        <li>Static AST and source inspection only. No target code is executed.</li>
+        <li>External workload execution is disabled.</li>
+        <li>Synthetic evidence never establishes production trust.</li>
+        <li>Production authorization is disabled.</li>
+        <li>Fail-closed trust and sandbox layer.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Limits that stay in place</h2>
+      <ul>
+        <li>Seats: 5.</li>
+        <li>API keys: 5.</li>
+        <li>Request size: 2 MiB.</li>
+        <li>Auth route limit: 64 KiB.</li>
+        <li>JSON item and depth limits.</li>
+        <li>Rate limiting and lockout.</li>
+        <li>Audit trail and project permissions.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Unsigned build</h2>
+      <p>The Windows portable preview is unsigned. Windows SmartScreen may warn you. Click More info, then Run anyway, if you trust the file.</p>
+    </section>
+    <section class="card">
+      <h2>Report a problem</h2>
+      <p>Use the feedback page to find the source repository and report a problem there.</p>
+      <p><a href="feedback.html">Feedback page</a></p>
+    </section>
+  </main>
+  <footer class="container">
+    <p>See SECURITY.md in the source repository for the full policy.</p>
+  </footer>
+</body>
+</html>

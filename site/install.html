@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install — INQORIS</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container">
+      <nav class="site-nav" aria-label="Primary">
+        <span class="brand">INQORIS</span>
+        <a href="index.html">Home</a>
+        <a href="download.html">Download</a>
+        <a href="install.html">Install</a>
+        <a href="docs.html">Docs</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <h1>Install</h1>
+    <section class="card">
+      <h2>Clean machine steps</h2>
+      <ol>
+        <li>Download the portable zip from the download page.</li>
+        <li>Extract it to a fresh folder.</li>
+        <li>Run INQORIS.exe, or INQORIS.exe --no-window.</li>
+        <li>Wait for the printed URL, then open it in a browser.</li>
+        <li>Stop the app with Ctrl+C or close the window.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>Requirements</h2>
+      <ul>
+        <li>Windows 10 or Windows 11.</li>
+        <li>Microsoft Edge WebView2 Runtime.</li>
+        <li>No admin rights are needed for the portable build.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Data location</h2>
+      <p>Database, session secret, and keys are stored under %LOCALAPPDATA%\INQORIS. Logs are stored under %LOCALAPPDATA%\INQORIS\logs.</p>
+      <p>A second launch while one instance is running is refused.</p>
+    </section>
+    <section class="card">
+      <h2>Uninstall</h2>
+      <p>Delete the extracted folder. To remove data, delete %LOCALAPPDATA%\INQORIS manually.</p>
+      <p>Windows SmartScreen may show an unknown publisher warning because the build is unsigned. Click More info, then Run anyway, if you trust the file.</p>
+    </section>
+  </main>
+  <footer class="container">
+    <p>Installer configuration exists, but no installer file has been built yet.</p>
+  </footer>
+</body>
+</html>
