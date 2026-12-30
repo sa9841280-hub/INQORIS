@@ -19,6 +19,11 @@
     pendingAuthSession: null
   };
   var RESEND_VERIFY_MESSAGE = "If that account exists, a new verification link has been sent.";
+  var desktopSessionToken = (window && window.__inqorisDesktopSession) ? window.__inqorisDesktopSession : null;
+  function desktopSessionTokenValue() {
+    if (window && window.__inqorisDesktopSession) return window.__inqorisDesktopSession;
+    return desktopSessionToken;
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -63,6 +68,8 @@
       headers["Content-Type"] = "application/json";
     }
     if (state.token) headers["Authorization"] = "Bearer " + state.token;
+    var desktopToken = desktopSessionTokenValue();
+    if (desktopToken) headers["X-Inqoris-Desktop-Session"] = desktopToken;
     return fetch(path, {
       method: options.method || "GET",
       headers: headers,
@@ -1111,7 +1118,12 @@
 
   function downloadFile(fileId) {
     fetch("/api/files/" + encodeURIComponent(fileId) + "/download", {
-      headers: state.token ? {Authorization: "Bearer " + state.token} : {}
+      headers: (function () {
+        var h = state.token ? {Authorization: "Bearer " + state.token} : {};
+        var dt = desktopSessionTokenValue();
+        if (dt) h["X-Inqoris-Desktop-Session"] = dt;
+        return h;
+      })()
     }).then(function (res) {
       if (!res.ok) throw new Error("Download failed");
       return res.blob();

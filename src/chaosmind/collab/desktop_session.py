@@ -14,6 +14,7 @@ import uuid
 from typing import Any, Dict, Optional
 
 DESKTOP_SESSION_TTL_SECONDS = 300
+DESKTOP_SESSION_ABSOLUTE_CAP_SECONDS = 8 * 60 * 60
 
 
 def _is_pid_alive(pid: Optional[int]) -> bool:
@@ -49,6 +50,7 @@ class DesktopSession:
         self.token = token
         self.issued_at = issued_at
         self.expires_at = expires_at
+        self.absolute_expires_at = issued_at + DESKTOP_SESSION_ABSOLUTE_CAP_SECONDS
         self.server_instance_id = server_instance_id
         self.launcher_pid = launcher_pid
 
@@ -58,6 +60,8 @@ class DesktopSession:
             return False
         if now is None:
             now = time.time()
+        if now >= self.absolute_expires_at:
+            return False
         if now >= self.expires_at:
             return False
         if server_instance_id is not None and server_instance_id != self.server_instance_id:
@@ -141,6 +145,11 @@ def validate_desktop_session(candidate: Any, *, now: Optional[float] = None,
         if session.server_instance_id != instance:
             continue
         if session.is_valid(item, now=now, server_instance_id=instance):
+            refresh_now = now if now is not None else time.time()
+            if refresh_now < session.absolute_expires_at:
+                session.expires_at = min(
+                    refresh_now + DESKTOP_SESSION_TTL_SECONDS,
+                    session.absolute_expires_at)
             return True
     return False
 

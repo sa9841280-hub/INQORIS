@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import secrets
 import socket
@@ -41,6 +42,8 @@ class Launcher:
         self.port: Optional[int] = None
         self.secret: Optional[str] = None
         self.secret_file: Optional[Path] = None
+        self.desktop_token: Optional[str] = None
+        self._token_watcher = None
         self.db_path: Optional[Path] = None
         self.lock_file: Optional[Path] = None
         self.log_file: Optional[Path] = None
@@ -144,6 +147,54 @@ class Launcher:
             release_lock(self.lock_file)
             self.lock_file = None
 
+    def _read_desktop_token(self) -> Optional[str]:
+        path = app_data_dir() / "desktop.session"
+        deadline = time.time() + 5.0
+        while time.time() < deadline and not self._stopping:
+            try:
+                if path.is_file():
+                    value = path.read_text(encoding="utf-8").strip()
+                    if value:
+                        return value
+            except OSError:
+                pass
+            time.sleep(0.1)
+        return None
+
+    def _inject_desktop_token(self) -> None:
+        token = self.desktop_token
+        if not token:
+            return
+        windows = getattr(__import__("webview"), "windows", [])
+        target = windows[0] if windows else None
+        if target is None:
+            return
+        try:
+            target.evaluate_js(
+                "window.__inqorisDesktopSession = " + json.dumps(token) + ";")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _watch_desktop_token(self, window) -> None:
+        last = self.desktop_token
+        while not self._stopping:
+            time.sleep(2.0)
+            token = None
+            path = app_data_dir() / "desktop.session"
+            try:
+                if path.is_file():
+                    token = path.read_text(encoding="utf-8").strip() or None
+            except OSError:
+                token = None
+            if token and token != last:
+                last = token
+                self.desktop_token = token
+                try:
+                    window.evaluate_js(
+                        "window.__inqorisDesktopSession = " + json.dumps(token) + ";")
+                except Exception:  # noqa: BLE001
+                    pass
+
     def run(self) -> int:
         try:
             self.lock_file = acquire_lock()
@@ -160,7 +211,9 @@ class Launcher:
             self.db_path = database_path()
 
             self._spawn_backend()
-            if not self._wait_for_health() and not self._stopping:
+            healthy = self._wait_for_health()
+            self.desktop_token = self._read_desktop_token()
+            if not healthy and not self._stopping:
                 print("INQORIS desktop: backend failed to start",
                       file=sys.stderr, flush=True)
                 if self.log_file is not None:
@@ -196,8 +249,15 @@ class Launcher:
                           file=sys.stderr, flush=True)
                     self._stop_backend()
                     return 1
+                print("URL: %s" % url, flush=True)
                 window = webview.create_window("INQORIS", url)
-                webview.start()
+                def _inject():
+                    self._inject_desktop_token()
+                    self._token_watcher = __import__("threading").Thread(
+                        target=self._watch_desktop_token, args=(window,),
+                        daemon=True)
+                    self._token_watcher.start()
+                webview.start(func=_inject)
                 exit_code = 0
         except KeyboardInterrupt:
             exit_code = 0
@@ -207,7 +267,13 @@ class Launcher:
             print(str(exc), file=sys.stderr, flush=True)
             exit_code = 1
         finally:
+            self._stopping = True
             self._stop_backend()
+            session_file = app_data_dir() / "desktop.session"
+            try:
+                session_file.unlink(missing_ok=True)
+            except OSError:
+                pass
             if self.secret_file is not None:
                 try:
                     self.secret_file.unlink(missing_ok=True)
