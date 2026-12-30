@@ -1,0 +1,206 @@
+[
+  {
+    "action": "setup seed data",
+    "foreground_ok_before": null,
+    "foreground_fixed": false,
+    "result": "seeded user dbguser3 from debugapi2_data"
+  },
+  {
+    "action": "a login",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "coordinates": {
+      "selector": "#login-form button[type='submit']",
+      "css": {
+        "left": 50,
+        "top": 317,
+        "width": 261.328125,
+        "height": 40
+      },
+      "screen": [
+        240,
+        420
+      ]
+    },
+    "result": "reached workspace: True"
+  },
+  {
+    "action": "b tab order",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "tab_stops": [
+      {
+        "stop": 1,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Discover"
+      },
+      {
+        "stop": 2,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Projects"
+      },
+      {
+        "stop": 3,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Executions"
+      },
+      {
+        "stop": 4,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Organizations"
+      },
+      {
+        "stop": 5,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Autonomous"
+      },
+      {
+        "stop": 6,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Knowledge"
+      },
+      {
+        "stop": 7,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Templates"
+      },
+      {
+        "stop": 8,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Relationships"
+      },
+      {
+        "stop": 9,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Reviews"
+      },
+      {
+        "stop": 10,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Network"
+      },
+      {
+        "stop": 11,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Federation"
+      },
+      {
+        "stop": 12,
+        "id": "",
+        "tag": "BUTTON",
+        "text": "Search"
+      }
+    ],
+    "result": "recorded 12 tab stops"
+  },
+  {
+    "action": "c keyboard tab activation",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "result": "activated tab: Reports"
+  },
+  {
+    "action": "d create project",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "coordinates": {
+      "selector": "form#create-project-form input[name='name']",
+      "css": {
+        "left": 33,
+        "top": 309,
+        "width": 185,
+        "height": 39
+      },
+      "screen": [
+        185,
+        411
+      ]
+    },
+    "project_name": "Round163Project",
+    "result": "submitted project Round163Project"
+  },
+  {
+    "action": "e start operation",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "coordinates": {
+      "selector": "#execution-create-form button[type='submit']",
+      "css": {
+        "left": 827,
+        "top": 439,
+        "width": 92.59375,
+        "height": 40
+      },
+      "screen": [
+        933,
+        542
+      ]
+    },
+    "execution_id": "00f96b49-6f55-4a46-a0d0-c464ac4f5e38",
+    "ui_row_text": "00f96b49-6f55-4a46-a0d0-c464ac4f5e38workflow.executionsucceeded02026-12-30T11:42:47Z-",
+    "create_message": "Started run b625ac3d-023b-47d4-b40e-164423f25f21.",
+    "result": "started execution 00f96b49-6f55-4a46-a0d0-c464ac4f5e38"
+  },
+  {
+    "action": "f open execution detail",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "coordinates": {
+      "selector": "#executions-body tr",
+      "css": {
+        "left": 33,
+        "top": 648.5,
+        "width": 903,
+        "height": 59
+      },
+      "screen": [
+        544,
+        761
+      ]
+    },
+    "result": "detail text: Execution b625ac3d-023b-47d4-b40e-164423f25f21Closeidb625ac3d-023b-47d4-b40e-164423f25f21operationworkflow.executionstatussucceededattempts0 / 3failure code-error-Stepsno stepsparentnoneChildrenno chi"
+  },
+  {
+    "action": "g switch theme",
+    "foreground_ok_before": false,
+    "foreground_fixed": true,
+    "foreground_ok_after_fix": true,
+    "coordinates": {
+      "selector": ".theme-toggle",
+      "css": {
+        "left": 587.5,
+        "top": 15,
+        "width": 100.109375,
+        "height": 36
+      },
+      "screen": [
+        697,
+        116
+      ]
+    },
+    "result": "theme dark -> light"
+  },
+  {
+    "action": "h resize by dragging",
+    "foreground_ok_before": true,
+    "foreground_fixed": false,
+    "result": "new rect 1080x740, non-fit elements: 0"
+  },
+  {
+    "action": "i concurrency setting",
+    "foreground_ok_before": null,
+    "foreground_fixed": false,
+    "result": "not done: no in-app UI for worker concurrency settings; settings page is not reachable from the main window"
+  }
+]
