@@ -45,3 +45,5 @@ In-window verification cycle:
 - Output: execution id 84c58a0a-6eb6-4b49-a4a0-ec2bb336c9c9, quota_exempt true.
 
 Screenshots: cycle1/window.png ... cycle5/window.png.
+
+Note: desktop.log.tail.txt files were empty in all five cycles because the launcher wrote no desktop.log entries; those placeholder files were removed.

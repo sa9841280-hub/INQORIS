@@ -3,61 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>Dashboard</title>
-<style>
-body { font-family: system-ui, sans-serif; margin: 2rem; background: #fff; color: #111; }
-.panel { border: 1px solid #ccc; padding: 1rem; margin: 1rem 0; }
-body.dark { background: #111; color: #eee; }
-body.dark .panel { border-color: #444; }
-</style>
+<link rel="stylesheet" href="/static/dashboard.css">
 </head>
 <body>
 <h1>Dashboard</h1>
+<div role="group" aria-label="Time range">
+  <button id="range-24h" aria-pressed="false">24 hours</button>
+  <button id="range-7d" aria-pressed="true">7 days</button>
+  <button id="range-30d" aria-pressed="false">30 days</button>
+</div>
 <div id="loading">Loading...</div>
 <div id="error" hidden></div>
 <div id="content" hidden>
-  <div class="panel" id="counts"></div>
-  <div class="panel" id="status"></div>
-  <div class="panel" id="duration"></div>
-  <div class="panel" id="storage"></div>
-  <div class="panel" id="plan"></div>
-  <div class="panel" id="pending"></div>
-  <div class="panel" id="audit"></div>
+  <div class="panel" id="counts" aria-label="Counts"></div>
+  <div class="panel" id="status" aria-label="Executions by status"></div>
+  <div class="panel" id="duration" aria-label="Duration"></div>
+  <div class="panel" id="storage" aria-label="Storage"></div>
+  <div class="panel" id="plan" aria-label="Plan usage"></div>
+  <div class="panel" id="pending" aria-label="Pending items"></div>
+  <div class="panel" id="audit" aria-label="Audit events"><ul id="audit-list"></ul></div>
 </div>
-<script>
-var range = '7d';
-var token = params.get('token');
-var params = new URLSearchParams(location.search);
-if (params.get('theme') === 'dark') document.body.classList.add('dark');
-function load() {
-  document.getElementById('loading').hidden = false;
-  var headers = {Accept:'application/json'};
-  if (token) headers.Authorization = 'Bearer ' + token;
-  fetch('/api/dashboard?range=' + range, {headers: headers})
-    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function(d){
-      document.getElementById('loading').hidden = true;
-      document.getElementById('content').hidden = false;
-      document.getElementById('counts').textContent = 'Projects: ' + d.counts.projects + ', Executions: ' + d.counts.executions + ', Organisations: ' + d.counts.organisations + ', Members: ' + d.counts.members;
-      var s = 'Executions by status: ';
-      for (var k in d.executions_by_status) s += k + '=' + d.executions_by_status[k] + ' ';
-      s += ' Failure rate: ' + (d.failure_rate*100).toFixed(1) + '%';
-      document.getElementById('status').textContent = s;
-      var dur = d.duration_ms.measured ? ('median ' + d.duration_ms.median + 's, p95 ' + d.duration_ms.p95 + 's') : 'not measured';
-      document.getElementById('duration').textContent = 'Duration: ' + dur;
-      document.getElementById('storage').textContent = 'Storage: ' + d.storage_bytes + ' bytes, Database: ' + d.database_bytes + ' bytes';
-      document.getElementById('plan').textContent = 'Plan: ' + (d.plan ? d.plan.name : 'none');
-      document.getElementById('pending').textContent = 'Pending: failed executions ' + d.pending.failed_executions.length + ', unverified email ' + d.pending.unverified_email + ', plan limit reached ' + d.pending.plan_limit_reached;
-      var a = 'Last audit events: ' + d.audit_events.length;
-      document.getElementById('audit').textContent = a;
-    })
-    .catch(function(e){
-      document.getElementById('loading').hidden = true;
-      var el = document.getElementById('error');
-      el.hidden = false;
-      el.textContent = 'Error: ' + e.message;
-    });
-}
-load();
-</script>
+<script src="/static/dashboard.js"></script>
 </body>
 </html>
