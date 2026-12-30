@@ -261,10 +261,11 @@ details summary { cursor: pointer; color: var(--accent); margin: var(--space-1) 
   }
 }
 
-/* Round 159: no horizontal scrolling in the workspace at 900px wide. */
-html, body { overflow-x: hidden; }
-main { max-width: 100%; overflow-x: hidden; }
-.panel, .card { overflow-x: hidden; }
+/* Round 160: let content wrap instead of hiding overflow. */
+.topbar { flex-wrap: wrap; }
+.auth-status { flex-wrap: wrap; }
+.brand { overflow-wrap: anywhere; }
+.detail-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; }
