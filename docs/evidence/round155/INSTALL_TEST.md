@@ -39,3 +39,14 @@
 
 ## NOT DONE
 - Nothing else was verified on this machine beyond the steps above.
+
+## CI full-suite evidence
+- Commit: 2c1efd74536295b3e2848f1c0028661b874e64e3
+- CI run: 52698208483 (tests job)
+- Log line: "Ran 2308 tests in 483.637s" (Python 3.12); "Ran 2308 tests in 474.832s" (Python 3.10)
+- Result: passed (0 failures, 0 errors)
+
+## GUI render check (Round 157)
+- The installed window renders real app content (title bar + page).
+- Screenshot captured with CopyFromScreen because PrintWindow missed the WebView2 layer.
+- Desktop GUI status: PASS.

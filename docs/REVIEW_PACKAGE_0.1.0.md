@@ -61,7 +61,7 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 | --- | --- |
 | A Python and web release candidate | PASS WITH DOCUMENTED LIMITATIONS |
 | B portable desktop preview | PASS |
-| C Windows installer | BLOCKED (no compiler) |
+| C Windows installer | PASS (local-only, unsigned, not published) |
 | D website | PASS |
 
 ### Evidence summary
@@ -71,6 +71,7 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 - Security subset: 66 tests, OK (skipped=4); secret scan clean.
 - Artifacts: published release assets wheel 657939 bytes SHA-256 `9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910`; sdist 865133 bytes SHA-256 `dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1`; current verified portable build 17958898 bytes SHA-256 `8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89` (not a published release asset).
 - Portable zip: unsigned; health schema 37; user data written; no leftover process.
+- Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.
 - Measurements: idle CPU 0.026 percent of one core (0.0016 percent of all cores); throughput 2 ops 0.022 to 0.026s; 4 ops 0.064 to 0.200s; clean shutdown 0.515 to 0.520s. Worker pickup latency not measured.
 
 ### Remaining owner decisions
@@ -78,5 +79,5 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 1. Untrack the 45 files under `research/`.
 2. Activate the local policy switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` (opt-in; now genuinely wired to a server-verified desktop session in Round 149; off restores original accounting).
 3. Publish the website.
-4. Installer tooling and code signing.
+4. Installer tooling and code signing: local installer exists (unsigned, not published); signing still pending.
 Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.

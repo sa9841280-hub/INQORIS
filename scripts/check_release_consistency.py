@@ -195,6 +195,24 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
                         f"on-disk size {actual_size} != manifest {artifact['size_bytes']} for {path_value}"
                     )
 
+    installer_entries = [
+        a for a in local
+        if isinstance(a, dict) and (
+            "setup" in str(a.get("filename", "")).lower()
+            or "installer" in str(a.get("filename", "")).lower()
+        )
+    ]
+    review_package_path = docs_dir / "REVIEW_PACKAGE_0.1.0.md"
+    if installer_entries and review_package_path.is_file():
+        review_text = review_package_path.read_text(encoding="utf-8")
+        for line in review_text.splitlines():
+            lowered = line.lower()
+            if "installer" in lowered and "blocked" in lowered:
+                return fail(
+                    "REVIEW_PACKAGE_0.1.0.md states the installer is BLOCKED "
+                    "while the manifest lists a local installer artifact"
+                )
+
     portable_candidates = [a for a in local if PORTABLE_NAME_RE.fullmatch(a["filename"])]
     if len(portable_candidates) != 1:
         return fail("manifest must contain exactly one portable zip in artifacts.local")

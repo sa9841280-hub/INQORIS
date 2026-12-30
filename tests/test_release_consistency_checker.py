@@ -227,5 +227,33 @@ class ReleaseConsistencyCheckerTests(unittest.TestCase):
             self.assertIn("SHA-256", result.stdout + result.stderr)
 
 
+    def test_review_package_installer_blocked_contradiction(self):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = self.make_fixture(Path(tmp), mutate=None)
+                    setup = root / "dist" / "INQORIS-Setup-0.1.0rc9-x64.exe"
+                    setup.write_bytes(b"setup-bytes")
+                    data = json.loads((root / "docs" / "release_manifest.json").read_text())
+                    data["artifacts"]["local"].append({
+                        "name": "Windows installer",
+                        "filename": "INQORIS-Setup-0.1.0rc9-x64.exe",
+                        "role": "verified_local_build",
+                        "published_as_release_asset": False,
+                        "path": "dist/INQORIS-Setup-0.1.0rc9-x64.exe",
+                        "size_bytes": setup.stat().st_size,
+                        "sha256": sha256_file(setup),
+                    })
+                    (root / "docs" / "release_manifest.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+                    (root / "docs" / "REVIEW_PACKAGE_0.1.0.md").write_text(
+                        "C Windows installer | BLOCKED (no compiler)\n", encoding="utf-8"
+                    )
+                    result = self.run_checker(root)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("BLOCKED", result.stdout + result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+if __name__ == "__main__":
+    unittest.main()
+

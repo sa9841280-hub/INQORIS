@@ -141,6 +141,6 @@
   },
   "round_155_targeted": {
     "command": "PYTHONPATH=src python -m unittest tests.test_round155_installer tests.test_release_consistency_checker",
-    "result": "13 tests, 0 failures, 0 errors (OK)"
+    "result": "14 tests, 0 failures, 0 errors (OK)"
   }
 }
