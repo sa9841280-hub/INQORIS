@@ -239,3 +239,24 @@ details summary { cursor: pointer; color: var(--accent); margin: var(--space-1) 
     scroll-behavior: auto !important;
   }
 }
+
+/* Round 159: keep the sign-in page usable in the desktop window. */
+@media (max-width: 899px) {
+  .auth-grid {
+    grid-template-columns: 1fr;
+  }
+  .auth-grid .card {
+    width: 100%;
+  }
+  .auth-grid input,
+  .auth-grid select,
+  .auth-grid textarea,
+  .auth-grid button {
+    width: 100%;
+  }
+  .first-run-panel input,
+  .first-run-panel select,
+  .first-run-panel button {
+    width: 100%;
+  }
+}
