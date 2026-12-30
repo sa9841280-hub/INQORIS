@@ -7,37 +7,8 @@
   },
   "current_candidate_version": "0.1.0rc9",
   "published_release_version": "0.1.0rc9",
-  "current_code_commit": "17dcf8aa22af5699b3493afdf00724df64a35188",
-  "documentation_commits_after_code_head": [
-    {
-      "sha": "11f10b6a421fd4052f99a03b0d3fb76bea4aead7",
-      "purpose": "update HEAD and stale state references"
-    },
-    {
-      "sha": "9bad64ab80a55394c80bd9a0fbe2db94a714a553",
-      "purpose": "record CI run ids for 11f10b6"
-    },
-    {
-      "sha": "36433825a98f2dcd22d994487f141e24e02422e5",
-      "purpose": "record CI run ids for 9bad64a"
-    },
-    {
-      "sha": "9e419d23f04b044836edfba7df78d138f8bc5ff5",
-      "purpose": "fix final HEAD references"
-    },
-    {
-      "sha": "53d92e908918d83094294768fcc27d5ae6bad1d2",
-      "purpose": "record final HEAD"
-    },
-    {
-      "sha": "a090a1e9f53428e814cd3a8cc6a10ff46e2d0467",
-      "purpose": "update current HEAD line"
-    },
-    {
-      "sha": "80a5054977079039be8183dfdbfb8a760196c689",
-      "purpose": "Round 147 bookkeeping fixes before this round"
-    }
-  ],
+  "current_code_commit": "a97e9e9a03651e478a9e9d2e39d89366788b3509",
+  "documentation_commits_after_code_head": [],
   "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
   "artifacts": {
     "published": [
