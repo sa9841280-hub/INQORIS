@@ -185,3 +185,5 @@ First run steps: docs/GETTING_STARTED.md#first-run
 Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.
 
 - Round 159: desktop window now opens at 1200x800 with 900x600 minimum; sign-in and workspace layouts fit 800x600 without horizontal clipping; panel loading/empty/error states with Retry; aria-labels and role="status"; tests/test_round159_states.js and tests/test_round159_aria.py added.
+
+- Round 160: layout fits 800-1200px without overflow masking; min window size 800x600; StateViews module is used by app.js; measured evidence in docs/evidence/round160.
