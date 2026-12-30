@@ -46,6 +46,11 @@
 - Log line: "Ran 2308 tests in 483.637s" (Python 3.12); "Ran 2308 tests in 474.832s" (Python 3.10)
 - Result: passed (0 failures, 0 errors)
 
+## Screenshot capture (Round 158)
+- Window title: INQORIS
+- Capture method: CopyFromScreen over the INQORIS process window rectangle (800x600)
+- File: docs/evidence/round155/installed-app.png
+
 ## GUI render check (Round 157)
 - The installed window renders real app content (title bar + page).
 - Screenshot captured with CopyFromScreen because PrintWindow missed the WebView2 layer.

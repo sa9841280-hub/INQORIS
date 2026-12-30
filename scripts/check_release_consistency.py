@@ -206,8 +206,13 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
     if installer_entries and review_package_path.is_file():
         review_text = review_package_path.read_text(encoding="utf-8")
         for line in review_text.splitlines():
-            lowered = line.lower()
-            if "installer" in lowered and "blocked" in lowered:
+            stripped = line.strip()
+            if not stripped.startswith("|"):
+                continue
+            cells = [cell.strip().lower() for cell in stripped.strip("|").split("|")]
+            if not cells or "installer" not in cells[0]:
+                continue
+            if any("blocked" in cell for cell in cells):
                 return fail(
                     "REVIEW_PACKAGE_0.1.0.md states the installer is BLOCKED "
                     "while the manifest lists a local installer artifact"
