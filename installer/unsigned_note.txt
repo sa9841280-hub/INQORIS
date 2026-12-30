@@ -1,0 +1,7 @@
+INQORIS 0.1.0rc9 installer notice
+
+This installer is not code-signed. Windows may show a SmartScreen or
+"Unknown publisher" warning. If you trust this file, click "More info" and
+then "Run anyway".
+
+INQORIS is not signed and has no auto-updater.
