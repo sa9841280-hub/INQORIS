@@ -2872,6 +2872,7 @@ class PlatformAPI:
 
     def _h_dashboard(self, ctx):
         actor_id = ctx["actor_id"]
+        errors = []
         q = ctx.get("query") or {}
         rng = (q.get("range") or "7d").lower()
         if rng not in ("24h", "7d", "30d"):
@@ -2939,6 +2940,7 @@ class PlatformAPI:
             except Exception as e:
                 audit_list = []
                 audit_error = str(e)
+                errors.append("activity_events: " + str(e))
             # pending items
             failed_execs = conn.execute(
                 "SELECT we.id FROM workflow_executions we JOIN projects p ON p.id = we.project_id "
@@ -2957,18 +2959,21 @@ class PlatformAPI:
             op_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM workflow_executions we JOIN projects p ON p.id = we.project_id "
                 "WHERE p.owner_id = ? AND we.created_at >= ?", (actor_id, time.strftime("%Y-%m-01T00:00:00Z", time.gmtime()))).fetchone()["n"]
-        except Exception:
+        except Exception as e:
             op_used = 0
+            errors.append("workflow_executions: " + str(e))
         try:
             ak_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ?", (actor_id,)).fetchone()["n"]
-        except Exception:
+        except Exception as e:
             ak_used = 0
+            errors.append("api_keys: " + str(e))
         try:
             seat_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM organization_members WHERE user_id = ?", (actor_id,)).fetchone()["n"]
-        except Exception:
+        except Exception as e:
             seat_used = 0
+            errors.append("organization_members: " + str(e))
         # storage and db size
         storage_size = 0
         storage_dir = getattr(self.service, "storage_dir", None)
@@ -3033,6 +3038,7 @@ class PlatformAPI:
             "plan_usage": plan_usage,
             "audit_events": audit_list,
             "audit_error": audit_error,
+            "errors": errors,
             "pending": pending,
         }
 
