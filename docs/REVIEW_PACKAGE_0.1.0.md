@@ -2,7 +2,7 @@
 
 Repository: https://github.com/sa9841280-hub/INQORIS
 Tag: v0.1.0rc9
-Commit: e376e77da38b15ec0f034f5925b7c5d64e714559 (main, current candidate code commit)
+Commit: cec4ef209053fe22ab33f91fea3fdae26592a913 (main, current candidate code commit)
 Release evidence: docs/release_manifest.json is authoritative for version, commit, artifact, test, and CI facts.
 
 ## Install and run
