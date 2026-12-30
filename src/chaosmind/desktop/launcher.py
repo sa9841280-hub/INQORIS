@@ -32,6 +32,15 @@ def find_free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+def _port_available(port: int) -> bool:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", int(port)))
+            return True
+    except OSError:
+        return False
+
+
 class Launcher:
     def __init__(self, no_window: bool = False,
                  backend_argv: Optional[List[str]] = None,
@@ -49,6 +58,25 @@ class Launcher:
         self.log_file: Optional[Path] = None
         self.process: Optional[subprocess.Popen] = None
         self._stopping = False
+
+    def _choose_port(self) -> int:
+        port_file = app_data_dir() / "desktop.port"
+        port = None
+        try:
+            raw = port_file.read_text(encoding="utf-8").strip()
+            if raw:
+                candidate = int(raw)
+                if 1024 <= candidate <= 65535 and _port_available(candidate):
+                    port = candidate
+        except (OSError, ValueError):
+            port = None
+        if port is None:
+            port = find_free_port()
+        try:
+            port_file.write_text(str(port), encoding="utf-8")
+        except OSError:
+            pass
+        return port
 
     def _backend_command(self) -> List[str]:
         if self.backend_argv is not None:
@@ -205,7 +233,7 @@ class Launcher:
         exit_code = 1
         try:
             app_data_dir()
-            self.port = find_free_port()
+            self.port = self._choose_port()
             self.secret = secrets.token_urlsafe(32)
             self.secret_file = write_secret_file(secret_path(), self.secret)
             self.db_path = database_path()
@@ -250,6 +278,11 @@ class Launcher:
                     self._stop_backend()
                     return 1
                 print("URL: %s" % url, flush=True)
+                storage = app_data_dir() / "webview"
+                try:
+                    storage.mkdir(parents=True, exist_ok=True)
+                except OSError:
+                    pass
                 window = webview.create_window(
                     "INQORIS", url,
                     width=1200, height=800,
@@ -260,7 +293,8 @@ class Launcher:
                         target=self._watch_desktop_token, args=(window,),
                         daemon=True)
                     self._token_watcher.start()
-                webview.start(func=_inject)
+                webview.start(func=_inject, private_mode=False,
+                              storage_path=str(storage))
                 exit_code = 0
         except KeyboardInterrupt:
             exit_code = 0

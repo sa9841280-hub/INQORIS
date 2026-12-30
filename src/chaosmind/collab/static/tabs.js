@@ -42,12 +42,14 @@
     state.tabs.forEach(function (t) {
       var btn = document.createElement("button");
       btn.setAttribute("role", "tab");
+      btn.setAttribute("data-tab-id", t.id);
       btn.setAttribute("aria-selected", String(state.active === t.id));
       btn.textContent = t.name;
       btn.className = "tab" + (state.active === t.id ? " active" : "");
       btn.addEventListener("click", function () { if (onSwitch) onSwitch(t.id); });
       var close = document.createElement("button");
       close.textContent = "x";
+      close.setAttribute("data-tab-close", t.id);
       close.setAttribute("aria-label", "Close tab");
       close.addEventListener("click", function (e) { e.stopPropagation(); if (onClose) onClose(t.id); });
       btn.appendChild(close);

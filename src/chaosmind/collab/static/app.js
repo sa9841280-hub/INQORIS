@@ -19,6 +19,9 @@
     pendingAuthSession: null
   };
   var RESEND_VERIFY_MESSAGE = "If that account exists, a new verification link has been sent.";
+  var tabsState = (window.ChaosmindTabs && window.ChaosmindTabs.load) ? window.ChaosmindTabs.load() : { tabs: [], active: null };
+  var tabDetails = {};
+  var tabMessages = {};
   var desktopSessionToken = (window && window.__inqorisDesktopSession) ? window.__inqorisDesktopSession : null;
   function desktopSessionTokenValue() {
     if (window && window.__inqorisDesktopSession) return window.__inqorisDesktopSession;
@@ -197,7 +200,9 @@
     loadPlan();
     loadUsage();
     loadOnboarding();
-  loadFirstRunSetup();
+    loadFirstRunSetup();
+    renderProjectTabs();
+    if (tabsState.active) activateProjectTab(tabsState.active);
   }
 
   function loadPlan() {
@@ -269,7 +274,7 @@
     if (tags.length) children.push(el("div", {class: "tags"}, tags));
     if (showOpen) {
       children.push(el("div", {class: "row"}, [
-        el("button", {class: "small", text: "Open project", onclick: function () { openProject(project.slug); }})
+        el("button", {class: "small", text: "Open project", "data-project-slug": project.slug, onclick: function () { openProject(project.slug); }})
       ]));
     }
     return el("div", {class: "item"}, children);
@@ -530,7 +535,7 @@
       showView(view);
       if (view === "discover") loadDiscover();
       if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
-      if (view === "executions") { loadOperationOptions(); loadExecutions(); }
+      if (view === "executions") { renderProjectTabs(); loadOperationOptions(); loadExecutions(); }
       if (view === "organizations") loadOrganizations();
       if (view === "autonomous") loadAutonomous();
       if (view === "knowledge") loadKnowledge();
@@ -562,6 +567,63 @@
     showView("projects");
     loadProjects();
   });
+
+  function renderProjectTabs() {
+    if (!window.ChaosmindTabs || !window.ChaosmindTabs.render) return;
+    ["project-tab-strip", "executions-tab-strip"].forEach(function (id) {
+      var container = $(id);
+      if (container) window.ChaosmindTabs.render(container, tabsState, activateProjectTab, closeProjectTab);
+    });
+  }
+
+  function activateProjectTab(projectId) {
+    if (!projectId) return;
+    if (window.ChaosmindTabs && window.ChaosmindTabs.setActive) {
+      tabsState = window.ChaosmindTabs.setActive(tabsState, projectId);
+    }
+    renderProjectTabs();
+    executionsLoadSeq += 1;
+    var body = $("executions-body");
+    if (body) clear(body);
+    clearExecutionDetailView();
+    api("/api/projects/" + encodeURIComponent(projectId)).then(function (project) {
+      if (tabsState.active !== project.id) return;
+      state.project = project;
+      state.discussion = null;
+      state.replyTo = null;
+      $("executions-project").value = project.id;
+      $("execution-create-project").value = project.id;
+      $("executions-status").value = "";
+      var msg = tabMessages[project.id];
+      var msgBox = $("execution-create-message");
+      if (msgBox) {
+        msgBox.className = (msg && msg.className) ? msg.className : "meta";
+        msgBox.textContent = (msg && msg.text) ? msg.text : "";
+      }
+      showView("executions");
+      loadOperationOptions();
+      loadExecutions();
+      var detailId = tabDetails[project.id];
+      if (detailId) openExecutionDetail(detailId);
+    }).catch(function (err) {
+      message(err && err.message ? err.message : "Could not open project tab.", true);
+    });
+  }
+
+  function closeProjectTab(projectId) {
+    if (window.ChaosmindTabs && window.ChaosmindTabs.closeTab) {
+      tabsState = window.ChaosmindTabs.closeTab(tabsState, projectId);
+    }
+    delete tabDetails[projectId];
+    delete tabMessages[projectId];
+    renderProjectTabs();
+    if (tabsState.active) {
+      activateProjectTab(tabsState.active);
+      return;
+    }
+    clearExecutionDetailView();
+    if (state.project && state.project.id === projectId) state.project = null;
+  }
 
   function loadFirstRunSetup() {
     api("/api/setup").then(function (data) {
@@ -876,6 +938,10 @@
       state.discussion = null;
       state.replyTo = null;
       showView("project");
+      if (window.ChaosmindTabs && window.ChaosmindTabs.openTab) {
+        tabsState = window.ChaosmindTabs.openTab(tabsState, {id: project.id, name: project.name});
+        renderProjectTabs();
+      }
       renderProjectHeader(project);
       loadProfile();
       loadArtifacts();
@@ -2593,11 +2659,16 @@
     StateViews.renderLoading(host, oneLine(text));
   }
 
-  function closeExecutionDetail() {
+  function clearExecutionDetailView() {
     executionDetailId = null;
     var host = $("execution-detail");
     clear(host);
     host.classList.add("hidden");
+  }
+
+  function closeExecutionDetail() {
+    if (tabsState.active) delete tabDetails[tabsState.active];
+    clearExecutionDetailView();
   }
 
   function renderExecutionDetail(row, steps) {
@@ -2701,6 +2772,7 @@
 
   function openExecutionDetail(executionId) {
     executionDetailId = executionId;
+    if (tabsState.active) tabDetails[tabsState.active] = executionId;
     showExecutionDetailText("Loading execution " + executionId + "...");
     var base = "/api/executions/" + encodeURIComponent(executionId);
     Promise.all([api(base), api(base + "/steps")])
@@ -2721,7 +2793,9 @@
     if (executionDetailId) openExecutionDetail(executionDetailId);
   }
 
+  var executionsLoadSeq = 0;
   function loadExecutions() {
+    var seq = ++executionsLoadSeq;
     var project = $("executions-project").value.trim();
     var status = $("executions-status").value;
     var body = $("executions-body");
@@ -2736,12 +2810,14 @@
     if (status) params.set("status", status);
     api("/api/projects/" + encodeURIComponent(project) + "/executions?" + params.toString())
       .then(function (data) {
+        if (seq !== executionsLoadSeq) return;
         var rows = (data && data.results) || [];
         renderExecutions(rows);
         if (!rows.length) StateViews.renderEmpty(body, "No executions found for this project.");
         else clear($("executions-message"));
       })
       .catch(function (err) {
+        if (seq !== executionsLoadSeq) return;
         clear(body);
         StateViews.renderError(body, err && err.message ? err.message : "Could not load executions.", loadExecutions);
       });
@@ -2781,6 +2857,7 @@
     var box = $("execution-create-message");
     box.className = "meta";
     box.textContent = "";
+    if (tabsState.active) tabMessages[tabsState.active] = {className: "meta", text: ""};
     if (!project) {
       box.className = "error";
       box.textContent = "Enter a project id to start a run.";
@@ -2809,30 +2886,44 @@
       idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
     };
     if (parent) body.parent_execution_id = parent;
+    function viewStillMatches() {
+      return !tabsState.active || tabsState.active === project;
+    }
     executionCreatePending = true;
     api("/api/projects/" + encodeURIComponent(project) + "/executions", {
       method: "POST", body: body
     }).then(function (created) {
-      $("executions-project").value = project;
-      $("execution-create-project").value = project;
-      $("execution-create-parent").value = "";
-      box.textContent = "Started run " + created.id + ".";
-      loadExecutions();
-      openExecutionDetail(created.id);
+      if (viewStillMatches()) {
+        $("executions-project").value = project;
+        $("execution-create-project").value = project;
+        $("execution-create-parent").value = "";
+        box.textContent = "Started run " + created.id + ".";
+        if (tabsState.active) tabMessages[tabsState.active] = {className: "meta", text: box.textContent};
+        loadExecutions();
+        openExecutionDetail(created.id);
+      }
       return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {
         method: "POST", body: {}
       }).then(function () {
-        loadExecutions();
-        openExecutionDetail(created.id);
+        if (viewStillMatches()) {
+          loadExecutions();
+          openExecutionDetail(created.id);
+        }
       }).catch(function (err) {
-        box.className = "error";
-        box.textContent = err && err.message ? err.message : "Could not run the execution.";
-        loadExecutions();
-        openExecutionDetail(created.id);
+        if (viewStillMatches()) {
+          box.className = "error";
+          box.textContent = err && err.message ? err.message : "Could not run the execution.";
+          if (tabsState.active) tabMessages[tabsState.active] = {className: "error", text: box.textContent};
+          loadExecutions();
+          openExecutionDetail(created.id);
+        }
       });
     }).catch(function (err) {
-      box.className = "error";
-      box.textContent = err && err.message ? err.message : "Could not start the run.";
+      if (viewStillMatches()) {
+        box.className = "error";
+        box.textContent = err && err.message ? err.message : "Could not start the run.";
+        if (tabsState.active) tabMessages[tabsState.active] = {className: "error", text: box.textContent};
+      }
     }).finally(function () {
       executionCreatePending = false;
     });
