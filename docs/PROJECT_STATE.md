@@ -157,6 +157,7 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
 - CI run ids for `11f10b6a421fd4052f99a03b0d3fb76bea4aead7`: guards `52609499027` success, tests `52609499049` success, install `52609499080` success.
 - CI run ids for `9bad64ab80a55394c80bd9a0fbe2db94a714a553`: guards `52612332938` success, tests `52612332861` success, install `52612332992` success.
+- Round 147 CI run ids for `7e6e7614179bf68afcb743ffcc9a0971fa2bbe4e` (docs-only; code HEAD `10feec4f81cb3cd43a4ea27ed363e9631eeeaef7`): tests `52657057213` success, guards `52657057222` success, install `52657057172` success.
 - CI run ids for `36433825a98f2dcd22d994487f141e24e02422e5`: guards `52614173626` success, tests `52614173677` success, install `52614173551` success.
 - CI run ids for `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`: guards `52616030061` success, tests `52616030164` success, install `52616030106` success.
 - Documentation-only commits after current code HEAD are listed near the top.
