@@ -37,6 +37,7 @@ INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_WHEEL = 0x0800
 KEYEVENTF_UNICODE = 0x0004
 KEYEVENTF_KEYUP = 0x0002
 VK_TAB = 0x09
@@ -78,6 +79,12 @@ def mouse_click():
     inp2.mi.dwFlags = MOUSEEVENTF_LEFTUP
     send_input([inp2])
 
+def mouse_wheel(delta):
+    inp = INPUT(type=INPUT_MOUSE)
+    inp.mi.dwFlags = MOUSEEVENTF_WHEEL
+    inp.mi.mouseData = ctypes.c_ulong(int(delta) & 0xFFFFFFFF)
+    send_input([inp])
+
 def send_text(text):
     for ch in text:
         down = INPUT(type=INPUT_KEYBOARD)
@@ -105,10 +112,17 @@ def ensure_foreground(hwnd, record):
         record["foreground_ok_before"] = True
         return True
     record["foreground_ok_before"] = False
-    user32.ShowWindow(hwnd, 9)
-    time.sleep(0.2)
-    user32.SetForegroundWindow(hwnd)
-    time.sleep(0.5)
+    for _ in range(6):
+        user32.ShowWindow(hwnd, 9)
+        user32.BringWindowToTop(hwnd)
+        user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0003)
+        user32.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0003)
+        user32.keybd_event(0x12, 0, 0, 0)
+        user32.keybd_event(0x12, 0, 2, 0)
+        user32.SetForegroundWindow(hwnd)
+        time.sleep(0.4)
+        if foreground_ok(hwnd):
+            break
     ok = foreground_ok(hwnd)
     record["foreground_fixed"] = True
     record["foreground_ok_after_fix"] = ok
@@ -122,6 +136,36 @@ def client_to_screen(hwnd, x, y):
 def element_rect(window, selector):
     js = "(() => { const e=document.querySelector(%s); if(!e) return null; const r=e.getBoundingClientRect(); return {left:r.left,top:r.top,width:r.width,height:r.height}; })()" % json.dumps(selector)
     return window.evaluate_js(js)
+
+def measure_in_view(window, selector):
+    js = "(() => { const e=document.querySelector(%s); if(!e) return null; const r=e.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height,innerWidth:window.innerWidth,innerHeight:window.innerHeight,scrollY:window.scrollY}; })()" % json.dumps(selector)
+    return window.evaluate_js(js)
+
+def fits_in_view(r, margin=2.0):
+    return bool(r) and r["top"] >= margin and r["bottom"] <= r["innerHeight"] - margin and r["left"] >= margin and r["right"] <= r["innerWidth"] - margin
+
+def scroll_until_fit(window, hwnd, selector, focus_selector, dpr, record, max_steps=40):
+    r = measure_in_view(window, selector)
+    if r:
+        sx, sy = client_to_screen(hwnd, (r["innerWidth"] / 2.0) * dpr, (r["innerHeight"] / 2.0) * dpr)
+    else:
+        sx, sy = client_to_screen(hwnd, 492 * dpr, 330 * dpr)
+    set_cursor(sx, sy)
+    time.sleep(0.2)
+    steps = 0
+    while steps < max_steps and r is not None and not fits_in_view(r):
+        if r["bottom"] > r["innerHeight"] - 2.0:
+            mouse_wheel(-240)
+        elif r["top"] < 2.0:
+            mouse_wheel(240)
+        else:
+            break
+        time.sleep(0.3)
+        steps += 1
+        r = measure_in_view(window, selector)
+    record["page_downs"] = steps
+    record["fit"] = r
+    return fits_in_view(r)
 
 def click_element(window, hwnd, selector, dpr, record):
     r = element_rect(window, selector)
@@ -140,9 +184,10 @@ def click_element(window, hwnd, selector, dpr, record):
 
 def capture(hwnd, name):
     out = os.path.join(EVIDENCE, name)
+    helper = os.path.join(ROOT, "scripts", "capture_printwindow.ps1")
     subprocess.run([
         "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-        "-File", "C:/Users/austi/OneDrive/Desktop/CHAOESMIND ALL/scratchpad/capture_printwindow.ps1",
+        "-File", helper,
         "-Hwnd", str(hwnd), "-Out", out
     ], check=True, capture_output=True, text=True)
     return out
@@ -278,6 +323,7 @@ def worker(w):
     except Exception:
         pass
     rec["result"] = "started execution %s" % exec_id
+    rec["fit_ok"] = scroll_until_fit(w, hwnd, "#executions-body tr", "#view-executions h2", dpr, rec)
     capture(hwnd, "action-e-start-operation.png")
     records.append(rec)
 
@@ -286,10 +332,7 @@ def worker(w):
     ensure_foreground(hwnd, rec)
     click_element(w, hwnd, "#executions-body tr", dpr, rec)
     time.sleep(2.0)
-    send_vk(0x22)
-    time.sleep(0.5)
-    send_vk(0x22)
-    time.sleep(1.0)
+    rec["fit_ok"] = scroll_until_fit(w, hwnd, "#execution-detail", "#executions-body tr", dpr, rec)
     detail_text = w.evaluate_js("document.getElementById('execution-detail') ? document.getElementById('execution-detail').textContent.slice(0,240) : ''")
     rec["result"] = "detail text: %s" % detail_text
     capture(hwnd, "action-f-execution-detail.png")
@@ -388,6 +431,10 @@ def worker(w):
             lines.append("- password_value_length: %s" % rec["password_value_length"])
         if rec.get("saved_value") is not None:
             lines.append("- saved_value: %s" % rec["saved_value"])
+        if rec.get("fit") is not None:
+            lines.append("- page_downs: %s" % rec.get("page_downs"))
+            lines.append("- fit_ok: %s" % rec.get("fit_ok"))
+            lines.append("- fit_rect: %s" % json.dumps(rec["fit"]))
         if rec["action"] == "e start operation" and rec.get("execution_id"):
             conn = sqlite3.connect(db_path)
             row = conn.execute("SELECT id, status, operation FROM workflow_executions WHERE id=?", (rec["execution_id"],)).fetchone()
