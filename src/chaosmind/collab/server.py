@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import socket
 import time
 import datetime
 import threading
@@ -125,6 +126,32 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         # Keep stdout/stderr quiet during automated tests and server runs.
         return None
 
+    def _drain_rejected_body(self, remaining: int,
+                             max_bytes: int = 64 * 1024,
+                             timeout: float = 0.5) -> None:
+        if remaining <= 0:
+            return
+        to_drain = min(remaining, max_bytes)
+        prev_timeout = None
+        try:
+            prev_timeout = self.connection.gettimeout()
+            self.connection.settimeout(timeout)
+        except OSError:
+            pass
+        try:
+            while to_drain > 0:
+                chunk = self.rfile.read1(min(to_drain, 8192)) if hasattr(self.rfile, "read1") else self.rfile.read(min(to_drain, 8192))
+                if not chunk:
+                    break
+                to_drain -= len(chunk)
+        except OSError:
+            pass
+        finally:
+            try:
+                self.connection.settimeout(prev_timeout)
+            except OSError:
+                pass
+
     def _send(self, status: int, headers: dict, body: bytes) -> None:
         try:
             self.send_response(status)
@@ -133,6 +160,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             self.end_headers()
             if body:
                 self.wfile.write(body)
+            self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             return
 
@@ -208,7 +236,14 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             headers = dict(SECURITY_HEADERS)
             headers["Content-Type"] = "application/json; charset=utf-8"
             headers["Content-Length"] = str(len(body))
+            headers["Connection"] = "close"
+            self.close_connection = True
             self._send(413, headers, body)
+            self._drain_rejected_body(length)
+            try:
+                self.connection.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
             self._log_access(method, self.path, 413, len(body), started)
             return
         body = self.rfile.read(length) if length else b""

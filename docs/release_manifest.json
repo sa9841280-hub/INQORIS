@@ -67,13 +67,13 @@
   },
   "test_evidence": {
     "command": "CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .",
-    "tests_run": 2333,
-    "errors": 1,
+    "tests_run": 2336,
+    "errors": 0,
     "failures": 0,
     "skipped": 59,
-    "status": "failed",
-    "source": "Round 169 full local suite (WinError 10053 in test_04_body_over_limit_returns_413; focused rerun 5/5 OK)",
-    "commit": "826e41173853e6f59033944b59841f6b1989a2d8"
+    "status": "passed",
+    "source": "Round 170 full local suite after server.py HTTP 413 drain and security.py redaction hoisting",
+    "commit": "b6bde9555d8870a1c8f16934c04c4d361137a356"
   },
   "ci_workflows": [
     {
@@ -93,14 +93,14 @@
     }
   ],
   "release_gate_status": {
-    "status": "PARTIAL",
-    "source": "docs/evidence/round169/FINAL_GATES.md",
+    "status": "PASS WITH DOCUMENTED LIMITATIONS",
+    "source": "docs/FINAL_REPORT_0.1.0.md",
     "limitations": [
-      "Full local suite had 1 WinError 10053 error in test_04_body_over_limit_returns_413 (focused rerun 5/5 OK)",
-      "Local unsigned Windows installer not published (no code-signing certificate; owner decision pending)",
-      "Bulk write benchmark slower than Round 112 (10.44 s vs 6.02 s for 1,000 operations)",
+      "Local unsigned Windows installer and portable zip not published (no code-signing certificate; owner decision pending)",
       "Live payments not authorised (test-mode only)",
-      "External sandbox disabled and SQLite rate limiter is single-host only"
+      "External sandbox disabled and SQLite rate limiter is single-host only",
+      "Bulk write structural cost remains 11,053 per-step SQLite commits and static AST recomputation (redaction env scan hoisted in Round 170)",
+      "Independent CHAPPT review pending"
     ],
     "expiry_condition": "2027-01-02",
     "chappt_condition": "CHAPPT security review must pass before any public release"

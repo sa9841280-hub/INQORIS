@@ -517,21 +517,30 @@ def _known_secret_values() -> list:
     return sorted(values, key=len, reverse=True)
 
 
+_BEARER_SECRET_RE = re.compile(r"(?i)(bearer\s+)([A-Za-z0-9._~+/=-]{8,})")
+_ASSIGN_SECRET_RE = re.compile(
+    r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|"
+    r"secret|password|token|authorization)\b(\s*[:=]\s*)([^\s,;\"']+)"
+)
+
+
+def _redact_text_with_secrets(text: Any, known_secrets: list) -> Any:
+    if not isinstance(text, str):
+        return text
+    redacted = text
+    for secret in known_secrets:
+        if secret in redacted:
+            redacted = redacted.replace(secret, "[REDACTED]")
+    redacted = _BEARER_SECRET_RE.sub(r"\1[REDACTED]", redacted)
+    redacted = _ASSIGN_SECRET_RE.sub(r"\1\2[REDACTED]", redacted)
+    return redacted
+
+
 def redact_text(text: Any) -> Any:
     """Remove known secret values and common bearer/assignment forms."""
     if not isinstance(text, str):
         return text
-    redacted = text
-    for secret in _known_secret_values():
-        if secret in redacted:
-            redacted = redacted.replace(secret, "[REDACTED]")
-    redacted = re.sub(
-        r"(?i)(bearer\s+)([A-Za-z0-9._~+/=-]{8,})", r"\1[REDACTED]", redacted)
-    redacted = re.sub(
-        r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|"
-        r"secret|password|token|authorization)\b(\s*[:=]\s*)([^\s,;\"']+)",
-        r"\1\2[REDACTED]", redacted)
-    return redacted
+    return _redact_text_with_secrets(text, _known_secret_values())
 
 
 def _sensitive_key(name: Any) -> bool:
@@ -542,20 +551,28 @@ def _sensitive_key(name: Any) -> bool:
                          "_private_key", "_recovery_code"))
 
 
-def redact_data(value: Any) -> Any:
-    """Return a JSON-safe copy with secret-like keys and known secrets hidden."""
+def _redact_data_with_secrets(value: Any, known_secrets: list) -> Any:
     if isinstance(value, dict):
         return {
-            key: ("[REDACTED]" if _sensitive_key(key) else redact_data(item))
+            key: (
+                "[REDACTED]"
+                if _sensitive_key(key)
+                else _redact_data_with_secrets(item, known_secrets)
+            )
             for key, item in value.items()
         }
     if isinstance(value, list):
-        return [redact_data(item) for item in value]
+        return [_redact_data_with_secrets(item, known_secrets) for item in value]
     if isinstance(value, tuple):
-        return [redact_data(item) for item in value]
+        return [_redact_data_with_secrets(item, known_secrets) for item in value]
     if isinstance(value, str):
-        return redact_text(value)
+        return _redact_text_with_secrets(value, known_secrets)
     return value
+
+
+def redact_data(value: Any) -> Any:
+    """Return a JSON-safe copy with secret-like keys and known secrets hidden."""
+    return _redact_data_with_secrets(value, _known_secret_values())
 
 
 def hash_password(password: str, salt_hex: str | None = None,
