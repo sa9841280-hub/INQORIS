@@ -183,3 +183,5 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` remains off by default and is now genuinely wired.
 - Current code HEAD is `c0d7057509b551f0d5aa707b484961792cd5f592`.
 Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.
+
+- Round 159: desktop window now opens at 1200x800 with 900x600 minimum; sign-in and workspace layouts fit 800x600 without horizontal clipping; panel loading/empty/error states with Retry; aria-labels and role="status"; tests/test_round159_states.js and tests/test_round159_aria.py added.
