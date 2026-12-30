@@ -65,7 +65,7 @@ def _h_settings_get(self, ctx):
 
 
 def _h_settings_profile(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current_password = body.get("current_password")
     display_name = body.get("display_name")
@@ -87,7 +87,7 @@ def _h_settings_profile(self, ctx):
 
 
 def _h_settings_password(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     new = body.get("new_password")
@@ -107,7 +107,7 @@ def _h_settings_password(self, ctx):
 
 
 def _h_settings_two_factor(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     enable = bool(body.get("enable"))
@@ -123,7 +123,7 @@ def _h_settings_two_factor(self, ctx):
 
 
 def _h_settings_api_key_create(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     name = body.get("name")
@@ -146,7 +146,7 @@ def _h_settings_api_key_create(self, ctx):
 
 
 def _h_settings_api_key_revoke(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     prefix = (ctx.get("params") or {}).get("prefix")
@@ -166,7 +166,7 @@ def _h_settings_api_key_revoke(self, ctx):
 
 
 def _h_settings_member_remove(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     member_id = (ctx.get("params") or {}).get("member")
@@ -187,7 +187,7 @@ def _h_settings_member_remove(self, ctx):
 
 
 def _h_settings_data_location(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     path = body.get("path")
@@ -203,7 +203,7 @@ def _h_settings_data_location(self, ctx):
 
 
 def _h_settings_appearance(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     theme = body.get("theme")
     if theme not in ("light", "dark", "system"):
@@ -224,7 +224,7 @@ def _h_settings_export(self, ctx):
 
 
 def _h_settings_concurrency(self, ctx):
-    body = ctx.get("body") or {}
+    body = ctx.get("data") or {}
     actor_id = ctx["actor_id"]
     current = body.get("current_password")
     value = body.get("value")

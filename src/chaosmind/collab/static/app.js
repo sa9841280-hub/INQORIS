@@ -523,6 +523,10 @@
   document.querySelectorAll("#main-tabs button").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var view = btn.getAttribute("data-view");
+      if (view === "settings") {
+        window.location.href = "/settings";
+        return;
+      }
       showView(view);
       if (view === "discover") loadDiscover();
       if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
@@ -2767,8 +2771,10 @@
     });
   }
 
+  var executionCreatePending = false;
   $("execution-create-form").addEventListener("submit", function (event) {
     event.preventDefault();
+    if (executionCreatePending) return;
     var project = $("execution-create-project").value.trim();
     var operation = $("execution-create-operation").value;
     var parent = $("execution-create-parent").value.trim();
@@ -2803,6 +2809,7 @@
       idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
     };
     if (parent) body.parent_execution_id = parent;
+    executionCreatePending = true;
     api("/api/projects/" + encodeURIComponent(project) + "/executions", {
       method: "POST", body: body
     }).then(function (created) {
@@ -2826,6 +2833,8 @@
     }).catch(function (err) {
       box.className = "error";
       box.textContent = err && err.message ? err.message : "Could not start the run.";
+    }).finally(function () {
+      executionCreatePending = false;
     });
   });
 

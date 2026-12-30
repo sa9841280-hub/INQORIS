@@ -1,5 +1,8 @@
 var params = new URLSearchParams(location.search);
 var token = params.get('token');
+if (!token) {
+  try { token = sessionStorage.getItem('chaosmind_platform_token'); } catch (e) { token = null; }
+}
 if (params.get('theme') === 'dark') document.body.classList.add('dark');
 
 function authHeaders() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
