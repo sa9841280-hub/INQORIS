@@ -250,7 +250,10 @@ class Launcher:
                     self._stop_backend()
                     return 1
                 print("URL: %s" % url, flush=True)
-                window = webview.create_window("INQORIS", url)
+                window = webview.create_window(
+                    "INQORIS", url,
+                    width=1200, height=800,
+                    min_size=(900, 600))
                 def _inject():
                     self._inject_desktop_token()
                     self._token_watcher = __import__("threading").Thread(
