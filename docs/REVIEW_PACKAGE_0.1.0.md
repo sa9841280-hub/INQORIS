@@ -79,3 +79,4 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 2. Activate the local policy switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` (opt-in; now genuinely wired to a server-verified desktop session in Round 149; off restores original accounting).
 3. Publish the website.
 4. Installer tooling and code signing.
+Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.

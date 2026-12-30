@@ -39,3 +39,16 @@ class TestRound155Installer(unittest.TestCase):
             cwd=ROOT, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+    def test_installer_entry_well_formed(self):
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        locals_ = manifest["artifacts"]["local"]
+        entry = next((a for a in locals_ if a.get("filename") == "INQORIS-Setup-0.1.0rc9-x64.exe"), None)
+        self.assertIsNotNone(entry)
+        self.assertTrue(entry.get("filename"))
+        self.assertTrue(entry.get("role"))
+        self.assertTrue(entry.get("note"))
+        self.assertGreater(entry.get("size_bytes", 0), 0)
+        self.assertEqual(len(entry.get("sha256", "")), 64)
+

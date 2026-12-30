@@ -60,18 +60,20 @@
         "path": "dist/INQORIS-Setup-0.1.0rc9-x64.exe",
         "size_bytes": 16364845,
         "sha256": "9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a",
-        "build_commit": "11f318d345d7e51bb8a2c79f2587d2f3f85dfdd3"
+        "build_commit": "11f318d345d7e51bb8a2c79f2587d2f3f85dfdd3",
+        "note": "gitignored; exists only on the owner's machine"
       }
     ]
   },
   "test_evidence": {
     "command": "CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .",
-    "tests_run": 2256,
+    "tests_run": 2308,
     "errors": 0,
     "failures": 0,
-    "skipped": 59,
+    "skipped": 48,
     "status": "passed",
-    "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md"
+    "source": "CI run 52698208483",
+    "commit": "2c1efd74536295b3e2848f1c0028661b874e64e3"
   },
   "ci_workflows": [
     {
@@ -136,5 +138,9 @@
     "e2562d8e25af40ea70c4c6778e3d97c225896c4e": {
       "documentation_only": true
     }
+  },
+  "round_155_targeted": {
+    "command": "PYTHONPATH=src python -m unittest tests.test_round155_installer tests.test_release_consistency_checker",
+    "result": "13 tests, 0 failures, 0 errors (OK)"
   }
 }

@@ -182,3 +182,4 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Part B: visible Windows GUI lifecycle passed for 5 cycles in isolated data directories. Each cycle: window appeared, health answered, one real operation completed (exempt when switch on, normal accounting when off), window closed, backend exited, no orphan backend process, no stale `desktop.session`, lock released. Screenshots saved under `/tmp/inqoris-gui-test/cycleN/window.png`; peak backend memory about 46 MB.
 - Switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` remains off by default and is now genuinely wired.
 - Current code HEAD is `c0d7057509b551f0d5aa707b484961792cd5f592`.
+Installer: local-only, unsigned, no auto-updater, not published; size 16364845 bytes; SHA-256 9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a.
