@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<link rel="stylesheet" href="/static/settings.css">
+</head>
+<body>
+<h1>Settings</h1>
+<div id="loading">Loading...</div>
+<div id="error" hidden></div>
+<div id="content" hidden>
+  <section class="panel" id="profile" aria-label="Profile">
+    <h2>Profile</h2>
+    <label>Display name <input id="display_name"></label>
+    <label>Email <input id="email"></label>
+    <label>Current password <input id="profile_password" type="password"></label>
+    <button id="save_profile">Save profile</button>
+  </section>
+  <section class="panel" id="security" aria-label="Security">
+    <h2>Security</h2>
+    <label>Current password <input id="sec_current" type="password"></label>
+    <label>New password <input id="sec_new" type="password"></label>
+    <button id="change_password">Change password</button>
+    <label><input type="checkbox" id="two_factor"> Two-factor authentication</label>
+    <label>Confirm password <input id="tf_password" type="password"></label>
+    <button id="save_2fa">Save two-factor</button>
+    <h3>Active sessions</h3>
+    <ul id="sessions"></ul>
+  </section>
+  <section class="panel" id="plan" aria-label="Plan and usage">
+    <h2>Plan and usage</h2>
+    <div id="plan_info"></div>
+  </section>
+  <section class="panel" id="apikeys" aria-label="API keys">
+    <h2>API keys</h2>
+    <label>Name <input id="key_name"></label>
+    <label>Current password <input id="key_password" type="password"></label>
+    <button id="create_key">Create key</button>
+    <div id="new_key"></div>
+    <ul id="key_list"></ul>
+  </section>
+  <section class="panel" id="members" aria-label="Members and seats">
+    <h2>Members and seats</h2>
+    <ul id="member_list"></ul>
+  </section>
+  <section class="panel" id="data" aria-label="Data">
+    <h2>Data</h2>
+    <div id="storage_info"></div>
+    <label>New storage path <input id="storage_path"></label>
+    <label>Current password <input id="storage_password" type="password"></label>
+    <button id="change_storage">Change storage location</button>
+    <button id="export_data">Export data</button>
+  </section>
+  <section class="panel" id="appearance" aria-label="Appearance">
+    <h2>Appearance</h2>
+    <label><input type="radio" name="theme" value="light"> Light</label>
+    <label><input type="radio" name="theme" value="dark"> Dark</label>
+    <label><input type="radio" name="theme" value="system"> System</label>
+    <button id="save_theme">Save appearance</button>
+  </section>
+</div>
+<script src="/static/settings.js"></script>
+</body>
+</html>

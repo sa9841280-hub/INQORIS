@@ -36,6 +36,10 @@ STATIC_FILES = {
     "/dashboard.html": ("dashboard.html", "text/html; charset=utf-8"),
     "/static/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
     "/static/dashboard.js": ("dashboard.js", "application/javascript; charset=utf-8"),
+    "/settings": ("settings.html", "text/html; charset=utf-8"),
+    "/settings.html": ("settings.html", "text/html; charset=utf-8"),
+    "/static/settings.css": ("settings.css", "text/css; charset=utf-8"),
+    "/static/settings.js": ("settings.js", "application/javascript; charset=utf-8"),
 }
 
 

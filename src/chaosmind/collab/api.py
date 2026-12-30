@@ -7,10 +7,12 @@ import inspect
 import json
 import os
 import re
+import sqlite3
 import urllib.parse
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .security import public_user, redact_text
+from . import settings_handlers as _sh
 from .public_api import (
     API_VERSION,
     VERSION_HEADER,
@@ -610,6 +612,16 @@ class PlatformAPI:
         r("POST", r"/api/projects", "required", self._h_create_project)
         r("GET", r"/api/projects", "required", self._h_list_projects)
         r("GET", r"/api/dashboard", "required", self._h_dashboard)
+        r("GET", r"/api/settings", "required", self._h_settings_get)
+        r("POST", r"/api/settings/profile", "required", self._h_settings_profile)
+        r("POST", r"/api/settings/password", "required", self._h_settings_password)
+        r("POST", r"/api/settings/two_factor", "required", self._h_settings_two_factor)
+        r("POST", r"/api/settings/api_keys", "required", self._h_settings_api_key_create)
+        r("POST", r"/api/settings/api_keys/(?P<prefix>[^/]+)/revoke", "required", self._h_settings_api_key_revoke)
+        r("POST", r"/api/settings/members/(?P<member>[^/]+)/remove", "required", self._h_settings_member_remove)
+        r("POST", r"/api/settings/data/location", "required", self._h_settings_data_location)
+        r("POST", r"/api/settings/appearance", "required", self._h_settings_appearance)
+        r("GET", r"/api/settings/export", "required", self._h_settings_export)
         r("GET", r"/api/discover/projects", "optional", self._h_discover_projects)
         r("POST", r"/api/templates", "required", self._h_create_template)
         r("GET", r"/api/templates", "optional", self._h_list_templates)
@@ -2870,6 +2882,714 @@ class PlatformAPI:
         data["is_self"] = True
         return 200, {"user": data}
 
+    def _h_org_dashboard(self, ctx):
+        return self.service.get_org_dashboard(ctx["actor_id"], (ctx["params"] or {}).get("org"))
+
+    def _h_org_knowledge(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        return self.service.list_organization_knowledge(
+            ctx["actor_id"], p.get("org"),
+            self._q(q, "q"), self._q(q, "asset_type"),
+            self._q(q, "validation_status"),
+            self._qint(q, "limit", 20), self._qint(q, "offset", 0))
+
+    def _h_create_project_relationship(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        return 201, self.service.create_project_relationship(
+            ctx["actor_id"], p.get("project"), d.get("target_project"),
+            d.get("relation_type", "related"))
+
+    def _h_list_project_relationships(self, ctx):
+        return self.service.list_project_relationships(ctx["actor_id"], (ctx["params"] or {}).get("project"))
+
+    def _h_assign_project_programme(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        if d.get("clear"):
+            return self.service.assign_project_programme(ctx["actor_id"], p.get("project"), None)
+        return self.service.assign_project_programme(ctx["actor_id"], p.get("project"), d.get("programme_id"))
+
+    def _h_create_milestone_project(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        return 201, self.service.create_milestone(
+            ctx["actor_id"], d.get("title"), d.get("description", ""),
+            project_reference=p.get("project"),
+            status=d.get("status", "open"), due_date=d.get("due_date"),
+            assignee_id=d.get("assignee_id"))
+
+    def _h_list_project_milestones(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        return self.service.list_milestones(
+            ctx["actor_id"], project_reference=p.get("project"),
+            status=self._q(q, "status"))
+
+    def _h_create_milestone_org(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        return 201, self.service.create_milestone(
+            ctx["actor_id"], d.get("title"), d.get("description", ""),
+            org_reference=p.get("org"),
+            status=d.get("status", "open"), due_date=d.get("due_date"),
+            assignee_id=d.get("assignee_id"))
+
+    def _h_list_org_milestones(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        return self.service.list_milestones(
+            ctx["actor_id"], org_reference=p.get("org"),
+            status=self._q(q, "status"))
+
+    def _h_update_milestone(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        kwargs = {}
+        for key in ("title", "description", "status", "due_date"):
+            if key in d:
+                kwargs[key] = d[key]
+        if "assignee_id" in d:
+            kwargs["assignee_id"] = d["assignee_id"]
+        return self.service.update_milestone(ctx["actor_id"], p.get("milestone_id"), **kwargs)
+
+    def _h_add_task_dependency(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        return 201, self.service.add_task_dependency(
+            ctx["actor_id"], p.get("task_id"), d.get("depends_on_task_id"))
+
+    def _h_remove_task_dependency(self, ctx):
+        p = ctx["params"] or {}
+        return self.service.remove_task_dependency(
+            ctx["actor_id"], p.get("task_id"), p.get("dep_id"))
+
+    def _h_list_task_dependencies(self, ctx):
+        return self.service.list_task_dependencies(ctx["actor_id"], (ctx["params"] or {}).get("task_id"))
+
+    def _h_link_investigations(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        return 201, self.service.link_investigations(
+            ctx["actor_id"], p.get("investigation_id"),
+            d.get("target_investigation_id"), d.get("relation_type", "related"))
+
+    def _h_list_investigation_links(self, ctx):
+        return self.service.list_investigation_links(ctx["actor_id"], (ctx["params"] or {}).get("investigation_id"))
+
+    def _h_recommend_investigations(self, ctx):
+        return self.service.recommend_related_investigations(ctx["actor_id"], (ctx["params"] or {}).get("investigation_id"))
+
+    def _h_download_file(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.download_file(ctx["actor_id"], p.get("file_id"))
+        if isinstance(result, dict) and "content" in result and isinstance(result["content"], (bytes, bytearray)):
+            raw = RawResponse(body=bytes(result["content"]),
+                              content_type=result.get("content_type", "application/octet-stream"),
+                              status=200)
+            raw.headers["Content-Disposition"] = (
+                "attachment; filename=\"%s\"" % _safe_filename_header(result.get("filename", "download")))
+            return raw
+        return 200, result
+
+    def _h_create_artifact(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        content_bytes = None
+        content_type = d.get("content_type")
+        if d.get("content_base64"):
+            import base64 as _b64
+            try:
+                content_bytes = _b64.b64decode(d["content_base64"], validate=True)
+            except Exception:
+                raise ValidationError("invalid base64 content")
+        return 201, self.service.create_artifact(
+            ctx["actor_id"], p.get("project"), d.get("artifact_type"),
+            d.get("title"), d.get("description", ""),
+            content_text=d.get("content_text"), filename=d.get("filename"),
+            content_bytes=content_bytes, content_type=content_type,
+            metadata=d.get("metadata"), change_message=d.get("change_message", ""))
+
+    def _h_consolidate_investigations(self, ctx):
+        d = ctx["data"] or {}
+        return self.service.consolidate_investigations(ctx["actor_id"], d.get("investigation_ids", []))
+
+    # Special handlers to pass programme_id and milestone_id
+    def _h_create_project(self, ctx):
+        d = ctx["data"] or {}
+        kwargs = dict(
+            name=d.get("name"), description=d.get("description", ""),
+            visibility=d.get("visibility", "private"), org_id=d.get("org_id"),
+            team_id=d.get("team_id"), category=d.get("category"),
+            tags=d.get("tags"), slug=d.get("slug"))
+        if "programme_id" in d:
+            kwargs["programme_id"] = d.get("programme_id")
+        return 201, self.service.create_project(ctx["actor_id"], **kwargs)
+
+    def _h_run_workflow(self, ctx):
+        d = ctx["data"] or {}
+        domain = d.get("domain")
+        if not isinstance(domain, str) or not domain:
+            raise ValidationError("domain is required")
+        seed = d.get("seed", 0)
+        strategy = d.get("strategy", "all")
+        n_candidates = d.get("n_candidates")
+        budget = d.get("budget")
+        tolerance = d.get("tolerance")
+        parts = d.get("parts")
+        try:
+            result = run_domain_workflow(
+                domain, parts=parts, seed=seed, n_candidates=n_candidates,
+                budget=budget, tolerance=tolerance, strategy=strategy)
+        except WorkflowError as exc:
+            return 400, {"error": redact_text(str(exc))}
+        project_reference = ctx["params"].get("project")
+        config = {"seed": seed, "strategy": strategy}
+        for key in ("n_candidates", "budget", "tolerance", "parts"):
+            if d.get(key) is not None:
+                config[key] = d[key]
+        saved = self.service.save_problem_workflow(
+            ctx["actor_id"], project_reference, result,
+            domain=domain, config=config)
+        stages = [
+            {"id": s["id"], "title": s["title"], "status": s["status"],
+             "best_candidate": s["best_candidate"]}
+            for s in result["stages"]
+        ]
+        return 201, {
+            "id": saved["id"],
+            "workflow_id": result["workflow_id"],
+            "validation": result["validation"],
+            "stages": stages,
+            "problem_name": result["problem_name"],
+        }
+
+    def _h_get_workflow(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        row = self.service.get_problem_workflow(ctx["actor_id"], workflow_id)
+        return 200, row
+
+    def _h_share_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        workflow_id = ctx["params"].get("workflow_id")
+        user_id = d.get("user_id")
+        if not isinstance(user_id, str) or not user_id:
+            raise ValidationError("user_id is required")
+        share = self.service.share_problem_workflow(
+            ctx["actor_id"], workflow_id, user_id)
+        return 201, share
+
+    def _h_list_problem_workflow_shares(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        shares = self.service.list_problem_workflow_shares(
+            ctx["actor_id"], workflow_id)
+        return 200, {"shares": shares}
+
+    def _h_remove_problem_workflow_share(self, ctx):
+        workflow_id = ctx["params"].get("workflow_id")
+        user_id = ctx["params"].get("user_id")
+        result = self.service.revoke_problem_workflow_share(
+            ctx["actor_id"], workflow_id, user_id)
+        return 200, result
+
+    def _h_update_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        workflow = self.service.set_problem_workflow_visibility(
+            ctx["actor_id"], p.get("workflow_id"), d.get("visibility"))
+        return 200, workflow
+
+    def _h_publish_problem_workflow(self, ctx):
+        d = ctx["data"] or {}
+        workflow_id = ctx["params"].get("workflow_id")
+        visibility = d.get("visibility")
+        asset = self.service.publish_problem_workflow(
+            ctx["actor_id"], workflow_id, visibility)
+        return 201, asset
+
+    def _h_create_workspace(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        organization_id = p.get("organization_id")
+        name = d.get("name")
+        if not isinstance(name, str) or not name:
+            raise ValidationError("name is required")
+        result = self.service.create_workspace(
+            ctx["actor_id"], organization_id, name,
+            d.get("description"), d.get("slug"))
+        return 201, result
+
+    def _h_list_workspaces(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_workspaces(
+            ctx["actor_id"], p.get("organization_id"))
+        return 200, result
+
+    def _h_get_workspace(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_workspace(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_update_workspace(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        result = self.service.update_workspace(
+            ctx["actor_id"], p.get("workspace_id"),
+            d.get("name"), d.get("description"))
+        return 200, result
+
+    def _h_archive_workspace(self, ctx):
+        p = ctx["params"] or {}
+        self.service.archive_workspace(ctx["actor_id"], p.get("workspace_id"))
+        return 200, {"archived": True}
+
+    def _h_list_workspace_projects(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_workspace_projects(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_workspace_overview(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.workspace_overview(
+            ctx["actor_id"], p.get("workspace_id"))
+        return 200, result
+
+    def _h_add_workspace_project(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        workspace_id = p.get("workspace_id")
+        project_id = d.get("project_id")
+        if not isinstance(project_id, str) or not project_id:
+            raise ValidationError("project_id is required")
+        result = self.service.add_workspace_project(
+            ctx["actor_id"], workspace_id, project_id)
+        return 201, result
+
+    def _h_remove_workspace_project(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_workspace_project(
+            ctx["actor_id"], p.get("workspace_id"), p.get("project_id"))
+        return 200, result
+
+    def _h_create_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.create_investigation_record(
+            ctx["actor_id"], p.get("project_id"),
+            d.get("title"), d.get("question"),
+            domain=d.get("domain"), description=d.get("description"),
+            objectives=d.get("objectives"),
+            lifecycle_state=d.get("lifecycle_state"))
+        return 201, result
+
+    def _h_list_investigation_records(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_investigation_records(
+            ctx["actor_id"], p.get("project_id"),
+            lifecycle_state=self._q(q, "lifecycle_state"),
+            limit=self._qint(q, "limit", 20),
+            offset=self._qint(q, "offset", 0))
+        return 200, result
+
+    def _h_get_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_investigation_record(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_update_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        kwargs = {}
+        for key in ("title", "question", "domain", "description",
+                    "objectives", "lifecycle_state"):
+            if key in d:
+                kwargs[key] = d[key]
+        result = self.service.update_investigation_record(
+            ctx["actor_id"], p.get("record_id"), **kwargs)
+        return 200, result
+
+    def _h_archive_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.archive_investigation_record(
+            ctx["actor_id"], p.get("record_id"), reason=d.get("reason"))
+        return 200, result
+
+    def _h_transition_investigation_record(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.transition_investigation_record(
+            p.get("investigation_id"), p.get("project_id"), ctx["actor_id"],
+            d.get("to_state"), reason=d.get("reason"))
+        return 200, result
+
+    def _h_list_investigation_lifecycle_events(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_lifecycle_events(
+            ctx["actor_id"], p.get("investigation_id"))
+        return 200, result
+
+    def _h_start_experiment_run(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.start_experiment_run(
+            ctx["actor_id"], p.get("experiment_id"),
+            adapter_id=d.get("adapter_id"),
+            timeout_seconds=d.get("timeout_seconds"),
+            parent_run_id=d.get("parent_run_id"))
+        return 201, result
+
+    def _h_list_experiment_runs(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_runs(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_get_experiment_run(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment_run(
+            ctx["actor_id"], p.get("run_id"))
+        return 200, result
+
+    @staticmethod
+    def _validate_body(data, required=(), optional=()):
+        if data is None:
+            data = {}
+        if not isinstance(data, dict):
+            raise ValidationError("request body must be an object")
+        allowed = set(required) | set(optional)
+        unknown = sorted(k for k in data if k not in allowed)
+        if unknown:
+            raise ValidationError(
+                "unknown body field: " + ", ".join(unknown))
+        missing = [k for k in required if k not in data]
+        if missing:
+            raise ValidationError(
+                "missing required body field: " + ", ".join(missing))
+        return data
+
+    def _qbool(self, q, key):
+        value = self._q(q, key)
+        if value is None:
+            return False
+        return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+    def _h_create_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"],
+            required=("investigation_id", "title"),
+            optional=("objective", "hypothesis_id", "group_id",
+                      "strategy", "execution_mode", "inputs", "parameters",
+                      "constraints", "success_criteria", "metrics"))
+        result = self.service.create_experiment(
+            ctx["actor_id"], p.get("project_id"), d["investigation_id"],
+            d["title"], objective=d.get("objective"),
+            hypothesis_id=d.get("hypothesis_id"),
+            group_id=d.get("group_id"),
+            strategy=d.get("strategy", "manual"),
+            execution_mode=d.get("execution_mode", "simulated"),
+            inputs=d.get("inputs"), parameters=d.get("parameters"),
+            constraints=d.get("constraints"),
+            success_criteria=d.get("success_criteria"),
+            metrics=d.get("metrics"))
+        return 201, result
+
+    def _h_list_experiments(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_experiments(
+            ctx["actor_id"], p.get("project_id"),
+            investigation_id=self._q(q, "investigation_id"),
+            group_id=self._q(q, "group_id"),
+            state=self._q(q, "state"),
+            include_archived=self._qbool(q, "include_archived"))
+        return 200, result
+
+    def _h_get_experiment(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_update_experiment(self, ctx):
+        p = ctx["params"] or {}
+        allowed = ("title", "objective", "hypothesis_id", "group_id",
+                   "strategy", "inputs", "parameters", "constraints",
+                   "success_criteria", "metrics", "base_version")
+        d = self._validate_body(ctx["data"], optional=allowed)
+        kwargs = {k: v for k, v in d.items()}
+        result = self.service.update_experiment(
+            ctx["actor_id"], p.get("experiment_id"), **kwargs)
+        return 200, result
+
+    def _h_transition_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("to_state",), optional=("reason",))
+        result = self.service.transition_experiment(
+            ctx["actor_id"], p.get("experiment_id"), d["to_state"],
+            reason=d.get("reason"))
+        return 200, result
+
+    def _h_archive_experiment(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], required=("reason",))
+        result = self.service.archive_experiment(
+            ctx["actor_id"], p.get("experiment_id"), d["reason"])
+        return 200, result
+
+    def _h_list_experiment_state_events(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_state_events(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_add_experiment_dependency(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("depends_on_id",))
+        result = self.service.add_experiment_dependency(
+            ctx["actor_id"], p.get("experiment_id"), d["depends_on_id"])
+        return 201, result
+
+    def _h_remove_experiment_dependency(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_experiment_dependency(
+            ctx["actor_id"], p.get("experiment_id"),
+            p.get("depends_on_id"))
+        return 200, result
+
+    def _h_list_experiment_dependencies(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_dependencies(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_compare_experiment_runs(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("run_ids",), optional=("metrics",))
+        comparison = self.service.compare_experiment_runs(
+            ctx["actor_id"], p.get("project_id"), d["run_ids"],
+            metrics=d.get("metrics"))
+        payload = dict(comparison)
+        payload["report_markdown"] = \
+            self.service.render_experiment_comparison_report(comparison)
+        return 200, payload
+
+    def _h_list_experiment_validations(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_experiment_validations(
+            ctx["actor_id"], p.get("experiment_id"))
+        return 200, result
+
+    def _h_get_experiment_validation(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_experiment_validation(
+            ctx["actor_id"], p.get("validation_id"))
+        return 200, result
+
+    def _h_record_human_review(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], optional=("notes",))
+        result = self.service.record_human_review(
+            ctx["actor_id"], p.get("validation_id"), notes=d.get("notes"))
+        return 201, result
+
+    def _h_record_independent_verification(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(ctx["data"], optional=("notes",))
+        result = self.service.record_independent_verification(
+            ctx["actor_id"], p.get("validation_id"), notes=d.get("notes"))
+        return 201, result
+
+    def _h_link_run_evidence(self, ctx):
+        p = ctx["params"] or {}
+        d = self._validate_body(
+            ctx["data"], required=("hypothesis_id", "relation"),
+            optional=("note",))
+        result = self.service.link_run_evidence(
+            ctx["actor_id"], p.get("run_id"), d["hypothesis_id"],
+            d["relation"], note=d.get("note"))
+        return 201, result
+
+    def _h_list_run_evidence(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_run_evidence(
+            ctx["actor_id"], p.get("run_id"))
+        return 200, result
+
+    def _h_list_investigation_members(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_members(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_add_investigation_member(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.add_investigation_member(
+            ctx["actor_id"], p.get("record_id"), d.get("user_id"),
+            d.get("role", "contributor"))
+        return 201, result
+
+    def _h_remove_investigation_member(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_investigation_member(
+            ctx["actor_id"], p.get("record_id"), p.get("user_id"))
+        return 200, result
+
+    def _h_list_investigation_decisions(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_investigation_decisions(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_record_investigation_decision(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.record_investigation_decision(
+            ctx["actor_id"], p.get("record_id"), d.get("summary"),
+            d.get("rationale"))
+        return 201, result
+
+    def _h_get_investigation_decision(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.get_investigation_decision(
+            ctx["actor_id"], p.get("record_id"), p.get("decision_id"))
+        return 200, result
+
+    def _h_list_investigation_refs(self, ctx):
+        p = ctx["params"] or {}
+        q = ctx["query"] or {}
+        result = self.service.list_investigation_refs(
+            ctx["actor_id"], p.get("record_id"),
+            target_type=self._q(q, "target_type"))
+        return 200, result
+
+    def _h_add_investigation_ref(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.add_investigation_ref(
+            ctx["actor_id"], p.get("record_id"), d.get("target_type"),
+            d.get("target_id"), label=d.get("label"), note=d.get("note"))
+        return 201, result
+
+    def _h_remove_investigation_ref(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.remove_investigation_ref(
+            ctx["actor_id"], p.get("record_id"), p.get("ref_id"))
+        return 200, result
+
+    def _h_promote_investigation_finding(self, ctx):
+        p = ctx["params"] or {}
+        d = ctx["data"] or {}
+        result = self.service.promote_investigation_finding(
+            ctx["actor_id"], p.get("record_id"), d.get("title"),
+            asset_type=d.get("asset_type") or "research_finding",
+            description=d.get("description") or "",
+            content_text=d.get("content_text"),
+            finding_id=d.get("finding_id"))
+        return 201, result
+
+    def _h_list_promoted_investigation_knowledge(self, ctx):
+        p = ctx["params"] or {}
+        result = self.service.list_promoted_investigation_knowledge(
+            ctx["actor_id"], p.get("record_id"))
+        return 200, result
+
+    def _h_update_project(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        kwargs = {}
+        for key in ("name", "description", "visibility", "category"):
+            if key in d:
+                kwargs[key] = d[key]
+        if "tags" in d:
+            kwargs["tags"] = d["tags"]
+        if "team_id" in d:
+            if d["team_id"] is None:
+                kwargs["clear_team"] = True
+            else:
+                kwargs["team_id"] = d["team_id"]
+        if "programme_id" in d:
+            if d["programme_id"] is None:
+                kwargs["clear_programme"] = True
+            else:
+                kwargs["programme_id"] = d["programme_id"]
+        return self.service.update_project(ctx["actor_id"], p.get("project"), **kwargs)
+
+    def _h_create_task(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        return 201, self.service.create_task(
+            ctx["actor_id"], p.get("project"), d.get("title"),
+            d.get("description", ""), d.get("assignee_id"),
+            d.get("milestone_id"))
+
+    def _h_update_task(self, ctx):
+        d = ctx["data"] or {}
+        p = ctx["params"] or {}
+        kwargs = {}
+        for key in ("title", "description", "status"):
+            if key in d:
+                kwargs[key] = d[key]
+        if "assignee_id" in d:
+            kwargs["assignee_id"] = d["assignee_id"]
+        if "milestone_id" in d:
+            kwargs["milestone_id"] = d["milestone_id"]
+        return self.service.update_task(ctx["actor_id"], p.get("task_id"), **kwargs)
+
+    def _h_mfa_enroll(self, ctx):
+        return 200, self.service.mfa_enroll_start(ctx.get("actor_id"))
+
+    def _h_mfa_enroll_confirm(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.mfa_enroll_confirm(
+            ctx.get("actor_id"), d.get("code"))
+
+    def _h_mfa_verify(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.verify_mfa_challenge(
+            d.get("challenge"), d.get("code"))
+
+    def _h_mfa_disable(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.disable_mfa(
+            ctx.get("actor_id"), d.get("password"), d.get("code"))
+
+    def _h_request_email_verification(self, ctx):
+        return 200, self.service.request_email_verification(ctx.get("actor_id"))
+
+    def _h_confirm_email_verification(self, ctx):
+        d = ctx.get("data") or {}
+        return 200, self.service.verify_email(d.get("token"))
+
+    def _h_logout(self, ctx):
+        headers = ctx.get("headers") or {}
+        token = None
+        for key, val in headers.items():
+            if key.lower() == "authorization" and isinstance(val, str) and val.lower().startswith("bearer "):
+                token = val[7:].strip()
+        return self.service.logout(token)
+
+    def _h_me(self, ctx):
+        headers = ctx.get("headers") or {}
+        token = None
+        for key, val in headers.items():
+            if key.lower() == "authorization" and isinstance(val, str) and val.lower().startswith("bearer "):
+                token = val[7:].strip()
+        user = self.service.authenticate(token)
+        data = public_user(user)
+        data["is_self"] = True
+        return 200, {"user": data}
+
     def _h_dashboard(self, ctx):
         actor_id = ctx["actor_id"]
         errors = []
@@ -2915,7 +3635,7 @@ class PlatformAPI:
                         s = datetime.datetime.fromisoformat(row["started_at"].replace("Z", "+00:00"))
                         f = datetime.datetime.fromisoformat(row["finished_at"].replace("Z", "+00:00"))
                         durations.append((f - s).total_seconds())
-                    except Exception:
+                    except (sqlite3.Error, KeyError):
                         pass
             total_exec = len(execs)
             failed = by_status.get("failed", 0)
@@ -2937,7 +3657,7 @@ class PlatformAPI:
                     "SELECT id, actor_id, action, created_at, summary FROM activity_events "
                     "ORDER BY created_at DESC LIMIT 20").fetchall()
                 audit_list = [dict(r) for r in audits]
-            except Exception as e:
+            except (sqlite3.Error, KeyError) as e:
                 audit_list = []
                 audit_error = str(e)
                 errors.append("activity_events: " + str(e))
@@ -2948,7 +3668,7 @@ class PlatformAPI:
             try:
                 urow = conn.execute("SELECT email_verified FROM users WHERE id = ?", (actor_id,)).fetchone()
                 unverified = (urow is None) or (not urow["email_verified"])
-            except Exception:
+            except (sqlite3.Error, KeyError):
                 unverified = False
             pending = {
                 "failed_executions": [r["id"] for r in failed_execs],
@@ -2959,19 +3679,19 @@ class PlatformAPI:
             op_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM workflow_executions we JOIN projects p ON p.id = we.project_id "
                 "WHERE p.owner_id = ? AND we.created_at >= ?", (actor_id, time.strftime("%Y-%m-01T00:00:00Z", time.gmtime()))).fetchone()["n"]
-        except Exception as e:
+        except (sqlite3.Error, KeyError) as e:
             op_used = 0
             errors.append("workflow_executions: " + str(e))
         try:
             ak_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ?", (actor_id,)).fetchone()["n"]
-        except Exception as e:
+        except (sqlite3.Error, KeyError) as e:
             ak_used = 0
             errors.append("api_keys: " + str(e))
         try:
             seat_used = conn.execute(
                 "SELECT COUNT(*) AS n FROM organization_members WHERE user_id = ?", (actor_id,)).fetchone()["n"]
-        except Exception as e:
+        except (sqlite3.Error, KeyError) as e:
             seat_used = 0
             errors.append("organization_members: " + str(e))
         # storage and db size
@@ -2994,7 +3714,7 @@ class PlatformAPI:
         try:
             from chaosmind.collab import plans as _plans
             plan = _plans.get_plan(self.service.db)
-        except Exception:
+        except (sqlite3.Error, KeyError):
             plan = None
         limits = (plan or {}).get("limits", {}) if plan else {}
         plan_usage = {
@@ -3014,7 +3734,7 @@ class PlatformAPI:
                 if limits.get("operations_per_month") and usage.get("operations_this_month", 0) >= limits["operations_per_month"]:
                     plan_limit_reached = True
             pending["plan_limit_reached"] = plan_limit_reached
-        except Exception:
+        except (sqlite3.Error, KeyError):
             pending["plan_limit_reached"] = False
         return 200, {
             "range": rng,
@@ -3082,3 +3802,7 @@ class PlatformAPI:
             if pname in pool:
                 kwargs[pname] = pool[pname]
         return method(**kwargs)
+
+# attach settings handlers
+for _name in [n for n in dir(_sh) if n.startswith('_h_settings') or n.startswith('_ensure_prefs') or n.startswith('_prefs_')]:
+    setattr(PlatformAPI, _name, getattr(_sh, _name))

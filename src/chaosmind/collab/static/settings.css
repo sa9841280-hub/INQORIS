@@ -1,0 +1,10 @@
+body { font-family: sans-serif; margin: 1rem; }
+.panel { border: 1px solid #ccc; padding: .8rem; margin: .8rem 0; }
+button { padding: .4rem .8rem; margin-right: .4rem; border: 1px solid #595959; background: #f5f5f5; cursor: pointer; }
+button:focus { outline: 2px solid #005fcc; }
+input { margin: .2rem 0 .4rem 0; }
+label { display: block; margin: .4rem 0; }
+ul { padding-left: 1.2rem; }
+.dark { background: #0d1117; color: #e6edf3; }
+.dark .panel { border-color: #30363d; }
+.dark button { background: #21262d; color: #e6edf3; border-color: #30363d; }

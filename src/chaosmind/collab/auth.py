@@ -1387,6 +1387,28 @@ class AuthMixin:
                              (self.now_iso(), row["id"]))
             return {"revoked": True, "session_id": row["id"]}
 
+    def update_email(self, actor_id: Optional[str], new_email: str,
+                     current_password: str) -> Dict[str, Any]:
+        new_email = validate_email(new_email)
+        with self.db.transaction() as conn:
+            actor = self._require_actor(conn, actor_id)
+            if not verify_password(current_password, actor["password_salt"],
+                                   actor["password_hash"],
+                                   actor["password_iterations"]):
+                raise UnauthorizedError("current password is incorrect")
+            existing = conn.execute(
+                "SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?",
+                (new_email, actor["id"])).fetchone()
+            if existing is not None:
+                raise ConflictError("email is already registered")
+            conn.execute("UPDATE users SET email = ?, updated_at = ? WHERE id = ?",
+                         (new_email, self.now_iso(), actor["id"]))
+            self._activity(conn, actor["id"], "profile.email_changed",
+                           target_type="user", target_id=actor["id"],
+                           summary="changed email")
+            row = self._user_row(conn, actor["id"])
+            return {"user": public_user(row)}
+
     def update_profile(self, actor_id: Optional[str],
                        display_name: Optional[str] = None,
                        bio: Optional[str] = None) -> Dict[str, Any]:
