@@ -12,7 +12,7 @@
     <div class="container">
       <nav class="site-nav" aria-label="Primary">
         <span class="brand">INQORIS</span>
-        <a href="index.html">Home</a>
+        <a href="index.html" aria-current="page">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
         <a href="docs.html">Docs</a>
@@ -26,13 +26,18 @@
     <section class="hero">
       <h1>INQORIS</h1>
       <p>Collaborative problem-solving infrastructure. A research prototype for discovering, experimenting with, and validating engineering solutions.</p>
-      <p>Status: research prototype and pre-release candidate, version 0.1.0rc9. Development and local or self-hosted use only.</p>
+      <p>Current pre-release: version <code>0.1.0rc9</code> on GitHub (Python wheel, source distribution, and checksums). Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
+      <div class="notice">
+        <p><strong>Pre-release notice:</strong> Subscriptions are test mode only. There are no live payments, no customers, no testimonials, no usage numbers, and no live pricing. This website is local only and is not published.</p>
+      </div>
     </section>
+
     <section class="card">
       <h2>What it is</h2>
       <p>INQORIS studies one narrow question on controlled tasks: when does information-guided experiment selection outperform logical falsification and simpler selection strategies, under heterogeneous experiment costs, outcome noise, and different budgets.</p>
-      <p>The first application domain is software engineering and AI workflow reliability.</p>
+      <p>The first application domain is software engineering and AI workflow reliability. It runs locally on your machine.</p>
     </section>
+
     <section class="card">
       <h2>What currently works</h2>
       <ul>
@@ -40,38 +45,49 @@
         <li>Six pre-registered selection policies plus one exploratory policy.</li>
         <li>An episode runner with an enforced budget.</li>
         <li>Metrics with bootstrap confidence intervals.</li>
-        <li>A command-line interface named inqoris.</li>
-        <li>A debugging demonstration on a synthetic target with three defects.</li>
-        <li>A hidden-defect discovery demonstration using a differential oracle.</li>
-        <li>A three-fixture generalization demonstration.</li>
+        <li>A command-line interface named <code>inqoris</code>.</li>
+        <li>A local collaboration workspace with project tabs and isolated per-tab execution views.</li>
         <li>Static AST and source inspection only. No target code is executed.</li>
       </ul>
     </section>
+
     <section class="card">
       <h2>Screenshots</h2>
+      <p>All screenshots below come directly from the INQORIS desktop app evidence captures in rounds 162 and 166. Each caption describes the screen shown.</p>
       <div class="grid">
         <figure>
-          <img src="assets/screenshot-main-workspace.png" alt="INQORIS desktop main workspace screen">
-          <figcaption>Main workspace screen from the accepted round 134 capture.</figcaption>
+          <img src="assets/screenshot-sign-in.png" alt="INQORIS sign-in screen showing Sign in, Create account, and Reset password forms">
+          <figcaption>Sign-in screen with Sign in, Create account, and Reset password forms (round 162 capture).</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-operations-catalogue.png" alt="INQORIS operations catalogue screen">
-          <figcaption>Operations catalogue screen from the accepted round 134 capture.</figcaption>
+          <img src="assets/screenshot-dashboard.png" alt="INQORIS dashboard screen showing navigation tabs, Next step, Plan, and Usage panels">
+          <figcaption>Dashboard (Discover) screen showing navigation tabs, Next step, Plan, and Usage panels. Subscriptions shown in the app are test mode only (round 162 capture).</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-diagnostic-report.png" alt="INQORIS diagnostic report screen">
-          <figcaption>Diagnostic report screen from the accepted round 134 capture.</figcaption>
+          <img src="assets/screenshot-workspace-tabs-executions.png" alt="INQORIS workspace screen with project tabs Round166 Tab A and Round166 Tab B and the Executions view showing one succeeded row">
+          <figcaption>Workspace with project tabs (Round166 Tab A active, Round166 Tab B) and the Executions view showing one succeeded <code>workflow.execution</code> row (round 166 capture).</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/screenshot-execution-detail.png" alt="INQORIS execution detail panel for workflow.execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14">
+          <figcaption>Execution detail panel for a succeeded <code>workflow.execution</code> run, showing status, attempts, failure code, error, steps, parent, and children (round 166 capture).</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/screenshot-settings.png" alt="INQORIS settings screen showing Members and seats, Data storage location, Worker concurrency set to 4 with Saved: 4, and Appearance options">
+          <figcaption>Settings screen showing Members and seats, Data storage location, Worker concurrency saved at 4, and Appearance options (round 166 capture).</figcaption>
         </figure>
       </div>
     </section>
+
     <section class="card">
-      <h2>Download</h2>
-      <p>The Windows desktop build is a portable preview. It is unsigned and needs the Microsoft Edge WebView2 Runtime. The installer configuration exists, but no installer file has been built yet, so only the portable zip is offered.</p>
+      <h2>Download status</h2>
+      <p>Version <code>0.1.0rc9</code> is published as a pre-release on GitHub with the Python wheel, source distribution, and <code>SHA256SUMS.txt</code>.</p>
+      <p>The Windows installer is built locally, unsigned, and not published yet: there is no code-signing certificate and the owner decision is pending. The portable zip is also local only and not published yet.</p>
       <p><a href="download.html">Go to download page</a></p>
     </section>
   </main>
   <footer class="container">
-    <p>INQORIS is a research prototype. It is not a production service. No live external model backend is verified.</p>
+    <p>INQORIS is a research prototype, not a production service. Subscriptions are test mode only with no live payments.</p>
+    <p>This website is local only. No analytics, tracking, external fonts, or external scripts are loaded.</p>
   </footer>
 </body>
 </html>

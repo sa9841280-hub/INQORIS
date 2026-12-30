@@ -16,7 +16,7 @@
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
         <a href="docs.html">Docs</a>
-        <a href="security.html">Security</a>
+        <a href="security.html" aria-current="page">Security</a>
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>
       </nav>
@@ -32,8 +32,10 @@
         <li>Synthetic evidence never establishes production trust.</li>
         <li>Production authorization is disabled.</li>
         <li>Fail-closed trust and sandbox layer.</li>
+        <li>Subscriptions are test mode only. No live payments are enabled.</li>
       </ul>
     </section>
+
     <section class="card">
       <h2>Limits that stay in place</h2>
       <ul>
@@ -46,18 +48,21 @@
         <li>Audit trail and project permissions.</li>
       </ul>
     </section>
+
     <section class="card">
-      <h2>Unsigned build</h2>
-      <p>The Windows portable preview is unsigned. Windows SmartScreen may warn you. Click More info, then Run anyway, if you trust the file.</p>
+      <h2>Unsigned Windows builds (not published yet)</h2>
+      <p>The Windows installer and portable zip for <code>0.1.0rc9</code> are local only, unsigned, and not published yet. The installer is not published because there is no code-signing certificate and the owner decision is pending.</p>
+      <p>Always verify published Python package files against <code>SHA256SUMS.txt</code> from the <a href="download.html">download page</a>.</p>
+      <p>If you run a local unsigned Windows build, Windows SmartScreen may show an "Unknown publisher" warning. Click "More info" and then "Run anyway" only if you trust the file and checked its SHA-256 hash.</p>
     </section>
+
     <section class="card">
       <h2>Report a problem</h2>
-      <p>Use the feedback page to find the source repository and report a problem there.</p>
-      <p><a href="feedback.html">Feedback page</a></p>
+      <p>Use the <a href="feedback.html">feedback page</a> to open the source repository and report a security problem.</p>
     </section>
   </main>
   <footer class="container">
-    <p>See SECURITY.md in the source repository for the full policy.</p>
+    <p>See SECURITY.md in the source repository for the full policy. Stable 0.1.0 is planned for 2 January 2027 and is not released.</p>
   </footer>
 </body>
 </html>

@@ -8,11 +8,246 @@ import hashlib
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 PORTABLE_NAME_RE = re.compile(r"^INQORIS-.+-x64-portable\.zip$")
+VERSION_RE = re.compile(r"(?<![\d.])(\d+\.\d+\.\d+(?:(?:rc|a|b)\d+)?)(?![\da-z]|\.\d)", re.I)
+RELEASE_DOWNLOAD_RE = re.compile(
+    r"^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/?#]+)$"
+)
+INSTALLER_MENTION_RE = re.compile(r"\b(?:installer|inqoris-setup|setup\.exe)\b", re.I)
+INSTALLER_CLAIM_PATTERNS = (
+    re.compile(r"\b(?:is|are|was|were|has\s+been|now)\s+published\b", re.I),
+    re.compile(r"\binstaller\s+published\b", re.I),
+    re.compile(r"\bpublished\s+(?:on\s+github|as\s+(?:a|an)\s+(?:release|asset)|for\s+download)\b", re.I),
+    re.compile(r"\bavailable\s+for\s+download\b", re.I),
+    re.compile(r"\bready\s+(?:to|for)\s+download\b", re.I),
+    re.compile(r"\bdownload\s+(?:the|our)\s+(?:windows\s+)?installer\b", re.I),
+    re.compile(r"\bcan\s+be\s+downloaded\b", re.I),
+    re.compile(r"\bclick\s+(?:here\s+)?to\s+download\b", re.I),
+)
+NEGATION_BEFORE_RE = re.compile(
+    r"(?:\b(?:not|never|no|without|neither|nor)\b|\bisn't\b|\baren't\b|\bwasn't\b)"
+    r"(?:\s+(?:yet|currently|publicly|even|still|to\s+be|be))?\s*$",
+    re.I,
+)
+BLOCK_TAGS = {
+    "p", "li", "h1", "h2", "h3", "h4", "h5", "h6",
+    "div", "section", "article", "header", "footer", "nav",
+    "figcaption", "td", "th", "dt", "dd", "pre", "blockquote", "br",
+}
+
+
+class _SiteHTMLParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.anchors: list[tuple[str, str]] = []
+        self.asset_refs: list[str] = []
+        self.blocks: list[str] = []
+        self._buf: list[str] = []
+        self._in_anchor = False
+        self._anchor_href = ""
+        self._anchor_text: list[str] = []
+        self._in_skip = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t in {"script", "style"}:
+            self._in_skip = True
+        if t == "a":
+            href = attr_map.get("href", "")
+            self._in_anchor = True
+            self._anchor_href = href
+            self._anchor_text = []
+        elif t in {"img", "script"} and "src" in attr_map:
+            self.asset_refs.append(attr_map["src"])
+        elif t == "link" and "href" in attr_map:
+            self.asset_refs.append(attr_map["href"])
+        if t in BLOCK_TAGS:
+            self._flush_block()
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in {"script", "style"}:
+            self._in_skip = False
+        if t == "a" and self._in_anchor:
+            self.anchors.append((self._anchor_href, " ".join(self._anchor_text).strip()))
+            self._in_anchor = False
+            self._anchor_href = ""
+            self._anchor_text = []
+        if t in BLOCK_TAGS:
+            self._flush_block()
+
+    def handle_data(self, data: str) -> None:
+        if self._in_skip:
+            return
+        if self._in_anchor:
+            self._anchor_text.append(data)
+        self._buf.append(data)
+
+    def _flush_block(self) -> None:
+        text = re.sub(r"\s+", " ", "".join(self._buf)).strip()
+        self._buf = []
+        if text:
+            self.blocks.append(text)
+
+    def close(self) -> None:
+        super().close()
+        self._flush_block()
+
+
+def _site_html_files(root: Path, site_path: Path) -> list[Path]:
+    site_dir = site_path.parent
+    files: list[Path] = []
+    seen: set[Path] = set()
+    if site_path.is_file():
+        rp = site_path.resolve()
+        files.append(site_path)
+        seen.add(rp)
+    if site_dir.resolve() == (root / "site").resolve() and site_dir.is_dir():
+        for html_file in sorted(site_dir.glob("*.html")):
+            rp = html_file.resolve()
+            if rp not in seen:
+                files.append(html_file)
+                seen.add(rp)
+    return files
+
+
+def _release_repo_and_tag(release_url: str) -> tuple[str | None, str | None]:
+    match = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/tag/([^/?#]+)$", release_url)
+    if not match:
+        return None, None
+    return match.group(1), match.group(2)
+
+
+def _check_site_versions(page: Path, text: str, candidate: str, published_ver: str) -> str | None:
+    cleaned = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    allowed = {candidate.lower(), published_ver.lower()}
+    base_candidate = re.sub(r"(?:rc|a|b)\d+$", "", candidate, flags=re.I).lower()
+    parser = _SiteHTMLParser()
+    parser.feed(cleaned)
+    parser.close()
+
+    # Check visible blocks with sentence-level awareness for planned base version.
+    for block in parser.blocks:
+        for sentence in re.split(r"(?<=[.!?])\s+", block):
+            lowered = sentence.lower()
+            is_planned_not_released = (
+                "planned" in lowered
+                and "not released" in lowered
+                and not re.search(r"\b(?:is|was|now)\s+released\b", lowered)
+            )
+            for match in VERSION_RE.finditer(sentence):
+                ver = match.group(1)
+                ver_l = ver.lower()
+                if ver_l in allowed:
+                    continue
+                if ver_l == base_candidate and ver_l != candidate.lower() and is_planned_not_released:
+                    continue
+                return (
+                    f"site page {page.name} names version {ver}, which is neither "
+                    f"candidate {candidate} nor published {published_ver}"
+                )
+
+    # Also check raw HTML attributes (href/src/title/meta) for disallowed versions.
+    for attr_match in re.finditer(r'(?:href|src)\s*=\s*"([^"]+)"', cleaned, re.I):
+        val = attr_match.group(1)
+        for match in VERSION_RE.finditer(val):
+            ver = match.group(1)
+            if ver.lower() not in allowed:
+                return (
+                    f"site page {page.name} link/asset {val} names version {ver}, "
+                    f"which is neither candidate {candidate} nor published {published_ver}"
+                )
+    return None
+
+
+def _check_site_links(page: Path, parser: _SiteHTMLParser, manifest: dict) -> str | None:
+    published_assets = {
+        a["filename"]: a for a in manifest["artifacts"]["published"]
+    }
+    expected_repo, expected_tag = _release_repo_and_tag(manifest["release_url"])
+
+    for href, anchor_text in parser.anchors:
+        raw = href.strip()
+        if not raw or raw.startswith(("#", "mailto:")):
+            continue
+        if raw.startswith(("http://", "https://")):
+            dl_match = RELEASE_DOWNLOAD_RE.match(raw.split("#", 1)[0].split("?", 1)[0])
+            if dl_match:
+                repo, tag, filename = dl_match.groups()
+                if expected_repo and repo != expected_repo:
+                    return (
+                        f"site page {page.name} download link {raw} points to unexpected "
+                        f"repository {repo} (expected {expected_repo})"
+                    )
+                if expected_tag and tag != expected_tag:
+                    return (
+                        f"site page {page.name} download link {raw} points to tag {tag} "
+                        f"(expected {expected_tag})"
+                    )
+                if filename not in published_assets:
+                    return (
+                        f"site page {page.name} download link {raw} points to asset "
+                        f"{filename}, which is not a published release asset"
+                    )
+            elif INSTALLER_MENTION_RE.search(anchor_text) or re.search(r"INQORIS-Setup.*\.exe", raw, re.I):
+                if raw.lower().split("?", 1)[0].endswith(".exe"):
+                    return (
+                        f"site page {page.name} offers installer download link {raw}"
+                    )
+            continue
+        rel = unquote(urlsplit(raw).path)
+        if not rel:
+            continue
+        target = (page.parent / rel).resolve()
+        if not target.exists():
+            return f"site page {page.name} has broken local link {raw}"
+
+    for ref in parser.asset_refs:
+        raw = ref.strip()
+        if not raw or raw.startswith(("http://", "https://", "data:", "#")):
+            continue
+        rel = unquote(urlsplit(raw).path)
+        if not rel:
+            continue
+        target = (page.parent / rel).resolve()
+        if not target.exists():
+            return f"site page {page.name} references missing local asset {raw}"
+    return None
+
+
+def _check_site_installer_claims(page: Path, parser: _SiteHTMLParser) -> str | None:
+    for href, anchor_text in parser.anchors:
+        raw = href.strip().lower().split("?", 1)[0].split("#", 1)[0]
+        if (INSTALLER_MENTION_RE.search(anchor_text) or "inqoris-setup" in raw) and (
+            raw.endswith(".exe") or "/releases/download/" in raw
+        ):
+            return (
+                f"site page {page.name} links the installer as a download ({href})"
+            )
+
+    for block in parser.blocks:
+        for sentence in re.split(r"(?<=[.!?])\s+", block):
+            if not INSTALLER_MENTION_RE.search(sentence):
+                continue
+            for pattern in INSTALLER_CLAIM_PATTERNS:
+                for match in pattern.finditer(sentence):
+                    prefix = sentence[:match.start()]
+                    # Check negation immediately before the matched claim.
+                    if NEGATION_BEFORE_RE.search(prefix):
+                        continue
+                    # For "is published" style, also check if negated right inside? No, those match without "not".
+                    return (
+                        f"site page {page.name} claims the installer is published or "
+                        f"available for download: {sentence!r}"
+                    )
+    return None
 
 
 def fail(message: str) -> int:
@@ -271,6 +506,26 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
                 f"site references stale candidate commit {commit} "
                 f"instead of {manifest['current_code_commit']}"
             )
+
+    for page in _site_html_files(root, site_path):
+        page_text = page.read_text(encoding="utf-8")
+        error = _check_site_versions(
+            page,
+            page_text,
+            str(manifest["current_candidate_version"]),
+            str(manifest["published_release_version"]),
+        )
+        if error:
+            return fail(error)
+        parser = _SiteHTMLParser()
+        parser.feed(re.sub(r"<!--.*?-->", " ", page_text, flags=re.S))
+        parser.close()
+        error = _check_site_links(page, parser, manifest)
+        if error:
+            return fail(error)
+        error = _check_site_installer_claims(page, parser)
+        if error:
+            return fail(error)
 
     test_evidence = manifest.get("test_evidence")
     if not isinstance(test_evidence, dict):

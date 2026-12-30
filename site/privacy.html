@@ -17,7 +17,7 @@
         <a href="install.html">Install</a>
         <a href="docs.html">Docs</a>
         <a href="security.html">Security</a>
-        <a href="privacy.html">Privacy</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
         <a href="feedback.html">Feedback</a>
       </nav>
     </div>
@@ -26,23 +26,26 @@
     <h1>Privacy</h1>
     <section class="card">
       <h2>Local data</h2>
-      <p>The desktop app stores its database, session secret, and keys under %LOCALAPPDATA%\INQORIS on your machine. Logs are stored under %LOCALAPPDATA%\INQORIS\logs.</p>
+      <p>The desktop app stores its database, session secret, and keys in <code>%LOCALAPPDATA%\INQORIS</code> on your computer. Logs are stored in <code>%LOCALAPPDATA%\INQORIS\logs</code>.</p>
     </section>
+
     <section class="card">
-      <h2>No tracking</h2>
-      <p>This site loads no analytics, no external fonts, no scripts from the internet, and no CDN resources. All files are local.</p>
+      <h2>No tracking on this website</h2>
+      <p>This website is local only and is not published. It loads no analytics, no tracking, no external fonts, no external scripts, and no CDN resources. All site files are local.</p>
     </section>
+
     <section class="card">
-      <h2>No external model backend</h2>
-      <p>No live external model backend is verified in this release.</p>
+      <h2>No live payments and no external model backend</h2>
+      <p>Subscriptions are test mode only. There are no live payments, no customers, no testimonials, and no usage numbers collected or published. No live external model backend is verified in pre-release <code>0.1.0rc9</code>.</p>
     </section>
+
     <section class="card">
       <h2>Data removal</h2>
-      <p>To remove local data, delete %LOCALAPPDATA%\INQORIS after you stop the app.</p>
+      <p>To remove local app data, stop the app and delete <code>%LOCALAPPDATA%\INQORIS</code> manually. Uninstalling the local Windows installer leaves <code>%LOCALAPPDATA%\INQORIS</code> in place and is known to leave an empty folder behind.</p>
     </section>
   </main>
   <footer class="container">
-    <p>This site is not published yet.</p>
+    <p>This website is local only and is not published.</p>
   </footer>
 </body>
 </html>

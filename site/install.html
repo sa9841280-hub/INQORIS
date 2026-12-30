@@ -14,7 +14,7 @@
         <span class="brand">INQORIS</span>
         <a href="index.html">Home</a>
         <a href="download.html">Download</a>
-        <a href="install.html">Install</a>
+        <a href="install.html" aria-current="page">Install</a>
         <a href="docs.html">Docs</a>
         <a href="security.html">Security</a>
         <a href="privacy.html">Privacy</a>
@@ -24,37 +24,64 @@
   </header>
   <main id="main" class="container">
     <h1>Install</h1>
+    <div class="notice">
+      <p><strong>Availability:</strong> Only the Python wheel, source distribution, and checksums for <code>0.1.0rc9</code> are published on GitHub. The Windows installer and portable zip are local only and are not published yet. Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
+    </div>
+
     <section class="card">
-      <h2>Clean machine steps</h2>
+      <h2>Windows portable zip steps (local build, not published yet)</h2>
+      <p>These steps apply only if you have a local copy of the portable zip. It is not published on GitHub yet.</p>
       <ol>
-        <li>Download the portable zip from the download page.</li>
-        <li>Extract it to a fresh folder.</li>
-        <li>Run INQORIS.exe, or INQORIS.exe --no-window.</li>
-        <li>Wait for the printed URL, then open it in a browser.</li>
-        <li>Stop the app with Ctrl+C or close the window.</li>
+        <li>Check the file hash against the value listed on the <a href="download.html">download page</a>.</li>
+        <li>Extract the zip to a fresh folder.</li>
+        <li>Run <code>INQORIS.exe</code> to open the desktop window, or <code>INQORIS.exe --no-window</code> to run only the local web server.</li>
+        <li>Wait for the printed local URL if you use <code>--no-window</code>, then open it in your browser.</li>
+        <li>Close the window or press Ctrl+C to stop the app.</li>
+      </ol>
+      <p>No admin rights are needed for the portable build.</p>
+    </section>
+
+    <section class="card">
+      <h2>Windows installer steps (local build, unsigned, not published yet)</h2>
+      <p>The Windows installer is built locally, is unsigned, and is not published yet because there is no code-signing certificate and the owner decision is pending. These steps describe how the local installer behaves:</p>
+      <ol>
+        <li>Run the local setup file. It does not require admin rights (per-user install).</li>
+        <li>The installer checks for the Microsoft Edge WebView2 Runtime and stops with a link if it is missing.</li>
+        <li>Files are installed to <code>%LOCALAPPDATA%\Programs\INQORIS</code>.</li>
+        <li>A Start menu shortcut is created. A desktop shortcut is optional and unchecked by default.</li>
+        <li>On upgrade, program files are replaced and your user data is kept.</li>
+        <li>You can choose to launch INQORIS when setup finishes.</li>
       </ol>
     </section>
+
     <section class="card">
       <h2>Requirements</h2>
       <ul>
-        <li>Windows 10 or Windows 11.</li>
-        <li>Microsoft Edge WebView2 Runtime.</li>
-        <li>No admin rights are needed for the portable build.</li>
+        <li>Windows 10 or Windows 11 for the desktop build.</li>
+        <li><strong>Microsoft Edge WebView2 Runtime (Evergreen)</strong> is required for the desktop window. Download from <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2</a> if it is missing.</li>
+        <li>Python 3.10 or newer if you install the published <code>0.1.0rc9</code> wheel or source distribution.</li>
       </ul>
+      <p>Because the local Windows builds are unsigned, Windows SmartScreen may show an "Unknown publisher" warning. Click "More info" and then "Run anyway" only if you trust the file and checked its SHA-256 hash.</p>
     </section>
+
     <section class="card">
       <h2>Data location</h2>
-      <p>Database, session secret, and keys are stored under %LOCALAPPDATA%\INQORIS. Logs are stored under %LOCALAPPDATA%\INQORIS\logs.</p>
+      <p>The database, session secret, and keys are stored in <code>%LOCALAPPDATA%\INQORIS</code>. Logs are stored in <code>%LOCALAPPDATA%\INQORIS\logs</code>.</p>
       <p>A second launch while one instance is running is refused.</p>
     </section>
+
     <section class="card">
-      <h2>Uninstall</h2>
-      <p>Delete the extracted folder. To remove data, delete %LOCALAPPDATA%\INQORIS manually.</p>
-      <p>Windows SmartScreen may show an unknown publisher warning because the build is unsigned. Click More info, then Run anyway, if you trust the file.</p>
+      <h2>Uninstall behaviour</h2>
+      <ul>
+        <li><strong>Installer:</strong> Use "Apps and features" / "Add or remove programs". It removes program files and shortcuts, but it leaves <code>%LOCALAPPDATA%\INQORIS</code> in place so your data is kept. Known behaviour: uninstalling leaves an empty folder behind.</li>
+        <li><strong>Portable zip:</strong> Stop the app and delete the extracted folder.</li>
+        <li><strong>Remove your data:</strong> Stop the app, then delete <code>%LOCALAPPDATA%\INQORIS</code> manually.</li>
+      </ul>
     </section>
   </main>
   <footer class="container">
-    <p>Installer configuration exists, but no installer file has been built yet.</p>
+    <p>The Windows installer and the portable zip are not published yet. Both are local only.</p>
+    <p>This website is local only. No analytics, tracking, external fonts, or external scripts are loaded.</p>
   </footer>
 </body>
 </html>

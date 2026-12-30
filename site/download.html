@@ -13,7 +13,7 @@
       <nav class="site-nav" aria-label="Primary">
         <span class="brand">INQORIS</span>
         <a href="index.html">Home</a>
-        <a href="download.html">Download</a>
+        <a href="download.html" aria-current="page">Download</a>
         <a href="install.html">Install</a>
         <a href="docs.html">Docs</a>
         <a href="security.html">Security</a>
@@ -24,23 +24,63 @@
   </header>
   <main id="main" class="container">
     <h1>Download</h1>
+    <div class="notice">
+      <p><strong>Pre-release status:</strong> Version <code>0.1.0rc9</code> is published as a pre-release on GitHub. Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released. Subscriptions are test mode only; there are no live payments and no live price plans.</p>
+    </div>
+
     <section class="card">
-      <h2>Windows portable preview</h2>
-      <p>Version 0.1.0rc9. The Windows desktop build is a portable preview. It is unsigned. It needs the Microsoft Edge WebView2 Runtime.</p>
-      <p>The installer configuration exists, but no installer file has been built yet. Only the portable zip is offered.</p>
-      <p><a href="https://github.com/sa9841280-hub/INQORIS/releases">GitHub release page</a></p>
-      <p><a href="https://github.com/sa9841280-hub/INQORIS">Source repository</a></p>
+      <h2>Published pre-release assets (v0.1.0rc9)</h2>
+      <p>These three files are published on the <a href="https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9">GitHub pre-release page for v0.1.0rc9</a>:</p>
+      <ul class="asset-list">
+        <li>
+          <strong>Python wheel:</strong>
+          <a href="https://github.com/sa9841280-hub/INQORIS/releases/download/v0.1.0rc9/inqoris-0.1.0rc9-py3-none-any.whl">inqoris-0.1.0rc9-py3-none-any.whl</a><br>
+          Size: 657939 bytes.<br>
+          SHA-256: <code>9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910</code>
+        </li>
+        <li>
+          <strong>Source distribution (sdist):</strong>
+          <a href="https://github.com/sa9841280-hub/INQORIS/releases/download/v0.1.0rc9/inqoris-0.1.0rc9.tar.gz">inqoris-0.1.0rc9.tar.gz</a><br>
+          Size: 865133 bytes.<br>
+          SHA-256: <code>dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1</code>
+        </li>
+        <li>
+          <strong>Checksums:</strong>
+          <a href="https://github.com/sa9841280-hub/INQORIS/releases/download/v0.1.0rc9/SHA256SUMS.txt">SHA256SUMS.txt</a><br>
+          Size: 190 bytes.<br>
+          SHA-256: <code>30fedc09929b07896d35403cabfca9643df4ba138fc55c54daccd6415c3f3745</code>
+        </li>
+      </ul>
+      <p><a href="https://github.com/sa9841280-hub/INQORIS">Source repository on GitHub</a></p>
+    </section>
+
+    <section class="card">
+      <h2>Windows installer — not published yet</h2>
+      <div class="notice">
+        <p><strong>Not published yet.</strong> The Windows installer is built locally, is unsigned, and is not published.</p>
+      </div>
+      <p>Why it is not published: there is no code-signing certificate and the owner decision is pending.</p>
+      <p>Local build record (no public download link): <code>INQORIS-Setup-0.1.0rc9-x64.exe</code>, 16364845 bytes, SHA-256 <code>9d1ab320a843d54674f0ee679e25feaa06ee95fd70a1722ba8f4fff45de8d71a</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Windows portable zip — not published yet</h2>
+      <div class="notice">
+        <p><strong>Not published yet.</strong> The Windows portable zip is local only and is not published.</p>
+      </div>
       <p>Version: 0.1.0rc9. Portable zip: INQORIS-0.1.0rc9-x64-portable.zip. Size: 17958898 bytes. SHA-256: 8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89.</p>
       <p>This portable zip is the verified local build for candidate commit c0d7057509b551f0d5aa707b484961792cd5f592. It is not published as an asset on the v0.1.0rc9 GitHub release.</p>
-      <p><a href="https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9">GitHub release page for v0.1.0rc9</a></p>
+      <p>It is unsigned and needs the Microsoft Edge WebView2 Runtime. See the <a href="install.html">install page</a> for setup steps.</p>
     </section>
+
     <section class="card">
       <h2>Other platforms</h2>
-      <p>The Python package is available as a wheel in the release assets. Linux and macOS are not packaged as desktop apps in this release.</p>
+      <p>Linux and macOS are not packaged as desktop apps in this pre-release. You can install the Python wheel or build from the source distribution on Python 3.10 or newer.</p>
     </section>
   </main>
   <footer class="container">
-    <p>Nothing is published from this page. Links point to the existing GitHub release and source repository.</p>
+    <p>Download links point only to the real published GitHub pre-release assets for v0.1.0rc9. No installer or portable zip download link is offered here.</p>
+    <p>This website is local only. Subscriptions are test mode only with no live payments.</p>
   </footer>
 </body>
 </html>
