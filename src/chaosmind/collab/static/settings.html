@@ -2,14 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings</title>
+<link rel="stylesheet" href="/static/styles.css">
 <link rel="stylesheet" href="/static/settings.css">
+<script src="/static/theme.js"></script>
 </head>
 <body>
+<header class="topbar">
+  <div class="brand">INQORIS <span>Settings</span></div>
+  <div class="auth-status"><a href="/">Back to workspace</a></div>
+</header>
+<main class="settings-page">
 <h1>Settings</h1>
-<div id="loading">Loading...</div>
-<div id="error" hidden></div>
-<div id="content" hidden>
+<div id="loading" class="meta">Loading...</div>
+<div id="error" class="message error-box" hidden></div>
+<div id="content" class="settings-grid" hidden>
   <section class="panel" id="profile" aria-label="Profile">
     <h2>Profile</h2>
     <label>Display name <input id="display_name"></label>
@@ -22,7 +30,7 @@
     <label>Current password <input id="sec_current" type="password"></label>
     <label>New password <input id="sec_new" type="password"></label>
     <button id="change_password">Change password</button>
-    <label><input type="checkbox" id="two_factor"> Two-factor authentication</label>
+    <label class="check-label"><input type="checkbox" id="two_factor"> Two-factor authentication</label>
     <label>Confirm password <input id="tf_password" type="password"></label>
     <button id="save_2fa">Save two-factor</button>
     <h3>Active sessions</h3>
@@ -61,12 +69,13 @@
   </section>
   <section class="panel" id="appearance" aria-label="Appearance">
     <h2>Appearance</h2>
-    <label><input type="radio" name="theme" value="light"> Light</label>
-    <label><input type="radio" name="theme" value="dark"> Dark</label>
-    <label><input type="radio" name="theme" value="system"> System</label>
+    <label class="check-label"><input type="radio" name="theme" value="light"> Light</label>
+    <label class="check-label"><input type="radio" name="theme" value="dark"> Dark</label>
+    <label class="check-label"><input type="radio" name="theme" value="system"> System</label>
     <button id="save_theme">Save appearance</button>
   </section>
 </div>
+</main>
 <script src="/static/settings.js"></script>
 </body>
 </html>

@@ -1,10 +1,70 @@
-body { font-family: sans-serif; margin: 1rem; }
-.panel { border: 1px solid #ccc; padding: .8rem; margin: .8rem 0; }
-button { padding: .4rem .8rem; margin-right: .4rem; border: 1px solid #595959; background: #f5f5f5; cursor: pointer; }
-button:focus { outline: 2px solid #005fcc; }
-input { margin: .2rem 0 .4rem 0; }
-label { display: block; margin: .4rem 0; }
-ul { padding-left: 1.2rem; }
-.dark { background: #0d1117; color: #e6edf3; }
-.dark .panel { border-color: #30363d; }
-.dark button { background: #21262d; color: #e6edf3; border-color: #30363d; }
+/* Settings layout on top of the INQORIS design system. */
+.settings-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.settings-page h1 {
+  margin-bottom: var(--space-4);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.settings-grid .panel {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.settings-page .panel h2,
+.settings-page .panel h3 {
+  margin-top: 0;
+}
+
+.settings-page label {
+  margin: 0;
+}
+
+.settings-page .check-label {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+}
+
+.settings-page input[type="checkbox"],
+.settings-page input[type="radio"] {
+  min-height: 0;
+  width: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.settings-page button {
+  margin: var(--space-2) var(--space-2) 0 0;
+}
+
+.settings-page #error {
+  margin-bottom: var(--space-3);
+}
+
+.settings-page ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.settings-page li {
+  margin: var(--space-1) 0;
+}
+
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -3,7 +3,8 @@ var token = params.get('token');
 if (!token) {
   try { token = sessionStorage.getItem('chaosmind_platform_token'); } catch (e) { token = null; }
 }
-if (params.get('theme') === 'dark') document.body.classList.add('dark');
+if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+if (params.get('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light');
 
 function authHeaders() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
 

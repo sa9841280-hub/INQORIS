@@ -26,6 +26,7 @@ CONTEXT_PATH = os.path.join(SCRATCH, "round166_context.json")
 MAIN_META = os.path.join(SCRATCH, "round166_main_meta.json")
 WORKER_META = os.path.join(SCRATCH, "round166_worker_meta.json")
 RESTART_META = os.path.join(SCRATCH, "round166_restart_meta.json")
+RECHECK_META = os.path.join(SCRATCH, "round166_recheck_meta.json")
 
 USER = "dbguser3"
 PASSWORD = "DbgPass123!"
@@ -214,7 +215,7 @@ def fits_in_view(r, margin=2.0, top_margin=2.0):
         r["left"] >= margin and r["right"] <= r["innerWidth"] - margin
 
 
-def scroll_union_until_fit(window, hwnd, selectors, dpr, record, max_steps=60, top_margin=2.0):
+def scroll_union_until_fit(window, hwnd, selectors, dpr, record, max_steps=60, top_margin=2.0, wheel_step=240):
     r = measure_union(window, selectors)
     if r:
         sx, sy = client_to_screen(hwnd, (r["innerWidth"] / 2.0) * dpr,
@@ -228,9 +229,9 @@ def scroll_union_until_fit(window, hwnd, selectors, dpr, record, max_steps=60, t
         if r["height"] > r["innerHeight"] - top_margin - 2.0:
             break
         if r["bottom"] > r["innerHeight"] - 2.0:
-            mouse_wheel(-240)
+            mouse_wheel(-wheel_step)
         elif r["top"] < top_margin:
-            mouse_wheel(240)
+            mouse_wheel(wheel_step)
         else:
             break
         time.sleep(0.25)
@@ -575,9 +576,9 @@ def start_run_and_wait(window, hwnd, dpr, project_id, record):
     return ok
 
 
-def capture_state(window, hwnd, name, selectors, dpr, record, strip="#executions-tab-strip"):
+def capture_state(window, hwnd, name, selectors, dpr, record, strip="#executions-tab-strip", wheel_step=240):
     ensure_foreground(hwnd, record)
-    fit_ok = scroll_union_until_fit(window, hwnd, selectors, dpr, record, top_margin=80)
+    fit_ok = scroll_union_until_fit(window, hwnd, selectors, dpr, record, top_margin=80, wheel_step=wheel_step)
     frame = {"action": record.get("action"), "capture": name, "fit_ok": fit_ok,
              "wheel_steps": record.get("wheel_steps"), "fit": record.get("fit"),
              "state": ui_state(window, strip=strip)}
@@ -1158,9 +1159,181 @@ def phase_restart():
         stop_launcher(launcher, thread)
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def phase_recheck():
+    with open(CONTEXT_PATH, "r", encoding="utf-8") as f:
+        ctx = json.load(f)
+    a = ctx["projects"]["a"]
+    b = ctx["projects"]["b"]
+    ex_a = ctx.get("execution_a")
+    ex_b = ctx.get("execution_b")
+    meta = {"phase": "recheck", "project_a": a, "project_b": b,
+            "execution_a": ex_a, "execution_b": ex_b, "captures": []}
+    launcher, thread, base = start_launcher()
+
+    def worker(w):
+        wait_ready(w)
+        hwnd = user32.FindWindowW(None, "INQORIS")
+        dpr = w.evaluate_js("window.devicePixelRatio") or 1
+        meta["devicePixelRatio"] = dpr
+        meta["window_handle"] = int(hwnd)
+        meta["window_placement"] = move_window_onscreen(hwnd)
+        meta["inner_size"] = w.evaluate_js(
+            "({innerWidth: window.innerWidth, innerHeight: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight})")
+
+        rec = {"action": "login for recheck"}
+        ui_login(w, hwnd, dpr, rec)
+        meta["login"] = rec
+        if not rec.get("reached_workspace"):
+            meta["error"] = "login failed"
+            with open(RECHECK_META, "w", encoding="utf-8") as f:
+                json.dump(meta, f, indent=2, sort_keys=True)
+            w.destroy()
+            return
+
+        wait_js(w, "document.querySelector('#executions-tab-strip button[data-tab-id=\"%s\"]') && "
+                   "document.querySelector('#executions-tab-strip button[data-tab-id=\"%s\"]')"
+                   % (a["id"], b["id"]), 20)
+
+        rec = {"action": "switch to tab A for A-B-A recheck"}
+        click_tab_and_wait(w, hwnd, dpr, a["id"], "#executions-tab-strip", rec)
+        time.sleep(0.8)
+        wait_js(w, "(() => { const rows=[...document.querySelectorAll('#executions-body tr')]; "
+                   "return rows.length === 1 && rows[0].children[0].textContent.trim() === %s; })()"
+                   % json.dumps(ex_a or ""), 15)
+        meta["switch_a_first"] = rec
+
+        rec = {"action": "open tab A execution detail with a real click"}
+        ensure_foreground(hwnd, rec)
+        scroll_union_until_fit(w, hwnd, ["#executions-body tr"], dpr, rec, top_margin=80)
+        click_selector(w, hwnd, "#executions-body tr", dpr, rec)
+        wait_js(w, "(() => { const d=document.getElementById('execution-detail'); "
+                   "return d && !d.classList.contains('hidden') && "
+                   "d.textContent.includes('Execution %s'); })()" % ex_a, 15)
+        time.sleep(0.5)
+        meta["open_a_detail"] = rec
+
+        rec = {"action": "switch to tab B for A-B-A recheck"}
+        click_tab_and_wait(w, hwnd, dpr, b["id"], "#executions-tab-strip", rec)
+        time.sleep(0.8)
+        rec["detail_after_switch"] = w.evaluate_js(
+            "(() => { const e=document.getElementById('execution-detail'); "
+            "return {hidden: e.classList.contains('hidden'), text: e.textContent.slice(0,120)}; })()")
+        rec["state_after_switch"] = ui_state(w)
+        meta["switch_b_recheck"] = rec
+
+        rec = {"action": "open tab B execution detail with a real click"}
+        ensure_foreground(hwnd, rec)
+        wait_js(w, "(() => { const rows=[...document.querySelectorAll('#executions-body tr')]; "
+                   "return rows.length === 1 && rows[0].children[0].textContent.trim() === %s; })()"
+                   % json.dumps(ex_b or ""), 15)
+        scroll_union_until_fit(w, hwnd, ["#executions-body tr"], dpr, rec, top_margin=80)
+        click_selector(w, hwnd, "#executions-body tr", dpr, rec)
+        wait_js(w, "(() => { const d=document.getElementById('execution-detail'); "
+                   "return d && !d.classList.contains('hidden') && "
+                   "d.textContent.includes('Execution %s'); })()" % ex_b, 15)
+        time.sleep(0.5)
+        meta["open_b_detail"] = rec
+
+        rec = {"action": "switch back to tab A and restore its detail"}
+        click_tab_and_wait(w, hwnd, dpr, a["id"], "#executions-tab-strip", rec)
+        time.sleep(1.2)
+        wait_js(w, "(() => { const d=document.getElementById('execution-detail'); "
+                   "return d && !d.classList.contains('hidden') && "
+                   "d.textContent.includes('Execution %s') && !d.textContent.includes(%s); })()"
+                   % (ex_a, json.dumps(ex_b or "")), 15)
+        rec["state_after_switch"] = ui_state(w)
+        meta["switch_a_restored"] = rec
+
+        rec = {"action": "capture restored tab A detail with the tab strip visible"}
+        frame = capture_state(w, hwnd, "action-tab-a-detail-restored.png",
+                              ["#executions-tab-strip", "#execution-detail h3"], dpr, rec,
+                              wheel_step=120)
+        frame["capture_sha256"] = sha256_file(
+            os.path.join(EVIDENCE, "action-tab-a-detail-restored.png"))
+        meta["captures"].append(frame)
+        meta["restored_capture"] = rec
+        with open(RECHECK_META, "w", encoding="utf-8") as f:
+            json.dump(meta, f, indent=2, sort_keys=True)
+
+        rec = {"action": "open settings after design system fix"}
+        ensure_foreground(hwnd, rec)
+        scroll_union_until_fit(w, hwnd, ["button[data-view='settings']"], dpr, rec, top_margin=80)
+        click_selector(w, hwnd, "button[data-view='settings']", dpr, rec)
+        loaded = wait_js(w, "document.getElementById('concurrency_value') !== null && "
+                            "!document.getElementById('content').hidden", 15)
+        time.sleep(0.8)
+        rec["settings_loaded"] = loaded
+        rec["href"] = w.evaluate_js("window.location.href")
+        rec["theme_state"] = w.evaluate_js(
+            "(() => { const body=getComputedStyle(document.body); "
+            "const panel=getComputedStyle(document.getElementById('concurrency')); "
+            "const h2=getComputedStyle(document.querySelector('#concurrency h2')); "
+            "const btn=getComputedStyle(document.getElementById('save_concurrency')); "
+            "return {dataTheme: document.documentElement.getAttribute('data-theme'), "
+            "bodyBackground: body.backgroundColor, bodyColor: body.color, "
+            "bodyFont: body.fontFamily, panelBackground: panel.backgroundColor, "
+            "panelBorder: panel.borderColor, h2Font: h2.fontFamily, "
+            "buttonBackground: btn.backgroundColor, "
+            "stylesheets: [...document.styleSheets].map(s => s.href)}; })()")
+        meta["open_settings"] = rec
+        if not loaded:
+            raise RuntimeError("settings did not load for recheck")
+
+        rec = {"action": "set worker concurrency to 4 after design system fix"}
+        ensure_foreground(hwnd, rec)
+        scroll_union_until_fit(w, hwnd, ["#concurrency"], dpr, rec, top_margin=80)
+        clear_and_type(w, hwnd, "#concurrency_value", "4", dpr, rec, 8)
+        clear_and_type(w, hwnd, "#concurrency_password", PASSWORD, dpr, rec, 8)
+        click_selector(w, hwnd, "#save_concurrency", dpr, rec)
+        wait_js(w, "(document.getElementById('concurrency_info') || {}).textContent.includes('Saved: 4')", 15)
+        time.sleep(0.8)
+        rec["concurrency_info"] = w.evaluate_js(
+            "(document.getElementById('concurrency_info') || {}).textContent || ''")
+        rec["settings_error"] = w.evaluate_js(
+            "(document.getElementById('error') || {}).textContent || ''")
+        rec["concurrency_value_field"] = w.evaluate_js(
+            "document.getElementById('concurrency_value').value")
+        fit_ok = scroll_union_until_fit(w, hwnd, ["#concurrency"], dpr, rec, top_margin=80)
+        rec["fit_ok"] = fit_ok
+        capture(hwnd, "action-concurrency-setting.png")
+        rec["capture"] = "action-concurrency-setting.png"
+        rec["capture_sha256"] = sha256_file(
+            os.path.join(EVIDENCE, "action-concurrency-setting.png"))
+        rec["capture_state"] = {"action": rec["action"], "capture": rec["capture"],
+                                "fit_ok": fit_ok, "wheel_steps": rec.get("wheel_steps"),
+                                "fit": rec.get("fit"),
+                                "state": {"concurrency_value": rec["concurrency_value_field"],
+                                          "concurrency_info": rec["concurrency_info"],
+                                          "href": loaded and rec.get("href"),
+                                          "theme_state": meta["open_settings"].get("theme_state")}}
+        meta["captures"].append(rec["capture_state"])
+        meta["settings_capture"] = rec
+
+        with open(RECHECK_META, "w", encoding="utf-8") as f:
+            json.dump(meta, f, indent=2, sort_keys=True)
+        time.sleep(0.5)
+        try:
+            w.destroy()
+        except Exception:
+            pass
+
+    try:
+        launch_window(base, lambda w: run_guarded(w, worker, meta, RECHECK_META))
+    finally:
+        stop_launcher(launcher, thread)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices=["setup", "main", "worker", "restart"])
+    parser.add_argument("phase", choices=["setup", "main", "worker", "restart", "recheck"])
     args = parser.parse_args()
     if args.phase == "setup":
         phase_setup()
@@ -1170,6 +1343,8 @@ def main():
         phase_worker()
     elif args.phase == "restart":
         phase_restart()
+    elif args.phase == "recheck":
+        phase_recheck()
 
 
 if __name__ == "__main__":

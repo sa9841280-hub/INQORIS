@@ -61,9 +61,16 @@ This round proves per-tab operation views and four simultaneous worker operation
 | --- | --- | --- | --- |
 | `action-tab-a-detail.png` | `Execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14`, status `succeeded` | Tab A | `273/745`, wheel 3, fit true |
 | `action-tab-b-detail.png` | `Execution 1ccf39d8-28c4-4f79-9787-7089abccb5bc`, status `succeeded` | Tab B | `273/745`, wheel 3, fit true |
-| `action-tab-a-detail-restored.png` | `Execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14`, status `succeeded` after switching A -> B -> A | Tab A | `273/745`, wheel 2, fit true |
+| `action-tab-a-detail-restored.png` | `Execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14` after the A -> B -> A switch, with the tab strip and its active tab visible | Tab A | `155/705.5`, wheel 1, fit true |
 
-These captures show each tab has its own detail. The detail panel was cleared when switching to B and restored to A's own detail when switching back to A.
+These captures show each tab has its own detail. The detail panel was cleared when switching to B and restored to A's own detail when switching back to A. In the recheck run, a real click opened A's detail, a real click switched to B and cleared that detail, a real click opened B's detail, and a real click switched back to A and restored A's detail.
+
+The restored detail panel alone is pixel-identical by nature when it returns to the same scroll position. The original `action-tab-a-detail-restored.png` was a byte copy of `action-tab-a-detail.png`, so it proved nothing extra. The replacement capture shows the A -> B -> A restore in a fresh whole-window frame: it shows the tab strip with `Round166 Tab A` active and `Round166 Tab B` inactive, the A row, and the restored detail heading `Execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14`. The two files now differ:
+
+- `action-tab-a-detail.png` SHA-256: `0cf80adcbb57c5d32ff5561d4c9bf3a0ebbccbda10ec9ba6c48d40d702c32edf`
+- `action-tab-a-detail-restored.png` SHA-256: `2597196d85657a7cf403b417129fccbd63ef095ea48251f5953636d40a7a7ff7`
+
+The fit for the replacement capture is `top=155`, `bottom=705.5`, `left=16`, `right=1153`, height 550.5, `innerHeight=761`, wheel steps 1, fit true. The fit covers the tab strip and the detail heading with the full execution id.
 
 ### Restart: tabs come back
 
@@ -85,9 +92,12 @@ These captures show each tab has its own detail. The detail panel was cleared wh
 - Capture: `action-concurrency-setting.png`.
 - Shows the whole `INQORIS` window with title bar.
 - Shows `Operations at once` = `4`, a filled password field, and `Saved: 4` under `Worker concurrency`.
+- Shows the INQORIS design system in dark theme: the sticky INQORIS top bar, dark page background, rounded bordered panels in a two-column grid, sans-serif headings, styled inputs, and blue action buttons. The page loads `/static/styles.css` and `/static/settings.css`.
+- Computed values at capture: `data-theme=dark`, body background `rgb(13, 17, 23)`, body and heading font `system-ui, -apple-system, "Segoe UI", ...`, panel background `rgb(22, 27, 34)`, panel border `rgb(48, 54, 61)`, button background `rgb(88, 166, 255)`.
 - The value was saved with a real mouse click on `Save concurrency`.
 - The database read after save returned `worker_concurrency=4`.
-- Fit for `#concurrency`: `top=506.88`, `bottom=724`, `left=16`, `right=1153`, height 217.12, `innerHeight=761`, wheel steps 0, fit true.
+- Fit for `#concurrency`: `top=469`, `bottom=745`, `left=50.5`, `right=576.5`, height 276, `innerHeight=761`, wheel steps 1, fit true.
+- Capture SHA-256: `7b5971e659ef6c37065bb9d65fff7f433fee0944f8d9ea02d1a194da8f11098f`.
 
 ### Worker run
 
@@ -150,3 +160,5 @@ Result: `Ran 18 tests in 22.597s`, `OK (skipped=2)`. The two skips are the POSIX
 - Second real run: the settings nav click landed behind the sticky top bar. Fixed by scrolling with real wheel until the target sat below the top bar.
 - Restart runs: a new random local port changed the origin, so `localStorage` was empty after restart. Fixed by saving and reusing `desktop.port` in the launcher. After the fix, both tabs and tab A's view came back in `action-tabs-after-restart.png`.
 - Restart login: the persistent browser profile showed an identifier autofill popup that covered a mouse click on the password field. Fixed in the harness by moving focus with real Tab and submitting with real Enter.
+- Round 167 review: `action-tab-a-detail-restored.png` was byte-identical to `action-tab-a-detail.png`. Fixed by a new real A -> B -> A run and a fresh capture with the tab strip and restored detail heading visible. The new hashes differ as shown above.
+- Round 167 review: the settings page linked only `/static/settings.css` and showed browser default styling. Fixed by linking `/static/styles.css` and `/static/theme.js`, adding a settings grid layout, and re-capturing `action-concurrency-setting.png` in the dark design system. Added `tests/test_round167_settings_design.py` to fail if `settings.html` does not link the app stylesheet.

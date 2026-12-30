@@ -55,3 +55,13 @@ secrets*
 
 # Node.js dependency directory.
 node_modules/
+
+# Round 167: research files untracked after private preservation.
+research/CHAOSMIND_V0_1_FINAL_PUBLICATION_REVIEW.md
+research/CHAOSMIND_V0_1_RELEASE_CANDIDATE_REPORT.md
+research/CHAOSMIND_V0_1_RELEASE_PREPARATION.md
+research/CHAOSMIND_V0_1_TECHNICAL_REVIEW.md
+research/prior_art/COMPETITIVE_LANDSCAPE.md
+research/prior_art/RESEARCH_GAPS.md
+research/PHASE_2_3_ENVIRONMENT_SETUP.md
+research/PHASE_2_4_SECURITY_AUDIT.md
