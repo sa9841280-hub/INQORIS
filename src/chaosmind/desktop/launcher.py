@@ -62,6 +62,8 @@ class Launcher:
         env = os.environ.copy()
         if self.secret_file is not None:
             env["INQORIS_SECRET_FILE"] = str(self.secret_file)
+        env["INQORIS_DESKTOP_MODE"] = "1"
+        env["INQORIS_DESKTOP_LAUNCHER_PID"] = str(os.getpid())
         src_root = str(Path(__file__).resolve().parents[2])
         existing = env.get("PYTHONPATH", "")
         if src_root not in existing.split(os.pathsep):
@@ -206,6 +208,12 @@ class Launcher:
             exit_code = 1
         finally:
             self._stop_backend()
+            if self.secret_file is not None:
+                try:
+                    self.secret_file.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                self.secret_file = None
             if self.lock_file is not None:
                 release_lock(self.lock_file)
                 self.lock_file = None

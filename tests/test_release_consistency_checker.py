@@ -46,6 +46,7 @@ class ReleaseConsistencyCheckerTests(unittest.TestCase):
             "current_candidate_version": VERSION,
             "published_release_version": VERSION,
             "current_code_commit": CURRENT_COMMIT,
+            "documentation_commits_after_code_head": [CURRENT_COMMIT],
             "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
             "artifacts": {
                 "published": [
@@ -82,7 +83,7 @@ class ReleaseConsistencyCheckerTests(unittest.TestCase):
                 "status": "passed",
             },
             "ci_workflows": [{"name": "tests", "path": ".github/workflows/tests.yml", "purpose": "tests"}],
-            "release_gate_status": {"status": "PASS", "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md", "limitations": []},
+            "release_gate_status": {"status": "PASS", "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md", "limitations": [], "expiry_condition": "2027-01-02", "chappt_condition": "CHAPPT security review must pass"},
         }
         site = (
             f"Version: {VERSION}. Portable zip: {PORTABLE_NAME}. "
@@ -201,6 +202,16 @@ class ReleaseConsistencyCheckerTests(unittest.TestCase):
             result = self.run_checker(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("local artifact presented as a published asset", result.stdout + result.stderr)
+
+    def test_required_manifest_field_empty_or_null(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(Path(tmp), mutate=None)
+            data = json.loads((root / "docs" / "release_manifest.json").read_text())
+            data["release_gate_status"] = None
+            (root / "docs" / "release_manifest.json").write_text(json.dumps(data, indent=2))
+            result = self.run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("non-empty object", result.stdout + result.stderr)
 
     def test_published_asset_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:

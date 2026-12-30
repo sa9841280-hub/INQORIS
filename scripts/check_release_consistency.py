@@ -106,10 +106,38 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
         "schema_version", "authority", "current_candidate_version",
         "published_release_version", "current_code_commit", "release_url",
         "artifacts", "test_evidence", "ci_workflows", "release_gate_status",
+        "documentation_commits_after_code_head",
     }
     missing = required_top - set(manifest)
     if missing:
         return fail(f"manifest is missing required fields: {', '.join(sorted(missing))}")
+
+    if not isinstance(manifest.get("authority"), dict) or not manifest["authority"]:
+        return fail("manifest authority must be a non-empty object")
+    if not isinstance(manifest.get("artifacts"), dict) or not manifest["artifacts"]:
+        return fail("manifest artifacts must be a non-empty object")
+    if not isinstance(manifest.get("test_evidence"), dict) or not manifest["test_evidence"]:
+        return fail("manifest test_evidence must be a non-empty object")
+    if not isinstance(manifest.get("ci_workflows"), list) or not manifest["ci_workflows"]:
+        return fail("manifest ci_workflows must be a non-empty list")
+    for index, workflow in enumerate(manifest["ci_workflows"]):
+        if not isinstance(workflow, dict) or not workflow.get("name") or not workflow.get("path"):
+            return fail(f"manifest ci_workflows[{index}] is invalid")
+    if not isinstance(manifest.get("release_gate_status"), dict) or not manifest["release_gate_status"]:
+        return fail("manifest release_gate_status must be a non-empty object")
+    gate = manifest["release_gate_status"]
+    if not gate.get("status"):
+        return fail("manifest release_gate_status.status is required")
+    if not gate.get("expiry_condition"):
+        return fail("manifest release_gate_status.expiry_condition is required")
+    if not gate.get("chappt_condition"):
+        return fail("manifest release_gate_status.chappt_condition is required")
+    doc_commits = manifest.get("documentation_commits_after_code_head")
+    if not isinstance(doc_commits, list) or not doc_commits:
+        return fail("manifest documentation_commits_after_code_head must be a non-empty list")
+    for commit in doc_commits:
+        if not COMMIT_RE.fullmatch(str(commit)):
+            return fail("manifest documentation_commits_after_code_head contains an invalid commit SHA")
 
     if manifest["current_candidate_version"] != version:
         return fail(

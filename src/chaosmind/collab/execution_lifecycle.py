@@ -16,6 +16,9 @@ from .errors import ForbiddenError, NotFoundError, ConflictError, PlatformError,
 from .plans import get_plan
 from .security import redact_data, redact_text
 from .operations import get as get_operation, names as operation_names
+from .desktop_session import (
+    validate_desktop_session, desktop_session_token as _desktop_session_token_value,
+)
 
 
 
@@ -32,6 +35,32 @@ def _is_local_client(client_ip: Any) -> bool:
 
 _PROJECT_ID_SHAPE_RE = re.compile(r"^[0-9a-f]{32}$")
 _PROJECT_SLUG_SHAPE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _desktop_session_candidates(desktop_session=None, desktop_session_token=None,
+                                 desktop_session_id=None) -> list:
+    candidates = []
+    for value in (desktop_session, desktop_session_token, desktop_session_id):
+        if value is None:
+            continue
+        if isinstance(value, (list, tuple)):
+            candidates.extend(value)
+        elif isinstance(value, dict):
+            candidates.append(value)
+        else:
+            candidates.append(value)
+    # Also unwrap common bundle shapes.
+    normalized = []
+    for value in candidates:
+        if isinstance(value, dict):
+            for key in ("token", "session_token", "desktop_session",
+                        "desktop_session_token", "id", "session_id"):
+                item = value.get(key)
+                if item is not None:
+                    normalized.append(item)
+        else:
+            normalized.append(value)
+    return normalized
 
 
 def _valid_project_reference_shape(project_reference: Any) -> bool:
@@ -242,6 +271,9 @@ def _create_execution_impl(
     operation: str = "workflow.execution",
     parent_execution_id: Any = None,
     client_ip: Any = None,
+    desktop_session: Any = None,
+    desktop_session_token: Any = None,
+    desktop_session_id: Any = None,
 ) -> dict:
     project_id = _require_project_contributor(db, project_reference, actor_id)
     _validate_execution_request(request)
@@ -330,7 +362,18 @@ def _create_execution_impl(
                 "operation limit reached for this plan (%d per month); "
                 "current usage %d; raise it with inqoris plan set "
                 "--max-operations-per-month N" % (int(limit), used))
-        quota_exempt = bool(local_unlimited_operations_enabled() and _is_local_client(client_ip))
+        desktop_candidates = _desktop_session_candidates(
+            desktop_session, desktop_session_token, desktop_session_id)
+        desktop_valid = any(
+            validate_desktop_session(candidate) for candidate in desktop_candidates
+        ) if desktop_candidates else False
+        if not desktop_candidates:
+            desktop_valid = False
+        quota_exempt = bool(
+            local_unlimited_operations_enabled()
+            and _is_local_client(client_ip)
+            and desktop_valid
+        )
         progress_json = "{\"quota_exempt\": true}" if quota_exempt else "{}"
         real_id = str(uuid.uuid4())
         conn.execute(
@@ -387,6 +430,9 @@ def create_execution(
     operation: str = "workflow.execution",
     parent_execution_id: Any = None,
     client_ip: Any = None,
+    desktop_session: Any = None,
+    desktop_session_token: Any = None,
+    desktop_session_id: Any = None,
 ) -> dict:
     try:
         return _create_execution_impl(
@@ -394,7 +440,10 @@ def create_execution(
             domain=domain, request=request, idempotency_key=idempotency_key,
             max_attempts=max_attempts, operation=operation,
             parent_execution_id=parent_execution_id,
-            client_ip=client_ip)
+            client_ip=client_ip,
+            desktop_session=desktop_session,
+            desktop_session_token=desktop_session_token,
+            desktop_session_id=desktop_session_id)
     except sqlite3.IntegrityError as exc:
         raise _constraint_error(exc, project_reference) from exc
 

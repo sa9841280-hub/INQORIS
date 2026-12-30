@@ -325,6 +325,13 @@ def create_server(db_path: str = "chaosmind_platform.db",
     httpd.api = api  # type: ignore[attr-defined]
     httpd.service = svc  # type: ignore[attr-defined]
 
+    # Each server instance owns a fresh desktop session identity space.
+    try:
+        from .desktop_session import reset_desktop_sessions
+        reset_desktop_sessions()
+    except Exception:  # noqa: BLE001
+        pass
+
     # Scheduled housekeeping
     interval_raw = os.environ.get("CHAOSMIND_HOUSEKEEPING_INTERVAL_SECONDS", "0").strip()
     try:
@@ -388,6 +395,36 @@ def serve(db_path: str = "chaosmind_platform.db",
                                database_url=database_url,
                                storage_backend=storage_backend,
                                access_log=enabled)
+    desktop_session_file = None
+    if os.environ.get("INQORIS_DESKTOP_MODE", "").strip().lower() in ("1", "true", "yes", "on"):
+        try:
+            from .desktop_session import issue_desktop_session
+            import os as _os
+            pid_raw = os.environ.get("INQORIS_DESKTOP_LAUNCHER_PID", "").strip()
+            try:
+                launcher_pid = int(pid_raw) if pid_raw else _os.getppid()
+            except ValueError:
+                launcher_pid = _os.getppid()
+            session = issue_desktop_session(launcher_pid=launcher_pid,
+                                          ttl_seconds=300)
+            data_dir = None
+            try:
+                from chaosmind.desktop.app_data import app_data_dir
+                data_dir = app_data_dir()
+            except Exception:
+                data_dir = None
+            if data_dir is None:
+                data_dir = Path(db_path).resolve().parent
+            data_dir.mkdir(parents=True, exist_ok=True)
+            desktop_session_file = data_dir / "desktop.session"
+            desktop_session_file.write_text(session.token, encoding="utf-8")
+            try:
+                os.chmod(desktop_session_file, 0o600)
+            except OSError:
+                pass
+            httpd.desktop_session_file = desktop_session_file  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            desktop_session_file = None
     url = "http://%s:%d" % (host, httpd.server_address[1])
     print("INQORIS collaborative platform listening on " + url)
     print("Database:", os.path.abspath(db_path) if db_path != ":memory:" else db_path)
@@ -404,6 +441,12 @@ def serve(db_path: str = "chaosmind_platform.db",
         thread = getattr(httpd, "housekeeping_thread", None)
         if thread is not None:
             thread.join(timeout=5)
+        desktop_session_file = getattr(httpd, "desktop_session_file", None)
+        if desktop_session_file is not None:
+            try:
+                Path(desktop_session_file).unlink(missing_ok=True)
+            except OSError:
+                pass
         httpd.server_close()
         transport_server = getattr(httpd, "transport_server", None)
         if transport_server is not None:

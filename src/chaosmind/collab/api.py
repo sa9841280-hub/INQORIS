@@ -1648,6 +1648,23 @@ class PlatformAPI:
         if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
             from .errors import ValidationError
             raise ValidationError("max_attempts must be a positive integer")
+        headers = ctx.get("headers") or {}
+        desktop_session = None
+        for key, value in headers.items():
+            if key.lower() in ("x-inqoris-desktop-session", "x-desktop-session"):
+                desktop_session = value
+                break
+        if desktop_session is None:
+            cookie_header = ""
+            for key, value in headers.items():
+                if key.lower() == "cookie":
+                    cookie_header = value
+                    break
+            for part in cookie_header.split(";"):
+                part = part.strip()
+                if part.startswith("inqoris_desktop_session="):
+                    desktop_session = part.split("=", 1)[1]
+                    break
         row = create_execution(
             self.service.db,
             project_reference=project,
@@ -1659,6 +1676,7 @@ class PlatformAPI:
             operation=operation,
             parent_execution_id=parent_execution_id,
             client_ip=ctx.get("client_ip"),
+            desktop_session=desktop_session,
         )
         is_replay = row.pop("_replay", False)
         if not is_replay:
