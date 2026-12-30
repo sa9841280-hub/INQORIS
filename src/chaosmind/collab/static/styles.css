@@ -260,3 +260,17 @@ details summary { cursor: pointer; color: var(--accent); margin: var(--space-1) 
     width: 100%;
   }
 }
+
+/* Round 159: no horizontal scrolling in the workspace at 900px wide. */
+html, body { overflow-x: hidden; }
+main { max-width: 100%; overflow-x: hidden; }
+.panel, .card { overflow-x: hidden; }
+
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; }
+  .tabs { flex-wrap: wrap; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .row { flex-direction: column; align-items: stretch; }
+  .row input, .row select, .row textarea, .row button { width: 100%; }
+  main { padding: 0 var(--space-2); }
+}
