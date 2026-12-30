@@ -160,3 +160,16 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - CI run ids for `36433825a98f2dcd22d994487f141e24e02422e5`: guards `52614173626` success, tests `52614173677` success, install `52614173551` success.
 - CI run ids for `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`: guards `52616030061` success, tests `52616030164` success, install `52616030106` success.
 - Documentation-only commits after current code HEAD are listed near the top.
+
+
+## Round 147
+
+- Workstream 1: single release evidence system.
+- Manifest `docs/release_manifest.json` is now the authoritative machine-readable release evidence source.
+- Added `scripts/check_release_consistency.py` checks for stale candidate commits, artifact hashes/sizes, paths, test totals, local-as-published, and published asset mismatches.
+- Added maintainer command `scripts/update_release_manifest.py`.
+- Added unit tests in `tests/test_release_consistency_checker.py` (10 tests) plus existing release consistency tests.
+- Wired checker into `.github/workflows/tests.yml`.
+- Fixed `docs/REVIEW_PACKAGE_0.1.0.md`, `site/download.html`, and historical doc references to match the manifest and real portable zip.
+- Current code HEAD remains `17dcf8a` until this round's code commit is created; documentation commits after it are listed near the top.
+- Full suite not rerun this round; checker and targeted tests pass.

@@ -1,32 +1,147 @@
 {
-  "version": "0.1.0rc9",
-  "candidate_commit": "ab7b6111051aa6300309ac77592139a44d70afd8",
-  "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
-  "published_assets": [
+  "schema_version": 1,
+  "authority": {
+    "document": "docs/release_manifest.json",
+    "rule": "This file is the single authoritative machine-readable source for release evidence. Other docs must point to it instead of restating version, commit, artifact, test, or CI facts.",
+    "head_convention": "The current code HEAD is the last commit that changed source, tests, scripts, or configuration. Later commits are documentation-only and are listed in docs/PROJECT_STATE.md."
+  },
+  "current_candidate_version": "0.1.0rc9",
+  "published_release_version": "0.1.0rc9",
+  "current_code_commit": "17dcf8aa22af5699b3493afdf00724df64a35188",
+  "documentation_commits_after_code_head": [
     {
-      "filename": "inqoris-0.1.0rc9-py3-none-any.whl",
-      "size": 657939,
-      "sha256": "9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910"
+      "sha": "11f10b6a421fd4052f99a03b0d3fb76bea4aead7",
+      "purpose": "update HEAD and stale state references"
     },
     {
-      "filename": "inqoris-0.1.0rc9.tar.gz",
-      "size": 865133,
-      "sha256": "dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1"
+      "sha": "9bad64ab80a55394c80bd9a0fbe2db94a714a553",
+      "purpose": "record CI run ids for 11f10b6"
     },
     {
-      "filename": "SHA256SUMS.txt",
-      "size": 190,
-      "sha256": "30fedc09929b07896d35403cabfca9643df4ba138fc55c54daccd6415c3f3745"
+      "sha": "36433825a98f2dcd22d994487f141e24e02422e5",
+      "purpose": "record CI run ids for 9bad64a"
+    },
+    {
+      "sha": "9e419d23f04b044836edfba7df78d138f8bc5ff5",
+      "purpose": "fix final HEAD references"
+    },
+    {
+      "sha": "53d92e908918d83094294768fcc27d5ae6bad1d2",
+      "purpose": "record final HEAD"
+    },
+    {
+      "sha": "a090a1e9f53428e814cd3a8cc6a10ff46e2d0467",
+      "purpose": "update current HEAD line"
+    },
+    {
+      "sha": "80a5054977079039be8183dfdbfb8a760196c689",
+      "purpose": "Round 147 bookkeeping fixes before this round"
     }
   ],
-  "verified_portable_build": {
-    "filename": "INQORIS-0.1.0rc9-x64-portable.zip",
-    "version": "0.1.0rc9",
-    "size": 17958898,
-    "sha256": "8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89",
-    "path": "dist/INQORIS-0.1.0rc9-x64-portable.zip",
-    "build_commit": "ab7b6111051aa6300309ac77592139a44d70afd8",
-    "published_as_release_asset": false,
-    "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9"
-  }
+  "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
+  "artifacts": {
+    "published": [
+      {
+        "name": "Python wheel",
+        "filename": "inqoris-0.1.0rc9-py3-none-any.whl",
+        "role": "published_release_asset",
+        "published_as_release_asset": true,
+        "size_bytes": 657939,
+        "sha256": "9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910",
+        "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9"
+      },
+      {
+        "name": "Source distribution",
+        "filename": "inqoris-0.1.0rc9.tar.gz",
+        "role": "published_release_asset",
+        "published_as_release_asset": true,
+        "size_bytes": 865133,
+        "sha256": "dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1",
+        "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9"
+      },
+      {
+        "name": "Checksums",
+        "filename": "SHA256SUMS.txt",
+        "role": "published_release_asset",
+        "published_as_release_asset": true,
+        "size_bytes": 190,
+        "sha256": "30fedc09929b07896d35403cabfca9643df4ba138fc55c54daccd6415c3f3745",
+        "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9"
+      }
+    ],
+    "local": [
+      {
+        "name": "Windows portable preview",
+        "filename": "INQORIS-0.1.0rc9-x64-portable.zip",
+        "role": "verified_local_build",
+        "published_as_release_asset": false,
+        "path": "dist/INQORIS-0.1.0rc9-x64-portable.zip",
+        "size_bytes": 17958898,
+        "sha256": "8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89",
+        "build_commit": "17dcf8aa22af5699b3493afdf00724df64a35188",
+        "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9"
+      }
+    ]
+  },
+  "test_evidence": {
+    "command": "CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .",
+    "tests_run": 2256,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 59,
+    "status": "passed",
+    "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md"
+  },
+  "ci_workflows": [
+    {
+      "name": "tests",
+      "path": ".github/workflows/tests.yml",
+      "purpose": "Run the safe test suite on push and pull request."
+    },
+    {
+      "name": "guards",
+      "path": ".github/workflows/guards.yml",
+      "purpose": "Run secret and wheel guards on push and pull request."
+    },
+    {
+      "name": "install",
+      "path": ".github/workflows/install.yml",
+      "purpose": "Verify installation from a clean checkout."
+    }
+  ],
+  "release_gate_status": {
+    "status": "PASS WITH DOCUMENTED LIMITATIONS",
+    "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md",
+    "limitations": [
+      "GUI teardown not verified under a real window",
+      "No installer artifact or code signing",
+      "Live payments not authorised"
+    ]
+  },
+  "history_checkpoints": [
+    {
+      "round": 140,
+      "commit": null,
+      "portable_sha256": "e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36",
+      "portable_size_bytes": 17957162,
+      "status": "historical",
+      "note": "Earlier local portable build recorded in docs/RELEASE_GATE_0.1.0.md; superseded by the verified build below."
+    },
+    {
+      "round": 142,
+      "commit": "c57e73c861238d7484053bbc1416a61bb3e4174c",
+      "portable_sha256": "8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89",
+      "portable_size_bytes": 17958898,
+      "status": "verified_build_hash_matches_current_artifact",
+      "note": "Verified local build recorded in docs/RELEASE_GATE_0.1.0.md and docs/REVIEW_PACKAGE_0.1.0.md."
+    },
+    {
+      "round": 146,
+      "commit": "17dcf8aa22af5699b3493afdf00724df64a35188",
+      "portable_sha256": "8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89",
+      "portable_size_bytes": 17958898,
+      "status": "current_code_head",
+      "note": "Final verification round; full suite 2256 tests, 0 errors, 0 failures, 59 skipped."
+    }
+  ]
 }

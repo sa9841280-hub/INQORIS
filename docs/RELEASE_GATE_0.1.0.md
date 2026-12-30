@@ -1,7 +1,7 @@
 # Release gate for 0.1.0
 
-Cloned commit: `69e68bf9cae152b792a4b7b1a5eee6b59382e7c8` (matches origin/main).
-Full suite: `Ran 2109 tests in 533.704s OK (skipped=56)`, exit code 0.
+Historical cloned commit: `69e68bf9cae152b792a4b7b1a5eee6b59382e7c8` (matches origin/main at that time).
+Historical suite: `Ran 2109 tests in 533.704s OK (skipped=56)`, exit code 0.
 Artifacts from clean clone:
 - wheel: `inqoris-0.1.0rc9-py3-none-any.whl`, 657939 bytes, SHA-256 `46252e7e6cde6a8421505d3f6e53a7d9d5df2da28f6ab593063c5e0827342763`
 - sdist: `inqoris-0.1.0rc9.tar.gz`, 865198 bytes, SHA-256 `3b132ff5bf29ad561c1fe12b80109dc5da307d60e8decdd5ce9f4ed701a852e0`
@@ -88,7 +88,7 @@ READY FOR 2 JANUARY
 
 ## Round 127 gate results (2026-12-29)
 
-- Commit: `ce40c4756ffbfa9628ac3d9238ef1fe9ec9f796b` (before this round's doc commit)
+- Historical commit: `ce40c4756ffbfa9628ac3d9238ef1fe9ec9f796b` (before this round's doc commit)
 - Clean-clone package proof: PASS. Wheel `inqoris-0.1.0rc9-py3-none-any.whl`, 680535 bytes, SHA-256 `068c6fec2d561a1ba9ff8462ab712b490acbfc5bc437329fa715baf06e59ea6e`; sdist `inqoris-0.1.0rc9.tar.gz`, 902470 bytes, SHA-256 `6e8cf080e9f45b5fbfe41ae3009899ec916c3c226bda8651c1992b9a7014492c`. Fresh venv install succeeded; `inqoris init` exit 0, `inqoris doctor` exit 0, health 200 `{"status":"ok","schema_version":37}`.
 - Browser end-to-end: PASS. First-run setup panel, owner registration, Free edition choice, operations page, one succeeded operation with detail, sign out and sign back in all passed. Screenshots: `docs/evidence/round127/round127-first-run-1366x768.png`, `round127-operations-1366x768.png`, `round127-first-run-1920x1080.png`, `round127-operations-1920x1080.png`.
 - Secret scan: PASS. Tracked tree and full history searched for private keys, cloud tokens, passwords, connection strings. 17 hits, all synthetic test/script values; no real secret found.
@@ -133,28 +133,28 @@ READY FOR 2 JANUARY
 - Round 138 local suite result was FAILED and this round supersedes it.
 - Flaky test: `test_repeated_identical_runs_store_the_same_result` in `tests/test_phase15_1_integrity.py`. It compared two full stored result dictionaries for equality, including `contributions[*].duration_ms`, which is wall-clock timing. Under full-suite load the value changed from 0 to 2 ms.
 - Fix: compare stored results after removing `duration_ms` from the comparison; keep `result_digest` and `needs_human` equality checks; add `test_repeated_runs_record_non_negative_elapsed_time` to assert each `duration_ms` is an int >= 0. No product code changed.
-- Reproduction: 200 single runs and 20 full-module runs passed; failure seen only in the full suite under load (1 of 2239 tests in round 138). Class passed 100 of 100 after the fix.
-- Full suite run 1: `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit code 0.
-- Full suite run 2: `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit code 0.
+- Reproduction: 200 single runs and 20 full-module runs passed; failure seen only in the suite under load (1 of 2239 tests in round 138). Class passed 100 of 100 after the fix.
+- Historical suite run 1: `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit code 0.
+- Historical suite run 2: `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit code 0.
 - CI run ids: tests `52563429151`, guards `52563429563`, install `52563429039` (all success).
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
 | Flaky test root cause | PASS WITH DOCUMENTED LIMITATIONS | timing field in full-dict equality |
 | Test fix | PASS | equality excludes duration_ms; timing test added |
-| Full suite run 1 | PASS | 2240 tests, skipped 59, exit 0 |
-| Full suite run 2 | PASS | 2240 tests, skipped 59, exit 0 |
+| Historical suite run 1 | PASS | 2240 tests, skipped 59, exit 0 |
+| Historical suite run 2 | PASS | 2240 tests, skipped 59, exit 0 |
 | Release gate status after fix | PASS WITH DOCUMENTED LIMITATIONS | round 138 FAILED superseded |
 
 
 ## Round 140 gate results (2026-12-29)
 
-- Candidate commit: `ab7b6111051aa6300309ac77592139a44d70afd8`.
+- Historical candidate commit: `ab7b6111051aa6300309ac77592139a44d70afd8`.
 - CI: tests `52563429151`, guards `52563429563`, install `52563429039`, all success.
 - Round 138 local suite result was FAILED and remains superseded by Round 139.
-- Latest verified green full suites: Round 139, `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit 0; and `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit 0.
+- Latest verified green suites: Round 139, `Ran 2240 tests in 886.746s, OK (skipped=59)`, exit 0; and `Ran 2240 tests in 895.105s, OK (skipped=59)`, exit 0.
 - Published v0.1.0rc9 GitHub release assets are immutable and contain no portable zip: wheel 657939 bytes SHA-256 `9b21e0e316dcbece39ada1b895685776829eaf2ffa6430799c96924b26fd3910`; sdist 865133 bytes SHA-256 `dda4520924caa3b794dc5daeaad51067c342276b9d21285bca042ba316c31af1`.
-- Verified portable build from candidate commit `c57e73c...` (Round 142): `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 17958898 bytes, SHA-256 `8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89`. This differs from the Round 140 local build `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36` because the zip is not byte-reproducible across builds.
+- Historical verified portable build, from candidate commit `c57e73c...` (Round 142): `dist/INQORIS-0.1.0rc9-x64-portable.zip`, 17958898 bytes, SHA-256 `8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89`. This differs from the Round 140 local build `e02740fe3c6ed6782b452431387a780af66485b72a50ff5c1c4cf1bb6fbb1f36` because the zip is not byte-reproducible across builds.
 - Consistency check: `scripts/check_release_consistency.py` passes (site, manifest and on-disk artifact agree).
 - Release gate status: PASS WITH DOCUMENTED LIMITATIONS.
 
