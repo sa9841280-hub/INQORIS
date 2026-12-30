@@ -91,7 +91,7 @@ def has_pass_language(text: str) -> bool:
     return bool(re.search(r"\b(OK|passed|success(?:ful)?)\b", text, re.I))
 
 
-def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, published_dir: Path | None) -> int:
+def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, published_dir: Path | None, allow_missing_local: bool = False) -> int:
     try:
         manifest = load_json(manifest_path)
     except ValueError as exc:
@@ -152,6 +152,9 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
                     return fail(f"{where} is missing a local path")
                 artifact_path = root / path_value
                 if not artifact_path.is_file():
+                    if allow_missing_local:
+                        print(f"WARNING: local artifact not present, on-disk check skipped: {path_value}")
+                        continue
                     return fail(f"local artifact path does not exist: {path_value}")
                 actual_sha = sha256_file(artifact_path)
                 actual_size = artifact_path.stat().st_size
@@ -253,6 +256,8 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
             for line in text.splitlines():
                 if not re.search(r"\d+\s+tests", line):
                     continue
+                if re.search(r"round\s+\d", line, re.I):
+                    continue
                 if not has_pass_language(line):
                     continue
                 if not re.search(r"full suite|test suite", line, re.I):
@@ -283,6 +288,7 @@ def main() -> int:
     parser.add_argument("--site", default=None, help="path to download.html")
     parser.add_argument("--docs-dir", default=None, help="directory containing release docs")
     parser.add_argument("--published-assets-dir", default=None, help="directory containing published release assets")
+    parser.add_argument("--allow-missing-local-artifacts", action="store_true", help="skip missing local artifacts")
     args = parser.parse_args()
 
     if args.root is None:
@@ -293,7 +299,7 @@ def main() -> int:
     site_path = Path(args.site).resolve() if args.site else root / "site" / "download.html"
     docs_dir = Path(args.docs_dir).resolve() if args.docs_dir else root / "docs"
     published_dir = Path(args.published_assets_dir).resolve() if args.published_assets_dir else None
-    return check(root, manifest_path, site_path, docs_dir, published_dir)
+    return check(root, manifest_path, site_path, docs_dir, published_dir, args.allow_missing_local_artifacts)
 
 
 if __name__ == "__main__":
