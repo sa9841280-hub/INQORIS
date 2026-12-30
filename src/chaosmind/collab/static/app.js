@@ -830,18 +830,16 @@
 
   function loadProjects() {
     var box = $("projects-list");
-    clear(box);
-    box.appendChild(el("p", {class: "meta", role: "status", text: "Loading projects..."}));
+    StateViews.renderLoading(box, "Loading projects...");
     api("/api/projects?scope=accessible").then(function (data) {
       clear(box);
       if (!data.projects.length) {
-        box.appendChild(el("p", {class: "meta", role: "status", text: "No accessible projects yet. Create one above."}));
+        StateViews.renderEmpty(box, "No accessible projects yet. Create one above.");
       }
       data.projects.forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
     }).catch(function (err) {
       clear(box);
-      box.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load projects."}));
-      box.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: loadProjects}));
+      StateViews.renderError(box, err && err.message ? err.message : "Could not load projects.", loadProjects);
     });
   }
 
@@ -868,7 +866,7 @@
   function openProject(slug) {
     var header = $("project-header");
     clear(header);
-    header.appendChild(el("p", {class: "meta", role: "status", text: "Loading project..."}));
+    StateViews.renderLoading(header, "Loading project...");
     api("/api/projects/" + encodeURIComponent(slug)).then(function (project) {
       state.project = project;
       state.discussion = null;
@@ -887,8 +885,7 @@
       loadResearch();
     }).catch(function (err) {
       clear(header);
-      header.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load project."}));
-      header.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: function () { openProject(slug); }}));
+      StateViews.renderError(header, err && err.message ? err.message : "Could not load project.", function () { openProject(slug); });
     });
   }
 
@@ -2589,7 +2586,7 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.remove("hidden");
-    host.appendChild(el("p", {class: "meta", role: "status", text: oneLine(text)}));
+    StateViews.renderLoading(host, oneLine(text));
   }
 
   function closeExecutionDetail() {
@@ -2712,8 +2709,7 @@
         var host = $("execution-detail");
         clear(host);
         host.classList.remove("hidden");
-        host.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load execution detail."}));
-        host.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: function () { openExecutionDetail(executionId); }}));
+        StateViews.renderError(host, err && err.message ? err.message : "Could not load execution detail.", function () { openExecutionDetail(executionId); });
       });
   }
 
@@ -2730,7 +2726,7 @@
       setExecutionsMessage("Enter a project id to list executions.", false);
       return;
     }
-    setExecutionsMessage("Loading executions...", false);
+    StateViews.renderLoading(body, "Loading executions...");
     var params = new URLSearchParams();
     params.set("limit", "50");
     if (status) params.set("status", status);
@@ -2738,12 +2734,12 @@
       .then(function (data) {
         var rows = (data && data.results) || [];
         renderExecutions(rows);
-        if (!rows.length) setExecutionsMessage("No executions found for this project.", false);
-        else setExecutionsMessage("", false);
+        if (!rows.length) StateViews.renderEmpty(body, "No executions found for this project.");
+        else clear($("executions-message"));
       })
       .catch(function (err) {
         clear(body);
-        setExecutionsMessage(err && err.message ? err.message : "Could not load executions.", true, loadExecutions);
+        StateViews.renderError(body, err && err.message ? err.message : "Could not load executions.", loadExecutions);
       });
   }
 
