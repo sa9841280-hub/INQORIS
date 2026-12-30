@@ -133,8 +133,8 @@ def check(root: Path, manifest_path: Path, site_path: Path, docs_dir: Path, publ
     if not gate.get("chappt_condition"):
         return fail("manifest release_gate_status.chappt_condition is required")
     doc_commits = manifest.get("documentation_commits_after_code_head")
-    if not isinstance(doc_commits, list) or not doc_commits:
-        return fail("manifest documentation_commits_after_code_head must be a non-empty list")
+    if doc_commits is None or not isinstance(doc_commits, list):
+        return fail("manifest documentation_commits_after_code_head must be a list")
     for commit in doc_commits:
         if not COMMIT_RE.fullmatch(str(commit)):
             return fail("manifest documentation_commits_after_code_head contains an invalid commit SHA")

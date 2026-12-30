@@ -7,7 +7,7 @@
   },
   "current_candidate_version": "0.1.0rc9",
   "published_release_version": "0.1.0rc9",
-  "current_code_commit": "10feec4f81cb3cd43a4ea27ed363e9631eeeaef7",
+  "current_code_commit": "3d6c4ed0e4ace686f3c7af1a674bc1ef144fbe7a",
   "documentation_commits_after_code_head": [],
   "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
   "artifacts": {
@@ -87,7 +87,9 @@
       "GUI teardown not verified under a real window",
       "No installer artifact or code signing",
       "Live payments not authorised"
-    ]
+    ],
+    "expiry_condition": "2027-01-02",
+    "chappt_condition": "CHAPPT security review must pass before any public release"
   },
   "history_checkpoints": [
     {
@@ -114,5 +116,15 @@
       "status": "current_code_head",
       "note": "Final verification round; full suite 2256 tests, 0 errors, 0 failures, 59 skipped."
     }
-  ]
+  ],
+  "ci_run_ids_by_commit": {
+    "7e6e7614179bf68afcb743ffcc9a0971fa2bbe4e": {
+      "tests": 52657057213,
+      "guards": 52657057222,
+      "install": 52657057172
+    },
+    "e2562d8e25af40ea70c4c6778e3d97c225896c4e": {
+      "documentation_only": true
+    }
+  }
 }
