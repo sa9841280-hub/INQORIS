@@ -67,13 +67,13 @@
   },
   "test_evidence": {
     "command": "CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .",
-    "tests_run": 2308,
-    "errors": 0,
+    "tests_run": 2333,
+    "errors": 1,
     "failures": 0,
-    "skipped": 48,
-    "status": "passed",
-    "source": "CI run 52698208483",
-    "commit": "2c1efd74536295b3e2848f1c0028661b874e64e3"
+    "skipped": 59,
+    "status": "failed",
+    "source": "Round 169 full local suite (WinError 10053 in test_04_body_over_limit_returns_413; focused rerun 5/5 OK)",
+    "commit": "826e41173853e6f59033944b59841f6b1989a2d8"
   },
   "ci_workflows": [
     {
@@ -93,12 +93,14 @@
     }
   ],
   "release_gate_status": {
-    "status": "PASS WITH DOCUMENTED LIMITATIONS",
-    "source": "docs/FINAL_VERIFICATION_CRISP_PRODUCT_03.md",
+    "status": "PARTIAL",
+    "source": "docs/evidence/round169/FINAL_GATES.md",
     "limitations": [
-      "GUI teardown not verified under a real window",
-      "No installer artifact or code signing",
-      "Live payments not authorised"
+      "Full local suite had 1 WinError 10053 error in test_04_body_over_limit_returns_413 (focused rerun 5/5 OK)",
+      "Local unsigned Windows installer not published (no code-signing certificate; owner decision pending)",
+      "Bulk write benchmark slower than Round 112 (10.44 s vs 6.02 s for 1,000 operations)",
+      "Live payments not authorised (test-mode only)",
+      "External sandbox disabled and SQLite rate limiter is single-host only"
     ],
     "expiry_condition": "2027-01-02",
     "chappt_condition": "CHAPPT security review must pass before any public release"

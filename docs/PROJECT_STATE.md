@@ -17,7 +17,7 @@
 - Desktop edition is on main; portable package built from main.
 - Free plan is the default: 5 API keys, 5 seats, 50 operations per month; Starter remains a configuration record with no live payment.
 - Round 127 gates: clean-clone package PASS, browser E2E PASS, secret scan PASS, backup/restore PASS, private data gate PARTIAL (45 tracked research files), UI first-run fix PASS.
-- Last full test suite: Round 146 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0`, `PYTHONPATH=src`, absolute top-level path): `Ran 2256 tests in full run`, `OK (skipped=59)`, exit `0`.
+- Last full test suite: Round 169 (`CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest discover -s tests -t .`): `Ran 2333 tests in 1548.346s`, `FAILED (errors=1, skipped=59)`, exit `1`. Single error: `ConnectionAbortedError: [WinError 10053]` in `tests.test_phase19_5_39_security_headers.SecurityHeadersTests.test_04_body_over_limit_returns_413` (focused rerun: `Ran 5 tests in 7.838s`, `OK`, exit `0`). See `docs/evidence/round169/FINAL_GATES.md`.
 - Baseline assessment: [docs/BASELINE_ASSESSMENT_2026-12-26.md](BASELINE_ASSESSMENT_2026-12-26.md)
 - E2E user journey: [docs/E2E_JOURNEY_2026-12-26.md](E2E_JOURNEY_2026-12-26.md) (`E2E_EXIT=0`, `UI_EXIT=0`)
 - Release candidate paperwork (`0.1.0rc4`): [docs/RELEASE_NOTES_0.1.0rc4.md](RELEASE_NOTES_0.1.0rc4.md), [docs/RC_ARTIFACTS_0.1.0rc4.md](RC_ARTIFACTS_0.1.0rc4.md), [docs/RC_CHECKLIST_0.1.0rc1.md](RC_CHECKLIST_0.1.0rc1.md), and [docs/PUBLICATION_PLAN_0.1.0rc1.md](PUBLICATION_PLAN_0.1.0rc1.md).
@@ -193,3 +193,5 @@ Installer: local-only, unsigned, no auto-updater, not published; size 16364845 b
 - Round 162: sign-in cards and tabs fit at all four sizes (non-fit count 0); widest element is HEADER.topbar; PrintWindow captures in docs/evidence/round162.
 
 - Round 163: real input proof in [docs/evidence/round163](docs/evidence/round163); see [docs/DESKTOP_INPUT.md](docs/DESKTOP_INPUT.md).
+
+- Round 169 (Workstream 11 Part A): final verification gates recorded in [docs/evidence/round169/FINAL_GATES.md](docs/evidence/round169/FINAL_GATES.md). Fixed `site/index.html` caption for `assets/screenshot-settings.png` (capture refreshed in round 167). Gates 1a, 4, 7, 9: PASS; Gates 1b, 3, 5, 6, 8: PASS WITH DOCUMENTED LIMITATIONS; Gate 2 full suite: `Ran 2333 tests in 1548.346s`, `FAILED (errors=1, skipped=59)` (PARTIAL; focused rerun of `test_phase19_5_39_security_headers` passed 5/5). Gate 10 CI checked after push.
