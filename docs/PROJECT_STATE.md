@@ -4,7 +4,7 @@
 - Branch: main
 - Convention: the current code HEAD is the last commit that changed source, tests, scripts or configuration; any commits after it are documentation only and are named by short SHA and purpose.
 - Current code HEAD: `cec4ef209053fe22ab33f91fea3fdae26592a913` (Round 148 Workstreams 1-2: release checker required fields + server-verified desktop session; latest tag `v0.1.0rc9`)
-- Documentation-only commits after current code HEAD `3d6c4ed0e4ace686f3c7af1a674bc1ef144fbe7a`: none yet
+- Documentation-only commits after current code HEAD `cec4ef209053fe22ab33f91fea3fdae26592a913`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
@@ -161,7 +161,7 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Round 147 CI run ids for `7e6e7614179bf68afcb743ffcc9a0971fa2bbe4e` (docs-only; code HEAD `10feec4f81cb3cd43a4ea27ed363e9631eeeaef7`): tests `52657057213` success, guards `52657057222` success, install `52657057172` success.
 - CI run ids for `36433825a98f2dcd22d994487f141e24e02422e5`: guards `52614173626` success, tests `52614173677` success, install `52614173551` success.
 - CI run ids for `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`: guards `52616030061` success, tests `52616030164` success, install `52616030106` success.
-- Documentation-only commits after current code HEAD are listed near the top.
+- Documentation-only commits after current code HEAD `cec4ef209053fe22ab33f91fea3fdae26592a913`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
 
 
 ## Round 147
