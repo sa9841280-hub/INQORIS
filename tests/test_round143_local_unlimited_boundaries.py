@@ -12,6 +12,7 @@ import unittest
 from chaosmind.collab.errors import ValidationError
 from chaosmind.collab.execution_lifecycle import (
     create_execution, local_unlimited_operations_enabled)
+from chaosmind.collab.desktop_session import issue_desktop_session
 from chaosmind.collab.plans import get_plan, update_plan
 from chaosmind.collab.service import PlatformService
 
@@ -39,6 +40,7 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
 
     def test_boundary_01_remote_caller_cannot_enable(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
@@ -57,12 +59,14 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
     def test_boundary_02_flag_read_from_process_env_only(self):
         self.assertFalse(local_unlimited_operations_enabled())
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         self.assertTrue(local_unlimited_operations_enabled())
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "0"
         self.assertFalse(local_unlimited_operations_enabled())
 
     def test_boundary_03_local_client_identity_required(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
@@ -70,11 +74,13 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k1",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         os.environ.pop("CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS", None)
         update_plan(self.db, max_operations_per_month=1)
         # new clean project for refusal check
@@ -82,15 +88,18 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
         create_execution(self.db, project_reference=project2["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="r0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         with self.assertRaises(ValidationError):
             create_execution(self.db, project_reference=project2["id"],
                              actor_id=owner_id, domain="engineering",
                              request={"data": "run"}, idempotency_key="r1",
-                             client_ip="127.0.0.1")
+                             client_ip="127.0.0.1",
+                         desktop_session=session.token)
 
     def test_boundary_04_plan_records_stay_intact(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         before = get_plan(self.db)
         owner = self.svc.register("owner", "owner@example.com", "password123")
@@ -99,7 +108,8 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         after = get_plan(self.db)
         self.assertEqual(before["id"], "free")
         self.assertEqual(after["id"], "free")
@@ -111,6 +121,7 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
 
     def test_boundary_05_accounting_stays_accurate(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
@@ -119,7 +130,8 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
             create_execution(self.db, project_reference=project["id"],
                              actor_id=owner_id, domain="engineering",
                              request={"data": "run"}, idempotency_key="k%d" % i,
-                             client_ip="127.0.0.1")
+                             client_ip="127.0.0.1",
+                         desktop_session=session.token)
         with self.db.transaction() as conn:
             count = conn.execute(
                 "SELECT COUNT(*) FROM workflow_executions").fetchone()[0]
@@ -131,6 +143,7 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
 
     def test_boundary_06_security_limits_still_enforced(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
         for i in range(5):
@@ -144,25 +157,30 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
         owner_id = owner["user"]["id"]
         project = self._project(owner_id)
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k1",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         os.environ.pop("CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS", None)
         project2 = self._project(owner_id)
         create_execution(self.db, project_reference=project2["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="r0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         with self.assertRaises(ValidationError) as ctx:
             create_execution(self.db, project_reference=project2["id"],
                              actor_id=owner_id, domain="engineering",
                              request={"data": "run"}, idempotency_key="r1",
-                             client_ip="127.0.0.1")
+                             client_ip="127.0.0.1",
+                         desktop_session=session.token)
         self.assertIn("operation limit", str(ctx.exception))
 
 
@@ -193,6 +211,7 @@ class TestRound143LocalUnlimitedBoundaries(unittest.TestCase):
 
     def test_boundary_01_live_http_remote_cannot_enable(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         from chaosmind.collab.server import create_server
         httpd, svc = create_server(
             db_path=self.db_path, host="127.0.0.1", port=0)

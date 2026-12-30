@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from chaosmind.collab.execution_lifecycle import (
     create_execution, local_unlimited_operations_enabled)
+from chaosmind.collab.desktop_session import issue_desktop_session
 from chaosmind.collab.service import PlatformService
 from chaosmind.collab.errors import ValidationError
 from chaosmind.collab.plans import update_plan
@@ -43,6 +44,7 @@ class FreeFirstPolicyTests(unittest.TestCase):
     def test_02_quota_not_enforced_switch_on_local(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
         self.addCleanup(lambda: os.environ.pop("CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS", None))
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
@@ -50,16 +52,19 @@ class FreeFirstPolicyTests(unittest.TestCase):
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         # second should not raise
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k1",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
 
     def test_03_usage_history_still_written_switch_on(self):
         os.environ["CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS"] = "1"
         self.addCleanup(lambda: os.environ.pop("CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS", None))
+        session = issue_desktop_session(launcher_pid=__import__("os").getpid(), ttl_seconds=300)
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
@@ -67,7 +72,8 @@ class FreeFirstPolicyTests(unittest.TestCase):
         create_execution(self.db, project_reference=project["id"],
                          actor_id=owner_id, domain="engineering",
                          request={"data": "run"}, idempotency_key="k0",
-                         client_ip="127.0.0.1")
+                         client_ip="127.0.0.1",
+                         desktop_session=session.token)
         count = self.db.conn.execute(
             "SELECT COUNT(*) FROM workflow_executions").fetchone()[0]
         self.assertEqual(count, 1)
