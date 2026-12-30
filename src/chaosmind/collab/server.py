@@ -32,6 +32,8 @@ STATIC_FILES = {
     "/static/theme.js": ("theme.js", "application/javascript; charset=utf-8"),
     "/status": ("status.html", "text/html; charset=utf-8"),
     "/static/status.js": ("status.js", "application/javascript; charset=utf-8"),
+    "/dashboard": ("dashboard.html", "text/html; charset=utf-8"),
+    "/dashboard.html": ("dashboard.html", "text/html; charset=utf-8"),
 }
 
 

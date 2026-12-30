@@ -1,0 +1,11 @@
+launcher_pid=53087
+start_ts=2026-12-30T08:26:34+05:30
+port=57581
+backend_pid=43052
+token_len=43
+exec_response={"id": "92fb0fc1-ac63-487d-8343-f4a83a1fcf4c", "status": "queued", "created_at": "2026-12-30T02:56:38Z", "attempt_count": 0, "operation": "workflow.execution", "parent_execution_id": null}
+peak_mem_bytes=45989888
+backend_exited=yes
+stale_session_file=no
+lock_released=yes
+end_ts=2026-12-30T08:26:47+05:30

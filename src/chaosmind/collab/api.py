@@ -609,6 +609,7 @@ class PlatformAPI:
         r("DELETE", r"/api/invitations/(?P<invite_id>[^/]+)", "required", self._h_cancel_invite)
         r("POST", r"/api/projects", "required", self._h_create_project)
         r("GET", r"/api/projects", "required", self._h_list_projects)
+        r("GET", r"/api/dashboard", "required", self._h_dashboard)
         r("GET", r"/api/discover/projects", "optional", self._h_discover_projects)
         r("POST", r"/api/templates", "required", self._h_create_template)
         r("GET", r"/api/templates", "optional", self._h_list_templates)
@@ -2868,6 +2869,139 @@ class PlatformAPI:
         data = public_user(user)
         data["is_self"] = True
         return 200, {"user": data}
+
+    def _h_dashboard(self, ctx):
+        actor_id = ctx["actor_id"]
+        q = ctx.get("query") or {}
+        rng = (q.get("range") or "7d").lower()
+        if rng not in ("24h", "7d", "30d"):
+            return 400, {"error": {"code": "validation_error", "message": "invalid range"}}
+        import time
+        now = time.time()
+        if rng == "24h":
+            since = now - 24 * 3600
+        elif rng == "30d":
+            since = now - 30 * 24 * 3600
+        else:
+            since = now - 7 * 24 * 3600
+        since_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))
+        with self.service.db.transaction() as conn:
+            # projects visible to this user (owned)
+            projects = conn.execute(
+                "SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?",
+                (actor_id,)).fetchone()["n"]
+            # organisations and members
+            orgs = conn.execute(
+                "SELECT COUNT(*) AS n FROM organizations WHERE owner_id = ?",
+                (actor_id,)).fetchone()["n"]
+            members = conn.execute(
+                "SELECT COUNT(*) AS n FROM organization_members WHERE user_id = ?",
+                (actor_id,)).fetchone()["n"]
+            # executions in range
+            execs = conn.execute(
+                "SELECT we.status, we.started_at, we.finished_at FROM workflow_executions we "
+                "JOIN projects p ON p.id = we.project_id "
+                "WHERE p.owner_id = ? AND we.created_at >= ?",
+                (actor_id, since_iso)).fetchall()
+            by_status = {}
+            durations = []
+            for row in execs:
+                st = row["status"]
+                by_status[st] = by_status.get(st, 0) + 1
+                if row["started_at"] and row["finished_at"]:
+                    try:
+                        import datetime
+                        s = datetime.datetime.fromisoformat(row["started_at"].replace("Z", "+00:00"))
+                        f = datetime.datetime.fromisoformat(row["finished_at"].replace("Z", "+00:00"))
+                        durations.append((f - s).total_seconds())
+                    except Exception:
+                        pass
+            total_exec = len(execs)
+            failed = by_status.get("failed", 0)
+            failure_rate = (failed / total_exec) if total_exec else 0.0
+            if durations:
+                durations_sorted = sorted(durations)
+                median = durations_sorted[len(durations_sorted) // 2]
+                p95_idx = max(0, int(len(durations_sorted) * 0.95) - 1)
+                p95 = durations_sorted[p95_idx]
+            else:
+                median = None
+                p95 = None
+            # last 20 audit events
+            try:
+                audits = conn.execute(
+                    "SELECT id, actor_id, action, created_at, summary FROM activity_events "
+                    "ORDER BY created_at DESC LIMIT 20").fetchall()
+                audit_list = [dict(r) for r in audits]
+            except Exception:
+                audit_list = []
+            # pending items
+            failed_execs = conn.execute(
+                "SELECT we.id FROM workflow_executions we JOIN projects p ON p.id = we.project_id "
+                "WHERE p.owner_id = ? AND we.status = 'failed' LIMIT 20", (actor_id,)).fetchall()
+            try:
+                urow = conn.execute("SELECT email_verified FROM users WHERE id = ?", (actor_id,)).fetchone()
+                unverified = (urow is None) or (not urow["email_verified"])
+            except Exception:
+                unverified = False
+            pending = {
+                "failed_executions": [r["id"] for r in failed_execs],
+                "unverified_email": bool(unverified),
+            }
+        # storage and db size
+        storage_size = 0
+        storage_dir = getattr(self.service, "storage_dir", None)
+        if storage_dir:
+            for root, _, files in os.walk(storage_dir):
+                for fn in files:
+                    try:
+                        storage_size += os.path.getsize(os.path.join(root, fn))
+                    except OSError:
+                        pass
+        db_size = 0
+        try:
+            db_size = os.path.getsize(self.service.db.path)
+        except OSError:
+            pass
+        # plan usage
+        plan = None
+        try:
+            from chaosmind.collab import plans as _plans
+            plan = _plans.get_plan(self.service.db)
+        except Exception:
+            plan = None
+        # plan limit reached check
+        try:
+            plan_limit_reached = False
+            if plan:
+                usage = plan.get("usage", {})
+                limits = plan.get("limits", {})
+                if limits.get("operations_per_month") and usage.get("operations_this_month", 0) >= limits["operations_per_month"]:
+                    plan_limit_reached = True
+            pending["plan_limit_reached"] = plan_limit_reached
+        except Exception:
+            pending["plan_limit_reached"] = False
+        return 200, {
+            "range": rng,
+            "counts": {
+                "projects": projects,
+                "executions": total_exec,
+                "organisations": orgs,
+                "members": members,
+            },
+            "executions_by_status": by_status,
+            "failure_rate": failure_rate,
+            "duration_ms": {
+                "median": median,
+                "p95": p95,
+                "measured": bool(durations),
+            },
+            "storage_bytes": storage_size,
+            "database_bytes": db_size,
+            "plan": plan,
+            "audit_events": audit_list,
+            "pending": pending,
+        }
 
     def _h_list_task_comments(self, ctx):
         p = ctx["params"] or {}

@@ -186,4 +186,51 @@ class TestRound149DesktopWiring(unittest.TestCase):
         now2 = session.issued_at + 350
         self.assertTrue(validate_desktop_session(session.token, now=now2))
         now3 = session.issued_at + 8 * 60 * 60 + 1
-        self
+        self.assertFalse(validate_desktop_session(session.token, now=now3))
+
+    def test_redaction(self):
+        httpd, svc, owner, owner_id, project, session = self._server(True)
+        port = httpd.server_address[1]
+        token = owner["token"]
+        pid = project["id"]
+        logger = logging.getLogger("chaosmind.access")
+        buf = io.StringIO()
+        handler = logging.StreamHandler(buf)
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        try:
+            body = json.dumps({"domain": "engineering", "request": {"data": "run"},
+                              "idempotency_key": "redact-1"})
+            headers = (
+                "POST /api/projects/%s/executions HTTP/1.1\r\n"
+                "Host: 127.0.0.1:%d\r\n"
+                "Authorization: Bearer %s\r\n"
+                "Content-Type: application/json\r\n"
+                "Content-Length: %d\r\n"
+                "X-Inqoris-Desktop-Session: %s\r\n"
+                "Connection: close\r\n\r\n%s" % (pid, port, token, len(body), session.token, body))
+            _raw_http(port, headers.encode("utf-8"))
+        finally:
+            logger.removeHandler(handler)
+        log_text = buf.getvalue()
+        self.assertNotIn(session.token, log_text)
+        with svc.db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT progress_json FROM workflow_executions").fetchall()
+            for row in rows:
+                self.assertNotIn(session.token, row["progress_json"] or "")
+            try:
+                audit_rows = conn.execute(
+                    "SELECT * FROM activity_events").fetchall()
+            except Exception:
+                audit_rows = []
+        for row in audit_rows:
+            self.assertNotIn(session.token, str(dict(row) if hasattr(row, "keys") else row))
+        import pathlib
+        desktop_log = pathlib.Path(os.path.expandvars("%LOCALAPPDATA%")) / "INQORIS" / "logs" / "desktop.log"
+        if desktop_log.is_file():
+            self.assertNotIn(session.token, desktop_log.read_text(errors="replace"))
+
+
+if __name__ == "__main__":
+    unittest.main()
