@@ -240,19 +240,31 @@ details summary { cursor: pointer; color: var(--accent); margin: var(--space-1) 
   }
 }
 
-/* Round 159: keep the sign-in page usable in the desktop window. */
+/* Round 162: keep all sign-in cards visible in short windows. */
 @media (max-width: 899px) {
   .auth-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
   }
   .auth-grid .card {
     width: 100%;
+    padding: var(--space-2);
+  }
+  .auth-grid h2 {
+    font-size: var(--text-md);
+    margin: 0 0 var(--space-1);
+  }
+  .auth-grid label {
+    font-size: var(--text-sm);
+    gap: var(--space-1);
   }
   .auth-grid input,
   .auth-grid select,
   .auth-grid textarea,
   .auth-grid button {
     width: 100%;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
   }
   .first-run-panel input,
   .first-run-panel select,
