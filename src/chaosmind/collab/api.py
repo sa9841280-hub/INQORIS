@@ -622,6 +622,7 @@ class PlatformAPI:
         r("POST", r"/api/settings/data/location", "required", self._h_settings_data_location)
         r("POST", r"/api/settings/appearance", "required", self._h_settings_appearance)
         r("GET", r"/api/settings/export", "required", self._h_settings_export)
+        r("POST", r"/api/settings/concurrency", "required", self._h_settings_concurrency)
         r("GET", r"/api/discover/projects", "optional", self._h_discover_projects)
         r("POST", r"/api/templates", "required", self._h_create_template)
         r("GET", r"/api/templates", "optional", self._h_list_templates)

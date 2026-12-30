@@ -221,3 +221,25 @@ def _h_settings_export(self, ctx):
         projects = conn.execute("SELECT id, name, slug FROM projects WHERE owner_id = ?", (actor_id,)).fetchall()
         return 200, {"user": {"id": user["id"], "username": user["username"], "email": user["email"]},
                      "projects": [dict(p) for p in projects]}
+
+
+def _h_settings_concurrency(self, ctx):
+    body = ctx.get("body") or {}
+    actor_id = ctx["actor_id"]
+    current = body.get("current_password")
+    value = body.get("value")
+    if current is None:
+        return 400, {"error": {"code": "validation_error", "message": "current_password is required"}}
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return 400, {"error": {"code": "validation_error", "message": "value must be an integer"}}
+    if value < 1 or value > 4:
+        return 400, {"error": {"code": "validation_error", "message": "value must be between 1 and 4"}}
+    with self.service.db.transaction() as conn:
+        actor = self.service._require_actor(conn, actor_id)
+        if not _verify_password(current, actor["password_salt"], actor["password_hash"], actor["password_iterations"]):
+            return 403, {"error": {"code": "unauthorized", "message": "current password is incorrect"}}
+        _prefs_set(self, conn, actor_id, "worker_concurrency", str(value))
+        self.service._activity(conn, actor_id, "settings.concurrency_changed", target_type="user", target_id=actor_id, summary="set concurrency to " + str(value))
+    return 200, {"worker_concurrency": value}

@@ -482,12 +482,28 @@ def config_from_args(args: argparse.Namespace) -> WorkerConfig:
     return cfg
 
 
+
+
+def _read_worker_concurrency(db) -> int:
+    try:
+        with db.transaction() as conn:
+            row = conn.execute(
+                "SELECT value FROM user_preferences WHERE key = 'worker_concurrency' "
+                "ORDER BY updated_at DESC LIMIT 1").fetchone()
+        if row is not None:
+            return max(1, min(4, int(row["value"])))
+    except Exception:
+        pass
+    return 2
+
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     cfg = config_from_args(args)
     db_path = (args.db or os.environ.get("CHAOSMIND_DB_PATH")
                or "chaosmind_platform.db")
     db = Database(db_path)
+    if args.threads is None:
+        cfg.threads = _read_worker_concurrency(db)
     worker = ExecutionWorker(db, config=cfg)
     stats: Dict[str, int] = {}
     stop_signal = threading.Event()

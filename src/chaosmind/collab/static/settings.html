@@ -52,6 +52,13 @@
     <button id="change_storage">Change storage location</button>
     <button id="export_data">Export data</button>
   </section>
+  <section class="panel" id="concurrency" aria-label="Worker concurrency">
+    <h2>Worker concurrency</h2>
+    <label>Operations at once <input id="concurrency_value" type="number" min="1" max="4"></label>
+    <label>Current password <input id="concurrency_password" type="password"></label>
+    <button id="save_concurrency">Save concurrency</button>
+    <div id="concurrency_info"></div>
+  </section>
   <section class="panel" id="appearance" aria-label="Appearance">
     <h2>Appearance</h2>
     <label><input type="radio" name="theme" value="light"> Light</label>

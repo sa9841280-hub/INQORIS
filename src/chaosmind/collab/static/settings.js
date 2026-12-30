@@ -149,5 +149,11 @@ document.getElementById('save_theme').addEventListener('click', async function (
   var body = await post('/api/settings/appearance', { theme: val });
   if (body) { alert('Appearance saved'); }
 });
+document.getElementById('save_concurrency').addEventListener('click', async function () {
+  var val = document.getElementById('concurrency_value').value;
+  var pw = document.getElementById('concurrency_password').value;
+  var body = await post('/api/settings/concurrency', { value: val, current_password: pw });
+  if (body) { document.getElementById('concurrency_info').textContent = 'Saved: ' + body.worker_concurrency; }
+});
 
 load();
