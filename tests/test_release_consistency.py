@@ -14,9 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TestReleaseConsistency(unittest.TestCase):
     def test_consistency_check_passes(self):
-        result = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "check_release_consistency.py")],
-            cwd=ROOT, capture_output=True, text=True)
+        cmd = [sys.executable, str(ROOT / "scripts" / "check_release_consistency.py")]
+        portable = ROOT / "dist" / "INQORIS-0.1.0rc9-x64-portable.zip"
+        if not portable.is_file():
+            cmd.append("--allow-missing-local-artifacts")
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_consistency_check_fails_on_bad_site(self):

@@ -107,10 +107,11 @@ class ReleaseConsistencyCheckerTests(unittest.TestCase):
         return subprocess.run(cmd, capture_output=True, text=True)
 
     def test_real_repository_passes(self):
-        result = subprocess.run(
-            [sys.executable, str(CHECKER)],
-            cwd=ROOT, capture_output=True, text=True
-        )
+        cmd = [sys.executable, str(CHECKER)]
+        portable = ROOT / "dist" / "INQORIS-0.1.0rc9-x64-portable.zip"
+        if not portable.is_file():
+            cmd.append("--allow-missing-local-artifacts")
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_conflicting_candidate_reference(self):
