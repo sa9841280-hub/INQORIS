@@ -40,13 +40,13 @@ class TestRound159Aria(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_index_served(self):
-        with urllib.request.urlopen(self.base + "/static/index.html", timeout=5) as resp:
+        with urllib.request.urlopen(self.base + "/index.html", timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             html = resp.read().decode("utf-8")
         self.assertIn("aria-label", html)
 
     def test_settings_concurrency_aria(self):
-        with urllib.request.urlopen(self.base + "/static/settings.html", timeout=5) as resp:
+        with urllib.request.urlopen(self.base + "/settings.html", timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             html = resp.read().decode("utf-8")
         self.assertIn('aria-label="Operations at once"', html)
