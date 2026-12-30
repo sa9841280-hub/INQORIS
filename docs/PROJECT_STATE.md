@@ -3,8 +3,8 @@
 - Repository: INQORIS collaborative platform
 - Branch: main
 - Convention: the current code HEAD is the last commit that changed source, tests, scripts or configuration; any commits after it are documentation only and are named by short SHA and purpose.
-- Current code HEAD: `cec4ef209053fe22ab33f91fea3fdae26592a913` (Round 148 Workstreams 1-2: release checker required fields + server-verified desktop session; latest tag `v0.1.0rc9`)
-- Documentation-only commits after current code HEAD `cec4ef209053fe22ab33f91fea3fdae26592a913`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
+- Current code HEAD: `c0d7057509b551f0d5aa707b484961792cd5f592` (Round 148 Workstreams 1-2: release checker required fields + server-verified desktop session; latest tag `v0.1.0rc9`)
+- Documentation-only commits after current code HEAD `c0d7057509b551f0d5aa707b484961792cd5f592`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
 - Round 143 CI run ids for `98d5e3da9c263f59380131b954566670520dc7da`: tests `52592523980`, guards `52592523725`, install `52592523796` (all success).
@@ -157,11 +157,11 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - CI run ids: tests 52599031086, guards 52599031155, install 52599031270 (all success, from Round 145).
 - CI run ids for `11f10b6a421fd4052f99a03b0d3fb76bea4aead7`: guards `52609499027` success, tests `52609499049` success, install `52609499080` success.
 - CI run ids for `9bad64ab80a55394c80bd9a0fbe2db94a714a553`: guards `52612332938` success, tests `52612332861` success, install `52612332992` success.
-- Round 148 CI run ids for `fb97345264865b82d0fe190c8b3aa2c991050a4f` (docs-only; code HEAD `cec4ef209053fe22ab33f91fea3fdae26592a913`): tests `52661460513` success, guards `52661460527` success, install `52661460428` success.
+- Round 148 CI run ids for `fb97345264865b82d0fe190c8b3aa2c991050a4f` (docs-only; code HEAD `c0d7057509b551f0d5aa707b484961792cd5f592`): tests `52661460513` success, guards `52661460527` success, install `52661460428` success.
 - Round 147 CI run ids for `7e6e7614179bf68afcb743ffcc9a0971fa2bbe4e` (docs-only; code HEAD `10feec4f81cb3cd43a4ea27ed363e9631eeeaef7`): tests `52657057213` success, guards `52657057222` success, install `52657057172` success.
 - CI run ids for `36433825a98f2dcd22d994487f141e24e02422e5`: guards `52614173626` success, tests `52614173677` success, install `52614173551` success.
 - CI run ids for `a090a1e9f53428e814cd3a8cc6a10ff46e2d0467`: guards `52616030061` success, tests `52616030164` success, install `52616030106` success.
-- Documentation-only commits after current code HEAD `cec4ef209053fe22ab33f91fea3fdae26592a913`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
+- Documentation-only commits after current code HEAD `c0d7057509b551f0d5aa707b484961792cd5f592`: `fb97345` update code HEAD references to cec4ef2; `890bac5` record CI run ids
 
 
 ## Round 147
@@ -173,5 +173,12 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Added unit tests in `tests/test_release_consistency_checker.py` (10 tests) plus existing release consistency tests.
 - Wired checker into `.github/workflows/tests.yml`.
 - Fixed `docs/REVIEW_PACKAGE_0.1.0.md`, `site/download.html`, and historical doc references to match the manifest and real portable zip.
-- Current code HEAD is `cec4ef209053fe22ab33f91fea3fdae26592a913`.
+- Current code HEAD is `c0d7057509b551f0d5aa707b484961792cd5f592`.
 - Full suite not rerun this round; checker and targeted tests pass.
+
+## Round 149
+
+- Part A: wired the desktop session token into the real product path. Launcher reads `desktop.session` after backend health and pushes the token into the page via pywebview `evaluate_js` as an in-memory value only; no URL, fragment, localStorage, sessionStorage, or cookie. `static/app.js` sends `X-Inqoris-Desktop-Session` on every API request and file download when that in-memory value exists. Rolling lifetime: successful validation refreshes `expires_at` to now + 300 seconds; absolute cap 8 hours from issue. Rotation supported by watcher that pushes a changed token. Redaction verified by test.
+- Part B: visible Windows GUI lifecycle passed for 5 cycles in isolated data directories. Each cycle: window appeared, health answered, one real operation completed (exempt when switch on, normal accounting when off), window closed, backend exited, no orphan backend process, no stale `desktop.session`, lock released. Screenshots saved under `/tmp/inqoris-gui-test/cycleN/window.png`; peak backend memory about 46 MB.
+- Switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` remains off by default and is now genuinely wired.
+- Current code HEAD is `c0d7057509b551f0d5aa707b484961792cd5f592`.

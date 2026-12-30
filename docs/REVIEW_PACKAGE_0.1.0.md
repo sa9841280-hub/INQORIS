@@ -2,7 +2,7 @@
 
 Repository: https://github.com/sa9841280-hub/INQORIS
 Tag: v0.1.0rc9
-Commit: cec4ef209053fe22ab33f91fea3fdae26592a913 (main, current candidate code commit)
+Commit: c0d7057509b551f0d5aa707b484961792cd5f592 (main, current candidate code commit)
 Release evidence: docs/release_manifest.json is authoritative for version, commit, artifact, test, and CI facts.
 
 ## Install and run
@@ -76,6 +76,6 @@ Candidate commit: final commit on `main` for this round (SHA recorded in the rel
 ### Remaining owner decisions
 
 1. Untrack the 45 files under `research/`.
-2. Activate the local policy switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS`.
+2. Activate the local policy switch `CHAOSMIND_LOCAL_UNLIMITED_OPERATIONS` (opt-in; now genuinely wired to a server-verified desktop session in Round 149; off restores original accounting).
 3. Publish the website.
 4. Installer tooling and code signing.

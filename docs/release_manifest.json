@@ -7,11 +7,8 @@
   },
   "current_candidate_version": "0.1.0rc9",
   "published_release_version": "0.1.0rc9",
-  "current_code_commit": "cec4ef209053fe22ab33f91fea3fdae26592a913",
-  "documentation_commits_after_code_head": [
-    "fb97345",
-    "890bac5"
-  ],
+  "current_code_commit": "c0d7057509b551f0d5aa707b484961792cd5f592",
+  "documentation_commits_after_code_head": [],
   "release_url": "https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9",
   "artifacts": {
     "published": [
