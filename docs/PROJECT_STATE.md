@@ -3,7 +3,7 @@
 - Repository: INQORIS collaborative platform
 - Branch: main
 - Convention: the current code HEAD is the last commit that changed source, tests, scripts or configuration; any commits after it are documentation only and are named by short SHA and purpose.
-- Current code HEAD: `3d6c4ed0e4ace686f3c7af1a674bc1ef144fbe7a` (Round 148 Workstreams 1-2: release checker required fields + server-verified desktop session; latest tag `v0.1.0rc9`)
+- Current code HEAD: `e376e77da38b15ec0f034f5925b7c5d64e714559` (Round 148 Workstreams 1-2: release checker required fields + server-verified desktop session; latest tag `v0.1.0rc9`)
 - Documentation-only commits after current code HEAD `3d6c4ed0e4ace686f3c7af1a674bc1ef144fbe7a`: none yet
 - Local ahead: `0` (`0` ahead, `0` behind `origin/main`)
 - Round 142 CI run ids for `312e9e6399281546f0d4736c209ca2c91cfab86c`: tests `52586367479`, guards `52586367535`, install `52586367624` (all success).
@@ -172,5 +172,5 @@ First run steps: docs/GETTING_STARTED.md#first-run
 - Added unit tests in `tests/test_release_consistency_checker.py` (10 tests) plus existing release consistency tests.
 - Wired checker into `.github/workflows/tests.yml`.
 - Fixed `docs/REVIEW_PACKAGE_0.1.0.md`, `site/download.html`, and historical doc references to match the manifest and real portable zip.
-- Current code HEAD is `3d6c4ed0e4ace686f3c7af1a674bc1ef144fbe7a`.
+- Current code HEAD is `e376e77da38b15ec0f034f5925b7c5d64e714559`.
 - Full suite not rerun this round; checker and targeted tests pass.
