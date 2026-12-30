@@ -829,14 +829,20 @@
   $("project-org-select").addEventListener("change", loadTeamsForProjectForm);
 
   function loadProjects() {
+    var box = $("projects-list");
+    clear(box);
+    box.appendChild(el("p", {class: "meta", role: "status", text: "Loading projects..."}));
     api("/api/projects?scope=accessible").then(function (data) {
-      var box = $("projects-list");
       clear(box);
       if (!data.projects.length) {
-        box.appendChild(el("p", {class: "meta", text: "No accessible projects yet. Create one above."}));
+        box.appendChild(el("p", {class: "meta", role: "status", text: "No accessible projects yet. Create one above."}));
       }
       data.projects.forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
-    }).catch(function (err) { message(err.message, true); });
+    }).catch(function (err) {
+      clear(box);
+      box.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load projects."}));
+      box.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: loadProjects}));
+    });
   }
 
   $("refresh-projects-btn").addEventListener("click", loadProjects);
@@ -860,6 +866,9 @@
   });
 
   function openProject(slug) {
+    var header = $("project-header");
+    clear(header);
+    header.appendChild(el("p", {class: "meta", role: "status", text: "Loading project..."}));
     api("/api/projects/" + encodeURIComponent(slug)).then(function (project) {
       state.project = project;
       state.discussion = null;
@@ -876,7 +885,11 @@
       loadMembers();
       loadActivity();
       loadResearch();
-    }).catch(function (err) { message(err.message, true); });
+    }).catch(function (err) {
+      clear(header);
+      header.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load project."}));
+      header.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: function () { openProject(slug); }}));
+    });
   }
 
   function renderProjectHeader(project) {
@@ -2523,10 +2536,16 @@
     return String(text === null || text === undefined ? "" : text).replace(/\s+/g, " ").trim();
   }
 
-  function setExecutionsMessage(text, isError) {
+  function setExecutionsMessage(text, isError, retryFn) {
     var box = $("executions-message");
+    clear(box);
     box.textContent = oneLine(text);
     box.className = isError ? "error" : "meta";
+    box.setAttribute("role", "status");
+    if (retryFn) {
+      box.appendChild(document.createTextNode(" "));
+      box.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: retryFn}));
+    }
   }
 
   function renderExecutions(rows) {
@@ -2570,7 +2589,7 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.remove("hidden");
-    host.appendChild(el("p", {class: "meta", text: oneLine(text)}));
+    host.appendChild(el("p", {class: "meta", role: "status", text: oneLine(text)}));
   }
 
   function closeExecutionDetail() {
@@ -2690,7 +2709,11 @@
       })
       .catch(function (err) {
         if (executionDetailId !== executionId) return;
-        showExecutionDetailText(err && err.message ? err.message : "Could not load execution detail.");
+        var host = $("execution-detail");
+        clear(host);
+        host.classList.remove("hidden");
+        host.appendChild(el("p", {class: "error", role: "status", text: err && err.message ? err.message : "Could not load execution detail."}));
+        host.appendChild(el("button", {class: "small secondary", text: "Retry", onclick: function () { openExecutionDetail(executionId); }}));
       });
   }
 
@@ -2707,6 +2730,7 @@
       setExecutionsMessage("Enter a project id to list executions.", false);
       return;
     }
+    setExecutionsMessage("Loading executions...", false);
     var params = new URLSearchParams();
     params.set("limit", "50");
     if (status) params.set("status", status);
@@ -2719,7 +2743,7 @@
       })
       .catch(function (err) {
         clear(body);
-        setExecutionsMessage(err && err.message ? err.message : "Could not load executions.", true);
+        setExecutionsMessage(err && err.message ? err.message : "Could not load executions.", true, loadExecutions);
       });
   }
 
