@@ -1,0 +1,118 @@
+{
+  "round": 183,
+  "cycle": 2,
+  "mission": "INQORIS-CRISP-DESIGN-02",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "home_metrics": {
+      "main_width": 1102,
+      "launcher_width": 678,
+      "launcher_pct_of_main": 61.5,
+      "recent_width": 1006,
+      "recent_left_gutter": 48,
+      "recent_right_gutter": 48,
+      "heading_font_size": "34px",
+      "heading_font_weight": "450"
+    },
+    "project_breadcrumb": "Workspace/Projects/Checkout Service",
+    "catalogue_count": 8,
+    "advanced_collapsed": true,
+    "advanced_summary": "Advanced options (3)",
+    "result_sections": [
+      "result-sec-summary",
+      "result-sec-findings",
+      "result-sec-files",
+      "result-sec-evidence",
+      "result-sec-recommendations",
+      "result-sec-limitations",
+      "result-sec-export",
+      "result-sec-technical"
+    ],
+    "tech_collapsed_default": true,
+    "result_findings_count": 2
+  },
+  "screenshots": [
+    {
+      "file": "cycle2/home-1366x768-dark.png",
+      "name": "home-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 72972,
+      "sha256": "cdf157ee2c6129a473e5d09670682f6748413e193e2b0e187748f3c900499900",
+      "horizontal_overflow_px": 0,
+      "caption": "Home after fidelity fixes (dark)"
+    },
+    {
+      "file": "cycle2/project-workspace-1366x768-dark.png",
+      "name": "project-workspace-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 84211,
+      "sha256": "bc02ebfc75c30c0b960e5a7b562518eb674370e1d80084ebbb2251422d76b1bc",
+      "horizontal_overflow_px": 0,
+      "caption": "Project workspace (GitHub-like, dark)"
+    },
+    {
+      "file": "cycle2/project-workspace-1366x768-light.png",
+      "name": "project-workspace-1366x768-light",
+      "viewport": "1366x768",
+      "bytes": 86083,
+      "sha256": "05bba2d3f956e635c9f09776dcda820a101ab27ce88b357dc713f7301019034a",
+      "horizontal_overflow_px": 0,
+      "caption": "Project workspace (GitHub-like, light)"
+    },
+    {
+      "file": "cycle2/operations-catalogue-1366x768-dark.png",
+      "name": "operations-catalogue-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 136892,
+      "sha256": "e37da0cc1206d32d2b993766461a4681c83d24311d2a260d166206587537cbd3",
+      "horizontal_overflow_px": 0,
+      "caption": "Operations catalogue (compact list, filters & sort)"
+    },
+    {
+      "file": "cycle2/operation-config-1366x768-dark.png",
+      "name": "operation-config-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 76577,
+      "sha256": "1941a4321a17adedf17a974f63bc049f9d3ff17befc32bc9e509275e09d74bd9",
+      "horizontal_overflow_px": 0,
+      "caption": "Operation configuration (required first, advanced collapsed)"
+    },
+    {
+      "file": "cycle2/operation-running-1366x768-dark.png",
+      "name": "operation-running-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 79065,
+      "sha256": "14822374859c88726393728492b7c2c72d499255bc9f59f09160fad458e7c156",
+      "horizontal_overflow_px": 0,
+      "caption": "Execution workspace (active queued status)"
+    },
+    {
+      "file": "cycle2/operation-completed-1366x768-dark.png",
+      "name": "operation-completed-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 84158,
+      "sha256": "971f55b25a6e16d784f7fbc9b42d5662e771381aaabedef9e302a8d13abd3942",
+      "horizontal_overflow_px": 0,
+      "caption": "Execution workspace (completed with Open result)"
+    },
+    {
+      "file": "cycle2/result-report-1366x768-dark.png",
+      "name": "result-report-1366x768-dark",
+      "viewport": "1366x1570",
+      "bytes": 147301,
+      "sha256": "abaa427fb8d5f34401ae612976a33fa82d74452ba847457a47af3128fe350a18",
+      "horizontal_overflow_px": 0,
+      "caption": "Diagnostics result (8 structured sections, technical collapsed)"
+    },
+    {
+      "file": "cycle2/result-report-technical-1366x768-dark.png",
+      "name": "result-report-technical-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 94925,
+      "sha256": "c900e7da695b1f55558db71b8730573a1d5120468a9a882a084d54120eaf46d0",
+      "horizontal_overflow_px": 0,
+      "caption": "Diagnostics result (technical details expanded)"
+    }
+  ]
+}
