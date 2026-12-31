@@ -46,7 +46,8 @@ class TestRound178Cycle7(unittest.TestCase):
     def test_cycle7_fixes_in_app_sources(self):
         index = (STATIC / "index.html").read_text(encoding="utf-8")
         self.assertIn("<h1>Investigations</h1>", index)
-        self.assertIn("<h1>Your projects</h1>", index)
+        # Design-02 Cycle 2 (Round 183) simplified the Projects heading from "Your projects" to "Projects".
+        self.assertIn("<h1>Projects</h1>", index)
         self.assertIn('id="execution-create-request" name="request" class="mono"', index)
         app = (STATIC / "app.js").read_text(encoding="utf-8")
         self.assertIn("operationLabel(name)", app)

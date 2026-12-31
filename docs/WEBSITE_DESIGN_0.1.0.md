@@ -10,6 +10,7 @@ The static `site/` folder is a local-only, dependency-free website for INQORIS. 
 | `site/download.html` | Download | Published v0.1.0rc9 GitHub Python assets (wheel, source distribution, checksums), plus honest local-only records for the unsigned portable preview zip and unsigned installer. |
 | `site/install.html` | Install | Setup steps for the local portable preview and local installer, WebView2 and Python 3.10+ requirements, data path, and uninstall behaviour. |
 | `site/docs.html` | Documentation | Release status, wheel and source commands, desktop app flags, documented limitations (`#limitations`), and screenshot provenance. |
+| `site/pricing.html` | Pricing | Honest Free edition limits (5 API keys, 5 seats, 50 operations per month) and explicit `"Billing is not enabled in this release. No payment is taken."` notice. |
 | `site/security.html` | Security | Verified fail-closed boundaries, active Free edition and request limits (2 MiB default request body), unsigned build guidance, and reporting link. |
 | `site/privacy.html` | Privacy | Local storage location, zero site tracking, no payment collection, no verified live external AI provider, and manual data deletion. |
 | `site/feedback.html` | Feedback | Repository issue links and what details to include when reporting a problem (no web form or external service). |
@@ -29,3 +30,10 @@ The static `site/` folder is a local-only, dependency-free website for INQORIS. 
 - No live payments or paid plan availability (billing is not enabled in this release).
 - No claim that the Windows installer or portable preview zip is signed or published to a store or GitHub release.
 - No claim that target code execution, external workload execution, production authorization, or a live external AI provider is enabled or verified.
+
+## INQORIS-CRISP-DESIGN-02 Cycle 5 alignment (Round 186)
+
+- Added the geometric blue `I` mark SVG beside the `INQORIS` wordmark across all 8 site pages (`index.html`, `download.html`, `install.html`, `docs.html`, `pricing.html`, `security.html`, `privacy.html`, `feedback.html`).
+- Replaced older Design-01 app screenshots in `site/assets/` with 6 fresh Design-02 `0.1.0rc9` captures from isolated demo data (`screenshot-home-dark.png`, `screenshot-project-workspace.png`, `screenshot-operations-catalogue.png`, `screenshot-diagnostics-report.png`, `screenshot-settings.png`, `screenshot-sign-in.png`).
+- Added practical use-case cards (Project diagnostics, Code review, Log analysis) and plain local-first security copy with explicit `"No live AI provider is connected"` wording.
+- Verified `scripts/sync_site_tokens.py --check` exit `0`, `0` external requests, and `0px` horizontal overflow at both `1366x768` and `390x844` on Home and Download.

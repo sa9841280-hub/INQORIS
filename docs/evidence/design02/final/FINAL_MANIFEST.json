@@ -1,0 +1,185 @@
+{
+  "count": 20,
+  "screenshots": [
+    {
+      "file": "final/01-home-dark.png",
+      "caption": "01. Home (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "eea1a503872d"
+    },
+    {
+      "file": "final/02-home-light.png",
+      "caption": "02. Home (light)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "89ece9974003"
+    },
+    {
+      "file": "final/03-sidebar-collapsed.png",
+      "caption": "03. Sidebar collapsed (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7933911baa20"
+    },
+    {
+      "file": "final/04-project-workspace.png",
+      "caption": "04. Project workspace (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "1bbd2d748c42"
+    },
+    {
+      "file": "final/05-operations-catalogue.png",
+      "caption": "05. Operations catalogue (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "771ea9f3d4c0"
+    },
+    {
+      "file": "final/06-folder-selection.png",
+      "caption": "06. Folder selection chip & recent folder (OS dialog not committed)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "2674c6a16acf"
+    },
+    {
+      "file": "final/07-operation-config.png",
+      "caption": "07. Operation configuration (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "0713de36af72"
+    },
+    {
+      "file": "final/08-running-operation.png",
+      "caption": "08. Active/queued operation view (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7df7ad3bfec2"
+    },
+    {
+      "file": "final/09-completed-operation.png",
+      "caption": "09. Completed operation (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "53abe724553e"
+    },
+    {
+      "file": "final/10-diagnostics-report.png",
+      "caption": "10. Diagnostics report (8-section structured view, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "ded90c069a0e"
+    },
+    {
+      "file": "final/11-split-workspace.png",
+      "caption": "11. Split workspace side by side (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "5c87c92bd654"
+    },
+    {
+      "file": "final/12-multiple-tabs.png",
+      "caption": "12. Multiple tabs with overflow & recently closed (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "580590c9b65b"
+    },
+    {
+      "file": "final/13-command-palette.png",
+      "caption": "13. Command palette (permission-aware search, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "016b1347e184"
+    },
+    {
+      "file": "final/14-settings.png",
+      "caption": "14. Settings Account & version (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "606c319c4038"
+    },
+    {
+      "file": "final/15-security-settings.png",
+      "caption": "15. Security settings (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "ce83529f335d"
+    },
+    {
+      "file": "final/16-login.png",
+      "caption": "16. Sign in (single centred card, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "8f245c11d1e4"
+    },
+    {
+      "file": "final/17-registration.png",
+      "caption": "17. Registration (single centred card, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "6ef0f1add22b"
+    },
+    {
+      "file": "final/18-first-run-onboarding.png",
+      "caption": "18. First-run onboarding (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "5802eaa63846"
+    },
+    {
+      "file": "final/19-website-home.png",
+      "caption": "19. Public website Home (1366x768 dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7637cf429bf2"
+    },
+    {
+      "file": "final/20-website-download.png",
+      "caption": "20. Public website Download (1366x768 dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "cc63614081d0"
+    }
+  ]
+}

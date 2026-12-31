@@ -101,8 +101,12 @@ class TestPhase120UiShell(unittest.TestCase):
 
 
     def test_first_run_setup_loaded_on_auth_screen(self):
+        # Design-02 Cycle 4 (Round 185) removed the redundant loadFirstRunSetup() call inside showApp();
+        # signed-out auth screen still calls it in showAuth().
         js = self._read("app.js")
-        self.assertGreaterEqual(js.count("loadFirstRunSetup();"), 2)
+        self.assertIn("loadFirstRunSetup();", js)
+        auth_block = js[js.index("function showAuth()"):js.index("function showApp()")]
+        self.assertIn("loadFirstRunSetup();", auth_block)
 
 
 if __name__ == "__main__":

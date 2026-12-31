@@ -1,0 +1,65 @@
+{
+  "round": 186,
+  "cycle": 5,
+  "mission": "INQORIS-CRISP-DESIGN-02",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "site_external_requests": [],
+  "final_count": 20,
+  "screenshots": [
+    {
+      "file": "cycle5/website-home-1366x768-full.png",
+      "caption": "Public website Home full page (1366x768 dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 1889,
+      "overflow_px": 0,
+      "sha256_12": "6799135597a8"
+    },
+    {
+      "file": "cycle5/website-home-390x844.png",
+      "caption": "Public website Home mobile (390x844 dark)",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0,
+      "sha256_12": "c1af54eac342"
+    },
+    {
+      "file": "cycle5/website-download-390x844.png",
+      "caption": "Public website Download mobile (390x844 dark)",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0,
+      "sha256_12": "9432a78d724a"
+    },
+    {
+      "file": "cycle5/iter1-home-1366x768-dark.png",
+      "caption": "Home visual iteration 1 (launcher proportions & note rhythm)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "b2a589140983"
+    },
+    {
+      "file": "cycle5/iter2-home-1366x768-dark.png",
+      "caption": "Home visual iteration 2 (Recent work heading & sidebar rhythm)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "2f99d58c63d1"
+    },
+    {
+      "file": "cycle5/iter3-home-1366x768-dark.png",
+      "caption": "Home visual iteration 3 (right-gutter alignment & row polish)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "48a8d7d9f59b"
+    }
+  ]
+}
