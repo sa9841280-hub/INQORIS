@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Feedback — INQORIS</title>
+  <title>Feedback: Report Issues for INQORIS</title>
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">INQORIS</a>
       <nav class="site-nav" aria-label="Primary">
-        <span class="brand">INQORIS</span>
         <a href="index.html">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
@@ -20,29 +21,56 @@
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html" aria-current="page">Feedback</a>
       </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
+        <a class="btn btn-primary" href="download.html">Download</a>
+      </div>
     </div>
   </header>
   <main id="main" class="container">
-    <h1>Feedback</h1>
-    <section class="card">
-      <h2>Where to send feedback</h2>
-      <p>This website has no form, no analytics, and no external service. Use the source repository to open an issue or send feedback.</p>
-      <p><a href="https://github.com/sa9841280-hub/INQORIS">Source repository</a></p>
-      <p><a href="https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9">GitHub pre-release page for v0.1.0rc9</a></p>
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="badge badge-info">Pre-release 0.1.0rc9</span>
+        <span class="badge">No web form</span>
+      </div>
+      <h1>Feedback</h1>
+      <p class="lead">Where to report bugs, ask questions, or share notes about pre-release <code>0.1.0rc9</code>.</p>
     </section>
 
-    <section class="card">
-      <h2>What to include</h2>
-      <ul>
-        <li>The version you use (current published pre-release is <code>0.1.0rc9</code>; stable <code>0.1.0</code> is planned for 2 January 2027 and is not released).</li>
-        <li>Your operating system and Python version (or Windows version for a local desktop build).</li>
-        <li>The steps that show the problem.</li>
-        <li>The error text, if any. Do not post passwords, tokens, or keys.</li>
-      </ul>
-    </section>
+    <div class="two-col">
+      <section class="card">
+        <h2>Where to send feedback</h2>
+        <p>This site has no form, no analytics, and no external backend. Open an issue in the source repository instead.</p>
+        <ul class="clean-list">
+          <li><a href="https://github.com/sa9841280-hub/INQORIS">Source repository on GitHub</a></li>
+          <li><a href="https://github.com/sa9841280-hub/INQORIS/releases/tag/v0.1.0rc9">GitHub pre-release page for v0.1.0rc9</a></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>What to include</h2>
+        <ul class="clean-list">
+          <li>The version you use (current published pre-release is <code>0.1.0rc9</code>; stable <code>0.1.0</code> is planned for 2 January 2027 and is not released).</li>
+          <li>Your operating system and Python version, or Windows version for a local desktop build.</li>
+          <li>The steps that show the problem.</li>
+          <li>The error text, if any. Never post passwords, tokens, or keys.</li>
+        </ul>
+      </section>
+    </div>
   </main>
-  <footer class="container">
-    <p>No feedback data is collected by this website. This website is local only.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>INQORIS</strong> pre-release <code>0.1.0rc9</code>. Licensed under Apache-2.0.</p>
+        <p>No feedback data is collected by this website. This website is local only.</p>
+      </div>
+      <div class="footer-links">
+        <a href="docs.html#limitations">Limitations</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

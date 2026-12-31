@@ -362,18 +362,51 @@
     syncAccountTheme();
   }
 
+  function formatPlanPrice(plan) {
+    var amount = plan && plan.price_amount !== undefined && plan.price_amount !== null ? plan.price_amount : 0;
+    var currency = String((plan && plan.currency) || "USD").toUpperCase();
+    var period = (plan && plan.billing_period) || "month";
+    if (currency === "USD") return "$" + amount + " per " + period;
+    return amount + " " + currency + " per " + period;
+  }
+
+  function formatPlanLimits(limits) {
+    limits = limits || {};
+    var groups = [
+      {keys: ["api_keys", "max_api_keys"], unit: function (n) { return n === 1 ? "API key" : "API keys"; }},
+      {keys: ["seats", "max_seats"], unit: function (n) { return n === 1 ? "seat" : "seats"; }},
+      {keys: ["operations_per_month", "max_operations_per_month"], unit: function (n) { return n === 1 ? "operation per month" : "operations per month"; }}
+    ];
+    var parts = [];
+    var used = {};
+    groups.forEach(function (g) {
+      var val;
+      for (var i = 0; i < g.keys.length; i++) {
+        if (limits[g.keys[i]] !== undefined && limits[g.keys[i]] !== null) {
+          val = limits[g.keys[i]];
+          break;
+        }
+      }
+      g.keys.forEach(function (k) { used[k] = true; });
+      if (val !== undefined) parts.push(val + " " + g.unit(val));
+    });
+    Object.keys(limits).forEach(function (k) {
+      if (used[k]) return;
+      var val = limits[k];
+      if (val === undefined || val === null) return;
+      parts.push(val + " " + humanizeText(k).toLowerCase());
+    });
+    return parts.length ? "Limits: " + parts.join(", ") : "Limits: none advertised.";
+  }
+
   function loadPlan() {
     api("/api/plans").then(function (data) {
       var plan = (data.plans && data.plans.length) ? data.plans[0] : {};
       $("plan-name").textContent = plan.name || "";
       $("plan-description").textContent = plan.description || "";
-      $("plan-price").textContent = plan.price_amount + " " + plan.currency + " / " + plan.billing_period;
+      $("plan-price").textContent = formatPlanPrice(plan);
       $("plan-introductory").textContent = plan.introductory ? "Introductory price." : "";
-      var limits = plan.limits || {};
-      var keys = Object.keys(limits);
-      $("plan-limits").textContent = keys.length
-        ? "Limits: " + keys.map(function (k) { return humanizeText(k) + " " + limits[k]; }).join(", ")
-        : "Limits: none advertised.";
+      $("plan-limits").textContent = formatPlanLimits(plan.limits);
     }).catch(function () {});
   }
 

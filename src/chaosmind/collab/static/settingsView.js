@@ -252,11 +252,17 @@
 
     var p = body.plan || {};
     var u2 = body.usage || {};
+    var priceAmount = p.price_amount || 0;
+    var priceCurrency = String(p.currency || "USD").toUpperCase();
+    var pricePeriod = p.billing_period || "month";
+    var priceText = priceCurrency === "USD" ? ("$" + priceAmount + " per " + pricePeriod) : (priceAmount + " " + priceCurrency + " per " + pricePeriod);
+    var limitParts = [];
+    if (p.api_keys_limit !== undefined && p.api_keys_limit !== null) limitParts.push(p.api_keys_limit + (p.api_keys_limit === 1 ? " API key" : " API keys"));
+    if (p.seats_limit !== undefined && p.seats_limit !== null) limitParts.push(p.seats_limit + (p.seats_limit === 1 ? " seat" : " seats"));
+    if (p.operations_limit !== undefined && p.operations_limit !== null) limitParts.push(p.operations_limit + (p.operations_limit === 1 ? " operation per month" : " operations per month"));
     setText("plan-name", p.name || "");
-    setText("plan-price", (p.price_amount || 0) + " " + (p.currency || "USD") + " / " + (p.billing_period || "month"));
-    setText("plan-limits", "Operations " + (u2.operations || 0) + " of " + (p.operations_limit || 0) +
-      ", seats " + (u2.seats || 0) + " of " + (p.seats_limit || 0) +
-      ", API keys " + (u2.api_keys || 0) + " of " + (p.api_keys_limit || 0));
+    setText("plan-price", priceText);
+    setText("plan-limits", limitParts.length ? "Limits: " + limitParts.join(", ") : "Limits: none advertised.");
     if ($("plan_info")) {
       $("plan_info").textContent = (p.name || "") + " plan, operations " + (u2.operations || 0) + "/" + (p.operations_limit || 0) +
         ", seats " + (u2.seats || 0) + "/" + (p.seats_limit || 0) +
@@ -264,7 +270,7 @@
     }
     setText("usage-seats", "Seats: " + (u2.seats || 0) + " / " + (p.seats_limit || 0));
     setText("usage-operations", "Operations this month: " + (u2.operations || 0) + " / " + (p.operations_limit || 0));
-    setText("subscription-state", "Subscription: none (test mode)");
+    setText("subscription-state", "Subscription: none");
     setText("storage_info", "Storage: " + (body.storage_location || ""));
 
     var theme = (body.preferences && body.preferences.theme) || "system";

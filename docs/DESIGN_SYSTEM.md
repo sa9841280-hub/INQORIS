@@ -249,3 +249,25 @@ expanded from the More actions menu.
   `.list-row`, `.badge`, and `.empty-state` components. Empty states name the next real action.
   All visible status, role, category, domain and review labels are humanized at render time so
   no raw underscore tokens appear in customer-facing text.
+
+## Cycle 6 patterns
+
+- Shared tokens for the public site: `site/assets/tokens.css` is generated from
+  `src/chaosmind/collab/static/tokens.css` by `python scripts/sync_site_tokens.py` (never edited
+  by hand). Verify sync in CI or tests with `python scripts/sync_site_tokens.py --check`.
+- Public static site (`site/`): `site/assets/style.css` imports `tokens.css` and uses only
+  semantic tokens with the same accent, local system font stack, spacing scale, radii, borders,
+  focus-visible ring, and `prefers-reduced-motion` handling as the app. `site/assets/theme.js`
+  provides local light/dark switching without network calls.
+- Command palette scrolling (`.palette-results-wrap`, `.palette-results`,
+  `.palette-results-fade`): the results list scrolls in its own container with bottom padding,
+  `scroll-padding-bottom`, a bottom gradient fade above `.palette-status`, and
+  `scrollIntoView({ block: "nearest" })` on keyboard selection so no row is clipped sharply
+  behind the footer.
+- Plan summary formatting: `formatPlanLimits` deduplicates synonym limit keys (`api_keys` /
+  `max_api_keys`, `seats` / `max_seats`, `operations_per_month` / `max_operations_per_month`)
+  into one readable entry per limit (`5 API keys, 5 seats, 50 operations per month`),
+  `formatPlanPrice` renders USD amounts as `$0 per month`, and billing copy states "Billing is
+  not enabled in this release. No payment is taken."
+- JSON operation inputs: `textarea.mono` uses `--font-mono` for pasted JSON with a
+  plain-language placeholder instead of raw JSON syntax.

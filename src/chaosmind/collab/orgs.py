@@ -1180,8 +1180,8 @@ class OrgMixin:
                 next_step_text = "Run your first operation."
             elif not has_test_mode_subscription:
                 next_step = "review_plan"
-                next_step_text = ("You are using the Free edition. No payment is taken. "
-                                  "Test mode is active.")
+                next_step_text = ("You are using the Free edition. Billing is not enabled "
+                                  "in this release. No payment is taken.")
             else:
                 next_step = "set_up"
                 next_step_text = "You are set up. Run more operations or invite teammates."

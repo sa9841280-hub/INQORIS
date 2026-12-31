@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs — INQORIS</title>
+  <title>Docs: INQORIS Usage, Capabilities, and Limitations</title>
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">INQORIS</a>
       <nav class="site-nav" aria-label="Primary">
-        <span class="brand">INQORIS</span>
         <a href="index.html">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
@@ -20,57 +21,85 @@
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>
       </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
+        <a class="btn btn-primary" href="download.html">Download</a>
+      </div>
     </div>
   </header>
   <main id="main" class="container">
-    <h1>Docs</h1>
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="badge badge-info">Pre-release 0.1.0rc9</span>
+        <span class="badge">Apache-2.0</span>
+      </div>
+      <h1>Documentation</h1>
+      <p class="lead">Commands, current status, and documented limitations for INQORIS <code>0.1.0rc9</code>.</p>
+    </section>
+
     <section class="card">
       <h2>Release status</h2>
-      <p>Version <code>0.1.0rc9</code> is published as a pre-release on GitHub (wheel, source distribution, and <code>SHA256SUMS.txt</code>). Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
-      <p>The Windows installer is built locally, unsigned, and not published yet: there is no code-signing certificate and the owner decision is pending. The portable zip is local only and not published yet.</p>
-      <p>Subscriptions are test mode only. There are no live payments, no customers, no testimonials, no usage numbers, and no live pricing.</p>
+      <p>Version <code>0.1.0rc9</code> is published on GitHub as a Python package pre-release. It includes the wheel, source distribution, and <code>SHA256SUMS.txt</code>.</p>
+      <p>Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released. The Windows installer and portable preview zip are local only, unsigned, and not published yet.</p>
+      <p>Billing is not enabled in this release. No payment is taken. There are no published customers, testimonials, or usage figures.</p>
     </section>
 
-    <section class="card">
-      <h2>Install the published Python wheel</h2>
-      <p>Download the wheel from the <a href="download.html">download page</a>, check its SHA-256 hash against <code>SHA256SUMS.txt</code>, and install it with <code>pip</code> in Python 3.10 or newer:</p>
-      <pre><code>python -m pip install inqoris-0.1.0rc9-py3-none-any.whl
+    <div class="two-col">
+      <section class="card">
+        <h2>Install the Python wheel</h2>
+        <p>Download the wheel from the <a href="download.html">download page</a>. Check its SHA-256 hash against <code>SHA256SUMS.txt</code>, then install with Python 3.10 or newer.</p>
+        <pre><code>python -m pip install inqoris-0.1.0rc9-py3-none-any.whl
 inqoris --help</code></pre>
-    </section>
+      </section>
 
-    <section class="card">
-      <h2>Run from source</h2>
-      <pre><code>cd INQORIS
+      <section class="card">
+        <h2>Run from source</h2>
+        <p>Use Python 3.10 or newer from the repository root.</p>
+        <pre><code>cd INQORIS
 export PYTHONPATH=src
 python -m inqoris list-tasks
 python -m inqoris run-task --task dev-balanced-00</code></pre>
-      <p>Python 3.10 or newer is required.</p>
-    </section>
+      </section>
+    </div>
 
     <section class="card">
       <h2>Desktop app</h2>
-      <p>The local desktop app starts the local collaboration server and opens a window by default. It requires Microsoft Edge WebView2 Runtime. Use <code>--no-window</code> to run only the local web server.</p>
-      <p>Data is stored in <code>%LOCALAPPDATA%\INQORIS</code>.</p>
+      <p>The local desktop app starts the local collaboration server and opens a window. It requires the Microsoft Edge WebView2 Runtime. Pass <code>--no-window</code> to run only the local web server.</p>
+      <p>User data is stored in <code>%LOCALAPPDATA%\INQORIS</code>.</p>
     </section>
 
-    <section class="card">
-      <h2>Capability statements</h2>
-      <ul>
-        <li>Static AST and source inspection only. No target code is executed.</li>
+    <section class="card" id="limitations">
+      <h2>Documented limitations</h2>
+      <ul class="clean-list">
+        <li>Static source inspection only. INQORIS does not execute target code.</li>
         <li>External workload execution is disabled.</li>
         <li>Production authorization is disabled.</li>
-        <li>No live external model backend is verified.</li>
-        <li>Subscriptions are test mode only. No live payments are enabled.</li>
+        <li>No live external AI model provider is verified.</li>
+        <li>Billing is not enabled in this release. No payment is taken.</li>
+        <li>Storage uses local SQLite only. There is no hosted cloud database or multi-host rate limiter.</li>
+        <li>Windows desktop builds are local, unsigned, and not published to any store.</li>
+        <li>Email verification defaults to a local outbox file with no delivery guarantee.</li>
       </ul>
     </section>
 
     <section class="card">
       <h2>Screenshots and evidence</h2>
-      <p>The five screenshots on the <a href="index.html">home page</a> are unchanged copies of committed desktop captures from <code>docs/evidence/round162/</code> (sign-in and dashboard) and <code>docs/evidence/round166/</code> (workspace with project tabs and executions, execution detail, and settings — settings capture refreshed in round 167). Their SHA-256 hashes are recorded in <code>docs/evidence/round168/WEBSITE.md</code>.</p>
+      <p>The five screenshots on the <a href="index.html">home page</a> are copied directly from committed desktop app captures in the repository. Their hashes are recorded in the project documentation.</p>
     </section>
   </main>
-  <footer class="container">
-    <p>Documentation describes verified capabilities only. This website is local only.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>INQORIS</strong> pre-release <code>0.1.0rc9</code>. Licensed under Apache-2.0.</p>
+        <p>Documentation covers verified capabilities only. This website is local only.</p>
+      </div>
+      <div class="footer-links">
+        <a href="docs.html#limitations">Limitations</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

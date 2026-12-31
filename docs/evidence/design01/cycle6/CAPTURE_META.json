@@ -1,0 +1,476 @@
+{
+  "screenshots": [
+    {
+      "file": "site-index-1366x768-light.png",
+      "surface": "site-index",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 90020,
+      "sha256": "825880f9048e567ac4d6b6b09afad7ad0b753cfe522cacd4f0084a6378817503",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site index.html at 1366x768 light"
+    },
+    {
+      "file": "site-download-1366x768-light.png",
+      "surface": "site-download",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 82325,
+      "sha256": "044df8c3cde50c6a441a19c51719fb03f8a047d1e395f6c44fd2ade620be9e8a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site download.html at 1366x768 light"
+    },
+    {
+      "file": "site-install-1366x768-light.png",
+      "surface": "site-install",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 88134,
+      "sha256": "4b8a70acb938b542c00dbaf7b310963045664fdf33dbd2bd25e8674383ba87eb",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site install.html at 1366x768 light"
+    },
+    {
+      "file": "site-docs-1366x768-light.png",
+      "surface": "site-docs",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 91105,
+      "sha256": "61698e0e301d15dc28beb2a34564e6c0c4f5be526103a479f4682ba2e531b451",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site docs.html at 1366x768 light"
+    },
+    {
+      "file": "site-security-1366x768-light.png",
+      "surface": "site-security",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 90209,
+      "sha256": "c61e90398187e9b3010058f64e97f4b11b33e33f9bf21cede94462134d09e7c2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site security.html at 1366x768 light"
+    },
+    {
+      "file": "site-privacy-1366x768-light.png",
+      "surface": "site-privacy",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 83983,
+      "sha256": "d15a147f8be625b40a936787276a07fb72bebce8f4838b1fea3732b3089582b7",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site privacy.html at 1366x768 light"
+    },
+    {
+      "file": "site-feedback-1366x768-light.png",
+      "surface": "site-feedback",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 70173,
+      "sha256": "3a241b0e404d23e9a9f6a3fbcfd1ec3a86b1817215603b82caaaa8b397b99068",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 16.26,
+        "contrast_muted": 6.13,
+        "heading_order_ok": true
+      },
+      "note": "Public site feedback.html at 1366x768 light"
+    },
+    {
+      "file": "site-index-1366x768-dark.png",
+      "surface": "site-index",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 88037,
+      "sha256": "07b638566d67a55012d7d4a2d1633b1b33c42cb0fb03acae90bf0b933130cb91",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site index.html at 1366x768 dark"
+    },
+    {
+      "file": "site-download-1366x768-dark.png",
+      "surface": "site-download",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 83935,
+      "sha256": "148a7c7588311932a95f6e1cbd984c6ebd53fcb8305f095a7aa2eeeef7661512",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site download.html at 1366x768 dark"
+    },
+    {
+      "file": "site-install-1366x768-dark.png",
+      "surface": "site-install",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 86551,
+      "sha256": "b950acb89ac7a647d82a69e814279bee6d4f632b2872e5949e1c5054a200c1e2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site install.html at 1366x768 dark"
+    },
+    {
+      "file": "site-docs-1366x768-dark.png",
+      "surface": "site-docs",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 90693,
+      "sha256": "da298244339fba353c16b12724e41916937c53c5b4c5f35ee4f51217f6fc5bb2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site docs.html at 1366x768 dark"
+    },
+    {
+      "file": "site-security-1366x768-dark.png",
+      "surface": "site-security",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 88294,
+      "sha256": "fd49a2ed8375980b086bb38d910f9704798c4935a66d3292e5be549e36b7a854",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site security.html at 1366x768 dark"
+    },
+    {
+      "file": "site-privacy-1366x768-dark.png",
+      "surface": "site-privacy",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 83106,
+      "sha256": "d7ecf02df6f2206126bf8982ee42b9a4db8d39506b8bd2230babc198ce84065a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site privacy.html at 1366x768 dark"
+    },
+    {
+      "file": "site-feedback-1366x768-dark.png",
+      "surface": "site-feedback",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 69688,
+      "sha256": "a1b6e71e3ebf8d4a2e032cc65616402ad69519af71d16e27d7d7de135e7b227b",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "contrast_body": 15.81,
+        "contrast_muted": 6.91,
+        "heading_order_ok": true
+      },
+      "note": "Public site feedback.html at 1366x768 dark"
+    },
+    {
+      "file": "site-index-1920x1080-light.png",
+      "surface": "site-index",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 137407,
+      "sha256": "70e5f7ba7125522e64cb2dad9effe86d75a0097494edfff97d4652e0db3f8602",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site home at 1920x1080 light"
+    },
+    {
+      "file": "site-index-1920x1080-dark.png",
+      "surface": "site-index",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 135845,
+      "sha256": "0bbc609165d64b9e11ce07c0e84a8b89cafc572a98f3f697d619dfecb56a82fb",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site home at 1920x1080 dark"
+    },
+    {
+      "file": "site-index-2560x1440-light.png",
+      "surface": "site-index",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 198440,
+      "sha256": "b3fc412bad35c1be2e2ac3f7124c8c1125dd6c001166e46fce84a0545bf53915",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site home at 2560x1440 light"
+    },
+    {
+      "file": "site-index-2560x1440-dark.png",
+      "surface": "site-index",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 196885,
+      "sha256": "a4115dcaef52c9fd1ae506a08812b0dc81812d650f22bb8df727d49019e498b5",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site home at 2560x1440 dark"
+    },
+    {
+      "file": "site-index-390x844-light.png",
+      "surface": "site-index",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 56722,
+      "sha256": "a2a216866dc2cf3b36ee7030c65261c641c54b3c4f37e10182c018f0072f8985",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site index.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-download-390x844-light.png",
+      "surface": "site-download",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 63439,
+      "sha256": "34e863e40a6a552ac23390f1e680bcb4a9dad134dcbb8f3506e38e3b2d7c5914",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site download.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-install-390x844-light.png",
+      "surface": "site-install",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 65384,
+      "sha256": "ac52bc244a154ec9d2ccf6503dc200ebfc867511fcccae89088423e751c2ed27",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site install.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-docs-390x844-light.png",
+      "surface": "site-docs",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 63647,
+      "sha256": "e18ca8b6d9fe0fca56821abe8ea1ef4ad498da4d16200f9aa50af9a02e67b90a",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site docs.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-security-390x844-light.png",
+      "surface": "site-security",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 56317,
+      "sha256": "195b8278d85ff382d7d59b36e9d35d6335eded7f166035cf74a217db5d172ebf",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site security.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-privacy-390x844-light.png",
+      "surface": "site-privacy",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 58215,
+      "sha256": "b8b2c2fb3b9ec6bda4075dff7abf2026bf98d676bbc3f3899813c5181ff83595",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site privacy.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-feedback-390x844-light.png",
+      "surface": "site-feedback",
+      "theme": "light",
+      "viewport": "390x844",
+      "pixels": "390x844",
+      "bytes": 59523,
+      "sha256": "95d131266d21c86a60656ec0f932a05ecf1302c023204d42b8af3dca7da8d949",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Public site feedback.html at 390x844 mobile (zero overflow check)"
+    },
+    {
+      "file": "site-keyboard-focus-1366x768-light.png",
+      "surface": "site-keyboard-focus",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 90853,
+      "sha256": "638c299ee33546e964dc61dd8ab8325f51d27243cb7dec2c25b702404096158a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "tag": "A",
+        "text": "Download",
+        "outline": "2px solid rgb(49, 91, 214)",
+        "boxShadow": "rgba(49, 91, 214, 0.35) 0px 0px 0px 4px"
+      },
+      "note": "Keyboard focus ring on site navigation (Download)"
+    },
+    {
+      "file": "app-settings-plan-1366x768-dark.png",
+      "surface": "app-settings-plan",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 74450,
+      "sha256": "7bc75d6f8bbf6418d3594ff7446a02912164fa4590ac64cdc0b1c86bf65c87bc",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "price": "$0 per month",
+        "limits": "Limits: 5 API keys, 5 seats, 50 operations per month",
+        "nextStep": "You are using the Free edition. Billing is not enabled in this release. No payment is taken."
+      },
+      "note": "Fixed Plan section: deduplicated limits, $0 per month, plain billing wording"
+    },
+    {
+      "file": "app-command-palette-1366x768-dark.png",
+      "surface": "app-command-palette",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 86728,
+      "sha256": "42ac923ed3c85a6ff7aa40d9c11b6a325bcd3ca3eeec3d822e93913692b11709",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "scrollHeight": 1529,
+        "clientHeight": 399,
+        "paddingBottom": "32px",
+        "hasFade": true,
+        "count": 23
+      },
+      "note": "Fixed command palette: dedicated scroll area with bottom padding and fade above results count"
+    },
+    {
+      "file": "app-operation-json-field-1366x768-dark.png",
+      "surface": "app-operation-json-field",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 77822,
+      "sha256": "49f91c384bece6e7992db4a8dd1a874a44dc559a2e89c3241bae759cbbe8c9d5",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "placeholder": "Paste the diagnostics result from a finished run",
+        "hasMonoClass": true,
+        "fontFamily": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace"
+      },
+      "note": "Fixed Diagnostics report field: plain placeholder with monospace font stack for pasted JSON"
+    }
+  ],
+  "checks": {
+    "site_contrast_light": {
+      "body_on_bg": 16.26,
+      "muted_on_card": 6.13,
+      "primary_btn": 5.84,
+      "link_on_card": 5.84
+    },
+    "site_contrast_dark": {
+      "body_on_bg": 15.81,
+      "muted_on_card": 6.91,
+      "primary_btn": 6.02,
+      "link_on_card": 5.59
+    },
+    "site_mobile_390_overflow": {
+      "index.html": 0,
+      "download.html": 0,
+      "install.html": 0,
+      "docs.html": 0,
+      "security.html": 0,
+      "privacy.html": 0,
+      "feedback.html": 0
+    },
+    "site_keyboard_focus": {
+      "tag": "A",
+      "text": "Download",
+      "outline": "2px solid rgb(49, 91, 214)",
+      "boxShadow": "rgba(49, 91, 214, 0.35) 0px 0px 0px 4px"
+    },
+    "site_external_requests": [],
+    "defect_plan": {
+      "price": "$0 per month",
+      "limits": "Limits: 5 API keys, 5 seats, 50 operations per month",
+      "nextStep": "You are using the Free edition. Billing is not enabled in this release. No payment is taken."
+    },
+    "defect_palette": {
+      "scrollHeight": 1529,
+      "clientHeight": 399,
+      "paddingBottom": "32px",
+      "hasFade": true,
+      "count": 23
+    },
+    "defect_json_placeholder": {
+      "placeholder": "Paste the diagnostics result from a finished run",
+      "hasMonoClass": true,
+      "fontFamily": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace"
+    },
+    "unique_screenshots": true,
+    "screenshot_count": 29
+  }
+}

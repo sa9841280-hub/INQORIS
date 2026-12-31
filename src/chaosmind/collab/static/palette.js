@@ -197,7 +197,7 @@
     if (entry && entry._el) {
       entry._el.classList.add("active");
       entry._el.setAttribute("aria-selected", "true");
-      if (scroll && entry._el.scrollIntoView) entry._el.scrollIntoView({ block: "nearest" });
+      if (scroll !== false && entry._el.scrollIntoView) entry._el.scrollIntoView({ block: "nearest" });
     }
     var input = $("palette-input");
     if (input) input.setAttribute("aria-activedescendant", "palette-item-" + activeIndex);

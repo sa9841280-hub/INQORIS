@@ -920,7 +920,10 @@
           <input id="palette-input" type="text" placeholder="Search operations, projects, results, reports, settings and commands" aria-label="Command palette search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palette-results">
           <kbd>Esc</kbd>
         </div>
-        <div id="palette-results" class="palette-results" role="listbox" aria-label="Palette results"></div>
+        <div class="palette-results-wrap">
+          <div id="palette-results" class="palette-results" role="listbox" aria-label="Palette results"></div>
+          <span class="palette-results-fade" aria-hidden="true"></span>
+        </div>
         <p id="palette-status" class="palette-status meta" role="status"></p>
       </div>
     </div>

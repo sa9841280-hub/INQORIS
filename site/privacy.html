@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy — INQORIS</title>
+  <title>Privacy: INQORIS Local Data and Zero Tracking</title>
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">INQORIS</a>
       <nav class="site-nav" aria-label="Primary">
-        <span class="brand">INQORIS</span>
         <a href="index.html">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
@@ -20,32 +21,61 @@
         <a href="privacy.html" aria-current="page">Privacy</a>
         <a href="feedback.html">Feedback</a>
       </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
+        <a class="btn btn-primary" href="download.html">Download</a>
+      </div>
     </div>
   </header>
   <main id="main" class="container">
-    <h1>Privacy</h1>
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="badge badge-info">Pre-release 0.1.0rc9</span>
+        <span class="badge">No tracking</span>
+      </div>
+      <h1>Privacy</h1>
+      <p class="lead">Where your local data lives, what this site does not load, and how to delete everything.</p>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <h2>Local app data</h2>
+        <p>The desktop app stores its SQLite database, session secret, and keys in <code>%LOCALAPPDATA%\INQORIS</code> on your machine.</p>
+        <p>Log files are stored in <code>%LOCALAPPDATA%\INQORIS\logs</code>.</p>
+      </section>
+
+      <section class="card">
+        <h2>No tracking on this website</h2>
+        <p>This website is local only and is not published. It loads no analytics, no tracking pixels, no external fonts, and no third-party scripts.</p>
+        <p>The theme toggle stores only your light or dark choice in browser local storage.</p>
+      </section>
+    </div>
+
     <section class="card">
-      <h2>Local data</h2>
-      <p>The desktop app stores its database, session secret, and keys in <code>%LOCALAPPDATA%\INQORIS</code> on your computer. Logs are stored in <code>%LOCALAPPDATA%\INQORIS\logs</code>.</p>
+      <h2>Payments and AI providers</h2>
+      <p>Billing is not enabled in this release. No payment data is collected. No customer names, testimonials, or usage metrics are published.</p>
+      <p>No live external AI model provider is verified in pre-release <code>0.1.0rc9</code>.</p>
     </section>
 
     <section class="card">
-      <h2>No tracking on this website</h2>
-      <p>This website is local only and is not published. It loads no analytics, no tracking, no external fonts, no external scripts, and no CDN resources. All site files are local.</p>
-    </section>
-
-    <section class="card">
-      <h2>No live payments and no external model backend</h2>
-      <p>Subscriptions are test mode only. There are no live payments, no customers, no testimonials, and no usage numbers collected or published. No live external model backend is verified in pre-release <code>0.1.0rc9</code>.</p>
-    </section>
-
-    <section class="card">
-      <h2>Data removal</h2>
-      <p>To remove local app data, stop the app and delete <code>%LOCALAPPDATA%\INQORIS</code> manually. Uninstalling the local Windows installer leaves <code>%LOCALAPPDATA%\INQORIS</code> in place and is known to leave an empty folder behind.</p>
+      <h2>Removing your data</h2>
+      <p>Stop the app, then delete <code>%LOCALAPPDATA%\INQORIS</code> manually to remove all local app data.</p>
+      <p>Removing the local Windows installer leaves <code>%LOCALAPPDATA%\INQORIS</code> in place so your data is preserved. Known behaviour: an empty folder may remain after uninstall.</p>
     </section>
   </main>
-  <footer class="container">
-    <p>This website is local only and is not published.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>INQORIS</strong> pre-release <code>0.1.0rc9</code>. Licensed under Apache-2.0.</p>
+        <p>This website is local only and collects no personal data.</p>
+      </div>
+      <div class="footer-links">
+        <a href="docs.html#limitations">Limitations</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

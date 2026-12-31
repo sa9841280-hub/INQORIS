@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>INQORIS — Collaborative Problem-Solving Infrastructure</title>
+  <title>INQORIS: Local Collaborative Problem-Solving Workspace</title>
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">INQORIS</a>
       <nav class="site-nav" aria-label="Primary">
-        <span class="brand">INQORIS</span>
         <a href="index.html" aria-current="page">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
@@ -20,74 +21,102 @@
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>
       </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
+        <a class="btn btn-primary" href="download.html">Download</a>
+      </div>
     </div>
   </header>
   <main id="main" class="container">
     <section class="hero">
+      <div class="hero-meta">
+        <span class="badge badge-info">Pre-release 0.1.0rc9</span>
+        <span class="badge">Local only</span>
+        <span class="badge">Apache-2.0</span>
+      </div>
       <h1>INQORIS</h1>
-      <p>Collaborative problem-solving infrastructure. A research prototype for discovering, experimenting with, and validating engineering solutions.</p>
-      <p>Current pre-release: version <code>0.1.0rc9</code> on GitHub (Python wheel, source distribution, and checksums). Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
+      <p class="lead">A local research workspace for inspecting code, organizing project investigations, and recording verifiable results.</p>
+      <p>Version <code>0.1.0rc9</code> is published on GitHub as a Python package pre-release. Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="download.html">View pre-release downloads</a>
+        <a class="btn btn-secondary" href="docs.html">Read the docs</a>
+      </div>
       <div class="notice">
-        <p><strong>Pre-release notice:</strong> Subscriptions are test mode only. There are no live payments, no customers, no testimonials, no usage numbers, and no live pricing. This website is local only and is not published.</p>
+        <p><strong>Pre-release notice:</strong> Billing is not enabled in this release. No payment is taken. This site is local only and is not published.</p>
       </div>
     </section>
 
+    <div class="two-col">
+      <section class="card">
+        <h2>What it is</h2>
+        <p>INQORIS runs on your own machine. It helps you run structured diagnostics, review Python folders statically, and keep investigation results together in one workspace.</p>
+        <p>It also supports controlled experiments that compare selection strategies under different budgets and costs.</p>
+      </section>
+      <section class="card">
+        <h2>What works today</h2>
+        <ul class="clean-list">
+          <li>Local collaboration workspace with projects, tabs, and execution history.</li>
+          <li>Command-line tool named <code>inqoris</code>.</li>
+          <li>Static source inspection and project diagnostics with no target code execution.</li>
+          <li>Deterministic experiment runner with enforced budgets and bootstrap intervals.</li>
+          <li>Local SQLite storage for users, projects, runs, and settings.</li>
+        </ul>
+      </section>
+    </div>
+
     <section class="card">
-      <h2>What it is</h2>
-      <p>INQORIS studies one narrow question on controlled tasks: when does information-guided experiment selection outperform logical falsification and simpler selection strategies, under heterogeneous experiment costs, outcome noise, and different budgets.</p>
-      <p>The first application domain is software engineering and AI workflow reliability. It runs locally on your machine.</p>
+      <h2>Pricing and billing status</h2>
+      <p>Billing is not enabled in this release. No payment is taken. The Free edition limits in the app are 5 API keys, 5 seats, and 50 operations per month.</p>
+      <p>No paid plans are active. No customers, testimonials, or usage figures are published.</p>
     </section>
 
     <section class="card">
-      <h2>What currently works</h2>
-      <ul>
-        <li>A deterministic task generator with 48 tasks.</li>
-        <li>Six pre-registered selection policies plus one exploratory policy.</li>
-        <li>An episode runner with an enforced budget.</li>
-        <li>Metrics with bootstrap confidence intervals.</li>
-        <li>A command-line interface named <code>inqoris</code>.</li>
-        <li>A local collaboration workspace with project tabs and isolated per-tab execution views.</li>
-        <li>Static AST and source inspection only. No target code is executed.</li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2>Screenshots</h2>
-      <p>All screenshots below come directly from the INQORIS desktop app evidence captures in rounds 162 and 166. Each caption describes the screen shown.</p>
+      <h2>Desktop app screenshots</h2>
+      <p>These images come directly from committed desktop app captures in this repository. Each caption describes the screen shown.</p>
       <div class="grid">
         <figure>
-          <img src="assets/screenshot-sign-in.png" alt="INQORIS sign-in screen showing Sign in, Create account, and Reset password forms">
-          <figcaption>Sign-in screen with Sign in, Create account, and Reset password forms (round 162 capture).</figcaption>
+          <img src="assets/screenshot-sign-in.png" alt="INQORIS sign-in screen with Sign in, Create account, and Reset password forms">
+          <figcaption>Sign-in screen with Sign in, Create account, and Reset password forms.</figcaption>
         </figure>
         <figure>
           <img src="assets/screenshot-dashboard.png" alt="INQORIS dashboard screen showing navigation tabs, Next step, Plan, and Usage panels">
-          <figcaption>Dashboard (Discover) screen showing navigation tabs, Next step, Plan, and Usage panels. Subscriptions shown in the app are test mode only (round 162 capture).</figcaption>
+          <figcaption>Dashboard screen showing navigation tabs, Next step, Plan, and Usage panels. Billing is not enabled in this release.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-workspace-tabs-executions.png" alt="INQORIS workspace screen with project tabs Round166 Tab A and Round166 Tab B and the Executions view showing one succeeded row">
-          <figcaption>Workspace with project tabs (Round166 Tab A active, Round166 Tab B) and the Executions view showing one succeeded <code>workflow.execution</code> row (round 166 capture).</figcaption>
+          <img src="assets/screenshot-workspace-tabs-executions.png" alt="INQORIS workspace screen showing open project tabs and the executions table with one succeeded run">
+          <figcaption>Workspace screen with two open project tabs and the executions table showing a succeeded run.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-execution-detail.png" alt="INQORIS execution detail panel for workflow.execution 44ff1e1e-c1ca-436d-a51f-b5792851fd14">
-          <figcaption>Execution detail panel for a succeeded <code>workflow.execution</code> run, showing status, attempts, failure code, error, steps, parent, and children (round 166 capture).</figcaption>
+          <img src="assets/screenshot-execution-detail.png" alt="INQORIS execution detail panel showing run status, attempt count, failure code, steps, parent, and children">
+          <figcaption>Execution detail panel for a succeeded run showing status, attempts, steps, and related runs.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-settings.png" alt="INQORIS settings screen showing Members and seats, Data storage location, Worker concurrency set to 4 with Saved: 4, and Appearance options">
-          <figcaption>Settings screen showing Members and seats, Data storage location, Worker concurrency saved at 4, and Appearance options (capture refreshed in round 167).</figcaption>
+          <img src="assets/screenshot-settings.png" alt="INQORIS settings screen showing members and seats, data storage location, worker concurrency, and appearance options">
+          <figcaption>Settings screen showing members and seats, data storage location, worker concurrency, and appearance options.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="card">
       <h2>Download status</h2>
-      <p>Version <code>0.1.0rc9</code> is published as a pre-release on GitHub with the Python wheel, source distribution, and <code>SHA256SUMS.txt</code>.</p>
-      <p>The Windows installer is built locally, unsigned, and not published yet: there is no code-signing certificate and the owner decision is pending. The portable zip is also local only and not published yet.</p>
-      <p><a href="download.html">Go to download page</a></p>
+      <p>The Python wheel, source distribution, and checksum file for <code>0.1.0rc9</code> are published on GitHub.</p>
+      <p>The Windows portable build is a local portable preview. It is unsigned and is not published to a store or GitHub release. The Windows installer is also local only, unsigned, and not published.</p>
+      <p><a href="download.html">Go to download page</a> or <a href="docs.html#limitations">review documented limitations</a>.</p>
     </section>
   </main>
-  <footer class="container">
-    <p>INQORIS is a research prototype, not a production service. Subscriptions are test mode only with no live payments.</p>
-    <p>This website is local only. No analytics, tracking, external fonts, or external scripts are loaded.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>INQORIS</strong> pre-release <code>0.1.0rc9</code>. Licensed under Apache-2.0.</p>
+        <p>This website is local only. It loads no analytics, no external fonts, and no third-party scripts.</p>
+      </div>
+      <div class="footer-links">
+        <a href="docs.html#limitations">Limitations</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="feedback.html">Feedback</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

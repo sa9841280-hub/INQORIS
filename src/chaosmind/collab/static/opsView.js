@@ -394,7 +394,10 @@
     var id = "op-field-" + field.key;
     var input;
     if (field.kind === "json") {
-      input = el("textarea", { id: id, rows: "3", placeholder: "{\"summary\": {}, \"findings\": []}", "data-kind": field.kind });
+      var jsonPlaceholder = field.key === "review"
+        ? "Paste the review result from a finished run"
+        : (field.key === "diagnostics" ? "Paste the diagnostics result from a finished run" : "Paste the result from a finished run");
+      input = el("textarea", { id: id, rows: "3", class: "mono", placeholder: jsonPlaceholder, "data-kind": field.kind });
     } else if (field.kind === "integer" || field.kind === "number") {
       input = el("input", { id: id, type: "number", step: field.kind === "number" ? "any" : "1", "data-kind": field.kind });
     } else {
