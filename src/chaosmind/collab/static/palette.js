@@ -326,6 +326,28 @@
       if (profileBtn) profileBtn.setAttribute("aria-expanded", "false");
       showShortcuts();
     });
+    var notifBtn = $("profile-notifications-btn");
+    if (notifBtn) notifBtn.addEventListener("click", function () {
+      if (profileMenu) profileMenu.classList.add("hidden");
+      if (profileBtn) profileBtn.setAttribute("aria-expanded", "false");
+      if (window.InqorisApp && window.InqorisApp.openNavIntent) window.InqorisApp.openNavIntent("notifications");
+    });
+    var sidebarSearchBtn = $("sidebar-search-btn");
+    if (sidebarSearchBtn) sidebarSearchBtn.addEventListener("click", function () {
+      openPalette();
+    });
+    document.querySelectorAll("[data-theme-choice]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var choice = btn.getAttribute("data-theme-choice") || "system";
+        if (window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(choice, true);
+        if (window.InqorisApp && window.InqorisApp.saveThemePreference) {
+          window.InqorisApp.saveThemePreference(choice);
+        }
+        if (window.InqorisShell && window.InqorisShell.toast) {
+          window.InqorisShell.toast("Theme set to " + choice + ".", "success");
+        }
+      });
+    });
   }
 
   function closeActiveDocTab() {

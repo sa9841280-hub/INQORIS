@@ -1,10 +1,11 @@
-/* INQORIS product shell: sidebar collapse, right details panel, toast, modal.
+/* INQORIS product shell: sidebar collapse, mobile drawer, right details panel, toast, modal.
  * No innerHTML is used; all content is inserted with DOM nodes and textContent. */
 (function () {
   "use strict";
 
   var SIDEBAR_KEY = "inqoris-sidebar-collapsed";
   var DETAILS_WIDTH_KEY = "inqoris-details-width";
+  var MOBILE_BREAKPOINT = 900;
 
   function $(id) { return document.getElementById(id); }
 
@@ -21,9 +22,30 @@
     return !!shell && !shell.hidden;
   }
 
+  function isMobile() {
+    return window.innerWidth <= MOBILE_BREAKPOINT;
+  }
+
   function isSidebarCollapsed() {
     var shell = $("app-shell");
     return !!shell && shell.classList.contains("sidebar-collapsed");
+  }
+
+  function setDrawerOpen(open) {
+    var shell = $("app-shell");
+    var backdrop = $("sidebar-backdrop");
+    if (!shell) return;
+    shell.classList.toggle("sidebar-drawer-open", !!open);
+    if (backdrop) backdrop.classList.toggle("hidden", !open);
+    var topToggle = $("topbar-sidebar-toggle");
+    if (topToggle) {
+      topToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      topToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    }
+  }
+
+  function closeMobileSidebar() {
+    setDrawerOpen(false);
   }
 
   function applySidebar(collapsed) {
@@ -35,13 +57,21 @@
       if (!btn) return;
       btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
       if (btn.tagName === "BUTTON") {
-        btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        var label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label + " (Ctrl+B)");
       }
     });
     writeStore(SIDEBAR_KEY, collapsed ? "1" : "0");
   }
 
   function toggleSidebar() {
+    var shell = $("app-shell");
+    if (!shell) return;
+    if (isMobile()) {
+      setDrawerOpen(!shell.classList.contains("sidebar-drawer-open"));
+      return;
+    }
     applySidebar(!isSidebarCollapsed());
   }
 
@@ -135,8 +165,6 @@
   }
 
   /* ---------------- Modal ---------------- */
-  /* modal({title, message, input:{label, type, placeholder}, confirmLabel, danger})
-   * Resolves the input string (or true when no input) on confirm, null on cancel. */
   function modal(options) {
     options = options || {};
     return new Promise(function (resolve) {
@@ -238,6 +266,8 @@
       var btn = $(id);
       if (btn) btn.addEventListener("click", toggleSidebar);
     });
+    var backdrop = $("sidebar-backdrop");
+    if (backdrop) backdrop.addEventListener("click", closeMobileSidebar);
     var closeBtn = $("details-close");
     if (closeBtn) closeBtn.addEventListener("click", function () {
       if (window.InqorisApp && window.InqorisApp.closeDetails) window.InqorisApp.closeDetails();
@@ -245,12 +275,20 @@
     });
     wireDetailsResize();
     applySidebar(readStore(SIDEBAR_KEY) === "1");
+    window.addEventListener("resize", function () {
+      if (!isMobile()) closeMobileSidebar();
+    });
     document.addEventListener("keydown", function (evt) {
       if (!appVisible()) return;
       if ((evt.ctrlKey || evt.metaKey) && !evt.shiftKey && !evt.altKey &&
           (evt.key === "b" || evt.key === "B")) {
         evt.preventDefault();
         toggleSidebar();
+      } else if (evt.key === "Escape") {
+        var shell = $("app-shell");
+        if (shell && shell.classList.contains("sidebar-drawer-open")) {
+          closeMobileSidebar();
+        }
       }
     });
   }
@@ -263,6 +301,7 @@
 
   window.InqorisShell = {
     toggleSidebar: toggleSidebar,
+    closeMobileSidebar: closeMobileSidebar,
     isSidebarCollapsed: isSidebarCollapsed,
     openDetails: openDetails,
     closeDetails: closeDetails,

@@ -404,10 +404,12 @@
     $("logout-btn").classList.remove("hidden");
     var display = state.user.display_name || state.user.username || "Signed in";
     $("whoami").textContent = display;
-    if ($("profile-avatar")) $("profile-avatar").textContent = (display.trim().charAt(0) || "?").toUpperCase();
+    if ($("profile-avatar")) $("profile-avatar").textContent = userInitials(display);
     populateWorkspaceSwitcher();
     loadProjectSelects();
     loadHome();
+    updateWorkspaceStatus();
+    startWorkspaceStatusPolling();
     loadUnread();
     loadPlan();
     loadUsage();
@@ -1128,6 +1130,9 @@
 
   document.querySelectorAll(".sidebar .nav-item[data-view]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      if (window.InqorisShell && window.InqorisShell.closeMobileSidebar) {
+        window.InqorisShell.closeMobileSidebar();
+      }
       openNavIntent(btn.getAttribute("data-view"), {
         intent: btn.getAttribute("data-intent") || "",
         presetOperation: btn.getAttribute("data-preset-operation") || ""
@@ -1215,13 +1220,8 @@
       document.querySelectorAll(".overflow-menu:not(.hidden)").forEach(function (menu) { menu.classList.add("hidden"); });
       document.querySelectorAll('.project-actions [aria-haspopup="menu"]').forEach(function (btn) { btn.setAttribute("aria-expanded", "false"); });
     }
-    if (!target.closest(".picker-wrap") && !target.closest("#home-op-picker") && !target.closest("#home-launcher-operation-btn")) {
-      var picker = $("home-op-picker");
-      var toggle = $("home-launcher-operation-btn");
-      if (picker && !picker.classList.contains("hidden")) {
-        picker.classList.add("hidden");
-        if (toggle) toggle.setAttribute("aria-expanded", "false");
-      }
+    if (!target.closest("#home-launcher") && !target.closest("#home-op-picker") && !target.closest("#home-launcher-input")) {
+      closeHomePicker();
     }
   });
 
@@ -1461,24 +1461,259 @@
     return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : "Operation";
   }
 
-  /* ---------------- Home: new user launcher and returning dashboard ---------------- */
-  var HOME_FILE_OPERATIONS = [
-    "project.diagnostics", "project.structure.summary", "code.review.static", "code.review.report",
-    "workflow.code.review", "workflow.execution", "workflow.project.diagnostics"
-  ];
-  var homeState = { operation: "", operations: [] };
+  /* ---------------- User initials, health status, pinned projects ---------------- */
+  var PINNED_KEY = "inqoris-pinned-projects";
+  var healthPollTimer = null;
+  var recentTickTimer = null;
 
-  function homeError(text) {
+  function userInitials(name) {
+    var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function svgIcon(paths, size) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.65");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    if (size) {
+      svg.setAttribute("width", String(size));
+      svg.setAttribute("height", String(size));
+    }
+    paths.forEach(function (spec) {
+      var node = document.createElementNS(ns, spec[0]);
+      var attrs = spec[1];
+      Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  var ICON_DEFS = {
+    folder: [["path", {d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],
+    stethoscope: [["path", {d: "M4.5 3v6a4.5 4.5 0 0 0 9 0V3"}], ["path", {d: "M9 13.5v2a4.5 4.5 0 0 0 9 0V12"}], ["circle", {cx: "18", cy: "10", r: "2"}]],
+    code: [["path", {d: "m8 7-5 5 5 5"}], ["path", {d: "m16 7 5 5-5 5"}], ["path", {d: "m14 5-4 14"}]],
+    doc: [["path", {d: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"}], ["path", {d: "M14 3v6h6"}], ["path", {d: "M8 13h8M8 17h6"}]],
+    workflow: [["circle", {cx: "6", cy: "6", r: "2.5"}], ["circle", {cx: "18", cy: "6", r: "2.5"}], ["circle", {cx: "12", cy: "18", r: "2.5"}], ["path", {d: "M8.5 6h7M7.2 8.2l3.6 7.5M16.8 8.2l-3.6 7.5"}]],
+    layers: [["path", {d: "m12 3 9 5-9 5-9-5 9-5Z"}], ["path", {d: "m3 12 9 5 9-5"}], ["path", {d: "m3 16 9 5 9-5"}]],
+    checkCircle: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "m8.5 12.2 2.4 2.4 4.8-5"}]],
+    alertCircle: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "M12 8v4.5M12 16h.01"}]],
+    slashCircle: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "m8.5 15.5 7-7"}]],
+    clock: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "M12 7v5l3.5 2"}]],
+    chevronRight: [["path", {d: "m9 6 6 6-6 6"}]],
+    x: [["path", {d: "m18 6-12 12M6 6l12 12"}]]
+  };
+
+  function operationIconKey(opName) {
+    var name = String(opName || "").toLowerCase();
+    if (name.indexOf("diagnostic") >= 0) return "stethoscope";
+    if (name.indexOf("code.review") >= 0 || name.indexOf("review") >= 0) return "code";
+    if (name.indexOf("report") >= 0 || name.indexOf("log") >= 0) return "doc";
+    if (name.indexOf("workflow") >= 0) return "workflow";
+    return "layers";
+  }
+
+  function setWorkspaceStatus(kind, label, title) {
+    var wrap = $("workspace-status");
+    var text = $("workspace-status-label");
+    if (!wrap || !text) return;
+    wrap.classList.remove("status-checking", "status-connected", "status-disconnected");
+    wrap.classList.add("status-" + kind);
+    text.textContent = label;
+    wrap.setAttribute("title", title || label);
+  }
+
+  function updateWorkspaceStatus() {
+    setWorkspaceStatus("checking", "Checking...", "Checking local backend health");
+    fetch("/api/health", {headers: {"Accept": "application/json"}, cache: "no-store"}).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (data && data.status === "ok") {
+        setWorkspaceStatus("connected", "Local workspace", "Connected to local INQORIS backend");
+      } else {
+        setWorkspaceStatus("disconnected", "Disconnected", "Backend returned an unexpected health response");
+      }
+    }).catch(function () {
+      setWorkspaceStatus("disconnected", "Disconnected", "Local backend is unavailable");
+    });
+  }
+
+  function startWorkspaceStatusPolling() {
+    if (healthPollTimer) return;
+    healthPollTimer = window.setInterval(function () {
+      var shell = $("app-shell");
+      if (shell && !shell.hidden) updateWorkspaceStatus();
+    }, 30000);
+    window.addEventListener("online", updateWorkspaceStatus);
+    window.addEventListener("offline", function () {
+      setWorkspaceStatus("disconnected", "Disconnected", "Browser reports offline");
+    });
+  }
+
+  function saveThemePreference(choice) {
+    if (!state.token) return Promise.resolve();
+    return api("/api/settings/appearance", {method: "POST", body: {theme: choice}}).catch(function () {});
+  }
+
+  function readPinnedIds() {
+    try {
+      var raw = window.localStorage.getItem(PINNED_KEY);
+      if (raw === null) return null;
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writePinnedIds(ids) {
+    try { window.localStorage.setItem(PINNED_KEY, JSON.stringify(ids)); } catch (e) {}
+  }
+
+  function isProjectPinned(projectId) {
+    var ids = readPinnedIds();
+    if (ids === null) return false;
+    return ids.indexOf(projectId) >= 0;
+  }
+
+  function togglePinProject(projectId) {
+    if (!projectId) return;
+    var ids = readPinnedIds();
+    if (ids === null) ids = [];
+    var idx = ids.indexOf(projectId);
+    if (idx >= 0) ids.splice(idx, 1);
+    else ids.push(projectId);
+    writePinnedIds(ids);
+    renderPinnedProjects(state.projects || []);
+  }
+
+  function closeSidebarContextMenu() {
+    var old = document.getElementById("sidebar-context-menu");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function openPinnedContextMenu(evt, project, pinnedExplicit) {
+    evt.preventDefault();
+    evt.stopPropagation();
+    closeSidebarContextMenu();
+    var menu = el("div", {id: "sidebar-context-menu", class: "sidebar-context-menu", role: "menu"});
+    var openBtn = el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: "Open project"});
+    openBtn.addEventListener("click", function () {
+      closeSidebarContextMenu();
+      if (window.InqorisShell && window.InqorisShell.closeMobileSidebar) window.InqorisShell.closeMobileSidebar();
+      openProject(project.slug);
+    });
+    var pinBtn = el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: pinnedExplicit ? "Unpin project" : "Pin project"});
+    pinBtn.addEventListener("click", function () {
+      closeSidebarContextMenu();
+      togglePinProject(project.id);
+    });
+    menu.appendChild(openBtn);
+    menu.appendChild(pinBtn);
+    var x = evt.clientX || 120;
+    var y = evt.clientY || 240;
+    menu.style.left = Math.min(x, window.innerWidth - 190) + "px";
+    menu.style.top = Math.min(y, window.innerHeight - 90) + "px";
+    document.body.appendChild(menu);
+    openBtn.focus();
+  }
+
+  document.addEventListener("click", closeSidebarContextMenu);
+  document.addEventListener("keydown", function (evt) {
+    if (evt.key === "Escape") closeSidebarContextMenu();
+  });
+
+  function renderPinnedProjects(projects) {
+    var section = $("sidebar-pinned-section");
+    var list = $("sidebar-pinned-list");
+    if (!section || !list) return;
+    clear(list);
+    var all = Array.isArray(projects) ? projects : [];
+    var stored = readPinnedIds();
+    var byId = {};
+    all.forEach(function (p) { byId[p.id] = p; });
+    var chosen = [];
+    if (stored === null) {
+      // No custom pin choice yet: show up to 2 most-recent real accessible projects.
+      chosen = all.slice().sort(function (a, b) {
+        return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""));
+      }).slice(0, 2);
+    } else {
+      stored.forEach(function (id) { if (byId[id]) chosen.push(byId[id]); });
+    }
+    if (!chosen.length) {
+      list.appendChild(el("div", {class: "pinned-empty", text: all.length ? "Right-click a project to pin" : "No pinned projects"}));
+      return;
+    }
+    chosen.forEach(function (project) {
+      var isExplicit = stored !== null && stored.indexOf(project.id) >= 0;
+      var item = el("div", {class: "pinned-item", role: "listitem"});
+      var openBtn = el("button", {
+        type: "button",
+        class: "pinned-project-btn" + (state.project && state.project.id === project.id ? " active" : ""),
+        title: project.name
+      }, [
+        svgIcon(ICON_DEFS.folder, 18),
+        el("span", {class: "pinned-project-name", text: project.name})
+      ]);
+      openBtn.addEventListener("click", function () {
+        if (window.InqorisShell && window.InqorisShell.closeMobileSidebar) window.InqorisShell.closeMobileSidebar();
+        openProject(project.slug);
+      });
+      openBtn.addEventListener("contextmenu", function (evt) { openPinnedContextMenu(evt, project, isExplicit); });
+      openBtn.addEventListener("keydown", function (evt) {
+        if (evt.key === "ContextMenu" || (evt.shiftKey && evt.key === "F10")) {
+          var rect = openBtn.getBoundingClientRect();
+          openPinnedContextMenu({preventDefault: function () { evt.preventDefault(); }, stopPropagation: function () {}, clientX: rect.left + 20, clientY: rect.bottom}, project, isExplicit);
+        }
+      });
+      item.appendChild(openBtn);
+      if (isExplicit) {
+        var unpin = el("button", {
+          type: "button",
+          class: "pinned-unpin-btn",
+          "aria-label": "Unpin " + project.name,
+          title: "Unpin " + project.name
+        }, [svgIcon(ICON_DEFS.x, 12)]);
+        unpin.addEventListener("click", function (evt) {
+          evt.stopPropagation();
+          togglePinProject(project.id);
+        });
+        item.appendChild(unpin);
+      }
+      list.appendChild(item);
+    });
+  }
+
+  /* ---------------- Home: Design-02 launcher and Recent work ---------------- */
+  var homeState = { operation: "", catalogue: [], activeIndex: -1, files: [] };
+
+  function homeMessage(text, isError) {
     var box = $("home-launcher-message");
     if (!box) return;
-    box.className = text ? "error" : "meta";
-    box.textContent = text || "";
+    if (!text) {
+      box.classList.add("hidden");
+      box.classList.remove("error");
+      box.textContent = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    box.classList.toggle("error", !!isError);
+    box.textContent = text;
   }
 
   function fillLauncherProjects() {
     var select = $("home-launcher-project");
     if (!select) return;
-    var current = select.value;
+    var current = select.value || (state.project && state.project.id) || "";
     clear(select);
     if (!state.projects.length) {
       select.appendChild(el("option", {value: "", text: "No projects yet"}));
@@ -1491,189 +1726,132 @@
     if (!select.value && state.projects.length) select.value = state.projects[0].id;
   }
 
-  function renderOperationList(filter) {
+  function filteredHomeOperations(query) {
+    var q = String(query || "").trim().toLowerCase();
+    var list = homeState.catalogue || [];
+    if (!q) return list;
+    return list.filter(function (entry) {
+      var hay = (entry.label + " " + (entry.description || "") + " " + (entry.group || "") + " " + entry.name).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function closeHomePicker() {
+    var picker = $("home-op-picker");
+    var input = $("home-launcher-input");
+    if (picker) picker.classList.add("hidden");
+    if (input) input.setAttribute("aria-expanded", "false");
+    homeState.activeIndex = -1;
+  }
+
+  function renderOperationList(filter, openDropdown) {
     var list = $("home-op-list");
+    var picker = $("home-op-picker");
+    var input = $("home-launcher-input");
+    var empty = $("home-op-empty");
     if (!list) return;
     clear(list);
-    var query = (filter || "").trim().toLowerCase();
-    var names = (state.operations || []).filter(function (name) {
-      return !query || name.toLowerCase().indexOf(query) >= 0 || operationLabel(name).toLowerCase().indexOf(query) >= 0;
-    });
-    names.forEach(function (name) {
-      var btn = el("button", {class: "picker-item", type: "button", role: "option", "aria-selected": homeState.operation === name ? "true" : "false"}, [
-        el("span", {class: "picker-item-label", text: operationLabel(name)}),
-        el("span", {class: "picker-item-meta mono", text: name})
+    var items = filteredHomeOperations(filter);
+    items.forEach(function (entry, idx) {
+      var selected = homeState.operation === entry.name;
+      var active = idx === homeState.activeIndex;
+      var btn = el("button", {
+        type: "button",
+        class: "home-op-option" + (active ? " active" : ""),
+        role: "option",
+        "data-op-name": entry.name,
+        "aria-selected": selected ? "true" : "false"
+      }, [
+        el("div", {class: "home-op-option-main"}, [
+          el("span", {class: "home-op-option-label", text: entry.label || operationLabel(entry.name)}),
+          el("span", {class: "home-op-option-desc", text: entry.description || "Registered operation."})
+        ]),
+        el("span", {class: "home-op-option-group", text: entry.group || "Operations"})
       ]);
-      btn.addEventListener("click", function () { selectHomeOperation(name); });
+      btn.addEventListener("mousedown", function (evt) {
+        evt.preventDefault();
+        selectHomeOperation(entry.name);
+      });
       list.appendChild(btn);
     });
-    var empty = $("home-op-empty");
-    if (empty) empty.classList.toggle("hidden", names.length > 0);
+    if (empty) empty.classList.toggle("hidden", items.length > 0);
+    if (openDropdown && picker) {
+      picker.classList.remove("hidden");
+      if (input) input.setAttribute("aria-expanded", "true");
+    }
   }
 
-  function selectHomeOperation(name) {
+  function selectHomeOperation(name, noteText) {
     homeState.operation = name;
-    var btn = $("home-launcher-operation-btn");
-    if (btn) btn.textContent = operationLabel(name);
-    var picker = $("home-op-picker");
-    if (picker) picker.classList.add("hidden");
-    if (btn) btn.setAttribute("aria-expanded", "false");
-    var files = $("home-launcher-files");
-    var hint = $("home-launcher-files-hint");
-    var takesFiles = HOME_FILE_OPERATIONS.indexOf(name) >= 0;
-    if (files) files.classList.toggle("hidden", !takesFiles);
-    if (hint) hint.textContent = takesFiles ? "Selected file names are sent in the request files list. Put the files in the analysed folder first." : "";
-    homeError("");
+    var input = $("home-launcher-input");
+    if (input) input.value = operationLabel(name);
+    closeHomePicker();
+    homeMessage(noteText || "", false);
   }
 
-  function loadHome() {
-    var empty = $("home-empty");
-    var returning = $("home-returning");
-    if (!empty || !returning) return;
-    Promise.all([
-      api("/api/projects?scope=accessible"),
-      api("/api/operations")
-    ]).then(function (out) {
-      state.projects = (out[0] && out[0].projects) || [];
-      state.operations = (out[1] && out[1].operations) || [];
-      homeState.operations = state.operations;
-      fillLauncherProjects();
-      renderOperationList("");
-      if (!state.projects.length) {
-        empty.classList.remove("hidden");
-        returning.classList.add("hidden");
-        return;
-      }
-      empty.classList.add("hidden");
-      returning.classList.remove("hidden");
-      renderReturningHome(state.projects);
-    }).catch(function (err) {
-      message(err && err.message ? err.message : "Could not load home.", true);
-    });
-  }
-
-  function homeListRow(primary, secondary, actionLabel, onAction) {
-    var row = el("li", {class: "home-row"});
-    var main = el("div", {class: "home-row-main"});
-    main.appendChild(el("div", {class: "home-row-title", text: primary}));
-    if (secondary) main.appendChild(el("div", {class: "meta", text: secondary}));
-    row.appendChild(main);
-    if (actionLabel) row.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: actionLabel, onclick: onAction}));
-    return row;
-  }
-
-  function fillHomeList(id, rows, emptyText) {
-    var box = $(id);
-    if (!box) return;
-    clear(box);
-    if (!rows.length) {
-      box.appendChild(el("p", {class: "meta", text: emptyText}));
+  function updateAttachedFilesPill() {
+    var pill = $("home-launcher-files-pill");
+    var count = $("home-launcher-files-count");
+    if (!pill || !count) return;
+    if (!homeState.files.length) {
+      pill.classList.add("hidden");
+      count.textContent = "";
       return;
     }
-    var list = el("ul", {class: "home-list"});
-    rows.forEach(function (row) { list.appendChild(row); });
-    box.appendChild(list);
+    pill.classList.remove("hidden");
+    count.textContent = homeState.files.length === 1 ? homeState.files[0] : (homeState.files.length + " files");
   }
 
-  function renderReturningHome(projects) {
-    var nameEl = $("home-user-name");
-    if (nameEl) nameEl.textContent = (state.user && (state.user.display_name || state.user.username)) || "there";
-    var recent = projects.slice().sort(function (a, b) {
-      return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""));
-    });
-    var top = recent.slice(0, 5);
-    fillHomeList("home-recent-projects", recent.slice(0, 5).map(function (p) {
-      return homeListRow(p.name, visibilityLabel(p.visibility) + " · " + statusLabel(p.status) + " · updated " + plainTime(p.updated_at || p.created_at), "Open", function () { openProject(p.slug); });
-    }), "No projects yet.");
-
-    var last = recent[0];
-    fillHomeList("home-continue", last ? [
-      homeListRow(last.name, (last.description || "No description yet.") + " · updated " + plainTime(last.updated_at || last.created_at), "Open project", function () { openProject(last.slug); })
-    ] : [], "No recent work yet.");
-
-    var execPromise = top.length
-      ? Promise.all(top.map(function (p) {
-          return api("/api/projects/" + encodeURIComponent(p.id) + "/executions?limit=10")
-            .then(function (data) { return ((data && data.results) || []).map(function (r) { return {row: r, project: p}; }); })
-            .catch(function () { return []; });
-        }))
-      : Promise.resolve([]);
-    var invPromise = top.length
-      ? Promise.all(top.map(function (p) {
-          return api("/api/investigations?project=" + encodeURIComponent(p.id))
-            .then(function (data) { return ((data && data.investigations) || []).map(function (inv) { return {inv: inv, project: p}; }); })
-            .catch(function () { return []; });
-        }))
-      : Promise.resolve([]);
-
-    Promise.all([execPromise, invPromise]).then(function (out) {
-      var execs = [].concat.apply([], out[0]).sort(function (a, b) {
-        return String(b.row.created_at || "").localeCompare(String(a.row.created_at || ""));
-      });
-      var invs = [].concat.apply([], out[1]);
-      var active = execs.filter(function (e) { return e.row.status === "queued" || e.row.status === "running"; });
-      var failed = execs.filter(function (e) { return e.row.status === "failed"; });
-      fillHomeList("home-active", active.slice(0, 5).map(function (e) {
-        return homeListRow(operationLabel(e.row.operation), e.project.name + " · " + statusLabel(e.row.status) + " · started " + plainTime(e.row.created_at), "View", function () { openProject(e.project.slug); });
-      }), "No active operations right now.");
-      fillHomeList("home-attention", failed.slice(0, 5).map(function (e) {
-        return homeListRow(operationLabel(e.row.operation) + " failed", e.project.name + " · " + plainTime(e.row.created_at) + " · " + failureLabel(e.row.failure_code), "Open", function () { openProject(e.project.slug); });
-      }), "Nothing needs attention.");
-      fillHomeList("home-recent-results", invs.slice(0, 5).map(function (item) {
-        var inv = item.inv;
-        return homeListRow(plainInvestigationTitle(inv), item.project.name + " · " + capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at), "Open", function () {
-          openProject(item.project.slug);
-          window.setTimeout(function () { showProjectTab("investigations", true); }, 700);
-        });
-      }), "No reports or results yet.");
-    });
+  function openConfiguredOperation(opName, projectId, focusField) {
+    if (!opName) {
+      homeMessage("Choose a supported operation from the list first.", true);
+      var input = $("home-launcher-input");
+      if (input) input.focus();
+      renderOperationList(input ? input.value : "", true);
+      return;
+    }
+    if (!projectId) {
+      homeMessage("Create a project first, then configure this operation.", true);
+      return;
+    }
+    var msg = "";
+    if (homeState.files.length) {
+      msg = "Attached file names noted (" + homeState.files.join(", ") + "). Ensure files reside inside the analysed folder.";
+    }
+    if (window.InqorisOps && window.InqorisOps.openWorkspace) {
+      homeMessage(msg, false);
+      window.InqorisOps.openWorkspace(opName, projectId, "");
+      if (focusField) {
+        window.setTimeout(function () {
+          var target = document.querySelector('#operation-fields [name="' + focusField + '"]') ||
+            document.getElementById("op-field-" + focusField);
+          if (target && target.focus) target.focus();
+        }, 260);
+      }
+      if (homeState.files.length && window.InqorisShell && window.InqorisShell.toast) {
+        window.InqorisShell.toast("Review the operation settings before running.", "neutral");
+      }
+      return;
+    }
+    openNavIntent("operations", {presetOperation: opName, projectId: projectId});
   }
 
   function runFromHome() {
     var projectId = $("home-launcher-project") ? $("home-launcher-project").value : "";
-    var operation = homeState.operation;
-    homeError("");
-    if (!projectId) { homeError("Create or open a project first."); return; }
-    if (!operation) { homeError("Choose an operation to run."); return; }
-    var request = {};
-    var fileInput = $("home-launcher-file");
-    if (HOME_FILE_OPERATIONS.indexOf(operation) >= 0 && fileInput && fileInput.files && fileInput.files.length) {
-      request.files = Array.prototype.map.call(fileInput.files, function (f) { return f.name; });
+    var input = $("home-launcher-input");
+    var query = input ? input.value.trim() : "";
+    var opName = homeState.operation;
+    if (!opName && query) {
+      var matches = filteredHomeOperations(query);
+      if (matches.length === 1) opName = matches[0].name;
+      else {
+        var exact = matches.filter(function (m) {
+          return m.name.toLowerCase() === query.toLowerCase() || String(m.label || "").toLowerCase() === query.toLowerCase();
+        });
+        if (exact.length === 1) opName = exact[0].name;
+      }
     }
-    var button = $("home-launcher-run");
-    if (button) button.disabled = true;
-    var project = state.projects.filter(function (p) { return p.id === projectId; })[0];
-    api("/api/projects/" + encodeURIComponent(projectId) + "/executions", {
-      method: "POST",
-      body: {
-        domain: "software_debugging",
-        request: request,
-        operation: operation,
-        idempotency_key: "home-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
-      }
-    }).then(function (created) {
-      if (project) {
-        ensureSelectOption($("executions-project"), project.id, project.name);
-        ensureSelectOption($("execution-create-project"), project.id, project.name);
-      }
-      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {method: "POST", body: {}})
-        .then(function () { return created; });
-    }).then(function (created) {
-      if (button) button.disabled = false;
-      if (window.InqorisOps && window.InqorisOps.openWorkspace) {
-        window.InqorisOps.openWorkspace(operation, projectId, created.id);
-      } else {
-        openNavIntent("executions");
-        if ($("executions-project")) $("executions-project").value = projectId;
-        if ($("execution-create-project")) $("execution-create-project").value = projectId;
-        loadExecutions();
-        openExecutionDetail(created.id);
-      }
-      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Operation started.", "success");
-    }).catch(function (err) {
-      if (button) button.disabled = false;
-      homeError(err && err.message ? err.message : "Could not start the operation.");
-    });
+    openConfiguredOperation(opName, projectId, "");
   }
 
   function openSampleProject() {
@@ -1694,35 +1872,263 @@
       openProject(project.slug);
     }).catch(function (err) {
       if (button) button.disabled = false;
-      homeError(err && err.message ? err.message : "Could not open the sample project.");
+      homeMessage(err && err.message ? err.message : "Could not open the sample project.", true);
     });
   }
 
-  var homeOpToggle = $("home-launcher-operation-btn");
-  if (homeOpToggle) homeOpToggle.addEventListener("click", function () {
-    var picker = $("home-op-picker");
-    if (!picker) return;
-    var open = picker.classList.contains("hidden");
-    picker.classList.toggle("hidden", !open);
-    homeOpToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) {
-      renderOperationList("");
-      var search = $("home-op-search");
-      if (search) { search.value = ""; search.focus(); }
+  function parseTimestamp(value) {
+    if (!value) return null;
+    var text = String(value);
+    if (!/[zZ]|[+-]\d\d:?\d\d$/.test(text)) text = text.replace(" ", "T") + "Z";
+    var d = new Date(text);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function formatElapsedMmSs(startDate, nowDate) {
+    var secs = Math.max(0, Math.floor((nowDate.getTime() - startDate.getTime()) / 1000));
+    var mins = Math.floor(secs / 60);
+    var rem = secs % 60;
+    return (mins < 10 ? "0" : "") + mins + ":" + (rem < 10 ? "0" : "") + rem;
+  }
+
+  function formatRecentTime(value, status) {
+    var d = parseTimestamp(value);
+    if (!d) return "-";
+    var now = new Date();
+    var st = String(status || "").toLowerCase();
+    if (st === "running") return formatElapsedMmSs(d, now);
+    var diffSec = Math.max(0, Math.floor((now.getTime() - d.getTime()) / 1000));
+    if (diffSec < 60) return "Just now";
+    var diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return diffMin + " min ago";
+    var diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24 && d.toDateString() === now.toDateString()) return diffHr + " hr ago";
+    var y = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === y.toDateString()) return "Yesterday";
+    return d.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+  }
+
+  function recentStatusMeta(rawStatus) {
+    var st = String(rawStatus || "").toLowerCase();
+    if (st === "running") return {cls: "recent-status-running", label: "Running", kind: "ring"};
+    if (st === "queued" || st === "pending") return {cls: "recent-status-queued", label: "Queued", kind: "clock"};
+    if (st === "succeeded" || st === "completed" || st === "done") return {cls: "recent-status-completed", label: "Completed", kind: "checkCircle"};
+    if (st === "failed" || st === "error") return {cls: "recent-status-failed", label: "Failed", kind: "alertCircle"};
+    if (st === "cancelled" || st === "canceled") return {cls: "recent-status-cancelled", label: "Cancelled", kind: "slashCircle"};
+    if (st === "interrupted") return {cls: "recent-status-interrupted", label: "Interrupted", kind: "alertCircle"};
+    return {cls: "recent-status-unknown", label: "Unknown", kind: "alertCircle"};
+  }
+
+  function stopRecentTickTimer() {
+    if (recentTickTimer) {
+      window.clearInterval(recentTickTimer);
+      recentTickTimer = null;
     }
-  });
-  var homeOpSearch = $("home-op-search");
-  if (homeOpSearch) homeOpSearch.addEventListener("input", function () { renderOperationList(homeOpSearch.value); });
+  }
+
+  function renderRecentWork(projects) {
+    stopRecentTickTimer();
+    var list = $("home-recent-list");
+    var empty = $("home-recent-empty");
+    var emptyTitle = $("home-recent-empty-title");
+    var emptyCopy = $("home-recent-empty-copy");
+    if (!list || !empty) return;
+    clear(list);
+    if (!projects.length) {
+      list.classList.add("hidden");
+      empty.classList.remove("hidden");
+      if (emptyTitle) emptyTitle.textContent = "No projects yet";
+      if (emptyCopy) emptyCopy.textContent = "Create a project or open the sample project to start running operations.";
+      return;
+    }
+    var top = projects.slice().sort(function (a, b) {
+      return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""));
+    }).slice(0, 6);
+    Promise.all(top.map(function (p) {
+      return api("/api/projects/" + encodeURIComponent(p.id) + "/executions?limit=10")
+        .then(function (data) { return ((data && (data.results || data.executions)) || []).map(function (r) { return {row: r, project: p}; }); })
+        .catch(function () { return []; });
+    })).then(function (groups) {
+      var rows = [].concat.apply([], groups).sort(function (a, b) {
+        return String(b.row.started_at || b.row.created_at || "").localeCompare(String(a.row.started_at || a.row.created_at || ""));
+      }).slice(0, 6);
+      clear(list);
+      if (!rows.length) {
+        list.classList.add("hidden");
+        empty.classList.remove("hidden");
+        if (emptyTitle) emptyTitle.textContent = "No recent work yet";
+        if (emptyCopy) emptyCopy.textContent = "Choose an operation above or pick a quick action to run your first check.";
+        return;
+      }
+      list.classList.remove("hidden");
+      empty.classList.add("hidden");
+      var hasRunning = false;
+      rows.forEach(function (item) {
+        var r = item.row;
+        var st = recentStatusMeta(r.status);
+        var ts = r.finished_at || r.started_at || r.created_at;
+        var exact = parseTimestamp(ts);
+        var statusNode = el("span", {class: "recent-row-status " + st.cls});
+        if (st.kind === "ring") {
+          hasRunning = true;
+          statusNode.appendChild(el("span", {class: "status-ring", "aria-hidden": "true"}));
+        } else {
+          var sIcon = svgIcon(ICON_DEFS[st.kind], 17);
+          sIcon.setAttribute("class", "recent-status-icon");
+          statusNode.appendChild(sIcon);
+        }
+        statusNode.appendChild(el("span", {text: st.label}));
+
+        var timeNode = el("time", {
+          class: "recent-row-time",
+          datetime: exact ? exact.toISOString() : "",
+          title: exact ? exact.toLocaleString() : "",
+          text: formatRecentTime(ts, r.status)
+        });
+        if (String(r.status || "").toLowerCase() === "running" && exact) {
+          timeNode.setAttribute("data-running-start", exact.toISOString());
+        }
+
+        var chev = svgIcon(ICON_DEFS.chevronRight, 16);
+        chev.setAttribute("class", "recent-row-chevron");
+
+        var btn = el("button", {type: "button", class: "recent-row"}, [
+          el("span", {class: "recent-row-icon"}, [svgIcon(ICON_DEFS[operationIconKey(r.operation)], 22)]),
+          el("span", {class: "recent-row-main"}, [
+            el("span", {class: "recent-row-title", text: operationLabel(r.operation)}),
+            el("span", {class: "recent-row-project", text: item.project.name})
+          ]),
+          statusNode,
+          timeNode,
+          chev
+        ]);
+        btn.addEventListener("click", function () {
+          if (window.InqorisOps && window.InqorisOps.openWorkspace) {
+            window.InqorisOps.openWorkspace(r.operation, item.project.id, r.id);
+          } else {
+            openProject(item.project.slug);
+          }
+        });
+        list.appendChild(el("li", {class: "recent-row-item"}, [btn]));
+      });
+      if (hasRunning) {
+        recentTickTimer = window.setInterval(function () {
+          var nodes = list.querySelectorAll("[data-running-start]");
+          if (!nodes.length) { stopRecentTickTimer(); return; }
+          var now = new Date();
+          for (var i = 0; i < nodes.length; i++) {
+            var start = parseTimestamp(nodes[i].getAttribute("data-running-start"));
+            if (start) nodes[i].textContent = formatElapsedMmSs(start, now);
+          }
+        }, 1000);
+      }
+    });
+  }
+
+  function loadHome() {
+    if (!$("home-workspace")) return;
+    Promise.all([
+      api("/api/projects?scope=accessible"),
+      api("/api/operations")
+    ]).then(function (out) {
+      state.projects = (out[0] && out[0].projects) || [];
+      var opNames = (out[1] && out[1].operations) || [];
+      var catEntries = (out[1] && out[1].catalogue) || [];
+      var byName = {};
+      catEntries.forEach(function (entry) { byName[entry.name] = entry; });
+      state.operations = opNames;
+      homeState.catalogue = opNames.map(function (name) {
+        return byName[name] || {name: name, label: operationLabel(name), group: "Operations", description: "Registered operation."};
+      });
+      fillLauncherProjects();
+      renderOperationList($("home-launcher-input") ? $("home-launcher-input").value : "", false);
+      renderPinnedProjects(state.projects);
+      renderRecentWork(state.projects);
+    }).catch(function (err) {
+      homeMessage(err && err.message ? err.message : "Could not load home.", true);
+    });
+  }
+
+  var homeInput = $("home-launcher-input");
+  if (homeInput) {
+    homeInput.addEventListener("focus", function () {
+      homeState.activeIndex = 0;
+      renderOperationList(homeInput.value, true);
+    });
+    homeInput.addEventListener("input", function () {
+      homeState.operation = "";
+      homeState.activeIndex = 0;
+      homeMessage("", false);
+      renderOperationList(homeInput.value, true);
+    });
+    homeInput.addEventListener("keydown", function (evt) {
+      var items = filteredHomeOperations(homeInput.value);
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        if (!items.length) { renderOperationList(homeInput.value, true); return; }
+        homeState.activeIndex = Math.min(items.length - 1, homeState.activeIndex + 1);
+        renderOperationList(homeInput.value, true);
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        if (!items.length) return;
+        homeState.activeIndex = Math.max(0, homeState.activeIndex - 1);
+        renderOperationList(homeInput.value, true);
+      } else if (evt.key === "Enter") {
+        evt.preventDefault();
+        var picker = $("home-op-picker");
+        var pickerOpen = picker && !picker.classList.contains("hidden");
+        if (pickerOpen && items.length && homeState.activeIndex >= 0 && homeState.activeIndex < items.length) {
+          selectHomeOperation(items[homeState.activeIndex].name);
+        } else {
+          runFromHome();
+        }
+      } else if (evt.key === "Escape") {
+        closeHomePicker();
+      }
+    });
+    homeInput.addEventListener("blur", function () {
+      window.setTimeout(closeHomePicker, 140);
+    });
+  }
+  var homeAttachBtn = $("home-launcher-attach-btn");
+  var homeFileInput = $("home-launcher-file");
+  if (homeAttachBtn && homeFileInput) {
+    homeAttachBtn.addEventListener("click", function () { homeFileInput.click(); });
+    homeFileInput.addEventListener("change", function () {
+      homeState.files = homeFileInput.files ? Array.prototype.map.call(homeFileInput.files, function (f) { return f.name; }) : [];
+      updateAttachedFilesPill();
+      if (homeState.files.length) {
+        homeMessage("Attached file names will be noted when you open the operation configuration.", false);
+      }
+    });
+  }
+  var homeFilesClear = $("home-launcher-files-clear");
+  if (homeFilesClear) {
+    homeFilesClear.addEventListener("click", function () {
+      homeState.files = [];
+      if (homeFileInput) homeFileInput.value = "";
+      updateAttachedFilesPill();
+      homeMessage("", false);
+    });
+  }
   var homeRunBtn = $("home-launcher-run");
   if (homeRunBtn) homeRunBtn.addEventListener("click", runFromHome);
   var homeSampleBtn = $("home-launcher-sample");
   if (homeSampleBtn) homeSampleBtn.addEventListener("click", openSampleProject);
-  var homeGotoProjects = $("home-goto-projects");
-  if (homeGotoProjects) homeGotoProjects.addEventListener("click", function () { openNavIntent("projects"); });
-  var homeOpenProjects = $("home-open-projects");
-  if (homeOpenProjects) homeOpenProjects.addEventListener("click", function () { openNavIntent("projects"); });
-  var homeNewOperation = $("home-new-operation");
-  if (homeNewOperation) homeNewOperation.addEventListener("click", function () { openNavIntent("executions"); });
+  var homeCreateProjectBtn = $("home-create-project");
+  if (homeCreateProjectBtn) homeCreateProjectBtn.addEventListener("click", function () { openNavIntent("projects"); });
+  var homeViewAllBtn = $("home-view-all");
+  if (homeViewAllBtn) homeViewAllBtn.addEventListener("click", function () { openNavIntent("executions", {intent: "history"}); });
+  document.querySelectorAll("[data-quick-op]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var opName = btn.getAttribute("data-quick-op") || "";
+      var focusField = btn.getAttribute("data-quick-focus") || "";
+      var projectId = $("home-launcher-project") ? $("home-launcher-project").value : "";
+      var note = focusField === "log_file" ? "Analyze logs maps to Project diagnostics (supports an optional build log file)." : "";
+      selectHomeOperation(opName, note);
+      if (projectId) openConfiguredOperation(opName, projectId, focusField);
+    });
+  });
 
   /* ---------------- Discover ---------------- */
   function loadOnboarding() {
@@ -4533,6 +4939,10 @@
       openProject(slug);
     },
     humanizeText: humanizeText,
+    saveThemePreference: saveThemePreference,
+    togglePinProject: togglePinProject,
+    isProjectPinned: isProjectPinned,
+    updateWorkspaceStatus: updateWorkspaceStatus,
     refreshAfterRun: function () {
       loadHome();
       if (state.view === "executions") loadExecutions();

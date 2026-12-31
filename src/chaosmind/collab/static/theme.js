@@ -6,6 +6,7 @@
   var key = "inqoris-theme";
   var root = document.documentElement;
   var THEMES = ["light", "dark", "system"];
+  var media = null;
 
   function normalize(theme) {
     return THEMES.indexOf(theme) >= 0 ? theme : "system";
@@ -16,22 +17,61 @@
     catch (e) { return "system"; }
   }
 
-  function apply(theme) {
+  function systemPrefersDark() {
+    try {
+      if (!media && window.matchMedia) {
+        media = window.matchMedia("(prefers-color-scheme: dark)");
+      }
+      return !!(media && media.matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resolved(theme) {
     theme = normalize(theme);
-    root.classList.remove("theme-light", "theme-dark", "theme-system");
-    root.classList.add("theme-" + theme);
-    root.setAttribute("data-theme", theme);
-    updateButton(theme);
+    if (theme === "system") return systemPrefersDark() ? "dark" : "light";
     return theme;
   }
 
-  function updateButton(theme) {
+  function buttonLabelFor(theme, active) {
+    if (theme === "system") {
+      return "Theme: System (" + (active === "dark" ? "Dark" : "Light") + ")";
+    }
+    return theme === "dark" ? "Theme: Dark" : "Theme: Light";
+  }
+
+  function apply(theme) {
+    theme = normalize(theme);
+    var active = resolved(theme);
+    root.classList.remove("theme-light", "theme-dark", "theme-system");
+    root.classList.add("theme-" + theme);
+    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-theme-preference", theme);
+    root.setAttribute("data-theme-resolved", active);
+    updateControls(theme, active);
+    return theme;
+  }
+
+  function updateControls(theme, active) {
     var btn = null;
     try { btn = document.getElementById("theme-toggle"); } catch (e) { btn = null; }
-    if (!btn) return;
-    var next = theme === "dark" ? "light" : "dark";
-    btn.textContent = next === "dark" ? "Dark theme" : "Light theme";
-    btn.setAttribute("aria-label", "Switch to " + next + " theme");
+    if (btn) {
+      var next = active === "dark" ? "light" : "dark";
+      btn.textContent = buttonLabelFor(theme, active);
+      btn.setAttribute("aria-label", buttonLabelFor(theme, active) + ". Switch to " + next + " theme");
+      btn.setAttribute("title", "Switch to " + next + " theme");
+    }
+    try {
+      var choices = document.querySelectorAll("[data-theme-choice]");
+      for (var i = 0; i < choices.length; i++) {
+        var el = choices[i];
+        var val = el.getAttribute("data-theme-choice");
+        var isCurrent = val === theme;
+        el.classList.toggle("active", isCurrent);
+        el.setAttribute("aria-checked", isCurrent ? "true" : "false");
+      }
+    } catch (e) {}
   }
 
   function setTheme(theme, persistLocal) {
@@ -43,19 +83,23 @@
   }
 
   function toggle() {
-    var current = root.getAttribute("data-theme") || stored();
-    return setTheme(current === "dark" ? "light" : "dark");
+    var current = normalize(root.getAttribute("data-theme") || stored());
+    var active = resolved(current);
+    return setTheme(active === "dark" ? "light" : "dark");
   }
 
   /* Initial apply before first paint. */
   apply(stored());
 
   if (window.matchMedia) {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-      if (stored() === "system" && root.classList.contains("theme-system")) {
+    media = window.matchMedia("(prefers-color-scheme: dark)");
+    var onMediaChange = function () {
+      if (stored() === "system" || root.classList.contains("theme-system")) {
         apply("system");
       }
-    });
+    };
+    if (media.addEventListener) media.addEventListener("change", onMediaChange);
+    else if (media.addListener) media.addListener(onMediaChange);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -63,14 +107,17 @@
     try { btn = document.getElementById("theme-toggle"); } catch (e) { btn = null; }
     if (btn) {
       btn.addEventListener("click", function () { toggle(); });
-      updateButton(stored());
     }
+    var cur = stored();
+    updateControls(cur, resolved(cur));
   });
 
   window.InqorisTheme = {
     apply: apply,
     set: setTheme,
     get: function () { return stored(); },
-    toggle: toggle
+    getResolved: function () { return resolved(stored()); },
+    toggle: toggle,
+    labelFor: function (t) { return buttonLabelFor(normalize(t), resolved(t)); }
   };
 })();
