@@ -13,7 +13,7 @@
     {
       "file": "defect1-4-execution-history-synced-1366x768-dark.png",
       "pixels": "1366x768",
-      "sha256": "77453c2791505c9118b8550738ec6d273bd51557aec00483da272c7359af5e3c",
+      "sha256": "80d680002877aa40c278037c758db7683127485bd732f33d463a0f7cdfd84922",
       "note": "Execution history preselects Checkout Service Audit with Title Case headers and status labels",
       "state": {
         "topbar_context": "Checkout Service Audit",
@@ -44,27 +44,27 @@
     {
       "file": "defect5-duplicate-run-tabs-1366x768-dark.png",
       "pixels": "1366x768",
-      "sha256": "006bbec04885dcb39391fac1249e5d02d0556e3785e914211e8b98ce18d1848d",
+      "sha256": "4c5c5a298a3c31505e6e18673eda6106a44d650595e496b43f6652678bb68841",
       "note": "Two Code review workflow run tabs carry distinct short real run refs",
       "state": {
         "labels": [
-          "Code review workflow \u00b7 3f4756",
-          "Code review workflow \u00b7 0af2a6"
+          "Code review workflow \u00b7 13f66c",
+          "Code review workflow \u00b7 e71246"
         ],
         "unique_labels": [
-          "Code review workflow \u00b7 3f4756",
-          "Code review workflow \u00b7 0af2a6"
+          "Code review workflow \u00b7 13f66c",
+          "Code review workflow \u00b7 e71246"
         ]
       }
     },
     {
       "file": "defect2-tab-strip-left-fade-1366x768-dark.png",
       "pixels": "1366x768",
-      "sha256": "7e0c6b3b7b1d2fd15d1d96c23483ab4fe4d97262812e792b26dcdec0af7de468",
+      "sha256": "abb2db66aa9f9b2657111dd0fb1fca81b9e93f7f9b0712dcb3c870b643873c7d",
       "note": "Left-edge fade renders when the overflowing tab strip is scrolled right",
       "state": {
-        "scrollLeft": 734,
-        "scrollWidth": 1760,
+        "scrollLeft": 743,
+        "scrollWidth": 1769,
         "clientWidth": 1026,
         "fade_left_visible": true
       }
@@ -111,17 +111,17 @@
     ],
     "defect5_run_tabs": {
       "labels": [
-        "Code review workflow \u00b7 3f4756",
-        "Code review workflow \u00b7 0af2a6"
+        "Code review workflow \u00b7 13f66c",
+        "Code review workflow \u00b7 e71246"
       ],
       "unique_labels": [
-        "Code review workflow \u00b7 3f4756",
-        "Code review workflow \u00b7 0af2a6"
+        "Code review workflow \u00b7 13f66c",
+        "Code review workflow \u00b7 e71246"
       ]
     },
     "defect2_left_fade": {
-      "scrollLeft": 734,
-      "scrollWidth": 1760,
+      "scrollLeft": 743,
+      "scrollWidth": 1769,
       "clientWidth": 1026,
       "fade_left_visible": true
     },

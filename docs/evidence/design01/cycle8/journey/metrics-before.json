@@ -1,0 +1,64 @@
+{
+  "mode": "before",
+  "steps": [
+    {
+      "step": "Open app (cold signed-out)",
+      "ms": 178.4,
+      "clicks": 0,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Sign up (+ re-sign-in dead end)",
+      "ms": 998.0,
+      "clicks": 9,
+      "keystrokes": 69,
+      "note": "had to click Back to sign in and re-enter credentials"
+    },
+    {
+      "step": "Create project",
+      "ms": 193.3,
+      "clicks": 3,
+      "keystrokes": 12,
+      "note": ""
+    },
+    {
+      "step": "Pick operation",
+      "ms": 120.9,
+      "clicks": 2,
+      "keystrokes": 0,
+      "note": "Project structure summary"
+    },
+    {
+      "step": "Fill request",
+      "ms": 282.1,
+      "clicks": 2,
+      "keystrokes": 126,
+      "note": "had to pick project manually"
+    },
+    {
+      "step": "Start run",
+      "ms": 114.3,
+      "clicks": 1,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Wait for result",
+      "ms": 5.5,
+      "clicks": 0,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Open result",
+      "ms": 45.5,
+      "clicks": 1,
+      "keystrokes": 0,
+      "note": ""
+    }
+  ],
+  "total_ms": 2180.0,
+  "total_clicks": 18,
+  "total_keystrokes": 207
+}

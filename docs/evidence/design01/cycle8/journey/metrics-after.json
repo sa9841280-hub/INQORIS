@@ -1,0 +1,64 @@
+{
+  "mode": "after",
+  "steps": [
+    {
+      "step": "Open app (cold signed-out)",
+      "ms": 209.0,
+      "clicks": 0,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Sign up (+ Continue to workspace)",
+      "ms": 624.5,
+      "clicks": 6,
+      "keystrokes": 50,
+      "note": "one click into workspace with active session"
+    },
+    {
+      "step": "Create project",
+      "ms": 293.9,
+      "clicks": 3,
+      "keystrokes": 12,
+      "note": ""
+    },
+    {
+      "step": "Pick operation",
+      "ms": 200.3,
+      "clicks": 2,
+      "keystrokes": 0,
+      "note": "Project structure summary"
+    },
+    {
+      "step": "Fill request",
+      "ms": 283.8,
+      "clicks": 1,
+      "keystrokes": 126,
+      "note": "project preselected"
+    },
+    {
+      "step": "Start run",
+      "ms": 86.0,
+      "clicks": 1,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Wait for result",
+      "ms": 28.2,
+      "clicks": 0,
+      "keystrokes": 0,
+      "note": ""
+    },
+    {
+      "step": "Open result",
+      "ms": 60.0,
+      "clicks": 1,
+      "keystrokes": 0,
+      "note": ""
+    }
+  ],
+  "total_ms": 2029.2,
+  "total_clicks": 14,
+  "total_keystrokes": 188
+}
