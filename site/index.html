@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>INQORIS: Local Collaborative Problem-Solving Workspace</title>
+  <title>INQORIS: Unified Intelligent Operations Platform</title>
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/theme.js"></script>
 </head>
@@ -11,12 +11,16 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">INQORIS</a>
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M9.5 4h11l-1.6 4.6h-3.1l-3.6 10.8h3.1L13.7 24h-11l1.6-4.6h3.1l3.6-10.8H7.9L9.5 4Z" fill="currentColor"/></svg>
+        <span>INQORIS</span>
+      </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="index.html" aria-current="page">Home</a>
         <a href="download.html">Download</a>
         <a href="install.html">Install</a>
         <a href="docs.html">Docs</a>
+        <a href="pricing.html">Pricing</a>
         <a href="security.html">Security</a>
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>
@@ -34,74 +38,94 @@
         <span class="badge">Local only</span>
         <span class="badge">Apache-2.0</span>
       </div>
-      <h1>INQORIS</h1>
-      <p class="lead">A local research workspace for inspecting code, organizing project investigations, and recording verifiable results.</p>
-      <p>Version <code>0.1.0rc9</code> is published on GitHub as a Python package pre-release. Stable <code>0.1.0</code> is planned for 2 January 2027 and is not released.</p>
+      <h1>Unified intelligent operations, locally on your machine.</h1>
+      <p class="lead">INQORIS runs registered project diagnostics, static code reviews, and structured investigations on your own computer with readable results and a clear local record.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="download.html">View pre-release downloads</a>
         <a class="btn btn-secondary" href="docs.html">Read the docs</a>
       </div>
       <div class="notice">
-        <p><strong>Pre-release notice:</strong> Billing is not enabled in this release. No payment is taken. This site is local only and is not published.</p>
+        <p><strong>Pre-release notice:</strong> Version <code>0.1.0rc9</code> is a pre-release. Billing is not enabled in this release. No payment is taken. No live AI provider is connected. This site is local only and is not published.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Practical use cases</h2>
+      <div class="use-case-grid">
+        <article class="use-case-card">
+          <h3>Project diagnostics</h3>
+          <p>Inspect project folders for syntax errors, missing manifests, and structural issues without executing target code.</p>
+        </article>
+        <article class="use-case-card">
+          <h3>Code review</h3>
+          <p>Run static code reviews across Python source directories and review structured findings with exact file paths and evidence.</p>
+        </article>
+        <article class="use-case-card">
+          <h3>Log analysis</h3>
+          <p>Attach a local build or runtime log inside Project diagnostics to inspect failure context alongside your project files.</p>
+        </article>
       </div>
     </section>
 
     <div class="two-col">
       <section class="card">
-        <h2>What it is</h2>
-        <p>INQORIS runs on your own machine. It helps you run structured diagnostics, review Python folders statically, and keep investigation results together in one workspace.</p>
-        <p>It also supports controlled experiments that compare selection strategies under different budgets and costs.</p>
+        <h2>Capabilities today</h2>
+        <ul class="clean-list">
+          <li>Operation-focused home launcher backed by the registered operations catalogue.</li>
+          <li>GitHub-style project workspaces with tabs, split comparison, and focus mode.</li>
+          <li>Native desktop file and folder selection validated against configured workspace roots.</li>
+          <li>Eight-section readable reports with search, filtering, copy, export, and collapsed raw JSON.</li>
+          <li>Permission-aware local workspace search across accessible projects and results.</li>
+        </ul>
       </section>
       <section class="card">
-        <h2>What works today</h2>
+        <h2>Local-first security</h2>
         <ul class="clean-list">
-          <li>Local collaboration workspace with projects, tabs, and execution history.</li>
-          <li>Command-line tool named <code>inqoris</code>.</li>
-          <li>Static source inspection and project diagnostics with no target code execution.</li>
-          <li>Deterministic experiment runner with enforced budgets and bootstrap intervals.</li>
-          <li>Local SQLite storage for users, projects, runs, and settings.</li>
+          <li>Data stays on your machine in a local SQLite database and uploads directory.</li>
+          <li>Every operation comes from the registered catalogue and requires explicit confirmation.</li>
+          <li>Selected folders and files are validated server-side against allowed analysis roots.</li>
+          <li>No live external AI provider is connected in this pre-release.</li>
+          <li>Optional two-factor authentication and recovery codes protect local accounts.</li>
         </ul>
       </section>
     </div>
 
     <section class="card">
-      <h2>Pricing and billing status</h2>
-      <p>Billing is not enabled in this release. No payment is taken. The Free edition limits in the app are 5 API keys, 5 seats, and 50 operations per month.</p>
-      <p>No paid plans are active. No customers, testimonials, or usage figures are published.</p>
-    </section>
-
-    <section class="card">
-      <h2>Desktop app screenshots</h2>
-      <p>These images come directly from committed desktop app captures in this repository. Each caption describes the screen shown.</p>
+      <h2>Current application preview</h2>
+      <p>Direct captures from the current <code>0.1.0rc9</code> workspace build using isolated demo data. No browser chrome mockups or invented metrics.</p>
       <div class="grid">
         <figure>
-          <img src="assets/screenshot-sign-in.png" alt="INQORIS sign-in screen with Sign in, Create account, and Reset password forms">
-          <figcaption>Sign-in screen with Sign in, Create account, and Reset password forms.</figcaption>
+          <img src="assets/screenshot-home-dark.png" alt="INQORIS Home screen showing the operation launcher, quick actions, and recent work list">
+          <figcaption>Home screen with the registered operation launcher, quick actions, and recent work.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-dashboard.png" alt="INQORIS dashboard screen showing navigation tabs, Next step, Plan, and Usage panels">
-          <figcaption>Dashboard screen showing navigation tabs, Next step, Plan, and Usage panels. Billing is not enabled in this release.</figcaption>
+          <img src="assets/screenshot-project-workspace.png" alt="INQORIS project workspace with header actions, tabs, and activity feed">
+          <figcaption>Project workspace with calm two-column layout, contextual tabs, and activity feed.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-workspace-tabs-executions.png" alt="INQORIS workspace screen showing open project tabs and the executions table with one succeeded run">
-          <figcaption>Workspace screen with two open project tabs and the executions table showing a succeeded run.</figcaption>
+          <img src="assets/screenshot-operations-catalogue.png" alt="INQORIS operations catalogue with search, category filters, and availability badges">
+          <figcaption>Operations catalogue listing registered operations with requirements and availability.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-execution-detail.png" alt="INQORIS execution detail panel showing run status, attempt count, failure code, steps, parent, and children">
-          <figcaption>Execution detail panel for a succeeded run showing status, attempts, steps, and related runs.</figcaption>
+          <img src="assets/screenshot-diagnostics-report.png" alt="INQORIS structured diagnostics report showing summary, findings, and affected files">
+          <figcaption>Structured diagnostics report with plain-language findings and safe text rendering.</figcaption>
         </figure>
         <figure>
-          <img src="assets/screenshot-settings.png" alt="INQORIS settings screen showing members and seats, data storage location, worker concurrency, and appearance options">
-          <figcaption>Settings screen showing members and seats, data storage location, worker concurrency, and appearance options.</figcaption>
+          <img src="assets/screenshot-settings.png" alt="INQORIS settings screen with left section rail, account profile, and installed version">
+          <figcaption>Settings screen with left section navigation, profile fields, and installed build version.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/screenshot-sign-in.png" alt="INQORIS single centred sign-in card in dark theme">
+          <figcaption>Distraction-free single centred sign-in card with local account access.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="card">
       <h2>Download status</h2>
-      <p>The Python wheel, source distribution, and checksum file for <code>0.1.0rc9</code> are published on GitHub.</p>
-      <p>The Windows portable build is a local portable preview. It is unsigned and is not published to a store or GitHub release. The Windows installer is also local only, unsigned, and not published.</p>
-      <p><a href="download.html">Go to download page</a> or <a href="docs.html#limitations">review documented limitations</a>.</p>
+      <p>The Windows portable preview (<code>0.1.0rc9</code>) is a local portable preview for Windows 10 or 11 with Microsoft Edge WebView2. It is unsigned and is not published to a store or GitHub release.</p>
+      <p>Billing is not enabled in this release. No payment is taken. No customers, testimonials, or usage figures are claimed.</p>
+      <p><a href="download.html">Go to download page</a>, <a href="pricing.html">view Free edition limits</a>, or <a href="docs.html#limitations">review documented limitations</a>.</p>
     </section>
   </main>
   <footer class="site-footer">
@@ -112,6 +136,7 @@
       </div>
       <div class="footer-links">
         <a href="docs.html#limitations">Limitations</a>
+        <a href="pricing.html">Pricing</a>
         <a href="security.html">Security</a>
         <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>

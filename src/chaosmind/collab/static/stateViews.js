@@ -35,9 +35,11 @@
         node.appendChild(child);
       }
     });
-    if (!node.appendChild) node.appendChild = function (c) { this.children.push(c); };
-    if (!node.removeChild) node.removeChild = function () {};
-    if (!node.firstChild) node.firstChild = null;
+    if (!doc) {
+      if (!node.appendChild) node.appendChild = function (c) { this.children.push(c); };
+      if (!node.removeChild) node.removeChild = function () {};
+      if (node.firstChild === undefined) node.firstChild = null;
+    }
     return node;
   }
 

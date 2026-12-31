@@ -3642,10 +3642,32 @@ button:disabled[title], .btn:disabled[title] { cursor: not-allowed; }
   flex-wrap: wrap;
   margin-top: var(--space-2);
 }
+/* ---------------------------------------------------------------------
+ * INQORIS-CRISP-DESIGN-02 Cycle 5 Iteration 1: launcher proportions,
+ * calm note-to-quick-actions rhythm, and submit button balance.
+ * --------------------------------------------------------------------- */
 .home-launcher:focus-within {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 1px var(--color-accent);
 }
+.home-launcher-top { min-height: 62px; }
+.home-launcher-bottom { min-height: 56px; }
+.home-launcher-controls { gap: var(--space-2); }
+.home-launcher-submit { width: 46px; height: 36px; min-height: 36px; flex: 0 0 46px; }
+.home-launcher-scope { margin: var(--space-2) 0 0; }
+.home-quick-actions { margin-top: 14px; gap: var(--space-9, 36px); }
+/* Iteration 2: Recent work heading weight/scale, balanced divider, sidebar rhythm */
+.home-recent-header h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.015em; }
+.home-launcher-controls .launcher-vdiv { margin: 0 var(--space-1); }
+.sidebar-brand .brand-mark { width: 28px; height: 28px; }
+.nav-group-primary .nav-item { min-height: 40px; }
+/* Iteration 3: flush right-gutter View all alignment, calm row title & icon proportions */
+.home-view-all { color: var(--color-text); padding-right: var(--space-1); }
+.home-view-all:hover { color: var(--color-accent); }
+.recent-row-icon { width: 24px; height: 24px; flex: 0 0 24px; }
+.recent-row-icon svg { width: 23px; height: 23px; }
+.recent-row-title { font-size: 15.5px; font-weight: 500; }
+.recent-row { min-height: 64px; }
 
 /* D. Interaction quality: purposeful 100-200ms transitions, focus rings & skeletons */
 .sidebar,
