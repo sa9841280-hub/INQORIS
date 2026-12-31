@@ -510,6 +510,9 @@ class PlatformAPI:
         r("GET", r"/api/health", "none", self._h_health)
         r("GET", r"/api/ready", "none", self._h_ready)
         r("GET", r"/api/metrics", "required", self._h_metrics)
+        r("GET", r"/api/search", "required", self._h_workspace_search)
+        r("GET", r"/api/paths/allowed-roots", "required", self._h_paths_allowed_roots)
+        r("POST", r"/api/paths/validate", "required", self._h_paths_validate)
         r("GET", r"/api/domains", "none", self._h_domains)
         r("GET", r"/api/plans", "none", self._h_list_plans)
         r("GET", r"/api/setup", "none", self._h_setup)
@@ -1192,6 +1195,30 @@ class PlatformAPI:
 
     def _h_health(self, ctx):
         return 200, {"status": "ok", "schema_version": self.service.db.schema_version()}
+
+    def _h_workspace_search(self, ctx):
+        from .search_service import permission_aware_search
+        query = (ctx.get("query") or {}).get("q", [""])
+        q = query[0] if isinstance(query, list) else str(query)
+        raw_limit = (ctx.get("query") or {}).get("limit", ["30"])
+        lim = raw_limit[0] if isinstance(raw_limit, list) else raw_limit
+        return 200, permission_aware_search(self.service, ctx["actor_id"], q, limit=lim)
+
+    def _h_paths_allowed_roots(self, ctx):
+        from .path_validation import allowed_roots_info
+        return 200, allowed_roots_info()
+
+    def _h_paths_validate(self, ctx):
+        from .path_validation import validate_relative_files, validate_selected_path
+        body = ctx.get("data") if ctx.get("data") is not None else (ctx.get("body") or {})
+        if not isinstance(body, dict):
+            return 400, {"ok": False, "error": "invalid_body", "message": "Request body must be an object."}
+        kind = str(body.get("kind") or "folder").lower()
+        if kind == "files":
+            res = validate_relative_files(body.get("root"), body.get("files"))
+            return (200 if res.get("ok") else 400), res
+        res = validate_selected_path(kind, body.get("path"))
+        return (200 if res.get("ok") else 400), res
 
     def _h_metrics(self, ctx):
         import os

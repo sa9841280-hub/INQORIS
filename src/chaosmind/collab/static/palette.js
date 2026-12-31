@@ -1,13 +1,23 @@
-/* Command palette and keyboard shortcuts sheet for Cycle 5.
-   Every entry performs a real action that exists in the app. */
+/* Permission-aware command palette (Ctrl/Cmd+K) and keyboard shortcuts sheet.
+   All private results come strictly from the server-side GET /api/search endpoint,
+   which enforces actor authorisation before returning any row. */
 (function () {
   "use strict";
 
   var open = false;
   var entries = [];
   var activeIndex = -1;
-  var dataPromise = null;
-  var cache = { operations: [], projects: [], results: [], reports: [], settings: [] };
+  var searchTimer = null;
+  var searchSeq = 0;
+  var serverCache = {
+    projects: [],
+    operations: [],
+    workflows: [],
+    reports: [],
+    investigations: [],
+    evidence: [],
+    recent_work: []
+  };
   var TOKEN_KEY = "chaosmind_platform_token";
 
   function $(id) { return document.getElementById(id); }
@@ -16,7 +26,7 @@
   function api(path) {
     var headers = { "Accept": "application/json" };
     if (token()) headers["Authorization"] = "Bearer " + token();
-    return fetch(path, { headers: headers }).then(function (res) {
+    return fetch(path, { headers: headers, cache: "no-store" }).then(function (res) {
       if (!res.ok) throw new Error("Request failed (" + res.status + ")");
       return res.json();
     });
@@ -24,63 +34,12 @@
 
   function humanize(value) {
     if (window.InqorisOps && window.InqorisOps.humanize) return window.InqorisOps.humanize(value);
-    return String(value === null || value === undefined ? "" : value).replace(/\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b/g, function (token) {
-      return token.split("_").map(function (part) { return part.charAt(0).toUpperCase() + part.slice(1); }).join(" ");
+    return String(value === null || value === undefined ? "" : value).replace(/\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b/g, function (tok) {
+      return tok.split("_").map(function (part) { return part.charAt(0).toUpperCase() + part.slice(1); }).join(" ");
     });
   }
 
   function shortId(id) { return String(id || "").slice(0, 6); }
-
-  function labelled(label, text) {
-    var node = document.createElement("span");
-    node.textContent = text || "";
-    return node;
-  }
-
-  function loadData() {
-    if (dataPromise) return dataPromise;
-    var ops = window.InqorisOps && window.InqorisOps.ensureCatalogue ? window.InqorisOps.ensureCatalogue() : Promise.resolve([]);
-    var projects = api("/api/projects?scope=accessible").then(function (data) {
-      return (data && data.projects) || [];
-    }).catch(function () { return []; });
-    dataPromise = Promise.all([ops, projects]).then(function (out) {
-      cache.operations = (out[0] || []).map(function (op) {
-        return { label: op.label, detail: op.description, group: "Operations", action: function () { window.InqorisOps.openWorkspace(op.name); } };
-      });
-      cache.projects = (out[1] || []).map(function (p) {
-        return { label: p.name, detail: "Project workspace", group: "Projects", action: function () { window.InqorisApp.openProjectFromPalette(p.slug); } };
-      });
-      var projectsList = out[1] || [];
-      var resultsPromise = Promise.all(projectsList.map(function (p) {
-        return api("/api/projects/" + encodeURIComponent(p.id) + "/executions?limit=10").then(function (data) {
-          return ((data && (data.results || data.executions)) || []).filter(function (r) { return String(r.status).toLowerCase() === "succeeded"; }).map(function (r) { return { row: r, project: p }; });
-        }).catch(function () { return []; });
-      })).then(function (groups) {
-        var rows = [];
-        groups.forEach(function (g) { g.forEach(function (item) { rows.push(item); }); });
-        rows.sort(function (a, b) { return String(b.row.created_at || "").localeCompare(String(a.row.created_at || "")); });
-        cache.results = rows.slice(0, 15).map(function (item) {
-          var r = item.row;
-          var label = (window.InqorisOps.operationLabel ? window.InqorisOps.operationLabel(r.operation) : humanize(r.operation)) + " result in " + item.project.name;
-          return { label: label, detail: "Run " + shortId(r.id), group: "Results", action: function () { window.InqorisOps.openResult(r.id); } };
-        });
-      });
-      var reportsPromise = Promise.all(projectsList.map(function (p) {
-        return api("/api/projects/" + encodeURIComponent(p.id) + "/autonomous-investigations").then(function (data) {
-          return ((data && data.investigations) || []).map(function (inv) { return { inv: inv, project: p }; });
-        }).catch(function () { return []; });
-      })).then(function (groups) {
-        var all = [];
-        groups.forEach(function (g) { g.forEach(function (item) { all.push(item); }); });
-        cache.reports = all.slice(0, 10).map(function (item) {
-          var title = item.inv.title ? humanize(item.inv.title) : (humanize(item.inv.domain) + " investigation");
-          return { label: "Report: " + title, detail: item.project.name, group: "Reports", action: function () { window.InqorisOps.openReport(item.inv.id, title); } };
-        });
-      });
-      return Promise.all([resultsPromise, reportsPromise]).then(function () { return cache; });
-    });
-    return dataPromise;
-  }
 
   var SETTINGS_SECTIONS = [
     ["Account", "account"], ["Security", "security"], ["Plan and usage", "plan"], ["Appearance", "appearance"],
@@ -88,34 +47,117 @@
   ];
 
   function staticEntries() {
-    var list = [];
-    list.push({ label: "New operation", detail: "Open the operations catalogue", group: "Commands", action: function () { window.InqorisApp.openNavIntent("operations"); } });
-    list.push({ label: "Toggle sidebar", detail: "Collapse or expand the sidebar", group: "Commands", action: function () { if (window.InqorisShell && window.InqorisShell.toggleSidebar) window.InqorisShell.toggleSidebar(); } });
-    list.push({ label: "Switch theme", detail: "Switch between dark and light theme", group: "Commands", action: function () {
-      var root = document.documentElement;
-      var next = root.classList.contains("theme-dark") ? "light" : "dark";
-      if (window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(next, true);
-      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Theme switched to " + next + ".", "success");
-    } });
-    list.push({ label: "Open settings", detail: "Account and workspace settings", group: "Commands", action: function () { window.location.href = "/settings#account"; } });
-    list.push({ label: "Keyboard shortcuts", detail: "Open the shortcuts sheet", group: "Commands", action: function () { showShortcuts(); } });
+    var list = [
+      { label: "New operation", detail: "Open the operations catalogue", group: "Commands", action: function () { window.InqorisApp.openNavIntent("operations"); } },
+      { label: "Toggle sidebar", detail: "Collapse or expand the sidebar", group: "Commands", action: function () { if (window.InqorisShell && window.InqorisShell.toggleSidebar) window.InqorisShell.toggleSidebar(); } },
+      { label: "Toggle split workspace", detail: "Compare two tabs side by side", group: "Commands", action: function () { if (window.InqorisApp && window.InqorisApp.toggleSplit) window.InqorisApp.toggleSplit(); } },
+      { label: "Toggle focus mode", detail: "Hide sidebar and tab strip", group: "Commands", action: function () { if (window.InqorisApp && window.InqorisApp.toggleFocusMode) window.InqorisApp.toggleFocusMode(); } },
+      { label: "Switch theme", detail: "Switch between dark and light theme", group: "Commands", action: function () {
+        var resolved = (window.InqorisTheme && window.InqorisTheme.getResolved) ? window.InqorisTheme.getResolved() : (document.documentElement.classList.contains("theme-dark") ? "dark" : "light");
+        var next = resolved === "dark" ? "light" : "dark";
+        if (window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(next, true);
+        if (window.InqorisApp && window.InqorisApp.saveThemePreference) window.InqorisApp.saveThemePreference(next);
+        if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Theme switched to " + next + ".", "success");
+      } },
+      { label: "Open settings", detail: "Account and workspace settings", group: "Commands", action: function () { window.location.href = "/settings#account"; } },
+      { label: "Keyboard shortcuts", detail: "Open the shortcuts sheet", group: "Commands", action: function () { showShortcuts(); } }
+    ];
     SETTINGS_SECTIONS.forEach(function (pair) {
       list.push({ label: "Settings: " + pair[0], detail: "Open this settings section", group: "Settings", action: function () { window.location.href = "/settings#" + pair[1]; } });
     });
     return list;
   }
 
+  function mapServerGroups(groups) {
+    var out = [];
+    groups = groups || {};
+    (groups.projects || []).forEach(function (p) {
+      out.push({
+        label: p.name,
+        detail: (p.visibility ? humanize(p.visibility) + " · " : "") + "Project workspace",
+        group: "Projects",
+        action: function () { window.InqorisApp.openProjectFromPalette(p.slug); }
+      });
+    });
+    (groups.operations || []).forEach(function (op) {
+      out.push({
+        label: op.label,
+        detail: op.description || op.group || "Operation",
+        group: "Operations",
+        action: function () { window.InqorisOps.openWorkspace(op.name); }
+      });
+    });
+    (groups.workflows || []).forEach(function (wf) {
+      out.push({
+        label: wf.label,
+        detail: wf.description || "Workflow",
+        group: "Workflows",
+        action: function () { window.InqorisOps.openWorkspace(wf.name); }
+      });
+    });
+    (groups.reports || []).forEach(function (r) {
+      out.push({
+        label: r.title,
+        detail: r.project_name || "Report",
+        group: "Reports",
+        action: function () { window.InqorisOps.openReport(r.id, r.title.replace(/^Report:\s*/, "")); }
+      });
+    });
+    (groups.investigations || []).forEach(function (inv) {
+      out.push({
+        label: inv.title,
+        detail: (inv.project_name || "Investigation") + (inv.status ? " · " + humanize(inv.status) : ""),
+        group: "Investigations",
+        action: function () { window.InqorisOps.openReport(inv.id, inv.title); }
+      });
+    });
+    (groups.evidence || []).forEach(function (ev) {
+      out.push({
+        label: ev.title,
+        detail: ev.snippet || ev.project_name || "Evidence",
+        group: "Evidence",
+        action: function () { window.InqorisOps.openReport(ev.id, ev.title); }
+      });
+    });
+    (groups.recent_work || []).forEach(function (row) {
+      var isResult = String(row.status || "").toLowerCase() === "succeeded";
+      out.push({
+        label: row.label + (row.project_name ? (" in " + row.project_name) : ""),
+        detail: humanize(row.status || "run") + " · Run " + shortId(row.id),
+        group: "Recent work",
+        action: function () {
+          if (isResult) window.InqorisOps.openResult(row.id);
+          else window.InqorisOps.openWorkspace(row.operation, row.project_id, row.id);
+        }
+      });
+    });
+    return out;
+  }
+
+  function fetchServerSearch(query) {
+    var seq = ++searchSeq;
+    var url = "/api/search?limit=15&q=" + encodeURIComponent(String(query || "").trim());
+    setStatus("Searching authorized workspace...");
+    return api(url).then(function (data) {
+      if (seq !== searchSeq) return;
+      serverCache = (data && data.groups) || {};
+      if (open) {
+        var inp = $("palette-input");
+        render(inp ? inp.value : query, true);
+      }
+    }).catch(function () {
+      if (seq !== searchSeq) return;
+      setStatus("Could not reach search endpoint.");
+    });
+  }
+
   function allEntries(query) {
     var q = String(query || "").trim().toLowerCase();
-    var list = staticEntries()
-      .concat(cache.operations || [])
-      .concat(cache.projects || [])
-      .concat(cache.results || [])
-      .concat(cache.reports || []);
-    if (!q) return list;
-    return list.filter(function (e) {
-      return (e.label + " " + (e.detail || "") + " " + e.group).toLowerCase().indexOf(q) >= 0;
+    var local = staticEntries().filter(function (e) {
+      return !q || (e.label + " " + (e.detail || "") + " " + e.group).toLowerCase().indexOf(q) >= 0;
     });
+    var remote = mapServerGroups(serverCache);
+    return remote.concat(local);
   }
 
   function setStatus(text) {
@@ -123,7 +165,7 @@
     if (node) node.textContent = text || "";
   }
 
-  function render(query) {
+  function render(query, fromServer) {
     var box = $("palette-results");
     if (!box) return;
     entries = allEntries(query);
@@ -134,11 +176,12 @@
       empty.className = "card empty-state palette-empty";
       var title = document.createElement("p");
       title.className = "empty-state-title";
-      title.textContent = "No matches";
+      title.textContent = "No matches found";
       var hint = document.createElement("p");
       hint.className = "meta";
-      hint.textContent = "Try an operation, project, result, report, setting or command name.";
-      empty.appendChild(title); empty.appendChild(hint);
+      hint.textContent = "Try another keyword. Only items you are authorized to access appear here.";
+      empty.appendChild(title);
+      empty.appendChild(hint);
       box.appendChild(empty);
       setStatus("No matches.");
       return;
@@ -151,6 +194,7 @@
         group = entry.group;
         groupBox = document.createElement("div");
         groupBox.className = "palette-group";
+        groupBox.setAttribute("data-group", group);
         var heading = document.createElement("div");
         heading.className = "palette-group-title";
         heading.textContent = group;
@@ -173,15 +217,15 @@
         detail.textContent = entry.detail;
         btn.appendChild(detail);
       }
-      btn.addEventListener("mouseenter", function () { setActive(index, true); });
+      btn.addEventListener("mouseenter", function () { setActive(index, false); });
       btn.addEventListener("click", function () { runEntry(index); });
       groupBox.appendChild(btn);
       entry._el = btn;
     });
     setActive(activeIndex, false);
-    var input = $("palette-input");
-    if (input) input.setAttribute("aria-activedescendant", "palette-item-" + activeIndex);
-    setStatus(entries.length + " result" + (entries.length === 1 ? "" : "s") + ".");
+    if (fromServer !== false) {
+      setStatus(entries.length + " authorized result" + (entries.length === 1 ? "" : "s") + ".");
+    }
   }
 
   function setActive(index, scroll) {
@@ -203,6 +247,19 @@
     if (input) input.setAttribute("aria-activedescendant", "palette-item-" + activeIndex);
   }
 
+  function jumpGroup(forward) {
+    if (!entries.length) return;
+    var currentGroup = entries[activeIndex] ? entries[activeIndex].group : "";
+    var step = forward ? 1 : -1;
+    for (var i = 1; i <= entries.length; i++) {
+      var idx = (activeIndex + i * step + entries.length) % entries.length;
+      if (entries[idx].group !== currentGroup) {
+        setActive(idx, true);
+        return;
+      }
+    }
+  }
+
   function runEntry(index) {
     var entry = entries[index];
     if (!entry) return;
@@ -216,15 +273,14 @@
     open = true;
     overlay.classList.remove("hidden");
     var input = $("palette-input");
-    if (input) { input.value = ""; input.focus(); }
+    if (input) {
+      input.value = "";
+      input.setAttribute("aria-expanded", "true");
+      input.focus();
+    }
     activeIndex = 0;
-    render("");
-    setStatus("Loading workspace entries...");
-    loadData().then(function () {
-      if (!open) return;
-      var input2 = $("palette-input");
-      render(input2 ? input2.value : "");
-    }).catch(function () { setStatus("Some entries could not be loaded."); });
+    render("", false);
+    fetchServerSearch("");
   }
 
   function close() {
@@ -252,19 +308,30 @@
     if (sheet) sheet.classList.add("hidden");
   }
 
-  function isTypingTarget(target) {
-    if (!target) return false;
-    var tag = target.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+  function closeActiveDocTab() {
+    if (!window.InqorisApp || !window.InqorisApp.getActiveDocTabId) return;
+    var id = window.InqorisApp.getActiveDocTabId();
+    if (!id || id === "home") {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("No open document tab to close.", "neutral");
+      return;
+    }
+    window.InqorisApp.closeDocTab(id);
+    if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Tab closed.", "success");
   }
 
   function wire() {
     var input = $("palette-input");
     if (input) {
-      input.addEventListener("input", function () { activeIndex = 0; render(input.value); });
+      input.addEventListener("input", function () {
+        activeIndex = 0;
+        var q = input.value;
+        if (searchTimer) window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(function () { fetchServerSearch(q); }, 140);
+      });
       input.addEventListener("keydown", function (event) {
         if (event.key === "ArrowDown") { event.preventDefault(); setActive(activeIndex + 1, true); }
         else if (event.key === "ArrowUp") { event.preventDefault(); setActive(activeIndex - 1, true); }
+        else if (event.key === "Tab") { event.preventDefault(); jumpGroup(!event.shiftKey); }
         else if (event.key === "Enter") { event.preventDefault(); runEntry(activeIndex); }
         else if (event.key === "Escape") { event.preventDefault(); close(); }
       });
@@ -293,6 +360,11 @@
         if (window.InqorisApp && window.InqorisApp.openNavIntent) window.InqorisApp.openNavIntent("operations");
         return;
       }
+      if (mod && event.shiftKey && !event.altKey && key === "f") {
+        event.preventDefault();
+        if (window.InqorisApp && window.InqorisApp.toggleFocusMode) window.InqorisApp.toggleFocusMode();
+        return;
+      }
       if (mod && !event.shiftKey && !event.altKey && event.key === ",") {
         event.preventDefault();
         window.location.href = "/settings#account";
@@ -304,6 +376,7 @@
         if (sheet && !sheet.classList.contains("hidden")) { hideShortcuts(); return; }
       }
     }, true);
+
     var profileBtn = $("profile-menu-btn");
     var profileMenu = $("profile-menu");
     if (profileBtn && profileMenu) {
@@ -350,23 +423,13 @@
     });
   }
 
-  function closeActiveDocTab() {
-    if (!window.InqorisApp || !window.InqorisApp.getActiveDocTabId) return;
-    var id = window.InqorisApp.getActiveDocTabId();
-    if (!id || id === "home") {
-      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("No open document tab to close.", "neutral");
-      return;
-    }
-    window.InqorisApp.closeDocTab(id);
-    if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Tab closed.", "success");
-  }
-
   window.InqorisPalette = {
     open: openPalette,
     close: close,
     toggle: toggle,
     showShortcuts: showShortcuts,
-    hideShortcuts: hideShortcuts
+    hideShortcuts: hideShortcuts,
+    loadData: function () { return fetchServerSearch(""); }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);

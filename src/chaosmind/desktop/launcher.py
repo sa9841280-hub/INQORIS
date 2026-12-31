@@ -283,10 +283,15 @@ class Launcher:
                     storage.mkdir(parents=True, exist_ok=True)
                 except OSError:
                     pass
+                from .dialog_bridge import DesktopDialogBridge
+                window_holder = {"window": None}
+                bridge = DesktopDialogBridge(lambda: window_holder["window"], webview_module=webview)
                 window = webview.create_window(
                     "INQORIS", url,
                     width=1200, height=800,
-                    min_size=(800, 600))
+                    min_size=(800, 600),
+                    js_api=bridge)
+                window_holder["window"] = window
                 def _inject():
                     self._inject_desktop_token()
                     self._token_watcher = __import__("threading").Thread(

@@ -860,6 +860,302 @@
     }).catch(function () { /* leave select as is */ });
   }
 
+  var RECENT_FOLDERS_PREFIX = "inqoris-recent-folders:";
+  var configDrafts = {};
+
+  function hasDesktopDialogBridge() {
+    return !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.select_folder === "function");
+  }
+
+  function recentFoldersKey() {
+    var uid = (window.InqorisApp && window.InqorisApp.getCurrentUserId) ? window.InqorisApp.getCurrentUserId() : "local";
+    return RECENT_FOLDERS_PREFIX + (uid || "local");
+  }
+
+  function readRecentFolders() {
+    try {
+      var raw = window.localStorage.getItem(recentFoldersKey());
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function saveRecentFolder(folderPath) {
+    if (!folderPath) return;
+    var list = readRecentFolders().filter(function (p) { return p !== folderPath; });
+    list.unshift(folderPath);
+    try { window.localStorage.setItem(recentFoldersKey(), JSON.stringify(list.slice(0, 8))); } catch (e) {}
+  }
+
+  function validatePathServer(kind, pathOrFiles, rootPath) {
+    var body = kind === "files"
+      ? { kind: "files", root: rootPath || "", files: pathOrFiles }
+      : { kind: kind, path: pathOrFiles };
+    return fetch("/api/paths/validate", {
+      method: "POST",
+      headers: Object.assign(
+        { "Accept": "application/json", "Content-Type": "application/json" },
+        token() ? { "Authorization": "Bearer " + token() } : {}
+      ),
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return { ok: false, message: "Path validation failed." }; });
+    });
+  }
+
+  function draftKeyFor(opName, projId) {
+    return (opName || "") + "::" + (projId || "");
+  }
+
+  function saveCurrentDraft() {
+    if (!currentOperation) return;
+    var projId = $("operation-project") ? $("operation-project").value : currentProjectId;
+    var data = {};
+    (currentOperation.fields || []).forEach(function (f) {
+      var inp = $("op-field-" + f.key);
+      if (inp) data[f.key] = inp.value;
+    });
+    configDrafts[draftKeyFor(currentOperation.name, projId)] = data;
+  }
+
+  function iconSvg(kind) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.65");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    var p = document.createElementNS(ns, "path");
+    if (kind === "folder") {
+      p.setAttribute("d", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z");
+    } else {
+      p.setAttribute("d", "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z");
+    }
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function isFolderField(field) {
+    return field.key === "root" || field.key === "out_dir" || /folder|dir/i.test(field.label || "");
+  }
+
+  function buildPathPickerField(op, field, input) {
+    var multi = field.kind === "paths";
+    var folder = !multi && isFolderField(field);
+    var wrap = el("div", { class: "field-block path-picker-field", "data-field-key": field.key });
+    wrap.appendChild(el("span", { class: "field-label", text: field.label + (field.required ? " *" : "") }));
+
+    var chipRow = el("div", { class: "path-chip-row hidden" });
+    var chipIcon = el("span", { class: "path-chip-icon" }, [iconSvg(folder ? "folder" : "file")]);
+    var chipText = el("span", { class: "path-chip-text mono" });
+    var changeBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Change" });
+    var removeBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Remove" });
+    chipRow.appendChild(chipIcon);
+    chipRow.appendChild(chipText);
+    chipRow.appendChild(changeBtn);
+    chipRow.appendChild(removeBtn);
+
+    var errorMsg = el("p", { class: "path-picker-error hidden", role: "alert" });
+    var browserNote = el("p", { class: "path-browser-note meta hidden" });
+    var browseLabel = multi ? "Select files" : "Browse";
+    var browseBtn = el("button", {
+      type: "button",
+      class: "btn btn-secondary btn-sm path-browse-btn",
+      "data-picker-kind": multi ? "files" : (folder ? "folder" : "file"),
+      text: browseLabel
+    });
+    var dropZone = el("div", { class: "path-drop-zone" }, [
+      browseBtn,
+      el("span", { class: "path-drop-hint meta", text: folder ? "Choose a folder inside the allowed workspace" : (multi ? "Choose one or more files" : "Choose a file inside the allowed workspace") })
+    ]);
+
+    var browserInput = el("input", {
+      type: "file",
+      class: "sr-only",
+      "aria-label": browseLabel + " for " + field.label
+    });
+    if (multi) browserInput.setAttribute("multiple", "");
+    if (folder) browserInput.setAttribute("webkitdirectory", "");
+
+    var recentRow = el("div", { class: "path-recent-row hidden" });
+
+    function refreshChip() {
+      var val = (input.value || "").trim();
+      if (!val) {
+        chipRow.classList.add("hidden");
+        dropZone.classList.remove("hidden");
+        return;
+      }
+      var displayName = multi ? (val.split(",").filter(Boolean).length + " file(s) selected") : val.replace(/^.*[\\/]/, "") || val;
+      chipText.textContent = displayName;
+      chipText.setAttribute("title", val);
+      chipRow.classList.remove("hidden");
+      dropZone.classList.add("hidden");
+    }
+
+    function showError(msg, offerRetry) {
+      clear(errorMsg);
+      errorMsg.classList.remove("hidden");
+      errorMsg.appendChild(document.createTextNode(msg + " "));
+      if (offerRetry) {
+        errorMsg.appendChild(el("button", {
+          type: "button", class: "link-btn", text: "Choose inside workspace",
+          onclick: function () { triggerPick(); }
+        }));
+      }
+    }
+
+    function clearError() {
+      errorMsg.classList.add("hidden");
+      clear(errorMsg);
+    }
+
+    function renderRecents() {
+      clear(recentRow);
+      if (!folder) return;
+      var recents = readRecentFolders();
+      if (!recents.length) { recentRow.classList.add("hidden"); return; }
+      recentRow.classList.remove("hidden");
+      recentRow.appendChild(el("span", { class: "path-recent-label", text: "Recent:" }));
+      recents.slice(0, 4).forEach(function (rp) {
+        var name = rp.replace(/^.*[\\/]/, "") || rp;
+        recentRow.appendChild(el("button", {
+          type: "button", class: "path-recent-chip", title: rp, text: name,
+          onclick: function () {
+            clearError();
+            validatePathServer("folder", rp).then(function (res) {
+              if (!res.ok) { showError(res.message || "Folder is no longer valid.", true); return; }
+              input.value = res.path;
+              saveRecentFolder(res.path);
+              saveCurrentDraft();
+              refreshChip();
+              renderRecents();
+            });
+          }
+        }));
+      });
+    }
+
+    function triggerPick() {
+      clearError();
+      if (hasDesktopDialogBridge()) {
+        var apiBridge = window.pywebview.api;
+        var initial = (input.value || "").trim() || (readRecentFolders()[0] || "");
+        var callPromise = multi
+          ? apiBridge.select_files(initial)
+          : (folder ? apiBridge.select_folder(initial) : apiBridge.select_file(initial));
+        Promise.resolve(callPromise).then(function (res) {
+          if (!res || res.cancelled) return;
+          if (!res.ok) { showError(res.message || "Selection was refused.", true); return; }
+          if (multi) {
+            var names = (res.files || []).map(function (f) { return f.name || f.path; });
+            input.value = names.join(", ");
+          } else {
+            input.value = res.path;
+            if (folder) saveRecentFolder(res.path);
+          }
+          saveCurrentDraft();
+          refreshChip();
+          renderRecents();
+        }).catch(function (err) {
+          showError("Could not open native picker: " + (err && err.message ? err.message : String(err)), false);
+        });
+        return;
+      }
+      // Browser-only mode: use standard file input (webkitdirectory for folders).
+      browserNote.textContent = "Browser mode cannot browse local folders by absolute path. Selected relative names are validated on the server; use the desktop app for native folder picking.";
+      browserNote.classList.remove("hidden");
+      browserInput.click();
+    }
+
+    browserInput.addEventListener("change", function () {
+      var files = browserInput.files;
+      if (!files || !files.length) return;
+      var rels = Array.prototype.map.call(files, function (f) {
+        return f.webkitRelativePath || f.name;
+      });
+      var rootVal = $("op-field-root") ? $("op-field-root").value.trim() : "";
+      if (multi || !folder) {
+        validatePathServer("files", rels, rootVal).then(function (res) {
+          if (!res.ok) { showError(res.message || "Selected files were refused.", false); return; }
+          input.value = multi ? (res.files || []).join(", ") : ((res.files && res.files[0]) || rels[0]);
+          saveCurrentDraft();
+          refreshChip();
+        });
+      } else {
+        // Folder picked via webkitdirectory in browser: show top folder name honestly
+        var first = String(rels[0] || "").split("/")[0] || rels[0];
+        showError("Browser mode selected folder \"" + first + "\" without an absolute path. Enter an allowed workspace path under Advanced below, or use the desktop app.", false);
+      }
+    });
+
+    browseBtn.addEventListener("click", triggerPick);
+    changeBtn.addEventListener("click", triggerPick);
+    removeBtn.addEventListener("click", function () {
+      input.value = "";
+      browserInput.value = "";
+      clearError();
+      saveCurrentDraft();
+      refreshChip();
+    });
+
+    dropZone.addEventListener("dragover", function (evt) {
+      evt.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", function () { dropZone.classList.remove("is-dragover"); });
+    dropZone.addEventListener("drop", function (evt) {
+      evt.preventDefault();
+      dropZone.classList.remove("is-dragover");
+      clearError();
+      var dt = evt.dataTransfer;
+      if (!dt || !dt.files || !dt.files.length) return;
+      var dropped = dt.files[0];
+      if (dropped.path && hasDesktopDialogBridge()) {
+        validatePathServer(folder ? "folder" : "file", dropped.path).then(function (res) {
+          if (!res.ok) { showError(res.message || "Dropped path was refused.", true); return; }
+          input.value = res.path;
+          if (folder) saveRecentFolder(res.path);
+          saveCurrentDraft();
+          refreshChip();
+          renderRecents();
+        });
+      } else {
+        browserNote.textContent = "Browser drag-and-drop does not expose absolute folder paths. Use the desktop app or expand Advanced to enter a path manually.";
+        browserNote.classList.remove("hidden");
+      }
+    });
+
+    input.addEventListener("input", function () {
+      saveCurrentDraft();
+      refreshChip();
+    });
+
+    var manual = el("details", { class: "path-manual-disclosure" }, [
+      el("summary", { text: "Advanced: enter a path manually" }),
+      el("div", { class: "path-manual-body" }, [
+        input,
+        field.help ? el("span", { class: "field-help meta", text: field.help }) : null
+      ])
+    ]);
+
+    wrap.appendChild(chipRow);
+    wrap.appendChild(dropZone);
+    wrap.appendChild(browserInput);
+    wrap.appendChild(recentRow);
+    wrap.appendChild(errorMsg);
+    wrap.appendChild(browserNote);
+    wrap.appendChild(manual);
+    refreshChip();
+    renderRecents();
+    return wrap;
+  }
+
   function fieldInput(op, field) {
     var id = "op-field-" + field.key;
     var input;
@@ -874,8 +1170,12 @@
       input = el("input", { id: id, type: "text", "data-kind": field.kind });
     }
     if (field.kind === "paths") input.placeholder = "a.py, src/b.py";
-    if (field.kind === "path") input.placeholder = "/absolute/path";
+    if (field.kind === "path") input.placeholder = "Select with Browse above";
     input.setAttribute("aria-label", field.label + (field.required ? " (required)" : ""));
+    if (field.kind === "path" || field.kind === "paths") {
+      return buildPathPickerField(op, field, input);
+    }
+    input.addEventListener("input", saveCurrentDraft);
     var wrapper = el("label", { class: "field-block", for: id }, [
       el("span", { class: "field-label", text: field.label + (field.required ? " *" : "") }),
       input,
@@ -885,7 +1185,7 @@
     return wrapper;
   }
 
-  function renderOperationFields(op) {
+  function renderOperationFields(op, projId) {
     var reqBox = $("operation-fields");
     var advDetails = $("operation-advanced");
     var advSummary = $("operation-advanced-summary");
@@ -915,6 +1215,17 @@
         advDetails.classList.add("hidden");
         advDetails.open = false;
       }
+    }
+    // Restore any unsaved draft for this (operation, project) so switching tabs never loses input
+    var draft = configDrafts[draftKeyFor(op.name, projId || currentProjectId)];
+    if (draft) {
+      Object.keys(draft).forEach(function (k) {
+        var inp = $("op-field-" + k);
+        if (inp && draft[k]) {
+          inp.value = draft[k];
+          inp.dispatchEvent(new Event("input"));
+        }
+      });
     }
   }
 
@@ -1000,6 +1311,12 @@
         el("p", { text: humanize(errText) })
       ]));
     }
+    if (status === "interrupted") {
+      box.appendChild(el("div", { class: "error-box", id: "operation-live-interrupted", role: "alert" }, [
+        el("strong", { text: "Interrupted" }),
+        el("p", { text: "This tab was restored after a reload or restart. The run was not restarted automatically." })
+      ]));
+    }
     if (status === "cancelled") {
       box.appendChild(el("p", { class: "meta", text: "This run was cancelled." }));
     }
@@ -1058,7 +1375,7 @@
     }
   }
 
-  function attachLive(executionId) {
+  function attachLive(executionId, restored) {
     stopLiveTimers();
     liveExecutionId = executionId;
     var base = "/api/executions/" + encodeURIComponent(executionId);
@@ -1070,9 +1387,17 @@
           var row = out[0] || {};
           var steps = (out[1] && out[1].steps) || [];
           stopLiveTimers();
+          var rawStatus = String(row.status || "").toLowerCase();
+          // Restored tabs never auto-start or resume an execution; mark interrupted if still active after restart
+          if (restored && (rawStatus === "running" || rawStatus === "queued" || rawStatus === "pending")) {
+            row = Object.assign({}, row, { status: "interrupted" });
+          }
+          var isActive = !restored && (rawStatus === "queued" || rawStatus === "running" || rawStatus === "pending");
+          if (window.InqorisApp && window.InqorisApp.setTabActivity) {
+            window.InqorisApp.setTabActivity(executionId, isActive);
+          }
           renderLive(row, steps);
-          var status = String(row.status || "").toLowerCase();
-          if (status === "queued" || status === "running" || status === "pending") {
+          if (isActive) {
             liveStatusTimer = setTimeout(tick, 300);
           }
         })
@@ -1088,7 +1413,8 @@
     tick();
   }
 
-  function openWorkspace(name, projectId, executionId) {
+  function openWorkspace(name, projectId, executionId, opts) {
+    opts = opts || {};
     ensureCatalogue().then(function () {
       var op = findOperation(name) || { name: name, label: operationLabel(name), group: "Other", description: "", fields: [], supports_cancel: false };
       currentOperation = op;
@@ -1103,7 +1429,7 @@
       if (title) title.textContent = op.label;
       var desc = $("operation-description");
       if (desc) desc.textContent = op.description || "";
-      renderOperationFields(op);
+      renderOperationFields(op, currentProjectId);
       setFormMessage("", false);
       var liveBox = $("operation-live");
       if (liveBox) {
@@ -1124,7 +1450,7 @@
           clear(liveBox);
           liveBox.appendChild(el("p", { class: "meta", text: "Loading run status\u2026" }));
         }
-        attachLive(executionId);
+        attachLive(executionId, !!opts.restored);
       }
     }).catch(function (err) {
       var liveBox = $("operation-live");
@@ -1410,6 +1736,54 @@
     if (projectSel) projectSel.addEventListener("change", function () { currentProjectId = projectSel.value; });
   }
 
+  function renderPaneContent(container, tabRef, tabLabel) {
+    if (!container || !tabRef) return;
+    clear(container);
+    container.appendChild(el("p", { class: "meta", text: "Loading comparison pane\u2026" }));
+    if (tabRef.type === "result" && tabRef.id) {
+      api("/api/executions/" + encodeURIComponent(tabRef.id)).then(function (row) {
+        var payload = (row.result && typeof row.result === "object")
+          ? row.result
+          : ((row.output && typeof row.output === "object") ? row.output : { output: row.output || null });
+        renderStructuredResult(container, {
+          title: operationLabel(row.operation) + " result",
+          status: row.status,
+          projectName: projectName(row.project_id),
+          projectId: row.project_id,
+          executionId: row.id,
+          payload: payload,
+          reportText: row.report_text || ""
+        });
+      }).catch(function (err) { clear(container); container.appendChild(el("p", { class: "error", text: err.message })); });
+      return;
+    }
+    if (tabRef.type === "report" && tabRef.id) {
+      api("/api/autonomous-investigations/" + encodeURIComponent(tabRef.id) + "/report").then(function (data) {
+        renderReportData(container, data && data.report !== undefined ? { report: data.report } : data);
+      }).catch(function (err) { clear(container); container.appendChild(el("p", { class: "error", text: err.message })); });
+      return;
+    }
+    if (tabRef.type === "operation" && tabRef.executionId) {
+      api("/api/executions/" + encodeURIComponent(tabRef.executionId)).then(function (row) {
+        var payload = (row.result && typeof row.result === "object")
+          ? row.result
+          : ((row.output && typeof row.output === "object") ? row.output : { status: row.status, operation: row.operation });
+        renderStructuredResult(container, {
+          title: tabLabel || operationLabel(row.operation),
+          status: row.status,
+          projectName: projectName(row.project_id),
+          projectId: row.project_id,
+          executionId: row.id,
+          payload: payload,
+          reportText: row.report_text || ""
+        });
+      }).catch(function (err) { clear(container); container.appendChild(el("p", { class: "error", text: err.message })); });
+      return;
+    }
+    clear(container);
+    container.appendChild(el("p", { class: "meta", text: tabLabel ? ("Open tab: " + tabLabel) : "Select a result, report, or run to compare." }));
+  }
+
   window.InqorisOps = {
     init: init,
     humanize: humanize,
@@ -1424,7 +1798,10 @@
     loadResults: loadResults,
     loadReports: loadReports,
     renderMarkdown: renderMarkdown,
-    renderReportData: renderReportData
+    renderReportData: renderReportData,
+    renderPaneContent: renderPaneContent,
+    hasDesktopDialogBridge: hasDesktopDialogBridge,
+    validatePathServer: validatePathServer
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

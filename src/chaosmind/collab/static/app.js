@@ -560,6 +560,311 @@
     renderDocTabs();
   }
 
+  var CLOSED_TABS_KEY = "inqoris_recently_closed_tabs";
+  var LAYOUT_KEY = "inqoris_workspace_layout";
+  var activeTabExecutions = {};
+  var workspaceLayout = loadWorkspaceLayout();
+
+  function loadClosedTabs() {
+    try {
+      var raw = window.localStorage.getItem(CLOSED_TABS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+  function saveClosedTabs(list) {
+    try { window.localStorage.setItem(CLOSED_TABS_KEY, JSON.stringify((list || []).slice(0, 10))); } catch (e) {}
+  }
+  function loadWorkspaceLayout() {
+    try {
+      var raw = window.localStorage.getItem(LAYOUT_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === "object") {
+        return {
+          split: !!parsed.split,
+          direction: parsed.direction === "stacked" ? "stacked" : "side-by-side",
+          quad: !!parsed.quad,
+          ratio: (typeof parsed.ratio === "number" && parsed.ratio >= 0.25 && parsed.ratio <= 0.75) ? parsed.ratio : 0.5,
+          pane2TabId: parsed.pane2TabId || "",
+          pane3TabId: parsed.pane3TabId || "",
+          pane4TabId: parsed.pane4TabId || "",
+          focus: false
+        };
+      }
+    } catch (e) {}
+    return { split: false, direction: "side-by-side", quad: false, ratio: 0.5, pane2TabId: "", pane3TabId: "", pane4TabId: "", focus: false };
+  }
+  function saveWorkspaceLayout() {
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({
+        split: workspaceLayout.split,
+        direction: workspaceLayout.direction,
+        quad: workspaceLayout.quad,
+        ratio: workspaceLayout.ratio,
+        pane2TabId: workspaceLayout.pane2TabId,
+        pane3TabId: workspaceLayout.pane3TabId,
+        pane4TabId: workspaceLayout.pane4TabId
+      }));
+    } catch (e) {}
+  }
+
+  function sortTabsPinnedFirst() {
+    var pinned = docTabs.tabs.filter(function (t) { return t.id === "home" || t.pinned; });
+    var rest = docTabs.tabs.filter(function (t) { return t.id !== "home" && !t.pinned; });
+    docTabs.tabs = pinned.concat(rest);
+  }
+
+  function setTabActivity(executionId, isActive) {
+    if (!executionId) return;
+    if (isActive) activeTabExecutions[executionId] = true;
+    else delete activeTabExecutions[executionId];
+    renderDocTabs();
+  }
+
+  function renameDocTab(id) {
+    var tab = findDocTab(id);
+    if (!tab || tab.id === "home") return;
+    var ask = (window.InqorisShell && window.InqorisShell.modal)
+      ? window.InqorisShell.modal({ title: "Rename tab", message: "Choose a custom label for this tab.", input: { label: "Tab name", placeholder: tab.label }, confirmLabel: "Save" })
+      : Promise.resolve(null);
+    ask.then(function (val) {
+      if (!val || !String(val).trim()) return;
+      tab.label = String(val).trim().slice(0, 64);
+      saveDocTabs();
+      renderDocTabs();
+    });
+  }
+
+  function togglePinDocTab(id) {
+    var tab = findDocTab(id);
+    if (!tab || tab.id === "home") return;
+    tab.pinned = !tab.pinned;
+    sortTabsPinnedFirst();
+    saveDocTabs();
+    renderDocTabs();
+  }
+
+  function reopenClosedTab(closedIndex) {
+    var closed = loadClosedTabs();
+    var item = closed.splice(closedIndex, 1)[0];
+    if (!item) return;
+    saveClosedTabs(closed);
+    if (!findDocTab(item.id)) {
+      docTabs.tabs.push(item);
+      sortTabsPinnedFirst();
+    }
+    docTabs.active = item.id;
+    saveDocTabs();
+    renderDocTabs();
+    restoreDocTab(item, true);
+  }
+
+  function closeTabMenu() {
+    var old = document.getElementById("doc-tab-ctx-menu");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function openTabContextMenu(evt, tab) {
+    if (!tab || tab.id === "home") return;
+    evt.preventDefault();
+    evt.stopPropagation();
+    closeTabMenu();
+    var menu = el("div", {id: "doc-tab-ctx-menu", class: "sidebar-context-menu", role: "menu"});
+    menu.appendChild(el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: tab.pinned ? "Unpin tab" : "Pin tab", onclick: function () { closeTabMenu(); togglePinDocTab(tab.id); }}));
+    menu.appendChild(el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: "Rename tab", onclick: function () { closeTabMenu(); renameDocTab(tab.id); }}));
+    if (workspaceLayout.split) {
+      menu.appendChild(el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: "Open in split pane", onclick: function () { closeTabMenu(); setSplitPaneTab(2, tab.id); }}));
+    }
+    if (!tab.pinned) {
+      menu.appendChild(el("button", {type: "button", class: "sidebar-context-item", role: "menuitem", text: "Close tab", onclick: function () { closeTabMenu(); closeDocTab(tab.id); }}));
+    }
+    menu.style.left = Math.min(evt.clientX || 200, window.innerWidth - 190) + "px";
+    menu.style.top = Math.min(evt.clientY || 80, window.innerHeight - 140) + "px";
+    document.body.appendChild(menu);
+  }
+
+  document.addEventListener("click", closeTabMenu);
+
+  function fillSplitSelect(selectId, selectedTabId) {
+    var sel = $(selectId);
+    if (!sel) return;
+    clear(sel);
+    sel.appendChild(el("option", {value: "", text: "Choose an open tab..."}));
+    docTabs.tabs.forEach(function (t) {
+      if (t.id === "home") return;
+      var opt = el("option", {value: t.id, text: t.label});
+      if (t.id === selectedTabId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderSplitPane(num) {
+    var selId = "split-pane-" + num + "-select";
+    var bodyId = "split-pane-" + num + "-body";
+    var key = "pane" + num + "TabId";
+    var body = $(bodyId);
+    if (!body) return;
+    var tabId = workspaceLayout[key];
+    fillSplitSelect(selId, tabId);
+    var tab = tabId ? findDocTab(tabId) : null;
+    if (!tab) {
+      clear(body);
+      body.appendChild(el("p", {class: "meta", text: "Select a report, result, or run above to compare."}));
+      return;
+    }
+    if (window.InqorisOps && window.InqorisOps.renderPaneContent) {
+      window.InqorisOps.renderPaneContent(body, tab.ref, tab.label);
+    }
+  }
+
+  function setSplitPaneTab(num, tabId) {
+    workspaceLayout["pane" + num + "TabId"] = tabId || "";
+    saveWorkspaceLayout();
+    renderSplitPane(num);
+  }
+
+  function applyWorkspaceLayout() {
+    var container = $("workspace-panes");
+    var divider = $("split-divider");
+    var p2 = $("split-pane-2");
+    var p3 = $("split-pane-3");
+    var p4 = $("split-pane-4");
+    var splitBtn = $("split-toggle-btn");
+    var dirBtn = $("split-layout-btn");
+    var quadBtn = $("quad-toggle-btn");
+    var shell = $("app-shell");
+    var focusBtn = $("focus-mode-btn");
+    var focusExit = $("focus-exit-btn");
+
+    var wideEnough = window.innerWidth >= 1800;
+    var useQuad = workspaceLayout.quad && wideEnough;
+    var useSplit = workspaceLayout.split && !useQuad;
+
+    if (shell) shell.classList.toggle("focus-mode", !!workspaceLayout.focus);
+    if (focusBtn) focusBtn.setAttribute("aria-pressed", workspaceLayout.focus ? "true" : "false");
+    if (focusExit) focusExit.classList.toggle("hidden", !workspaceLayout.focus);
+
+    if (container) {
+      container.classList.toggle("is-split", useSplit);
+      container.classList.toggle("is-stacked", useSplit && workspaceLayout.direction === "stacked");
+      container.classList.toggle("is-quad", useQuad);
+      if (useSplit && workspaceLayout.direction !== "stacked") {
+        container.style.gridTemplateColumns = (workspaceLayout.ratio * 100).toFixed(1) + "% 6px minmax(0, 1fr)";
+      } else {
+        container.style.gridTemplateColumns = "";
+      }
+    }
+    if (divider) {
+      divider.classList.toggle("hidden", !useSplit);
+      divider.setAttribute("aria-orientation", workspaceLayout.direction === "stacked" ? "horizontal" : "vertical");
+    }
+    if (p2) p2.classList.toggle("hidden", !(useSplit || useQuad));
+    if (p3) p3.classList.toggle("hidden", !useQuad);
+    if (p4) p4.classList.toggle("hidden", !useQuad);
+    if (splitBtn) splitBtn.setAttribute("aria-pressed", useSplit ? "true" : "false");
+    if (dirBtn) {
+      dirBtn.classList.toggle("hidden", !useSplit);
+      dirBtn.textContent = workspaceLayout.direction === "stacked" ? "Side by side" : "Stack";
+    }
+    if (quadBtn) quadBtn.setAttribute("aria-pressed", useQuad ? "true" : "false");
+
+    if (useSplit || useQuad) renderSplitPane(2);
+    if (useQuad) { renderSplitPane(3); renderSplitPane(4); }
+  }
+
+  function toggleSplit() {
+    workspaceLayout.split = !workspaceLayout.split;
+    if (workspaceLayout.split) workspaceLayout.quad = false;
+    saveWorkspaceLayout();
+    applyWorkspaceLayout();
+  }
+
+  function toggleSplitDirection() {
+    workspaceLayout.direction = workspaceLayout.direction === "stacked" ? "side-by-side" : "stacked";
+    saveWorkspaceLayout();
+    applyWorkspaceLayout();
+  }
+
+  function toggleQuad() {
+    if (window.innerWidth < 1800) return;
+    workspaceLayout.quad = !workspaceLayout.quad;
+    if (workspaceLayout.quad) workspaceLayout.split = false;
+    saveWorkspaceLayout();
+    applyWorkspaceLayout();
+  }
+
+  function toggleFocusMode() {
+    workspaceLayout.focus = !workspaceLayout.focus;
+    applyWorkspaceLayout();
+  }
+
+  function wireSplitControls() {
+    var splitBtn = $("split-toggle-btn");
+    if (splitBtn) splitBtn.addEventListener("click", toggleSplit);
+    var dirBtn = $("split-layout-btn");
+    if (dirBtn) dirBtn.addEventListener("click", toggleSplitDirection);
+    var quadBtn = $("quad-toggle-btn");
+    if (quadBtn) quadBtn.addEventListener("click", toggleQuad);
+    var close2 = $("split-pane-2-close");
+    if (close2) close2.addEventListener("click", function () { workspaceLayout.split = false; workspaceLayout.quad = false; saveWorkspaceLayout(); applyWorkspaceLayout(); });
+    var focusBtn = $("focus-mode-btn");
+    if (focusBtn) focusBtn.addEventListener("click", toggleFocusMode);
+    var focusExit = $("focus-exit-btn");
+    if (focusExit) focusExit.addEventListener("click", function () { workspaceLayout.focus = false; applyWorkspaceLayout(); });
+    [2, 3, 4].forEach(function (n) {
+      var sel = $("split-pane-" + n + "-select");
+      if (sel) sel.addEventListener("change", function () { setSplitPaneTab(n, sel.value); });
+    });
+    var divider = $("split-divider");
+    var container = $("workspace-panes");
+    if (divider && container) {
+      var dragging = false;
+      function onMove(evt) {
+        if (!dragging) return;
+        var rect = container.getBoundingClientRect();
+        if (workspaceLayout.direction === "stacked") {
+          var ry = (evt.clientY - rect.top) / Math.max(1, rect.height);
+          workspaceLayout.ratio = Math.max(0.25, Math.min(0.75, ry));
+        } else {
+          var rx = (evt.clientX - rect.left) / Math.max(1, rect.width);
+          workspaceLayout.ratio = Math.max(0.25, Math.min(0.75, rx));
+        }
+        applyWorkspaceLayout();
+      }
+      function onUp() {
+        if (!dragging) return;
+        dragging = false;
+        saveWorkspaceLayout();
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerup", onUp);
+        document.body.classList.remove("is-resizing");
+      }
+      divider.addEventListener("pointerdown", function (evt) {
+        dragging = true;
+        document.body.classList.add("is-resizing");
+        document.addEventListener("pointermove", onMove);
+        document.addEventListener("pointerup", onUp);
+        evt.preventDefault();
+      });
+      divider.addEventListener("keydown", function (evt) {
+        if (evt.key === "ArrowLeft" || evt.key === "ArrowUp") {
+          workspaceLayout.ratio = Math.max(0.25, workspaceLayout.ratio - 0.05);
+          saveWorkspaceLayout(); applyWorkspaceLayout(); evt.preventDefault();
+        } else if (evt.key === "ArrowRight" || evt.key === "ArrowDown") {
+          workspaceLayout.ratio = Math.min(0.75, workspaceLayout.ratio + 0.05);
+          saveWorkspaceLayout(); applyWorkspaceLayout(); evt.preventDefault();
+        }
+      });
+    }
+    window.addEventListener("resize", applyWorkspaceLayout);
+    document.addEventListener("keydown", function (evt) {
+      if (evt.key === "Escape" && workspaceLayout.focus) {
+        workspaceLayout.focus = false;
+        applyWorkspaceLayout();
+      }
+    });
+  }
+
   function updateDocTabOverflow() {
     var scroll = $("doc-tab-scroll");
     var fadeLeft = $("doc-tab-fade-left");
@@ -572,12 +877,9 @@
     var hasMoreRight = overflows && (scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
     if (fadeLeft) fadeLeft.classList.toggle("hidden", !hasMoreLeft);
     fade.classList.toggle("hidden", !hasMoreRight);
-    more.classList.toggle("hidden", !overflows);
+    var closed = loadClosedTabs();
+    more.classList.toggle("hidden", !(overflows || closed.length > 0));
     clear(menu);
-    if (!overflows) {
-      more.removeAttribute("open");
-      return;
-    }
     var viewLeft = scroll.scrollLeft;
     var viewRight = viewLeft + scroll.clientWidth;
     var items = scroll.querySelectorAll(".doc-tab");
@@ -592,7 +894,7 @@
         class: "doc-tabs-menu-item" + (docTabs.active === tab.id ? " active" : ""),
         type: "button",
         role: "menuitem",
-        text: tab.label,
+        text: (tab.pinned ? "Pinned: " : "") + tab.label,
         onclick: function () {
           more.removeAttribute("open");
           activateDocTab(tab.id);
@@ -600,6 +902,21 @@
       });
       menu.appendChild(itemBtn);
     });
+    if (closed.length) {
+      menu.appendChild(el("div", {class: "doc-tabs-menu-label", text: "Recently closed"}));
+      closed.slice(0, 5).forEach(function (c, idx) {
+        menu.appendChild(el("button", {
+          class: "doc-tabs-menu-item",
+          type: "button",
+          role: "menuitem",
+          text: "Reopen: " + c.label,
+          onclick: function () {
+            more.removeAttribute("open");
+            reopenClosedTab(idx);
+          }
+        }));
+      });
+    }
     var summary = more.querySelector("summary");
     if (summary) summary.textContent = hiddenCount > 0 ? "More (" + hiddenCount + ")" : "More";
   }
@@ -629,12 +946,17 @@
     if (onlyHome) return;
     docTabs.tabs.forEach(function (tab) {
       var isActive = docTabs.active === tab.id;
-      var wrap = el("div", {class: "doc-tab" + (isActive ? " active" : ""), role: "presentation"});
-      var btn = el("button", {class: "doc-tab-btn", type: "button", role: "tab", "aria-selected": isActive ? "true" : "false", title: tab.label, onclick: function () { activateDocTab(tab.id); }}, [
-        el("span", {class: "doc-tab-label", text: tab.label})
-      ]);
+      var isBusy = !!(tab.ref && tab.ref.executionId && activeTabExecutions[tab.ref.executionId]);
+      var wrap = el("div", {class: "doc-tab" + (isActive ? " active" : "") + (tab.pinned ? " pinned" : ""), role: "presentation"});
+      var labelNodes = [];
+      if (isBusy) labelNodes.push(el("span", {class: "doc-tab-activity-dot", title: "Running in background", "aria-label": "Running in background"}));
+      if (tab.pinned) labelNodes.push(el("span", {class: "doc-tab-pin-mark", title: "Pinned", "aria-hidden": "true", text: "•"}));
+      labelNodes.push(el("span", {class: "doc-tab-label", text: tab.label}));
+      var btn = el("button", {class: "doc-tab-btn", type: "button", role: "tab", "aria-selected": isActive ? "true" : "false", title: tab.label, onclick: function () { activateDocTab(tab.id); }}, labelNodes);
+      btn.addEventListener("contextmenu", function (evt) { openTabContextMenu(evt, tab); });
+      btn.addEventListener("dblclick", function () { renameDocTab(tab.id); });
       wrap.appendChild(btn);
-      if (tab.id !== "home") {
+      if (tab.id !== "home" && !tab.pinned) {
         var close = el("button", {class: "doc-tab-close", type: "button", "aria-label": "Close " + tab.label, title: "Close " + tab.label, text: "×", onclick: function (event) {
           if (event && event.stopPropagation) event.stopPropagation();
           closeDocTab(tab.id);
@@ -643,6 +965,13 @@
       }
       scroll.appendChild(wrap);
     });
+    if (workspaceLayout.split || workspaceLayout.quad) {
+      fillSplitSelect("split-pane-2-select", workspaceLayout.pane2TabId);
+      if (workspaceLayout.quad) {
+        fillSplitSelect("split-pane-3-select", workspaceLayout.pane3TabId);
+        fillSplitSelect("split-pane-4-select", workspaceLayout.pane4TabId);
+      }
+    }
     if (scroll !== strip) {
       scrollActiveDocTabIntoView();
       updateDocTabOverflow();
@@ -652,13 +981,21 @@
   var docTabScrollEl = $("doc-tab-scroll");
   if (docTabScrollEl) docTabScrollEl.addEventListener("scroll", updateDocTabOverflow);
   window.addEventListener("resize", updateDocTabOverflow);
+  wireSplitControls();
 
-  function restoreDocTab(tab) {
+  function restoreDocTab(tab, fromRestart) {
     if (!tab) return;
     var ref = tab.ref || {};
     if (ref.type === "home") { openNavIntent("discover"); return; }
     if (ref.type === "project") { openProject(ref.slug || ref.id); return; }
-    if (ref.type === "operation" && window.InqorisOps) { window.InqorisOps.openWorkspace(ref.operation, ref.projectId || "", ref.executionId || ""); return; }
+    if (ref.type === "operation" && window.InqorisOps) {
+      if (fromRestart) {
+        window.InqorisOps.openWorkspace(ref.operation, ref.projectId || "", ref.executionId || "", {restored: true});
+      } else {
+        window.InqorisOps.openWorkspace(ref.operation, ref.projectId || "", ref.executionId || "");
+      }
+      return;
+    }
     if (ref.type === "result" && window.InqorisOps) { window.InqorisOps.openResult(ref.id); return; }
     if (ref.type === "report" && window.InqorisOps) { window.InqorisOps.openReport(ref.id, tab.label.replace(/^Report · /, "")); return; }
   }
@@ -677,8 +1014,13 @@
     var index = -1;
     for (var i = 0; i < docTabs.tabs.length; i++) if (docTabs.tabs[i].id === id) index = i;
     if (index < 0) return;
+    var removed = docTabs.tabs[index];
+    if (removed && removed.pinned) return;
     var wasActive = docTabs.active === id;
     docTabs.tabs.splice(index, 1);
+    var closed = loadClosedTabs();
+    closed.unshift(removed);
+    saveClosedTabs(closed);
     if (wasActive) {
       var next = docTabs.tabs[Math.min(index, docTabs.tabs.length - 1)] || docTabs.tabs[0];
       docTabs.active = next ? next.id : "home";
@@ -690,9 +1032,11 @@
 
   function restoreActiveDocTab() {
     docTabs = loadDocTabs();
+    sortTabsPinnedFirst();
     renderDocTabs();
+    applyWorkspaceLayout();
     var tab = findDocTab(docTabs.active);
-    if (tab && tab.id !== "home") restoreDocTab(tab);
+    if (tab && tab.id !== "home") restoreDocTab(tab, true);
   }
 
   function showView(name) {
@@ -5122,6 +5466,13 @@
     closeDocTab: closeDocTab,
     getActiveDocTabId: function () { return docTabs.active; },
     getActiveProjectId: function () { return state.project ? state.project.id : ""; },
+    getCurrentUserId: function () { return state.user ? (state.user.id || state.user.username || "local") : "local"; },
+    setTabActivity: setTabActivity,
+    toggleSplit: toggleSplit,
+    toggleSplitDirection: toggleSplitDirection,
+    toggleQuad: toggleQuad,
+    toggleFocusMode: toggleFocusMode,
+    setSplitPaneTab: setSplitPaneTab,
     openProjectFromPalette: function (slug) {
       if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
         window.history.replaceState(null, "", "/");

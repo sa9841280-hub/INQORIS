@@ -241,12 +241,20 @@
         <span id="doc-tab-fade-left" class="doc-tab-fade-left hidden" aria-hidden="true"></span>
         <div id="doc-tab-scroll" class="doc-tab-scroll" role="tablist" aria-label="Open tabs"></div>
         <span id="doc-tab-fade" class="doc-tab-fade hidden" aria-hidden="true"></span>
+        <div class="doc-tab-toolbar">
+          <button id="split-toggle-btn" class="doc-tool-btn" type="button" aria-pressed="false" title="Split workspace side by side">Split</button>
+          <button id="split-layout-btn" class="doc-tool-btn hidden" type="button" title="Switch split direction">Stack</button>
+          <button id="quad-toggle-btn" class="doc-tool-btn quad-only-wide" type="button" aria-pressed="false" title="Four-pane layout (wide screens)">4 panes</button>
+          <button id="focus-mode-btn" class="doc-tool-btn" type="button" aria-pressed="false" title="Focus mode (Ctrl+Shift+F)">Focus</button>
+        </div>
         <details id="doc-tab-more" class="doc-tabs-more hidden">
           <summary aria-label="More open tabs" title="More open tabs">More</summary>
           <div id="doc-tab-menu" class="doc-tabs-menu" role="menu"></div>
         </details>
       </div>
+      <button id="focus-exit-btn" class="focus-exit-btn hidden" type="button" aria-label="Exit focus mode">Exit focus</button>
       <div class="app-content">
+        <div id="workspace-panes" class="workspace-panes">
         <main id="main-content" class="content" role="main">
           <div id="global-message" class="message hidden" role="status"></div>
         <section id="view-discover" class="view">
@@ -255,7 +263,7 @@
             <div id="home-launcher" class="home-launcher" role="region" aria-label="Operation launcher">
               <div class="home-launcher-top">
                 <svg class="launcher-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input id="home-launcher-input" class="home-launcher-input" type="text" placeholder="Find an operation..." aria-label="Find an operation" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-op-list">
+                <input id="home-launcher-input" class="home-launcher-input" type="text" placeholder="Find an operation..." aria-label="Find an operation" aria-describedby="home-launcher-scope" title="Searches supported registered operations only." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-op-list">
                 <div id="home-op-picker" class="home-op-picker hidden" role="region" aria-label="Supported operations">
                   <div id="home-op-list" class="home-op-list" role="listbox" aria-label="Operations"></div>
                   <p id="home-op-empty" class="home-op-empty hidden">No supported operation matches that search.</p>
@@ -277,13 +285,13 @@
                     <span id="home-launcher-files-count"></span>
                     <button id="home-launcher-files-clear" type="button" class="launcher-files-clear" aria-label="Clear attached files">&times;</button>
                   </span>
+                  <span id="home-launcher-scope" class="home-launcher-scope-inline">Searches supported registered operations only.</span>
                 </div>
                 <button id="home-launcher-run" class="home-launcher-submit" type="button" aria-label="Open operation configuration" title="Open operation configuration">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                 </button>
               </div>
             </div>
-            <p id="home-launcher-scope" class="home-launcher-scope">Searches supported registered operations only.</p>
             <p id="home-launcher-message" class="home-launcher-message hidden" role="status"></p>
             <div class="home-quick-actions" role="group" aria-label="Quick actions">
               <button type="button" class="quick-action" data-quick-op="project.diagnostics" title="Open Project diagnostics">
@@ -1043,6 +1051,27 @@
           </div>
         </section>
         </main>
+        <div id="split-divider" class="split-divider hidden" role="separator" aria-orientation="vertical" aria-label="Resize split panes" tabindex="0"></div>
+        <aside id="split-pane-2" class="split-pane hidden" aria-label="Secondary comparison pane">
+          <div class="split-pane-head">
+            <select id="split-pane-2-select" class="split-pane-select" aria-label="Choose item for second pane"><option value="">Compare an open tab...</option></select>
+            <button id="split-pane-2-close" class="icon-btn" type="button" aria-label="Close split pane" title="Close split (keeps work running)">&times;</button>
+          </div>
+          <div id="split-pane-2-body" class="split-pane-body"><p class="meta">Select a report, result, or run above to compare side by side.</p></div>
+        </aside>
+        <aside id="split-pane-3" class="split-pane hidden" aria-label="Third comparison pane">
+          <div class="split-pane-head">
+            <select id="split-pane-3-select" class="split-pane-select" aria-label="Choose item for third pane"><option value="">Choose item...</option></select>
+          </div>
+          <div id="split-pane-3-body" class="split-pane-body"><p class="meta">Select a tab to view in pane 3.</p></div>
+        </aside>
+        <aside id="split-pane-4" class="split-pane hidden" aria-label="Fourth comparison pane">
+          <div class="split-pane-head">
+            <select id="split-pane-4-select" class="split-pane-select" aria-label="Choose item for fourth pane"><option value="">Choose item...</option></select>
+          </div>
+          <div id="split-pane-4-body" class="split-pane-body"><p class="meta">Select a tab to view in pane 4.</p></div>
+        </aside>
+        </div>
         <aside id="details-panel" class="details-panel" aria-label="Details" hidden>
           <div id="details-resize" class="details-resize" role="separator" aria-orientation="vertical" aria-label="Resize details panel" tabindex="0"></div>
           <div class="details-header">
@@ -1080,6 +1109,7 @@
           <li><span class="shortcut-name">Start a new operation</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></span></li>
           <li><span class="shortcut-name">Open settings</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>,</kbd></span></li>
           <li><span class="shortcut-name">Toggle the sidebar</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>B</kbd></span></li>
+          <li><span class="shortcut-name">Toggle focus mode</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span></li>
         </ul>
         <p class="meta">On a Mac, use Cmd in place of Ctrl. Press Esc to close this sheet.</p>
       </div>
