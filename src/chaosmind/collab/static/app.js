@@ -325,7 +325,8 @@
     $("whoami").textContent = display;
     if ($("profile-avatar")) $("profile-avatar").textContent = (display.trim().charAt(0) || "?").toUpperCase();
     populateWorkspaceSwitcher();
-    loadDiscover();
+    loadProjectSelects();
+    loadHome();
     loadUnread();
     loadPlan();
     loadUsage();
@@ -673,11 +674,12 @@
       : document.querySelector('.sidebar .nav-item[data-view="' + view + '"]');
     if (extra.presetOperation) btn = document.querySelector('.sidebar .nav-item[data-preset-operation="' + extra.presetOperation + '"]');
     if (btn) markActiveNav(view, btn);
-    if (view !== "project") setTopbarContext("");
-    if (view === "discover") loadDiscover();
-    if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
+    if (view !== "project") setTopbarContext(state.project ? state.project.name : "");
+    if (view === "discover") loadHome();
+    if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); loadDiscover(); }
     if (view === "executions") {
       renderProjectTabs();
+      loadProjectSelects();
       loadOperationOptions();
       loadExecutions();
       if (extra.presetOperation) {
@@ -769,16 +771,50 @@
     });
   });
 
-  document.querySelectorAll("#project-tabs button").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var tab = btn.getAttribute("data-ptab");
-      ["profile", "artifacts", "discussions", "tasks", "investigations", "contributions", "lineage", "members", "activity", "research"].forEach(function (t) {
-        $("ptab-" + t).classList.toggle("hidden", t !== tab);
-      });
-      document.querySelectorAll("#project-tabs button").forEach(function (b) {
-        b.classList.toggle("active", b === btn);
-      });
+  var PROJECT_TABS = ["overview", "artifacts", "operations", "tasks", "investigations", "members", "activity"];
+  function showProjectTab(tab, updateHash) {
+    if (PROJECT_TABS.indexOf(tab) < 0) tab = "overview";
+    PROJECT_TABS.forEach(function (t) {
+      var panel = $("ptab-" + t);
+      if (panel) panel.classList.toggle("hidden", t !== tab);
+      var btn = document.querySelector('#project-tabs [data-ptab="' + t + '"]');
+      if (btn) {
+        var on = t === tab;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      }
     });
+    state.projectTab = tab;
+    if (updateHash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search + "#project-" + tab);
+    }
+    return tab;
+  }
+  document.querySelectorAll("#project-tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () { showProjectTab(btn.getAttribute("data-ptab"), true); });
+  });
+  window.addEventListener("hashchange", function () {
+    var hash = window.location.hash || "";
+    var projectView = $("view-project");
+    if (hash.indexOf("#project-") === 0 && projectView && !projectView.classList.contains("hidden")) {
+      showProjectTab(hash.slice("#project-".length), false);
+    }
+  });
+  document.addEventListener("click", function (event) {
+    var target = event && event.target;
+    if (!target || !target.closest) return;
+    if (!target.closest(".project-actions")) {
+      document.querySelectorAll(".overflow-menu:not(.hidden)").forEach(function (menu) { menu.classList.add("hidden"); });
+      document.querySelectorAll('.project-actions [aria-haspopup="menu"]').forEach(function (btn) { btn.setAttribute("aria-expanded", "false"); });
+    }
+    if (!target.closest(".picker-wrap") && !target.closest("#home-op-picker") && !target.closest("#home-launcher-operation-btn")) {
+      var picker = $("home-op-picker");
+      var toggle = $("home-launcher-operation-btn");
+      if (picker && !picker.classList.contains("hidden")) {
+        picker.classList.add("hidden");
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+      }
+    }
   });
 
   $("back-to-projects-btn").addEventListener("click", function () {
@@ -810,6 +846,8 @@
       state.project = project;
       state.discussion = null;
       state.replyTo = null;
+      ensureSelectOption($("executions-project"), project.id, project.name);
+      ensureSelectOption($("execution-create-project"), project.id, project.name);
       $("executions-project").value = project.id;
       $("execution-create-project").value = project.id;
       $("executions-status").value = "";
@@ -878,6 +916,368 @@
     });
   }
 
+  /* ---------------- Plain language helpers ---------------- */
+  function parseTime(value) {
+    if (!value) return null;
+    var d = new Date(value);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function plainTime(value) {
+    var d = parseTime(value);
+    if (!d) return value || "";
+    var diff = Math.max(0, Date.now() - d.getTime());
+    var minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + (minutes === 1 ? " minute ago" : " minutes ago");
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
+    var days = Math.floor(hours / 24);
+    if (days < 30) return days + (days === 1 ? " day ago" : " days ago");
+    return d.toLocaleDateString();
+  }
+  function exactTime(value) {
+    var d = parseTime(value);
+    return d ? d.toLocaleString() : (value || "");
+  }
+  function timeEl(value) {
+    return el("time", {datetime: value || "", title: exactTime(value), text: plainTime(value)});
+  }
+  function capitalizeLabel(value) {
+    var text = String(value || "").replace(/_/g, " ");
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+  }
+  var STATUS_LABELS = {
+    queued: "Queued", running: "Running", succeeded: "Succeeded",
+    failed: "Failed", cancelled: "Cancelled", unknown: "Unknown"
+  };
+  function statusLabel(value) { return STATUS_LABELS[value] || capitalizeLabel(value) || "Unknown"; }
+  function statusBadge(value) {
+    var kind = "badge-neutral";
+    if (value === "succeeded") kind = "badge-success";
+    else if (value === "failed") kind = "badge-error";
+    else if (value === "running") kind = "badge-info";
+    else if (value === "queued") kind = "badge-warning";
+    return el("span", {class: "badge " + kind, text: statusLabel(value)});
+  }
+  function failureLabel(code) {
+    if (!code) return "None";
+    return capitalizeLabel(code);
+  }
+  function visibilityLabel(value) {
+    if (value === "organization") return "Organization";
+    return capitalizeLabel(value) || "Private";
+  }
+  function shortId(value) {
+    var text = String(value || "");
+    return text.length > 12 ? text.slice(0, 8) + "..." : text;
+  }
+  function technicalBlock(obj) {
+    return el("details", {class: "details-disclosure"}, [
+      el("summary", {text: "Technical details"}),
+      el("pre", {class: "mono technical-text", text: JSON.stringify(obj, null, 2)})
+    ]);
+  }
+  function eventActor(ev) {
+    if (ev && ev.actor) return ev.actor.display_name || ev.actor.username || "Unknown user";
+    return "System";
+  }
+  function eventText(ev) {
+    var summary = (ev && ev.summary) ? ev.summary : capitalizeLabel(ev && ev.action ? ev.action.split(".").pop() : "activity");
+    return eventActor(ev) + " " + summary;
+  }
+  function activityItem(ev) {
+    return el("li", {class: "activity-item"}, [
+      el("div", {class: "activity-line"}, [
+        el("span", {class: "activity-text", text: eventText(ev)}),
+        el("span", {class: "activity-when"}, [timeEl(ev.created_at)])
+      ]),
+      technicalBlock({
+        id: ev.id, action: ev.action, target_type: ev.target_type,
+        target_id: ev.target_id, actor: ev.actor ? ev.actor.username : null,
+        created_at: ev.created_at
+      })
+    ]);
+  }
+  function activityFeed(events, limit) {
+    if (!events || !events.length) return el("p", {class: "meta", text: "No activity yet."});
+    var list = el("ul", {class: "activity-feed"});
+    events.slice(0, limit || 50).forEach(function (ev) { list.appendChild(activityItem(ev)); });
+    return list;
+  }
+  function copyText(text) {
+    function done() {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Copied to clipboard.", "success");
+      else message("Copied: " + text);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { message("Could not copy to the clipboard.", true); });
+    } else {
+      message("Copied: " + text);
+    }
+  }
+  function operationLabel(name) {
+    return String(name || "").replace(/\./g, " / ").replace(/_/g, " ");
+  }
+
+  /* ---------------- Home: new user launcher and returning dashboard ---------------- */
+  var HOME_FILE_OPERATIONS = [
+    "project.diagnostics", "project.structure.summary", "code.review.static", "code.review.report",
+    "workflow.code.review", "workflow.execution", "workflow.project.diagnostics"
+  ];
+  var homeState = { operation: "", operations: [] };
+
+  function homeError(text) {
+    var box = $("home-launcher-message");
+    if (!box) return;
+    box.className = text ? "error" : "meta";
+    box.textContent = text || "";
+  }
+
+  function fillLauncherProjects() {
+    var select = $("home-launcher-project");
+    if (!select) return;
+    var current = select.value;
+    clear(select);
+    if (!state.projects.length) {
+      select.appendChild(el("option", {value: "", text: "No projects yet"}));
+      return;
+    }
+    state.projects.forEach(function (p) {
+      select.appendChild(el("option", {value: p.id, text: p.name}));
+    });
+    if (current) select.value = current;
+    if (!select.value && state.projects.length) select.value = state.projects[0].id;
+  }
+
+  function renderOperationList(filter) {
+    var list = $("home-op-list");
+    if (!list) return;
+    clear(list);
+    var query = (filter || "").trim().toLowerCase();
+    var names = (state.operations || []).filter(function (name) {
+      return !query || name.toLowerCase().indexOf(query) >= 0 || operationLabel(name).toLowerCase().indexOf(query) >= 0;
+    });
+    names.forEach(function (name) {
+      var btn = el("button", {class: "picker-item", type: "button", role: "option", "aria-selected": homeState.operation === name ? "true" : "false"}, [
+        el("span", {class: "picker-item-label", text: operationLabel(name)}),
+        el("span", {class: "picker-item-meta mono", text: name})
+      ]);
+      btn.addEventListener("click", function () { selectHomeOperation(name); });
+      list.appendChild(btn);
+    });
+    var empty = $("home-op-empty");
+    if (empty) empty.classList.toggle("hidden", names.length > 0);
+  }
+
+  function selectHomeOperation(name) {
+    homeState.operation = name;
+    var btn = $("home-launcher-operation-btn");
+    if (btn) btn.textContent = operationLabel(name);
+    var picker = $("home-op-picker");
+    if (picker) picker.classList.add("hidden");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    var files = $("home-launcher-files");
+    var hint = $("home-launcher-files-hint");
+    var takesFiles = HOME_FILE_OPERATIONS.indexOf(name) >= 0;
+    if (files) files.classList.toggle("hidden", !takesFiles);
+    if (hint) hint.textContent = takesFiles ? "Selected file names are sent in the request files list. Put the files in the analysed folder first." : "";
+    homeError("");
+  }
+
+  function loadHome() {
+    var empty = $("home-empty");
+    var returning = $("home-returning");
+    if (!empty || !returning) return;
+    Promise.all([
+      api("/api/projects?scope=accessible"),
+      api("/api/operations")
+    ]).then(function (out) {
+      state.projects = (out[0] && out[0].projects) || [];
+      state.operations = (out[1] && out[1].operations) || [];
+      homeState.operations = state.operations;
+      fillLauncherProjects();
+      renderOperationList("");
+      if (!state.projects.length) {
+        empty.classList.remove("hidden");
+        returning.classList.add("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      returning.classList.remove("hidden");
+      renderReturningHome(state.projects);
+    }).catch(function (err) {
+      message(err && err.message ? err.message : "Could not load home.", true);
+    });
+  }
+
+  function homeListRow(primary, secondary, actionLabel, onAction) {
+    var row = el("li", {class: "home-row"});
+    var main = el("div", {class: "home-row-main"});
+    main.appendChild(el("div", {class: "home-row-title", text: primary}));
+    if (secondary) main.appendChild(el("div", {class: "meta", text: secondary}));
+    row.appendChild(main);
+    if (actionLabel) row.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: actionLabel, onclick: onAction}));
+    return row;
+  }
+
+  function fillHomeList(id, rows, emptyText) {
+    var box = $(id);
+    if (!box) return;
+    clear(box);
+    if (!rows.length) {
+      box.appendChild(el("p", {class: "meta", text: emptyText}));
+      return;
+    }
+    var list = el("ul", {class: "home-list"});
+    rows.forEach(function (row) { list.appendChild(row); });
+    box.appendChild(list);
+  }
+
+  function renderReturningHome(projects) {
+    var nameEl = $("home-user-name");
+    if (nameEl) nameEl.textContent = (state.user && (state.user.display_name || state.user.username)) || "there";
+    var recent = projects.slice().sort(function (a, b) {
+      return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""));
+    });
+    var top = recent.slice(0, 5);
+    fillHomeList("home-recent-projects", recent.slice(0, 5).map(function (p) {
+      return homeListRow(p.name, visibilityLabel(p.visibility) + " · " + statusLabel(p.status) + " · updated " + plainTime(p.updated_at || p.created_at), "Open", function () { openProject(p.slug); });
+    }), "No projects yet.");
+
+    var last = recent[0];
+    fillHomeList("home-continue", last ? [
+      homeListRow(last.name, (last.description || "No description yet.") + " · updated " + plainTime(last.updated_at || last.created_at), "Open project", function () { openProject(last.slug); })
+    ] : [], "No recent work yet.");
+
+    var execPromise = top.length
+      ? Promise.all(top.map(function (p) {
+          return api("/api/projects/" + encodeURIComponent(p.id) + "/executions?limit=10")
+            .then(function (data) { return ((data && data.results) || []).map(function (r) { return {row: r, project: p}; }); })
+            .catch(function () { return []; });
+        }))
+      : Promise.resolve([]);
+    var invPromise = top.length
+      ? Promise.all(top.map(function (p) {
+          return api("/api/investigations?project=" + encodeURIComponent(p.id))
+            .then(function (data) { return ((data && data.investigations) || []).map(function (inv) { return {inv: inv, project: p}; }); })
+            .catch(function () { return []; });
+        }))
+      : Promise.resolve([]);
+
+    Promise.all([execPromise, invPromise]).then(function (out) {
+      var execs = [].concat.apply([], out[0]).sort(function (a, b) {
+        return String(b.row.created_at || "").localeCompare(String(a.row.created_at || ""));
+      });
+      var invs = [].concat.apply([], out[1]);
+      var active = execs.filter(function (e) { return e.row.status === "queued" || e.row.status === "running"; });
+      var failed = execs.filter(function (e) { return e.row.status === "failed"; });
+      fillHomeList("home-active", active.slice(0, 5).map(function (e) {
+        return homeListRow(operationLabel(e.row.operation), e.project.name + " · " + statusLabel(e.row.status) + " · started " + plainTime(e.row.created_at), "View", function () { openProject(e.project.slug); });
+      }), "No active operations right now.");
+      fillHomeList("home-attention", failed.slice(0, 5).map(function (e) {
+        return homeListRow(operationLabel(e.row.operation) + " failed", e.project.name + " · " + plainTime(e.row.created_at) + " · " + failureLabel(e.row.failure_code), "Open", function () { openProject(e.project.slug); });
+      }), "Nothing needs attention.");
+      fillHomeList("home-recent-results", invs.slice(0, 5).map(function (item) {
+        var inv = item.inv;
+        return homeListRow(inv.title || (capitalizeLabel(inv.domain) + " investigation"), item.project.name + " · " + capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at), "Open", function () {
+          openProject(item.project.slug);
+          window.setTimeout(function () { showProjectTab("investigations", true); }, 700);
+        });
+      }), "No reports or results yet.");
+    });
+  }
+
+  function runFromHome() {
+    var projectId = $("home-launcher-project") ? $("home-launcher-project").value : "";
+    var operation = homeState.operation;
+    homeError("");
+    if (!projectId) { homeError("Create or open a project first."); return; }
+    if (!operation) { homeError("Choose an operation to run."); return; }
+    var request = {};
+    var fileInput = $("home-launcher-file");
+    if (HOME_FILE_OPERATIONS.indexOf(operation) >= 0 && fileInput && fileInput.files && fileInput.files.length) {
+      request.files = Array.prototype.map.call(fileInput.files, function (f) { return f.name; });
+    }
+    var button = $("home-launcher-run");
+    if (button) button.disabled = true;
+    var project = state.projects.filter(function (p) { return p.id === projectId; })[0];
+    api("/api/projects/" + encodeURIComponent(projectId) + "/executions", {
+      method: "POST",
+      body: {
+        domain: "software_debugging",
+        request: request,
+        operation: operation,
+        idempotency_key: "home-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+      }
+    }).then(function (created) {
+      if (project) {
+        ensureSelectOption($("executions-project"), project.id, project.name);
+        ensureSelectOption($("execution-create-project"), project.id, project.name);
+      }
+      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", {method: "POST", body: {}})
+        .then(function () { return created; });
+    }).then(function (created) {
+      if (button) button.disabled = false;
+      openNavIntent("executions");
+      if ($("executions-project")) $("executions-project").value = projectId;
+      if ($("execution-create-project")) $("execution-create-project").value = projectId;
+      loadExecutions();
+      openExecutionDetail(created.id);
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Operation started.", "success");
+    }).catch(function (err) {
+      if (button) button.disabled = false;
+      homeError(err && err.message ? err.message : "Could not start the operation.");
+    });
+  }
+
+  function openSampleProject() {
+    var button = $("home-launcher-sample");
+    if (button) button.disabled = true;
+    var existing = (state.projects || []).filter(function (p) { return p.name === "Sample project"; })[0];
+    var promise = existing ? Promise.resolve(existing) : api("/api/projects", {
+      method: "POST",
+      body: {
+        name: "Sample project",
+        description: "Starter project for the built-in sample data.",
+        visibility: "private",
+        category: "sample"
+      }
+    });
+    promise.then(function (project) {
+      if (button) button.disabled = false;
+      openProject(project.slug);
+    }).catch(function (err) {
+      if (button) button.disabled = false;
+      homeError(err && err.message ? err.message : "Could not open the sample project.");
+    });
+  }
+
+  var homeOpToggle = $("home-launcher-operation-btn");
+  if (homeOpToggle) homeOpToggle.addEventListener("click", function () {
+    var picker = $("home-op-picker");
+    if (!picker) return;
+    var open = picker.classList.contains("hidden");
+    picker.classList.toggle("hidden", !open);
+    homeOpToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      renderOperationList("");
+      var search = $("home-op-search");
+      if (search) { search.value = ""; search.focus(); }
+    }
+  });
+  var homeOpSearch = $("home-op-search");
+  if (homeOpSearch) homeOpSearch.addEventListener("input", function () { renderOperationList(homeOpSearch.value); });
+  var homeRunBtn = $("home-launcher-run");
+  if (homeRunBtn) homeRunBtn.addEventListener("click", runFromHome);
+  var homeSampleBtn = $("home-launcher-sample");
+  if (homeSampleBtn) homeSampleBtn.addEventListener("click", openSampleProject);
+  var homeGotoProjects = $("home-goto-projects");
+  if (homeGotoProjects) homeGotoProjects.addEventListener("click", function () { openNavIntent("projects"); });
+  var homeOpenProjects = $("home-open-projects");
+  if (homeOpenProjects) homeOpenProjects.addEventListener("click", function () { openNavIntent("projects"); });
+  var homeNewOperation = $("home-new-operation");
+  if (homeNewOperation) homeNewOperation.addEventListener("click", function () { openNavIntent("executions"); });
+
   /* ---------------- Discover ---------------- */
   function loadOnboarding() {
     api("/api/onboarding").then(function (data) {
@@ -932,10 +1332,11 @@
   }
 
   function loadDiscover() {
+    if (!$("discover-results")) return;
     var params = new URLSearchParams();
-    var q = $("discover-q").value.trim();
-    var cat = $("discover-category").value.trim();
-    var tag = $("discover-tag").value.trim();
+    var q = $("discover-q") ? $("discover-q").value.trim() : "";
+    var cat = $("discover-category") ? $("discover-category").value.trim() : "";
+    var tag = $("discover-tag") ? $("discover-tag").value.trim() : "";
     if (q) params.set("q", q);
     if (cat) params.set("category", cat);
     if (tag) params.set("tag", tag);
@@ -1157,7 +1558,7 @@
       state.discussion = null;
       state.replyTo = null;
       showView("project");
-      setTopbarContext(project.name);
+      setTopbarContext("");
       if (window.ChaosmindTabs && window.ChaosmindTabs.openTab) {
         tabsState = window.ChaosmindTabs.openTab(tabsState, {id: project.id, name: project.name});
         renderProjectTabs();
@@ -1165,110 +1566,272 @@
       renderProjectHeader(project);
       loadProfile();
       loadArtifacts();
-      loadDiscussions();
+      loadOperationsTab();
       loadTasks();
       loadInvestigations();
-      loadContributions();
-      loadLineage();
       loadMembers();
       loadActivity();
-      loadResearch();
+      var hash = window.location.hash || "";
+      var initialTab = hash.indexOf("#project-") === 0 ? hash.slice("#project-".length) : "overview";
+      showProjectTab(initialTab, false);
     }).catch(function (err) {
       clear(header);
       StateViews.renderError(header, err && err.message ? err.message : "Could not load project.", function () { openProject(slug); });
     });
   }
 
+  function openRunFormForProject(project) {
+    openNavIntent("executions");
+    loadProjectSelects().then(function () {
+      if (project) {
+        ensureSelectOption($("executions-project"), project.id, project.name);
+        ensureSelectOption($("execution-create-project"), project.id, project.name);
+        if ($("executions-project")) $("executions-project").value = project.id;
+        if ($("execution-create-project")) $("execution-create-project").value = project.id;
+      }
+      var input = $("execution-create-request");
+      if (input && input.scrollIntoView) input.scrollIntoView({block: "center"});
+      if (input && input.focus) input.focus();
+      loadExecutions();
+    });
+  }
+
   function renderProjectHeader(project) {
     var box = $("project-header");
     clear(box);
-    $("project-visibility-badge").textContent = project.visibility + " · " + project.status;
-    box.appendChild(el("h2", {text: project.name}));
-    box.appendChild(el("p", {class: "meta", text: "Slug: " + project.slug +
-      " · Owner: " + (project.owner ? project.owner.username : "") +
-      " · Your role: " + (project.permissions && project.permissions.role ? project.permissions.role : "public viewer")}));
-    box.appendChild(el("p", {text: project.description || ""}));
+    var role = (project.permissions && project.permissions.role) ? capitalizeLabel(project.permissions.role) : "Public viewer";
+    var owner = project.owner ? (project.owner.display_name || project.owner.username) : "Unknown";
+    var canManage = !!(project.permissions && project.permissions.can_manage);
 
-    if (project.permissions && project.permissions.can_manage) {
-      var select = el("select");
+    var row = el("div", {class: "project-header-row"});
+    var title = el("div", {class: "project-title-row"});
+    title.appendChild(el("h2", {text: project.name}));
+    title.appendChild(el("span", {
+      id: "project-visibility-badge",
+      class: "badge " + (project.visibility === "public" ? "badge-info" : "badge-neutral"),
+      text: visibilityLabel(project.visibility) + " · " + statusLabel(project.status)
+    }));
+    row.appendChild(title);
+
+    var actions = el("div", {class: "project-actions"});
+    actions.appendChild(el("button", {
+      class: "btn btn-primary btn-sm", type: "button", text: "Run operation",
+      onclick: function () { openRunFormForProject(project); }
+    }));
+    var moreBtn = el("button", {
+      class: "btn btn-secondary btn-sm", type: "button", text: "More actions",
+      "aria-haspopup": "menu", "aria-expanded": "false"
+    });
+    var menu = el("div", {class: "overflow-menu hidden", role: "menu", "aria-label": "Project actions"});
+    menu.appendChild(el("button", {
+      class: "overflow-item", type: "button", role: "menuitem", text: "Project details",
+      onclick: function () { details.classList.toggle("hidden"); closeMenu(); }
+    }));
+    menu.appendChild(el("button", {
+      class: "overflow-item", type: "button", role: "menuitem", text: "Copy project ID",
+      onclick: function () { copyText(project.id); closeMenu(); }
+    }));
+    if (canManage) {
+      var visSelect = el("select", {"aria-label": "Visibility"});
       ["private", "public", "organization", "team"].forEach(function (v) {
-        var opt = el("option", {value: v, text: v});
+        var opt = el("option", {value: v, text: visibilityLabel(v)});
         if (v === project.visibility) opt.selected = true;
-        select.appendChild(opt);
+        visSelect.appendChild(opt);
       });
-      var actions = el("div", {class: "row"}, [
-        select,
-        el("button", {class: "small", text: "Update visibility", onclick: function () {
-          api("/api/projects/" + encodeURIComponent(project.id), {
-            method: "PATCH", body: {visibility: select.value}
-          }).then(function (updated) {
-            state.project = updated;
-            renderProjectHeader(updated);
-            message("Visibility updated.");
-          }).catch(function (err) { message(err.message, true); });
-        }})
-      ]);
-      if (project.status === "active") {
-        actions.appendChild(el("button", {class: "small secondary", text: "Archive", onclick: function () {
-          api("/api/projects/" + encodeURIComponent(project.id) + "/archive", {method: "POST", body: {}})
-            .then(function (updated) { state.project = updated; renderProjectHeader(updated); message("Project archived."); })
-            .catch(function (err) { message(err.message, true); });
-        }}));
-      } else {
-        actions.appendChild(el("button", {class: "small secondary", text: "Restore", onclick: function () {
-          api("/api/projects/" + encodeURIComponent(project.id) + "/restore", {method: "POST", body: {}})
-            .then(function (updated) { state.project = updated; renderProjectHeader(updated); message("Project restored."); })
-            .catch(function (err) { message(err.message, true); });
-        }}));
-      }
-      box.appendChild(actions);
+      menu.appendChild(el("div", {class: "overflow-form"}, [
+        visSelect,
+        el("button", {
+          class: "btn btn-secondary btn-sm", type: "button", text: "Save visibility",
+          onclick: function () {
+            api("/api/projects/" + encodeURIComponent(project.id), {method: "PATCH", body: {visibility: visSelect.value}})
+              .then(function (updated) {
+                state.project = updated;
+                renderProjectHeader(updated);
+                message("Visibility updated.");
+              }).catch(function (err) { message(err && err.message ? err.message : "Could not update visibility.", true); });
+          }
+        })
+      ]));
+      var lifecycleLabel = project.status === "active" ? "Archive project" : "Restore project";
+      var lifecyclePath = project.status === "active" ? "/archive" : "/restore";
+      menu.appendChild(el("button", {
+        class: "overflow-item", type: "button", role: "menuitem", text: lifecycleLabel,
+        onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id) + lifecyclePath, {method: "POST", body: {}})
+            .then(function (updated) {
+              state.project = updated;
+              renderProjectHeader(updated);
+              message(project.status === "active" ? "Project archived." : "Project restored.");
+            }).catch(function (err) { message(err && err.message ? err.message : "Could not change the project status.", true); });
+        }
+      }));
     }
+    moreBtn.addEventListener("click", function () {
+      var open = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !open);
+      moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    actions.appendChild(moreBtn);
+    actions.appendChild(menu);
+    row.appendChild(actions);
+    box.appendChild(row);
+
+    var details = el("div", {class: "project-details hidden", id: "project-details"});
+    var dl = el("dl", {class: "details-list"});
+    [["Slug", project.slug || "-", true], ["Owner", owner, false], ["Your role", role, false],
+     ["Project ID", project.id, true], ["Created", exactTime(project.created_at), false]].forEach(function (pair) {
+      dl.appendChild(el("dt", {text: pair[0]}));
+      dl.appendChild(el("dd", {class: pair[2] ? "mono" : "", text: pair[1]}));
+    });
+    details.appendChild(dl);
+    box.appendChild(details);
   }
 
   /* ---------------- Project profile ---------------- */
+  function overviewSection(title, contentNode) {
+    return el("section", {class: "overview-card card"}, [el("h3", {text: title}), contentNode]);
+  }
+
   function loadProfile() {
     var project = state.project;
     if (!project) return;
-    api("/api/projects/" + encodeURIComponent(project.id) + "/profile").then(function (data) {
-      var box = $("ptab-profile");
+    var box = $("ptab-overview");
+    if (!box) return;
+    clear(box);
+    StateViews.renderLoading(box, "Loading overview...");
+    var base = "/api/projects/" + encodeURIComponent(project.id);
+    Promise.all([
+      api(base + "/profile"),
+      api(base + "/tasks").catch(function () { return {tasks: []}; }),
+      api("/api/investigations?project=" + encodeURIComponent(project.id)).catch(function () { return {investigations: []}; }),
+      api(base + "/executions?limit=50").catch(function () { return {results: []}; })
+    ]).then(function (out) {
       clear(box);
-      var p = data.project;
-      box.appendChild(el("h3", {text: p.name}));
-      box.appendChild(el("div", {class: "meta", text: "Slug: " + p.slug + " · Visibility: " + p.visibility +
-        " · Status: " + p.status + " · Owner: " + (p.owner ? p.owner.username : "")}));
-      box.appendChild(el("p", {text: p.description || ""}));
-      var counts = el("div", {class: "meta", text:
-        "Artifacts: " + (p.artifact_count || 0) + " · Members: " + (p.member_count || 0) +
-        " · Investigations: " + (p.investigation_count || 0) + " · Discussions: " + (p.discussion_count || 0)});
-      box.appendChild(counts);
-      box.appendChild(el("h4", {text: "Public activity"}));
-      var act = el("div", {class: "list"});
-      if (!data.activity.length) act.appendChild(el("p", {class: "meta", text: "No public activity yet."}));
-      data.activity.forEach(function (e) {
-        act.appendChild(el("div", {class: "item"}, [
-          el("div", {class: "meta", text: (e.actor ? e.actor.username : "") + " · " + e.action + " · " + e.created_at}),
-          el("div", {text: e.summary || ""})
+      var data = out[0] || {};
+      var p = data.project || project;
+      var tasks = (out[1] && out[1].tasks) || [];
+      var investigations = (out[2] && out[2].investigations) || [];
+      var executions = (out[3] && out[3].results) || [];
+
+      var about = el("div", {class: "overview-about"});
+      about.appendChild(el("p", {class: "overview-description", text: p.description || "No description yet."}));
+      var aboutMeta = el("p", {class: "meta"});
+      aboutMeta.appendChild(document.createTextNode("Status "));
+      aboutMeta.appendChild(statusBadge(p.status));
+      aboutMeta.appendChild(document.createTextNode(" · Visibility " + visibilityLabel(p.visibility) + " · Last updated "));
+      aboutMeta.appendChild(timeEl(p.updated_at || p.created_at));
+      about.appendChild(aboutMeta);
+
+      var active = executions.filter(function (r) { return r.status === "queued" || r.status === "running"; });
+      var activeBox = el("div");
+      if (!active.length) activeBox.appendChild(el("p", {class: "meta", text: "No active operations right now."}));
+      else {
+        var activeList = el("ul", {class: "home-list"});
+        active.forEach(function (r) {
+          activeList.appendChild(el("li", {class: "home-row"}, [
+            el("div", {class: "home-row-main"}, [
+              el("div", {class: "home-row-title", text: operationLabel(r.operation)}),
+              el("div", {class: "meta"}, [document.createTextNode("Started "), timeEl(r.created_at)])
+            ]),
+            statusBadge(r.status)
+          ]));
+        });
+        activeBox.appendChild(activeList);
+      }
+
+      var openTasks = tasks.filter(function (t) {
+        var s2 = String(t.status || "open").toLowerCase();
+        return s2 !== "done" && s2 !== "closed" && s2 !== "completed" && s2 !== "cancelled";
+      });
+      var tasksBox = el("div");
+      if (!openTasks.length) tasksBox.appendChild(el("p", {class: "meta", text: "No open tasks."}));
+      else {
+        var taskList = el("ul", {class: "home-list"});
+        openTasks.slice(0, 5).forEach(function (t) {
+          var assignee = t.assignee ? (t.assignee.display_name || t.assignee.username) : "Unassigned";
+          taskList.appendChild(el("li", {class: "home-row"}, [
+            el("div", {class: "home-row-main"}, [
+              el("div", {class: "home-row-title", text: t.title || "Task"}),
+              el("div", {class: "meta", text: capitalizeLabel(t.status || "open") + " · " + assignee})
+            ])
+          ]));
+        });
+        tasksBox.appendChild(taskList);
+      }
+
+      var resultsBox = el("div");
+      if (!investigations.length) resultsBox.appendChild(el("p", {class: "meta", text: "No results yet."}));
+      else {
+        var resultsList = el("ul", {class: "home-list"});
+        investigations.slice(0, 5).forEach(function (inv) {
+          resultsList.appendChild(el("li", {class: "home-row"}, [
+            el("div", {class: "home-row-main"}, [
+              el("div", {class: "home-row-title", text: inv.title || (capitalizeLabel(inv.domain) + " investigation")}),
+              el("div", {class: "meta", text: capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at)})
+            ]),
+            el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open", onclick: function () { showProjectTab("investigations", true); }})
+          ]));
+        });
+        resultsBox.appendChild(resultsList);
+      }
+
+      var grid = el("div", {class: "overview-grid"});
+      grid.appendChild(overviewSection("About", about));
+      grid.appendChild(overviewSection("Active work", activeBox));
+      grid.appendChild(overviewSection("Open tasks", tasksBox));
+      grid.appendChild(overviewSection("Recent results", resultsBox));
+      box.appendChild(grid);
+      box.appendChild(overviewSection("Recent activity", activityFeed(data.activity || [], 6)));
+    }).catch(function (err) {
+      clear(box);
+      StateViews.renderError(box, err && err.message ? err.message : "Could not load the overview.", loadProfile);
+    });
+  }
+
+  function loadOperationsTab() {
+    var project = state.project;
+    var box = $("ptab-operations");
+    if (!project || !box) return;
+    clear(box);
+    StateViews.renderLoading(box, "Loading operations...");
+    api("/api/projects/" + encodeURIComponent(project.id) + "/executions?limit=25").then(function (data) {
+      clear(box);
+      var rows = (data && data.results) || [];
+      var head = el("div", {class: "row between"}, [
+        el("h3", {text: "Operations"}),
+        el("button", {class: "btn btn-primary btn-sm", type: "button", text: "Run operation", onclick: function () { openRunFormForProject(project); }})
+      ]);
+      box.appendChild(head);
+      if (!rows.length) {
+        box.appendChild(el("p", {class: "meta", text: "No operations have run in this project yet."}));
+        return;
+      }
+      var table = el("table", {class: "table"});
+      var thead = el("thead");
+      thead.appendChild(el("tr", {}, [
+        el("th", {text: "Operation"}), el("th", {text: "Status"}), el("th", {text: "Started"}),
+        el("th", {text: "Result"}), el("th", {text: "Action"})
+      ]));
+      table.appendChild(thead);
+      var tbody = el("tbody");
+      rows.forEach(function (row) {
+        var resultCell = row.failure_code
+          ? el("td", {title: "failure code: " + row.failure_code}, [el("span", {class: "badge badge-error", text: failureLabel(row.failure_code)})])
+          : el("td", {}, [el("span", {class: "meta", text: row.status === "succeeded" ? "Completed" : "None"})]);
+        tbody.appendChild(el("tr", {}, [
+          el("td", {text: operationLabel(row.operation)}),
+          el("td", {}, [statusBadge(row.status)]),
+          el("td", {}, [timeEl(row.created_at)]),
+          resultCell,
+          el("td", {}, [el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Details", onclick: function () { openExecutionDetail(row.id); }}),])
         ]));
       });
-      box.appendChild(act);
-      box.appendChild(el("h4", {text: "Public investigations"}));
-      var invList = el("div", {class: "list"});
-      if (!data.public_investigations.length) invList.appendChild(el("p", {class: "meta", text: "No public investigations."}));
-      data.public_investigations.forEach(function (inv) {
-        invList.appendChild(el("div", {class: "item"}, [el("p", {text: inv.domain + " · " + inv.validation_status})]));
-      });
-      box.appendChild(invList);
-      box.appendChild(el("h4", {text: "Related projects"}));
-      var relList = el("div", {class: "list"});
-      if (!data.related_projects.length) relList.appendChild(el("p", {class: "meta", text: "No related public projects."}));
-      data.related_projects.forEach(function (rp) {
-        relList.appendChild(el("div", {class: "item"}, [
-          el("strong", {text: rp.name}),
-          el("button", {class: "small", text: "Open", onclick: function () { openProject(rp.slug); }})
-        ]));
-      });
-      box.appendChild(relList);
-    }).catch(function (err) { message(err.message, true); });
+      table.appendChild(tbody);
+      box.appendChild(table);
+    }).catch(function (err) {
+      clear(box);
+      StateViews.renderError(box, err && err.message ? err.message : "Could not load operations.", function () { loadOperationsTab(); });
+    });
   }
 
   /* ---------------- Artifacts ---------------- */
@@ -2054,17 +2617,10 @@
   function loadActivity() {
     api("/api/projects/" + encodeURIComponent(state.project.id) + "/activity").then(function (data) {
       var box = $("ptab-activity");
+      if (!box) return;
       clear(box);
-      box.appendChild(el("h3", {text: "Project activity"}));
-      var list = el("div", {class: "list"});
-      if (!data.events.length) list.appendChild(el("p", {class: "meta", text: "No activity yet."}));
-      data.events.forEach(function (ev) {
-        list.appendChild(el("div", {class: "item"}, [
-          el("div", {text: ev.action + " — " + (ev.actor ? ev.actor.username : "system")}),
-          el("div", {class: "meta", text: ev.summary + " · " + ev.created_at})
-        ]));
-      });
-      box.appendChild(list);
+      box.appendChild(el("h3", {text: "Activity"}));
+      box.appendChild(activityFeed(data.events || []));
     }).catch(function (err) { message(err.message, true); });
   }
 
@@ -2848,14 +3404,18 @@
     var body = $("executions-body");
     clear(body);
     rows.forEach(function (row) {
-      var tr = el("tr", {class: "row-clickable", title: "Open execution detail",
+      var tr = el("tr", {class: "row-clickable", title: "Open execution details",
                          onclick: function () { openExecutionDetail(row.id); }});
-      tr.appendChild(el("td", {text: row.id}));
-      tr.appendChild(el("td", {text: row.operation || "-"}));
-      tr.appendChild(el("td", {text: row.status}));
+      tr.appendChild(el("td", {class: "mono", title: row.id, text: shortId(row.id)}));
+      tr.appendChild(el("td", {text: row.operation || "None"}));
+      tr.appendChild(el("td", {}, [statusBadge(row.status)]));
       tr.appendChild(el("td", {text: row.attempt_count === null || row.attempt_count === undefined ? "-" : String(row.attempt_count)}));
-      tr.appendChild(el("td", {text: row.created_at || "-"}));
-      tr.appendChild(el("td", {text: row.failure_code || "-"}));
+      tr.appendChild(el("td", {}, [timeEl(row.created_at)]));
+      tr.appendChild(el("td", {title: row.failure_code ? "failure code: " + row.failure_code : ""}, [
+        row.failure_code
+          ? el("span", {class: "badge badge-error", text: failureLabel(row.failure_code)})
+          : el("span", {class: "meta", text: "None"})
+      ]));
       var actionCell = el("td");
       if (row.status === "failed") {
         actionCell.appendChild(el("button", {
@@ -3026,6 +3586,34 @@
     if (executionDetailId) openExecutionDetail(executionDetailId);
   }
 
+  function ensureSelectOption(select, value, label) {
+    if (!select || !value) return;
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value === value) return;
+    }
+    select.appendChild(el("option", {value: value, text: label || value}));
+  }
+
+  function loadProjectSelects() {
+    return api("/api/projects?scope=accessible").then(function (data) {
+      state.projects = (data && data.projects) || [];
+      ["executions-project", "execution-create-project"].forEach(function (id) {
+        var select = $(id);
+        if (!select) return;
+        var current = select.value;
+        clear(select);
+        select.appendChild(el("option", {value: "", text: "Choose a project"}));
+        state.projects.forEach(function (p) {
+          select.appendChild(el("option", {value: p.id, text: p.name}));
+        });
+        if (current) ensureSelectOption(select, current, state.project && state.project.id === current ? state.project.name : current);
+        if (state.project) ensureSelectOption(select, state.project.id, state.project.name);
+        select.value = current || (state.project ? state.project.id : (state.projects.length ? state.projects[0].id : ""));
+      });
+      return state.projects;
+    }).catch(function () { return []; });
+  }
+
   var executionsLoadSeq = 0;
   function loadExecutions() {
     var seq = ++executionsLoadSeq;
@@ -3034,7 +3622,7 @@
     var body = $("executions-body");
     clear(body);
     if (!project) {
-      setExecutionsMessage("Enter a project id to list executions.", false);
+      setExecutionsMessage("Choose a project to list operations.", false);
       return;
     }
     StateViews.renderLoading(body, "Loading executions...");
@@ -3093,7 +3681,7 @@
     if (tabsState.active) tabMessages[tabsState.active] = {className: "meta", text: ""};
     if (!project) {
       box.className = "error";
-      box.textContent = "Enter a project id to start a run.";
+      box.textContent = "Choose a project to start a run.";
       return;
     }
     var requestText = ($("execution-create-request").value || "").trim();
@@ -3273,7 +3861,9 @@
     closeDetails: closeExecutionDetail,
     openDetails: openExecutionDetail,
     showView: showView,
-    openNavIntent: openNavIntent
+    openNavIntent: openNavIntent,
+    showProjectTab: showProjectTab,
+    loadHome: loadHome
   };
 
   /* ---------------- Boot ---------------- */

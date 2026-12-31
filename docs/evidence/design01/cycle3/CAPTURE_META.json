@@ -1,0 +1,761 @@
+{
+  "screenshots": [
+    {
+      "file": "home-new-1366x768-dark.png",
+      "surface": "home-new",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61728,
+      "sha256": "fb533c5d7b79c891b379cbcd90723cf55259d554ea1199d5db52a09f08df42f9",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a new user with no projects: welcome heading and launcher (project picker, searchable operation picker, Run operation, Open a sample project) and the plain note that there is no free-text AI execution"
+    },
+    {
+      "file": "keyboard-focus-1366x768-dark.png",
+      "surface": "keyboard-focus",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 62307,
+      "sha256": "2ebd41fc8235aa99a2941aea2188e7b2aeeb45e4165e9d50b2af91a555cadfd9",
+      "horizontal_overflow_px": 0,
+      "note": "Keyboard focus ring on the Run operation button reached with Tab from the project picker; computed {\"id\": \"home-launcher-run\", \"text\": \"Run operation\", \"outline\": \"solid 2px\", \"shadow\": \"rgba(138, 162, 255, 0.45) 0px 0px 0px 4px\"}"
+    },
+    {
+      "file": "home-returning-1366x768-dark.png",
+      "surface": "home-returning",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 91074,
+      "sha256": "9c9b34caab69e4e1b2f37e5dcd05bce02ea0602c4c731e681a2b92ee8eea94ee",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a returning user with real data: continue your last work, active operations, needs attention, recent projects, recent reports and results; state {\"recentProjects\": 3, \"active\": 1, \"attention\": 0, \"results\": 1, \"continueText\": \"Cache Layer StudyPublic research project on cache invalidation. \\u00b7 updated just nowOpen project\", \"heading\": \"Welcome back, Demo User\", \"discoverVisible\": false}"
+    },
+    {
+      "file": "project-overview-1366x768-dark.png",
+      "surface": "project-overview",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 93170,
+      "sha256": "372ddc797d179b28d06840e7fea681cb092aaaea4e3baa7200814589fd6bade1",
+      "horizontal_overflow_px": 0,
+      "note": "Project Overview for Checkout Service Audit: one GitHub-like header (name, visibility badge, Run operation, More actions), one tab strip, overview with About, Active work, Open tasks, Recent results and readable Recent activity; state {\"headerTitles\": 1, \"headerName\": \"Checkout Service Audit\", \"badge\": \"Private \\u00b7 Active\", \"primaryActions\": [\"Run operation\"], \"moreActions\": true, \"tabs\": [\"Overview\", \"Artifacts\", \"Operations\", \"Tasks\", \"Investigations\", \"Members\", \"Activity\"], \"overviewSections\": [\"About\", \"Active work\", \"Open tasks\", \"Recent results\", \"Recent activity\"], \"slugInBody\": false, \"crumb\": \"Workspace/Projects/Checkout Service Audit\", \"crumbParts\": [\"Workspace\", \"/\", \"Projects\", \"/\", \"Checkout Service Audit\"], \"crumbNameCount\": 1, \"context\": \"\", \"hash\": \"\"}"
+    },
+    {
+      "file": "project-activity-1366x768-dark.png",
+      "surface": "project-activity",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 87821,
+      "sha256": "79a49fa3816a1df2fea73106dcd01bf69669613e6322d110a5f04cce2a420d06",
+      "horizontal_overflow_px": 0,
+      "note": "Project Activity tab (URL hash #project-activity): readable feed of who did what and when, exact time in the time tooltip, raw event behind Technical details; state {\"hash\": \"#project-activity\", \"visibleTabs\": [\"Activity\"], \"items\": 9, \"firstText\": \"Demo User created investigation report artifact: Checkout failure triage\", \"firstWhen\": \"just now\", \"firstWhenTitle\": \"12/31/2026, 10:43:57 AM\", \"detailsDisclosures\": 9, \"microsecondInVisibleText\": false, \"rawActionVisible\": false}"
+    },
+    {
+      "file": "settings-account-1366x768-dark.png",
+      "surface": "settings-account",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 62859,
+      "sha256": "aff51e7da266246db2b99f5cea898b7970e0def2eabc7b25ae91e9ded548d59c",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Account section only (route /settings#account): sidebar visible, strip active on Account, profile without the stray Current password field, wide content column; state {\"visibleSections\": [\"settings-account\"], \"activeNav\": [\"Account\"], \"hasProfilePassword\": false, \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"panelWidth\": 1042, \"errorHidden\": true, \"hash\": \"#account\"}"
+    },
+    {
+      "file": "settings-security-1366x768-dark.png",
+      "surface": "settings-security",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 85201,
+      "sha256": "297b963ad5c5b2cb7283385d28845f516dbe2b84b09588b918198bbd3dc44202",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Security section only (URL /settings#security): Password and sessions panel beside the two-factor panel, one Security heading, sidebar visible"
+    },
+    {
+      "file": "home-new-1366x768-light.png",
+      "surface": "home-new",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61460,
+      "sha256": "d97702b28e70c1b16c214c54d506b2f9bfcaba66101366de379d066b5763562c",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a new user with no projects: welcome heading and launcher (project picker, searchable operation picker, Run operation, Open a sample project) and the plain note that there is no free-text AI execution"
+    },
+    {
+      "file": "home-returning-1366x768-light.png",
+      "surface": "home-returning",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 91310,
+      "sha256": "2be6280df47a714c1f46622e2e13f05112fa6ff2f734c9c6b15bc6e243abaef4",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a returning user with real data: continue your last work, active operations, needs attention, recent projects, recent reports and results; state {\"recentProjects\": 3, \"active\": 1, \"attention\": 0, \"results\": 1, \"continueText\": \"Cache Layer StudyPublic research project on cache invalidation. \\u00b7 updated just nowOpen project\", \"heading\": \"Welcome back, Demo User\", \"discoverVisible\": false}"
+    },
+    {
+      "file": "project-overview-1366x768-light.png",
+      "surface": "project-overview",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 93549,
+      "sha256": "b7109c92b34305e25a1f2f7396dcdee262c07c022e223686736aa2110d15eae0",
+      "horizontal_overflow_px": 0,
+      "note": "Project Overview for Checkout Service Audit: one GitHub-like header (name, visibility badge, Run operation, More actions), one tab strip, overview with About, Active work, Open tasks, Recent results and readable Recent activity; state {\"headerTitles\": 1, \"headerName\": \"Checkout Service Audit\", \"badge\": \"Private \\u00b7 Active\", \"primaryActions\": [\"Run operation\"], \"moreActions\": true, \"tabs\": [\"Overview\", \"Artifacts\", \"Operations\", \"Tasks\", \"Investigations\", \"Members\", \"Activity\"], \"overviewSections\": [\"About\", \"Active work\", \"Open tasks\", \"Recent results\", \"Recent activity\"], \"slugInBody\": false, \"crumb\": \"Workspace/Projects/Checkout Service Audit\", \"crumbParts\": [\"Workspace\", \"/\", \"Projects\", \"/\", \"Checkout Service Audit\"], \"crumbNameCount\": 1, \"context\": \"\", \"hash\": \"\"}"
+    },
+    {
+      "file": "project-activity-1366x768-light.png",
+      "surface": "project-activity",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 87242,
+      "sha256": "67aa11dfbd841e9886b111f40b90b49cddc2db3ce1d1cd51e66dbec1493e7f3c",
+      "horizontal_overflow_px": 0,
+      "note": "Project Activity tab (URL hash #project-activity): readable feed of who did what and when, exact time in the time tooltip, raw event behind Technical details; state {\"hash\": \"#project-activity\", \"visibleTabs\": [\"Activity\"], \"items\": 9, \"firstText\": \"Demo User created investigation report artifact: Checkout failure triage\", \"firstWhen\": \"just now\", \"firstWhenTitle\": \"12/31/2026, 10:43:57 AM\", \"detailsDisclosures\": 9, \"microsecondInVisibleText\": false, \"rawActionVisible\": false}"
+    },
+    {
+      "file": "settings-account-1366x768-light.png",
+      "surface": "settings-account",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 62333,
+      "sha256": "85621ed471bb6cd6263c96fe95779362e3ef489ebbc793fabf34483fb89d7dca",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Account section only (route /settings#account): sidebar visible, strip active on Account, profile without the stray Current password field, wide content column; state {\"visibleSections\": [\"settings-account\"], \"activeNav\": [\"Account\"], \"hasProfilePassword\": false, \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"panelWidth\": 1042, \"errorHidden\": true, \"hash\": \"#account\"}"
+    },
+    {
+      "file": "settings-security-1366x768-light.png",
+      "surface": "settings-security",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 84830,
+      "sha256": "3a3a4c9cf3c6c6bdf106e1cb44450e86ba13b3b2e2709e5c2388611f9a7e6ae1",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Security section only (URL /settings#security): Password and sessions panel beside the two-factor panel, one Security heading, sidebar visible"
+    },
+    {
+      "file": "home-new-1920x1080-dark.png",
+      "surface": "home-new",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 66396,
+      "sha256": "2566a311f796e6389e50c2422863199942de6f026897be8b13d3714b54f96624",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a new user with no projects: welcome heading and launcher (project picker, searchable operation picker, Run operation, Open a sample project) and the plain note that there is no free-text AI execution"
+    },
+    {
+      "file": "home-returning-1920x1080-dark.png",
+      "surface": "home-returning",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 96303,
+      "sha256": "325ae37da8723de896d649c20de93bef6196026aa21efd4767ca77589ffa65b8",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a returning user with real data: continue your last work, active operations, needs attention, recent projects, recent reports and results; state {\"recentProjects\": 3, \"active\": 1, \"attention\": 0, \"results\": 1, \"continueText\": \"Cache Layer StudyPublic research project on cache invalidation. \\u00b7 updated just nowOpen project\", \"heading\": \"Welcome back, Demo User\", \"discoverVisible\": false}"
+    },
+    {
+      "file": "project-overview-1920x1080-dark.png",
+      "surface": "project-overview",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 98325,
+      "sha256": "69423bc082493948fc67985e01c558ebf7363c852fc6449366a7734576e0a708",
+      "horizontal_overflow_px": 0,
+      "note": "Project Overview for Checkout Service Audit: one GitHub-like header (name, visibility badge, Run operation, More actions), one tab strip, overview with About, Active work, Open tasks, Recent results and readable Recent activity; state {\"headerTitles\": 1, \"headerName\": \"Checkout Service Audit\", \"badge\": \"Private \\u00b7 Active\", \"primaryActions\": [\"Run operation\"], \"moreActions\": true, \"tabs\": [\"Overview\", \"Artifacts\", \"Operations\", \"Tasks\", \"Investigations\", \"Members\", \"Activity\"], \"overviewSections\": [\"About\", \"Active work\", \"Open tasks\", \"Recent results\", \"Recent activity\"], \"slugInBody\": false, \"crumb\": \"Workspace/Projects/Checkout Service Audit\", \"crumbParts\": [\"Workspace\", \"/\", \"Projects\", \"/\", \"Checkout Service Audit\"], \"crumbNameCount\": 1, \"context\": \"\", \"hash\": \"\"}"
+    },
+    {
+      "file": "project-activity-1920x1080-dark.png",
+      "surface": "project-activity",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 102006,
+      "sha256": "e62d3914327f76613272539b22f6bed554c3c7c513aa09f4460e9db23c6beecf",
+      "horizontal_overflow_px": 0,
+      "note": "Project Activity tab (URL hash #project-activity): readable feed of who did what and when, exact time in the time tooltip, raw event behind Technical details; state {\"hash\": \"#project-activity\", \"visibleTabs\": [\"Activity\"], \"items\": 9, \"firstText\": \"Demo User created investigation report artifact: Checkout failure triage\", \"firstWhen\": \"just now\", \"firstWhenTitle\": \"12/31/2026, 10:43:57 AM\", \"detailsDisclosures\": 9, \"microsecondInVisibleText\": false, \"rawActionVisible\": false}"
+    },
+    {
+      "file": "settings-account-1920x1080-dark.png",
+      "surface": "settings-account",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 67659,
+      "sha256": "f9894ef96de96638f7bab0816622cff537b8f36202e9d55c63d4400ad92c4dc3",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Account section only (route /settings#account): sidebar visible, strip active on Account, profile without the stray Current password field, wide content column; state {\"visibleSections\": [\"settings-account\"], \"activeNav\": [\"Account\"], \"hasProfilePassword\": false, \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"panelWidth\": 1180, \"errorHidden\": true, \"hash\": \"#account\"}"
+    },
+    {
+      "file": "settings-security-1920x1080-dark.png",
+      "surface": "settings-security",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 89560,
+      "sha256": "bbd3c297404d1690e506321004172b290e6bef7e7b29d6add628009403b25e7c",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Security section only (URL /settings#security): Password and sessions panel beside the two-factor panel, one Security heading, sidebar visible"
+    },
+    {
+      "file": "home-new-1920x1080-light.png",
+      "surface": "home-new",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 66127,
+      "sha256": "4e57a2ad87df13aecf4add3b7dae2c164d389d7e7b10b4207b9a4957a09bd824",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a new user with no projects: welcome heading and launcher (project picker, searchable operation picker, Run operation, Open a sample project) and the plain note that there is no free-text AI execution"
+    },
+    {
+      "file": "home-returning-1920x1080-light.png",
+      "surface": "home-returning",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 96387,
+      "sha256": "b9a5dbf7794af1b1c3648af5b7c0921650e8d7a25444a4c596b3e89a9bf2340b",
+      "horizontal_overflow_px": 0,
+      "note": "Home for a returning user with real data: continue your last work, active operations, needs attention, recent projects, recent reports and results; state {\"recentProjects\": 3, \"active\": 1, \"attention\": 0, \"results\": 1, \"continueText\": \"Cache Layer StudyPublic research project on cache invalidation. \\u00b7 updated just nowOpen project\", \"heading\": \"Welcome back, Demo User\", \"discoverVisible\": false}"
+    },
+    {
+      "file": "project-overview-1920x1080-light.png",
+      "surface": "project-overview",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 98647,
+      "sha256": "e096e303ba9c7741fc5e78bd947fcd9a484dd1d8a270a744d49b1f0cba2e7a7b",
+      "horizontal_overflow_px": 0,
+      "note": "Project Overview for Checkout Service Audit: one GitHub-like header (name, visibility badge, Run operation, More actions), one tab strip, overview with About, Active work, Open tasks, Recent results and readable Recent activity; state {\"headerTitles\": 1, \"headerName\": \"Checkout Service Audit\", \"badge\": \"Private \\u00b7 Active\", \"primaryActions\": [\"Run operation\"], \"moreActions\": true, \"tabs\": [\"Overview\", \"Artifacts\", \"Operations\", \"Tasks\", \"Investigations\", \"Members\", \"Activity\"], \"overviewSections\": [\"About\", \"Active work\", \"Open tasks\", \"Recent results\", \"Recent activity\"], \"slugInBody\": false, \"crumb\": \"Workspace/Projects/Checkout Service Audit\", \"crumbParts\": [\"Workspace\", \"/\", \"Projects\", \"/\", \"Checkout Service Audit\"], \"crumbNameCount\": 1, \"context\": \"\", \"hash\": \"\"}"
+    },
+    {
+      "file": "project-activity-1920x1080-light.png",
+      "surface": "project-activity",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 101319,
+      "sha256": "8144a1c6032626ccde469b03ac3a48284f985881d7474745c04a040ef24bf8a3",
+      "horizontal_overflow_px": 0,
+      "note": "Project Activity tab (URL hash #project-activity): readable feed of who did what and when, exact time in the time tooltip, raw event behind Technical details; state {\"hash\": \"#project-activity\", \"visibleTabs\": [\"Activity\"], \"items\": 9, \"firstText\": \"Demo User created investigation report artifact: Checkout failure triage\", \"firstWhen\": \"just now\", \"firstWhenTitle\": \"12/31/2026, 10:43:57 AM\", \"detailsDisclosures\": 9, \"microsecondInVisibleText\": false, \"rawActionVisible\": false}"
+    },
+    {
+      "file": "settings-account-1920x1080-light.png",
+      "surface": "settings-account",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 67067,
+      "sha256": "744c63d8aa94cab20224a2c7b9c8840cb0817525166d205ceeb619f8ee432336",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Account section only (route /settings#account): sidebar visible, strip active on Account, profile without the stray Current password field, wide content column; state {\"visibleSections\": [\"settings-account\"], \"activeNav\": [\"Account\"], \"hasProfilePassword\": false, \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"panelWidth\": 1180, \"errorHidden\": true, \"hash\": \"#account\"}"
+    },
+    {
+      "file": "settings-security-1920x1080-light.png",
+      "surface": "settings-security",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 89241,
+      "sha256": "797e1d96fec9e2fc2356fd1ec2fc0aecf8475f9899aac9d504f83e2956eb8c2a",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Security section only (URL /settings#security): Password and sessions panel beside the two-factor panel, one Security heading, sidebar visible"
+    }
+  ],
+  "states": {
+    "home_new_1366x768_dark": {
+      "heading": "What would you like to work on?",
+      "note": "There is no free-text AI execution in this build. Each run uses a registered operation.",
+      "projects": [
+        "No projects yet"
+      ],
+      "returningHidden": true,
+      "discoverVisible": false,
+      "themeClass": "theme-dark"
+    },
+    "home_returning_1366x768_dark": {
+      "recentProjects": 3,
+      "active": 1,
+      "attention": 0,
+      "results": 1,
+      "continueText": "Cache Layer StudyPublic research project on cache invalidation. \u00b7 updated just nowOpen project",
+      "heading": "Welcome back, Demo User",
+      "discoverVisible": false
+    },
+    "project_overview_1366x768_dark": {
+      "headerTitles": 1,
+      "headerName": "Checkout Service Audit",
+      "badge": "Private \u00b7 Active",
+      "primaryActions": [
+        "Run operation"
+      ],
+      "moreActions": true,
+      "tabs": [
+        "Overview",
+        "Artifacts",
+        "Operations",
+        "Tasks",
+        "Investigations",
+        "Members",
+        "Activity"
+      ],
+      "overviewSections": [
+        "About",
+        "Active work",
+        "Open tasks",
+        "Recent results",
+        "Recent activity"
+      ],
+      "slugInBody": false,
+      "crumb": "Workspace/Projects/Checkout Service Audit",
+      "crumbParts": [
+        "Workspace",
+        "/",
+        "Projects",
+        "/",
+        "Checkout Service Audit"
+      ],
+      "crumbNameCount": 1,
+      "context": "",
+      "hash": ""
+    },
+    "project_activity_1366x768_dark": {
+      "hash": "#project-activity",
+      "visibleTabs": [
+        "Activity"
+      ],
+      "items": 9,
+      "firstText": "Demo User created investigation report artifact: Checkout failure triage",
+      "firstWhen": "just now",
+      "firstWhenTitle": "12/31/2026, 10:43:57 AM",
+      "detailsDisclosures": 9,
+      "microsecondInVisibleText": false,
+      "rawActionVisible": false
+    },
+    "settings_account_1366x768_dark": {
+      "visibleSections": [
+        "settings-account"
+      ],
+      "activeNav": [
+        "Account"
+      ],
+      "hasProfilePassword": false,
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "panelWidth": 1042,
+      "errorHidden": true,
+      "hash": "#account"
+    },
+    "settings_security_1366x768_dark": {
+      "visibleSections": [
+        "settings-security"
+      ],
+      "activeNav": [
+        "Security"
+      ],
+      "hash": "#security",
+      "securityHeadings": 1,
+      "mfaVisible": true,
+      "passwordField": true
+    },
+    "home_new_1366x768_light": {
+      "heading": "What would you like to work on?",
+      "note": "There is no free-text AI execution in this build. Each run uses a registered operation.",
+      "projects": [
+        "No projects yet"
+      ],
+      "returningHidden": true,
+      "discoverVisible": false,
+      "themeClass": "theme-light"
+    },
+    "home_returning_1366x768_light": {
+      "recentProjects": 3,
+      "active": 1,
+      "attention": 0,
+      "results": 1,
+      "continueText": "Cache Layer StudyPublic research project on cache invalidation. \u00b7 updated just nowOpen project",
+      "heading": "Welcome back, Demo User",
+      "discoverVisible": false
+    },
+    "project_overview_1366x768_light": {
+      "headerTitles": 1,
+      "headerName": "Checkout Service Audit",
+      "badge": "Private \u00b7 Active",
+      "primaryActions": [
+        "Run operation"
+      ],
+      "moreActions": true,
+      "tabs": [
+        "Overview",
+        "Artifacts",
+        "Operations",
+        "Tasks",
+        "Investigations",
+        "Members",
+        "Activity"
+      ],
+      "overviewSections": [
+        "About",
+        "Active work",
+        "Open tasks",
+        "Recent results",
+        "Recent activity"
+      ],
+      "slugInBody": false,
+      "crumb": "Workspace/Projects/Checkout Service Audit",
+      "crumbParts": [
+        "Workspace",
+        "/",
+        "Projects",
+        "/",
+        "Checkout Service Audit"
+      ],
+      "crumbNameCount": 1,
+      "context": "",
+      "hash": ""
+    },
+    "project_activity_1366x768_light": {
+      "hash": "#project-activity",
+      "visibleTabs": [
+        "Activity"
+      ],
+      "items": 9,
+      "firstText": "Demo User created investigation report artifact: Checkout failure triage",
+      "firstWhen": "just now",
+      "firstWhenTitle": "12/31/2026, 10:43:57 AM",
+      "detailsDisclosures": 9,
+      "microsecondInVisibleText": false,
+      "rawActionVisible": false
+    },
+    "settings_account_1366x768_light": {
+      "visibleSections": [
+        "settings-account"
+      ],
+      "activeNav": [
+        "Account"
+      ],
+      "hasProfilePassword": false,
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "panelWidth": 1042,
+      "errorHidden": true,
+      "hash": "#account"
+    },
+    "settings_security_1366x768_light": {
+      "visibleSections": [
+        "settings-security"
+      ],
+      "activeNav": [
+        "Security"
+      ],
+      "hash": "#security",
+      "securityHeadings": 1,
+      "mfaVisible": true,
+      "passwordField": true
+    },
+    "home_new_1920x1080_dark": {
+      "heading": "What would you like to work on?",
+      "note": "There is no free-text AI execution in this build. Each run uses a registered operation.",
+      "projects": [
+        "No projects yet"
+      ],
+      "returningHidden": true,
+      "discoverVisible": false,
+      "themeClass": "theme-dark"
+    },
+    "home_returning_1920x1080_dark": {
+      "recentProjects": 3,
+      "active": 1,
+      "attention": 0,
+      "results": 1,
+      "continueText": "Cache Layer StudyPublic research project on cache invalidation. \u00b7 updated just nowOpen project",
+      "heading": "Welcome back, Demo User",
+      "discoverVisible": false
+    },
+    "project_overview_1920x1080_dark": {
+      "headerTitles": 1,
+      "headerName": "Checkout Service Audit",
+      "badge": "Private \u00b7 Active",
+      "primaryActions": [
+        "Run operation"
+      ],
+      "moreActions": true,
+      "tabs": [
+        "Overview",
+        "Artifacts",
+        "Operations",
+        "Tasks",
+        "Investigations",
+        "Members",
+        "Activity"
+      ],
+      "overviewSections": [
+        "About",
+        "Active work",
+        "Open tasks",
+        "Recent results",
+        "Recent activity"
+      ],
+      "slugInBody": false,
+      "crumb": "Workspace/Projects/Checkout Service Audit",
+      "crumbParts": [
+        "Workspace",
+        "/",
+        "Projects",
+        "/",
+        "Checkout Service Audit"
+      ],
+      "crumbNameCount": 1,
+      "context": "",
+      "hash": ""
+    },
+    "project_activity_1920x1080_dark": {
+      "hash": "#project-activity",
+      "visibleTabs": [
+        "Activity"
+      ],
+      "items": 9,
+      "firstText": "Demo User created investigation report artifact: Checkout failure triage",
+      "firstWhen": "just now",
+      "firstWhenTitle": "12/31/2026, 10:43:57 AM",
+      "detailsDisclosures": 9,
+      "microsecondInVisibleText": false,
+      "rawActionVisible": false
+    },
+    "settings_account_1920x1080_dark": {
+      "visibleSections": [
+        "settings-account"
+      ],
+      "activeNav": [
+        "Account"
+      ],
+      "hasProfilePassword": false,
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "panelWidth": 1180,
+      "errorHidden": true,
+      "hash": "#account"
+    },
+    "settings_security_1920x1080_dark": {
+      "visibleSections": [
+        "settings-security"
+      ],
+      "activeNav": [
+        "Security"
+      ],
+      "hash": "#security",
+      "securityHeadings": 1,
+      "mfaVisible": true,
+      "passwordField": true
+    },
+    "home_new_1920x1080_light": {
+      "heading": "What would you like to work on?",
+      "note": "There is no free-text AI execution in this build. Each run uses a registered operation.",
+      "projects": [
+        "No projects yet"
+      ],
+      "returningHidden": true,
+      "discoverVisible": false,
+      "themeClass": "theme-light"
+    },
+    "home_returning_1920x1080_light": {
+      "recentProjects": 3,
+      "active": 1,
+      "attention": 0,
+      "results": 1,
+      "continueText": "Cache Layer StudyPublic research project on cache invalidation. \u00b7 updated just nowOpen project",
+      "heading": "Welcome back, Demo User",
+      "discoverVisible": false
+    },
+    "project_overview_1920x1080_light": {
+      "headerTitles": 1,
+      "headerName": "Checkout Service Audit",
+      "badge": "Private \u00b7 Active",
+      "primaryActions": [
+        "Run operation"
+      ],
+      "moreActions": true,
+      "tabs": [
+        "Overview",
+        "Artifacts",
+        "Operations",
+        "Tasks",
+        "Investigations",
+        "Members",
+        "Activity"
+      ],
+      "overviewSections": [
+        "About",
+        "Active work",
+        "Open tasks",
+        "Recent results",
+        "Recent activity"
+      ],
+      "slugInBody": false,
+      "crumb": "Workspace/Projects/Checkout Service Audit",
+      "crumbParts": [
+        "Workspace",
+        "/",
+        "Projects",
+        "/",
+        "Checkout Service Audit"
+      ],
+      "crumbNameCount": 1,
+      "context": "",
+      "hash": ""
+    },
+    "project_activity_1920x1080_light": {
+      "hash": "#project-activity",
+      "visibleTabs": [
+        "Activity"
+      ],
+      "items": 9,
+      "firstText": "Demo User created investigation report artifact: Checkout failure triage",
+      "firstWhen": "just now",
+      "firstWhenTitle": "12/31/2026, 10:43:57 AM",
+      "detailsDisclosures": 9,
+      "microsecondInVisibleText": false,
+      "rawActionVisible": false
+    },
+    "settings_account_1920x1080_light": {
+      "visibleSections": [
+        "settings-account"
+      ],
+      "activeNav": [
+        "Account"
+      ],
+      "hasProfilePassword": false,
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "panelWidth": 1180,
+      "errorHidden": true,
+      "hash": "#account"
+    },
+    "settings_security_1920x1080_light": {
+      "visibleSections": [
+        "settings-security"
+      ],
+      "activeNav": [
+        "Security"
+      ],
+      "hash": "#security",
+      "securityHeadings": 1,
+      "mfaVisible": true,
+      "passwordField": true
+    }
+  },
+  "checks": {
+    "keyboard_focus": {
+      "id": "home-launcher-run",
+      "text": "Run operation",
+      "outline": "solid 2px",
+      "shadow": "rgba(138, 162, 255, 0.45) 0px 0px 0px 4px"
+    },
+    "launcher_picker_1366x768_dark": {
+      "total_operations": 8,
+      "filtered_for_diag": [
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "workflow.project.diagnostics"
+      ],
+      "selected_label": "project / diagnostics",
+      "files_field_visible": true,
+      "picker_hidden_after_select": true
+    },
+    "settings_hash_security_1366x768_dark": [
+      "settings-security"
+    ],
+    "launcher_picker_1366x768_light": {
+      "total_operations": 8,
+      "filtered_for_diag": [
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "workflow.project.diagnostics"
+      ],
+      "selected_label": "project / diagnostics",
+      "files_field_visible": true,
+      "picker_hidden_after_select": true
+    },
+    "settings_hash_security_1366x768_light": [
+      "settings-security"
+    ],
+    "launcher_picker_1920x1080_dark": {
+      "total_operations": 8,
+      "filtered_for_diag": [
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "workflow.project.diagnostics"
+      ],
+      "selected_label": "project / diagnostics",
+      "files_field_visible": true,
+      "picker_hidden_after_select": true
+    },
+    "settings_hash_security_1920x1080_dark": [
+      "settings-security"
+    ],
+    "launcher_picker_1920x1080_light": {
+      "total_operations": 8,
+      "filtered_for_diag": [
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "workflow.project.diagnostics"
+      ],
+      "selected_label": "project / diagnostics",
+      "files_field_visible": true,
+      "picker_hidden_after_select": true
+    },
+    "settings_hash_security_1920x1080_light": [
+      "settings-security"
+    ],
+    "commands": {
+      "sample_project": {
+        "name": "Sample project",
+        "tabs": [
+          "Overview",
+          "Artifacts",
+          "Operations",
+          "Tasks",
+          "Investigations",
+          "Members",
+          "Activity"
+        ]
+      },
+      "returning_after_sample_projects": 1,
+      "new_operation_form": {
+        "operation": "workflow.execution",
+        "projectSelect": "SELECT",
+        "projectOptions": [
+          "Choose a project",
+          "Sample project"
+        ]
+      },
+      "run_from_form": {
+        "detailOpen": true,
+        "detailTitle": "Execution workflow.execution",
+        "rows": 1,
+        "statusBadges": [
+          "Succeeded"
+        ],
+        "failureHeader": true,
+        "startMessage": "Started run 54a6d2ff-b958-41c0-90e5-7ec9ddaf2255."
+      },
+      "page_errors": []
+    },
+    "unique_screenshots": true,
+    "screenshot_count": 25
+  }
+}

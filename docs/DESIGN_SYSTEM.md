@@ -121,3 +121,41 @@ side panel, `.toast-region` toast, `.empty-state`, `.skeleton` loader, `.error-b
 | Arrow keys on details separator | resize the details panel by 16 px |
 | Arrow keys in select / radio groups | change selection |
 | `Enter` in the top bar search | run workspace search |
+
+## Cycle 3 patterns
+
+- Page header (`.page-header`): title block plus `.page-actions`; used on Settings and the
+  returning Home. One primary action per header.
+- Home launcher (`.home-welcome`, `.launcher`, `.launcher-grid`, `.picker`, `.picker-item`): heading
+  "What would you like to work on?", project select, searchable operation picker that reads
+  `/api/operations` (plain label plus technical name), file attach field shown only for operations
+  that accept `files`, Run operation and Open a sample project. One plain meta line states that
+  there is no free-text AI execution.
+- Returning Home (`.home-grid`, `.home-card`, `.home-list`, `.home-row`): compact lists for
+  Continue your last work, Active operations, Needs attention, Recent projects and Recent reports
+  and results. Public project discovery lives on Projects, not on Home.
+- Project workspace header (`.project-header`, `.project-title-row`, `.project-actions`,
+  `.overflow-menu`, `.project-details`, `.details-list`): one header with project name, one
+  visibility/status badge, one primary `Run operation` action and a `More actions` menu (Project
+  details, Copy project ID, visibility change, Archive or Restore). Slug, owner, role and project
+  ID live in the collapsible Project details disclosure, not in the page body.
+- Project tabs: one `.tabs` strip (`Overview`, `Artifacts`, `Operations`, `Tasks`,
+  `Investigations`, `Members`, `Activity`), panels `#ptab-<name>`, and URL hash routing
+  `#project-<tab>` (`showProjectTab`).
+- Overview (`.overview-grid`, `.overview-card`): About (description, status, visibility, last
+  updated), Active work, Open tasks, Recent results, Recent activity.
+- Activity feed (`.activity-feed`, `.activity-item`, `.activity-line`, `.activity-text`,
+  `.activity-when`): who did what and when in plain words; `<time>` shows "2 minutes ago" with
+  the exact time in `title`; raw event fields sit behind a `Technical details` disclosure
+  (`.details-disclosure`, `.technical-text`).
+- Plain-language rules: statuses are labelled Succeeded, Running, Queued, Failed, Cancelled or
+  Unknown with a status badge; failure codes show a human label with the raw code in `title`;
+  ids are shortened in lists and full raw values stay in tooltips, details disclosures or the
+  right details panel; relative times everywhere with the exact time in a tooltip.
+- Settings sections: the strip sets exactly one `.settings-section` visible at a time and updates
+  the URL hash (`/settings#security`, `/settings#plan`, `/settings#api-keys`); `.form-grid` lays
+  out two-column form rows and `.settings-layout` uses `--content-wide` (1180px).
+
+Updated keyboard map additions: Enter or Space on a project tab switches panels and updates the
+hash; the operation picker is reached with Tab and closed with Escape; Project details is
+expanded from the More actions menu.

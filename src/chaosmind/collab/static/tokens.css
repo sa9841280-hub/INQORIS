@@ -102,6 +102,7 @@ html.theme-light {
   --sidebar-width-collapsed: 56px;
   --topbar-height: 48px;
   --content-max: 760px;
+  --content-wide: 1180px;
   --details-width: 380px;
   --control-height: 32px;
   --control-height-sm: 28px;

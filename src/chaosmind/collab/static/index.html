@@ -143,16 +143,73 @@
         <main id="main-content" class="content" role="main">
           <div id="global-message" class="message hidden" role="status"></div>
         <section id="view-discover" class="view">
-
-        <h2>Public project discovery</h2>
-        <div class="row">
-          <input id="discover-q" placeholder="Search public projects" aria-label="Search public projects">
-          <input id="discover-category" placeholder="Category" aria-label="Category">
-          <input id="discover-tag" placeholder="Tag" aria-label="Tag">
-          <button id="discover-btn">Search</button>
-        </div>
-        <div id="discover-results" class="list"></div>
-      
+          <div id="home-empty" class="home-welcome hidden">
+            <h1>What would you like to work on?</h1>
+            <p class="meta">Pick a project, choose an operation and run it. Results open in the project workspace.</p>
+            <div id="home-launcher" class="card launcher" role="region" aria-label="Run an operation">
+              <div class="launcher-grid">
+                <label>Project
+                  <select id="home-launcher-project" aria-label="Project"><option value="">No projects yet</option></select>
+                </label>
+                <div class="field">
+                  <span class="field-label" id="home-op-label">Operation</span>
+                  <button id="home-launcher-operation-btn" class="btn btn-secondary btn-block picker-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="home-op-label home-launcher-operation-btn">Choose an operation</button>
+                  <div id="home-op-picker" class="picker hidden" role="dialog" aria-label="Choose an operation">
+                    <div class="search-field">
+                      <input id="home-op-search" class="search-input" type="search" placeholder="Search operations" aria-label="Search operations" autocomplete="off">
+                    </div>
+                    <div id="home-op-list" class="picker-list" role="listbox" aria-label="Operations"></div>
+                    <p id="home-op-empty" class="meta hidden">No operation matches that search.</p>
+                  </div>
+                </div>
+              </div>
+              <div id="home-launcher-files" class="field hidden">
+                <label>Attach files <input id="home-launcher-file" type="file" multiple aria-label="Attach files"></label>
+                <p id="home-launcher-files-hint" class="meta"></p>
+              </div>
+              <p id="home-launcher-note" class="meta launcher-note">There is no free-text AI execution in this build. Each run uses a registered operation.</p>
+              <div class="row launcher-actions">
+                <button id="home-launcher-run" class="btn btn-primary" type="button">Run operation</button>
+                <button id="home-launcher-sample" class="btn btn-secondary" type="button">Open a sample project</button>
+              </div>
+              <p id="home-launcher-message" class="meta" role="status"></p>
+            </div>
+            <p class="meta">Public projects shared by other people are listed on the <button type="button" class="link-btn" id="home-goto-projects">Projects</button> page.</p>
+          </div>
+          <div id="home-returning" class="home-returning hidden">
+            <div class="page-header">
+              <div>
+                <h1>Welcome back, <span id="home-user-name">there</span></h1>
+                <p class="meta">Your latest work and anything that needs attention.</p>
+              </div>
+              <div class="page-actions">
+                <button id="home-new-operation" class="btn btn-primary" type="button">New operation</button>
+                <button id="home-open-projects" class="btn btn-secondary" type="button">All projects</button>
+              </div>
+            </div>
+            <div class="home-grid">
+              <section class="card home-card home-card-wide" aria-labelledby="home-continue-title">
+                <h2 id="home-continue-title">Continue your last work</h2>
+                <div id="home-continue"></div>
+              </section>
+              <section class="card home-card" aria-labelledby="home-active-title">
+                <h2 id="home-active-title">Active operations</h2>
+                <div id="home-active"></div>
+              </section>
+              <section class="card home-card" aria-labelledby="home-attention-title">
+                <h2 id="home-attention-title">Needs attention</h2>
+                <div id="home-attention"></div>
+              </section>
+              <section class="card home-card" aria-labelledby="home-recent-projects-title">
+                <h2 id="home-recent-projects-title">Recent projects</h2>
+                <div id="home-recent-projects"></div>
+              </section>
+              <section class="card home-card" aria-labelledby="home-recent-results-title">
+                <h2 id="home-recent-results-title">Recent reports and results</h2>
+                <div id="home-recent-results"></div>
+              </section>
+            </div>
+          </div>
         </section>
         <section id="view-projects" class="view hidden">
 
@@ -180,7 +237,18 @@
         <div class="row">
           <button id="refresh-projects-btn" class="secondary">Refresh</button>
         </div>
-        <div id="projects-list" class="list"></div>
+                <div id="projects-list" class="list"></div>
+        <section class="card" id="public-discovery" aria-labelledby="public-discovery-title">
+          <h2 id="public-discovery-title">Public projects</h2>
+          <p class="meta">Search projects that other people shared publicly.</p>
+          <div class="row">
+            <input id="discover-q" placeholder="Search public projects" aria-label="Search public projects">
+            <input id="discover-category" placeholder="Category" aria-label="Category">
+            <input id="discover-tag" placeholder="Tag" aria-label="Tag">
+            <button id="discover-btn" type="button">Search</button>
+          </div>
+          <div id="discover-results" class="list"></div>
+        </section>
       
         </section>
         <section id="view-organizations" class="view hidden">
@@ -383,7 +451,7 @@
         <div id="executions-tab-strip" role="tablist" class="tab-strip"></div>
         <h2>Executions</h2>
         <div class="row">
-          <label>Project id <input id="executions-project" placeholder="Project id" aria-label="Project id"></label>
+          <label>Project <select id="executions-project" aria-label="Project"><option value="">Choose a project</option></select></label>
           <label>Status
             <select id="executions-status">
               <option value="">all</option>
@@ -401,10 +469,10 @@
           <form id="execution-create-form" class="inline-form">
             <h3>Start a run</h3>
             <div class="row wrap">
-              <label>Project id <input id="execution-create-project" name="project" placeholder="Project id" aria-label="Project id"></label>
+              <label>Project <select id="execution-create-project" name="project" aria-label="Project"><option value="">Choose a project</option></select></label>
               <label>Operation <select id="execution-create-operation" name="operation"></select></label>
               <label>Request (JSON) <textarea id="execution-create-request" name="request" rows="2" placeholder='{"root": "/path", "out_dir": "/out"}'>{}</textarea></label>
-              <label>Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id" aria-label="Parent execution id"></label>
+              <label class="hidden">Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id" aria-label="Parent execution id"></label>
               <button type="submit">Start run</button>
             </div>
           </form>
@@ -427,40 +495,30 @@
             <tbody id="executions-body"></tbody>
           </table>
         </div>
-        <div id="execution-detail" class="card hidden"></div>
       
         </section>
         <section id="view-project" class="view hidden">
-
-        <div id="project-tab-strip" role="tablist" class="tab-strip"></div>
-        <div class="row between">
-          <button id="back-to-projects-btn" class="secondary">&larr; Back to projects</button>
-          <span id="project-visibility-badge"></span>
-        </div>
-        <div id="project-header" class="card"></div>
-        <div class="tabs small" id="project-tabs">
-          <button data-ptab="profile" class="active">Profile</button>
-          <button data-ptab="artifacts">Artifacts</button>
-          <button data-ptab="discussions">Discussions</button>
-          <button data-ptab="tasks">Tasks</button>
-          <button data-ptab="investigations">Investigations</button>
-          <button data-ptab="contributions">Contributions</button>
-          <button data-ptab="lineage">Lineage</button>
-          <button data-ptab="members">Members</button>
-          <button data-ptab="activity">Activity</button>
-          <button data-ptab="research">Research</button>
-        </div>
-        <div id="ptab-profile" class="ptab"></div>
-        <div id="ptab-artifacts" class="ptab hidden"></div>
-        <div id="ptab-discussions" class="ptab hidden"></div>
-        <div id="ptab-tasks" class="ptab hidden"></div>
-        <div id="ptab-investigations" class="ptab hidden"></div>
-        <div id="ptab-contributions" class="ptab hidden"></div>
-        <div id="ptab-lineage" class="ptab hidden"></div>
-        <div id="ptab-members" class="ptab hidden"></div>
-        <div id="ptab-activity" class="ptab hidden"></div>
-        <div id="ptab-research" class="ptab hidden"></div>
-      
+          <div class="project-topline">
+            <button id="back-to-projects-btn" class="btn btn-ghost btn-sm" type="button">&larr; Projects</button>
+            <div id="project-tab-strip" role="tablist" class="tab-strip"></div>
+          </div>
+          <div id="project-header" class="project-header card"></div>
+          <div class="tabs" id="project-tabs" role="tablist" aria-label="Project views">
+            <button data-ptab="overview" class="tab active" role="tab" aria-selected="true">Overview</button>
+            <button data-ptab="artifacts" class="tab" role="tab" aria-selected="false">Artifacts</button>
+            <button data-ptab="operations" class="tab" role="tab" aria-selected="false">Operations</button>
+            <button data-ptab="tasks" class="tab" role="tab" aria-selected="false">Tasks</button>
+            <button data-ptab="investigations" class="tab" role="tab" aria-selected="false">Investigations</button>
+            <button data-ptab="members" class="tab" role="tab" aria-selected="false">Members</button>
+            <button data-ptab="activity" class="tab" role="tab" aria-selected="false">Activity</button>
+          </div>
+          <div id="ptab-overview" class="ptab" role="tabpanel"></div>
+          <div id="ptab-artifacts" class="ptab hidden" role="tabpanel"></div>
+          <div id="ptab-operations" class="ptab hidden" role="tabpanel"></div>
+          <div id="ptab-tasks" class="ptab hidden" role="tabpanel"></div>
+          <div id="ptab-investigations" class="ptab hidden" role="tabpanel"></div>
+          <div id="ptab-members" class="ptab hidden" role="tabpanel"></div>
+          <div id="ptab-activity" class="ptab hidden" role="tabpanel"></div>
         </section>
         <section id="view-diagnostics" class="view hidden">
 
@@ -480,50 +538,55 @@
         </section>
 
         <section id="view-settings" class="view hidden" aria-labelledby="settings-heading">
-          <h1 id="settings-heading">Settings</h1>
-          <p class="meta">Account, security, plan, appearance and workspace preferences.</p>
-          <nav class="settings-nav" aria-label="Settings sections">
-            <a href="#settings-account">Account</a>
-            <a href="#settings-security" data-view="security">Security</a>
-            <a href="#settings-plan">Plan and usage</a>
-            <a href="#settings-appearance">Appearance</a>
-            <a href="#settings-apikeys">API keys</a>
-            <a href="#settings-members">Members and seats</a>
-            <a href="#settings-data">Data</a>
-            <a href="#settings-concurrency">Worker concurrency</a>
+          <div class="page-header">
+            <div>
+              <h1 id="settings-heading">Settings</h1>
+              <p class="meta">Account, security, plan, appearance and workspace preferences.</p>
+            </div>
+          </div>
+          <nav class="settings-nav" role="tablist" aria-label="Settings sections">
+            <a href="#account" data-settings-section="account" class="active">Account</a>
+            <a href="#security" data-settings-section="security" data-view="security">Security</a>
+            <a href="#plan" data-settings-section="plan">Plan and usage</a>
+            <a href="#appearance" data-settings-section="appearance">Appearance</a>
+            <a href="#api-keys" data-settings-section="apikeys">API keys</a>
+            <a href="#members" data-settings-section="members">Members and seats</a>
+            <a href="#data" data-settings-section="data">Data</a>
+            <a href="#concurrency" data-settings-section="concurrency">Worker concurrency</a>
           </nav>
           <div id="settings-loading" class="meta" role="status">Loading settings...</div>
           <div id="settings-error" class="message error-box hidden" role="alert"></div>
           <div id="settings-content" class="settings-layout">
-            <section class="settings-section" id="settings-account" aria-labelledby="settings-account-title">
+
+            <section class="settings-section" id="settings-account" data-settings-key="account" role="tabpanel" aria-labelledby="settings-account-title">
               <h2 id="settings-account-title">Account</h2>
-              <div class="settings-grid">
-                <section class="panel" id="profile" aria-label="Profile">
-                  <h3>Profile</h3>
+              <div class="panel" id="profile" aria-label="Profile">
+                <h3>Profile</h3>
+                <div class="form-grid">
                   <label>Display name <input id="display_name" aria-label="Display name"></label>
                   <label>Email <input id="email" type="email" aria-label="Email"></label>
-                  <label>Current password <input id="profile_password" type="password" aria-label="Current password"></label>
-                  <div class="row"><button id="save_profile" type="button">Save profile</button></div>
-                </section>
+                </div>
+                <div class="row"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button></div>
+                <p class="meta">When you save, you confirm your identity with your current password.</p>
               </div>
             </section>
 
-            <section class="settings-section" id="settings-security">
-              <h2>Security</h2>
+            <section class="settings-section hidden" id="settings-security" data-settings-key="security" role="tabpanel" aria-labelledby="settings-security-title">
+              <h2 id="settings-security-title">Security</h2>
               <p class="meta">Password, two-factor authentication and active sessions.</p>
               <div class="settings-grid">
-                <section class="panel" id="security" aria-label="Security">
+                <div class="panel" id="security" aria-label="Password and sessions">
                   <h3>Password</h3>
-                  <label>Current password <input id="sec_current" type="password" aria-label="Current password"></label>
-                  <label>New password <input id="sec_new" type="password" aria-label="New password"></label>
+                  <div class="form-grid">
+                    <label>Current password <input id="sec_current" type="password" aria-label="Current password"></label>
+                    <label>New password <input id="sec_new" type="password" aria-label="New password"></label>
+                  </div>
                   <div class="row"><button id="change_password" type="button">Change password</button></div>
                   <h3>Active sessions</h3>
                   <ul id="sessions" class="plain-list"></ul>
-                </section>
-              </div>
-              <section id="view-security" class="settings-section-inner" aria-label="Two-factor authentication">
-
-        <div id="mfa-security-panel" class="card inline-form">
+                </div>
+                <div id="view-security" class="panel" aria-label="Two-factor authentication">
+<div id="mfa-security-panel" class="card inline-form">
           <h3>Two-factor authentication</h3>
           <p class="meta">Protect sign-in with a 6-digit code from an authenticator app.</p>
           <button id="mfa-enable-btn" type="button">Enable two-factor</button>
@@ -554,39 +617,39 @@
           <button type="submit">Disable two-factor</button>
           <p id="mfa-disable-message" class="meta"></p>
         </form>
-              </section>
+                </div>
+              </div>
             </section>
 
-            <section class="settings-section" id="settings-plan" aria-labelledby="settings-plan-title">
+            <section class="settings-section hidden" id="settings-plan" data-settings-key="plan" role="tabpanel" aria-labelledby="settings-plan-title">
               <h2 id="settings-plan-title">Plan and usage</h2>
               <p class="meta">Current edition, limits and this month's usage.</p>
-              <div id="plan-section" class="panel">
-
-        <h3>Plan</h3>
-        <p id="plan-name" class="meta"></p>
-        <p id="plan-description" class="meta"></p>
-        <p id="plan-price" class="meta"></p>
-        <p id="plan-introductory" class="meta"></p>
-        <p id="plan-limits" class="meta"></p>
-              </div>
-              <div id="usage-section" class="panel">
-
-        <h3>Usage</h3>
-        <p id="usage-seats" class="meta"></p>
-        <p id="usage-operations" class="meta"></p>
-        <p id="subscription-state" class="meta"></p>
-        <p id="usage-warning" class="meta"></p>
-              </div>
-              <div id="next-step-section" class="panel">
-
-        <h3>Next step</h3>
-        <p id="next-step-text" class="meta"></p>
-        <div id="next-step-action"></div>
-        <p id="next-step-warning" class="meta"></p>
+              <div class="settings-grid">
+                <div id="plan-section" class="panel">
+                  <h3>Plan</h3>
+                  <p id="plan-name" class="meta"></p>
+                  <p id="plan-description" class="meta"></p>
+                  <p id="plan-price" class="meta"></p>
+                  <p id="plan-introductory" class="meta"></p>
+                  <p id="plan-limits" class="meta"></p>
+                </div>
+                <div id="usage-section" class="panel">
+                  <h3>Usage</h3>
+                  <p id="usage-seats" class="meta"></p>
+                  <p id="usage-operations" class="meta"></p>
+                  <p id="subscription-state" class="meta"></p>
+                  <p id="usage-warning" class="meta"></p>
+                </div>
+                <div id="next-step-section" class="panel">
+                  <h3>Next step</h3>
+                  <p id="next-step-text" class="meta"></p>
+                  <div id="next-step-action"></div>
+                  <p id="next-step-warning" class="meta"></p>
+                </div>
               </div>
             </section>
 
-            <section class="settings-section" id="settings-appearance" aria-labelledby="settings-appearance-title">
+            <section class="settings-section hidden" id="settings-appearance" data-settings-key="appearance" role="tabpanel" aria-labelledby="settings-appearance-title">
               <h2 id="settings-appearance-title">Appearance</h2>
               <div class="panel" id="appearance" aria-label="Appearance">
                 <label class="check-label"><input type="radio" name="theme" value="light"> Light</label>
@@ -596,11 +659,10 @@
               </div>
             </section>
 
-            <section class="settings-section" id="settings-apikeys" aria-labelledby="settings-apikeys-title">
+            <section class="settings-section hidden" id="settings-apikeys" data-settings-key="apikeys" role="tabpanel" aria-labelledby="settings-apikeys-title">
               <h2 id="settings-apikeys-title">API keys</h2>
-              <section id="view-apikeys" class="settings-section-inner" aria-label="API keys">
-
-        <div id="apikeys-message" class="message hidden"></div>
+              <div id="view-apikeys" class="panel" aria-label="API keys">
+<div id="apikeys-message" class="message hidden"></div>
         <form id="create-api-key-form" class="card inline-form">
           <h3>Create key</h3>
           <div class="row wrap">
@@ -625,31 +687,35 @@
           <h3>Your keys</h3>
           <div id="api-keys-list" class="list"></div>
         </div>
-              </section>
+              </div>
             </section>
 
-            <section class="settings-section" id="settings-members" aria-labelledby="settings-members-title">
+            <section class="settings-section hidden" id="settings-members" data-settings-key="members" role="tabpanel" aria-labelledby="settings-members-title">
               <h2 id="settings-members-title">Members and seats</h2>
               <div class="panel" id="members" aria-label="Members and seats">
                 <ul id="member_list" class="plain-list"></ul>
               </div>
             </section>
 
-            <section class="settings-section" id="settings-data" aria-labelledby="settings-data-title">
+            <section class="settings-section hidden" id="settings-data" data-settings-key="data" role="tabpanel" aria-labelledby="settings-data-title">
               <h2 id="settings-data-title">Data</h2>
               <div class="panel" id="data" aria-label="Data">
                 <p id="storage_info" class="meta"></p>
-                <label>New storage path <input id="storage_path" aria-label="New storage path"></label>
-                <label>Current password <input id="storage_password" type="password" aria-label="Current password"></label>
+                <div class="form-grid">
+                  <label>New storage path <input id="storage_path" aria-label="New storage path"></label>
+                  <label>Current password <input id="storage_password" type="password" aria-label="Current password"></label>
+                </div>
                 <div class="row"><button id="change_storage" type="button">Change storage location</button><button id="export_data" type="button" class="btn-secondary">Export data</button></div>
               </div>
             </section>
 
-            <section class="settings-section" id="settings-concurrency" aria-labelledby="settings-concurrency-title">
+            <section class="settings-section hidden" id="settings-concurrency" data-settings-key="concurrency" role="tabpanel" aria-labelledby="settings-concurrency-title">
               <h2 id="settings-concurrency-title">Worker concurrency</h2>
               <div class="panel" id="concurrency" aria-label="Worker concurrency">
-                <label>Operations at once <input id="concurrency_value" type="number" min="1" max="4" aria-label="Operations at once"></label>
-                <label>Current password <input id="concurrency_password" type="password" aria-label="Current password"></label>
+                <div class="form-grid">
+                  <label>Operations at once <input id="concurrency_value" type="number" min="1" max="4" aria-label="Operations at once"></label>
+                  <label>Current password <input id="concurrency_password" type="password" aria-label="Current password"></label>
+                </div>
                 <div class="row"><button id="save_concurrency" type="button">Save concurrency</button></div>
                 <div id="concurrency_info" class="meta"></div>
               </div>

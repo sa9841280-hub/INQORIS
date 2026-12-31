@@ -20,6 +20,98 @@
     return { "Authorization": "Bearer " + token(), "Content-Type": "application/json" };
   }
 
+  /* ---------------- Section routing (one section at a time) ---------------- */
+  var SECTION_IDS = {
+    account: "settings-account",
+    security: "settings-security",
+    plan: "settings-plan",
+    appearance: "settings-appearance",
+    apikeys: "settings-apikeys",
+    members: "settings-members",
+    data: "settings-data",
+    concurrency: "settings-concurrency"
+  };
+  var SECTION_ALIASES = {
+    "settings-account": "account", "settings-security": "security", "settings-plan": "plan",
+    "settings-appearance": "appearance", "settings-apikeys": "apikeys", "api-keys": "apikeys",
+    "settings-members": "members", "settings-data": "data", "settings-concurrency": "concurrency"
+  };
+
+  function normalizeSectionKey(value) {
+    var raw = String(value || "").replace(/^#/, "").trim().toLowerCase();
+    if (!raw) return "account";
+    if (SECTION_IDS[raw]) return raw;
+    if (SECTION_ALIASES[raw]) return SECTION_ALIASES[raw];
+    return "account";
+  }
+
+  function showSection(value, options) {
+    options = options || {};
+    var key = normalizeSectionKey(value);
+    Object.keys(SECTION_IDS).forEach(function (k) {
+      var node = $(SECTION_IDS[k]);
+      if (node) node.classList.toggle("hidden", k !== key);
+    });
+    document.querySelectorAll(".settings-nav [data-settings-section]").forEach(function (link) {
+      var active = link.getAttribute("data-settings-section") === key;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (options.updateHash && window.history && window.history.replaceState) {
+      var hash = "#" + (key === "apikeys" ? "api-keys" : key);
+      if (window.location.hash !== hash) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
+    }
+    return key;
+  }
+
+  function sectionFromLocation() {
+    var hash = (window.location.hash || "").replace(/^#/, "");
+    if (hash) return normalizeSectionKey(hash);
+    return "account";
+  }
+
+  function plainTime(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return value || "";
+    var diff = Math.max(0, Date.now() - d.getTime());
+    var minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + (minutes === 1 ? " minute ago" : " minutes ago");
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
+    var days = Math.floor(hours / 24);
+    if (days < 30) return days + (days === 1 ? " day ago" : " days ago");
+    return d.toLocaleDateString();
+  }
+
+  function timeNode(value) {
+    var node = document.createElement("time");
+    node.dateTime = value || "";
+    var d = new Date(value);
+    node.title = isNaN(d.getTime()) ? (value || "") : d.toLocaleString();
+    node.textContent = plainTime(value);
+    return node;
+  }
+
+  function technicalDetails(lines) {
+    var details = document.createElement("details");
+    details.className = "details-disclosure";
+    var summary = document.createElement("summary");
+    summary.textContent = "Technical details";
+    details.appendChild(summary);
+    var pre = document.createElement("pre");
+    pre.className = "mono technical-text";
+    pre.textContent = lines.join("\n");
+    details.appendChild(pre);
+    return details;
+  }
+
+  function capitalize(value) {
+    var text = String(value || "").replace(/_/g, " ");
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+  }
+
   function showError(message) {
     var box = $("settings-error");
     if (!box) return;
@@ -79,7 +171,7 @@
       li.className = "list-row";
       var label = document.createElement("span");
       label.className = "list-row-main";
-      label.textContent = m.username + " (" + m.role + ") - " + m.organization;
+      label.textContent = m.username + " · " + capitalize(m.role) + " · " + m.organization;
       li.appendChild(label);
       var btn = document.createElement("button");
       btn.type = "button";
@@ -105,9 +197,13 @@
     sessions.forEach(function (s) {
       var li = document.createElement("li");
       li.className = "list-row";
-      var main = document.createElement("span");
-      main.className = "list-row-main mono";
-      main.textContent = s.id + "  " + (s.created_at || "");
+      var main = document.createElement("div");
+      main.className = "list-row-main";
+      var line = document.createElement("div");
+      line.appendChild(document.createTextNode("Signed-in session, started "));
+      line.appendChild(timeNode(s.created_at || ""));
+      main.appendChild(line);
+      main.appendChild(technicalDetails(["session id: " + s.id, "created at: " + (s.created_at || ""), "expires at: " + (s.expires_at || "-")]));
       li.appendChild(main);
       list.appendChild(li);
     });
@@ -132,9 +228,9 @@
     var u2 = body.usage || {};
     setText("plan-name", p.name || "");
     setText("plan-price", (p.price_amount || 0) + " " + (p.currency || "USD") + " / " + (p.billing_period || "month"));
-    setText("plan-limits", "operations " + (u2.operations || 0) + "/" + (p.operations_limit || 0) +
-      ", seats " + (u2.seats || 0) + "/" + (p.seats_limit || 0) +
-      ", API keys " + (u2.api_keys || 0) + "/" + (p.api_keys_limit || 0));
+    setText("plan-limits", "Operations " + (u2.operations || 0) + " of " + (p.operations_limit || 0) +
+      ", seats " + (u2.seats || 0) + " of " + (p.seats_limit || 0) +
+      ", API keys " + (u2.api_keys || 0) + " of " + (p.api_keys_limit || 0));
     if ($("plan_info")) {
       $("plan_info").textContent = (p.name || "") + " plan, operations " + (u2.operations || 0) + "/" + (p.operations_limit || 0) +
         ", seats " + (u2.seats || 0) + "/" + (p.seats_limit || 0) +
@@ -232,12 +328,21 @@
   function wire() {
     var saveProfile = $("save_profile");
     if (saveProfile) saveProfile.addEventListener("click", function () {
-      post("/api/settings/profile", {
-        display_name: $("display_name").value,
-        email: $("email").value,
-        current_password: $("profile_password").value
-      }).then(function (body) {
-        if (body) { toast("Profile saved.", "success"); $("profile_password").value = ""; }
+      modal({
+        title: "Save profile",
+        message: "Enter your current password to save this profile change.",
+        input: { label: "Current password", type: "password" },
+        confirmLabel: "Save profile"
+      }).then(function (pw) {
+        if (pw === null) return null;
+        return post("/api/settings/profile", {
+          display_name: $("display_name").value,
+          email: $("email").value,
+          current_password: pw
+        }).then(function (body) {
+          if (body) toast("Profile saved.", "success");
+          return body;
+        });
       });
     });
 
@@ -330,11 +435,31 @@
     });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", wire);
-  } else {
-    wire();
+  function wireSections() {
+    document.querySelectorAll(".settings-nav [data-settings-section]").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        if (event) event.preventDefault();
+        showSection(link.getAttribute("data-settings-section"), { updateHash: true });
+      });
+    });
+    window.addEventListener("hashchange", function () {
+      if (window.location.pathname === "/settings" || window.location.pathname === "/settings.html" || window.location.pathname === "/security") {
+        showSection(sectionFromLocation());
+      }
+    });
+    showSection(window.location.pathname === "/security" ? "security" : sectionFromLocation());
   }
 
-  window.InqorisSettings = { load: load, refresh: load };
+  function boot() {
+    wire();
+    wireSections();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+
+  window.InqorisSettings = { load: load, refresh: load, showSection: showSection, sectionFromLocation: sectionFromLocation };
 })();
