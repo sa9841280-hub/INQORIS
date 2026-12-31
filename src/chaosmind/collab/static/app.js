@@ -184,6 +184,9 @@
         "Paste the verification code or token from your verification email to verify your address.";
     }
     if ($("verify-email-result")) $("verify-email-result").textContent = "";
+    if ($("verify-email-continue")) {
+      $("verify-email-continue").classList.toggle("hidden", !(pendingSession && pendingSession.token));
+    }
     if ($("verify-email-form")) $("verify-email-form").classList.remove("hidden");
     if ($("verify-email-token")) $("verify-email-token").focus();
   }
@@ -767,6 +770,19 @@
     });
   }
 
+  if ($("verify-email-continue")) {
+    $("verify-email-continue").addEventListener("click", function () {
+      var pending = state.pendingAuthSession;
+      if (!pending || !pending.token) return;
+      state.token = pending.token;
+      state.user = pending.user || null;
+      state.pendingAuthSession = null;
+      sessionStorage.setItem(TOKEN_KEY, state.token);
+      if ($("verify-email-form")) $("verify-email-form").classList.add("hidden");
+      showApp();
+    });
+  }
+
   if ($("verify-email-cancel")) {
     $("verify-email-cancel").addEventListener("click", function () {
       resetVerifyEmail();
@@ -950,7 +966,6 @@
         if ($("execution-create-project")) $("execution-create-project").value = state.project.id;
       }
       loadProjectSelects().then(function () { loadExecutions(); });
-      loadExecutions();
       if (extra.presetOperation) {
         window.setTimeout(function () {
           var sel = $("execution-create-operation");
@@ -3926,7 +3941,7 @@
       var tr = el("tr", {class: "row-clickable", title: "Open execution details",
                          onclick: function () { openExecutionDetail(row.id); }});
       tr.appendChild(el("td", {class: "mono", title: row.id, text: shortId(row.id)}));
-      tr.appendChild(el("td", {text: row.operation || "None"}));
+      tr.appendChild(el("td", {title: row.operation || "", text: row.operation ? operationLabel(row.operation) : "None"}));
       tr.appendChild(el("td", {}, [statusBadge(row.status)]));
       tr.appendChild(el("td", {text: row.attempt_count === null || row.attempt_count === undefined ? "-" : String(row.attempt_count)}));
       tr.appendChild(el("td", {}, [timeEl(row.created_at)]));
@@ -3986,21 +4001,31 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.remove("hidden");
-    if (window.InqorisShell && window.InqorisShell.openDetails) window.InqorisShell.openDetails("Execution " + oneLine(row.operation || "run"));
+    var opLabel = row.operation ? operationLabel(row.operation) : "Run";
+    if (window.InqorisShell && window.InqorisShell.openDetails) window.InqorisShell.openDetails(opLabel);
     host.appendChild(el("div", {class: "row between"}, [
-      el("h3", {text: "Execution " + oneLine(row.id)}),
+      el("h3", {text: "Run " + shortId(row.id), title: row.id}),
       el("button", {class: "secondary small", text: "Close", onclick: closeExecutionDetail})
     ]));
     var grid = el("div", {class: "detail-grid"});
-    grid.appendChild(detailField("id", row.id));
-    grid.appendChild(detailField("operation", row.operation));
-    grid.appendChild(detailField("status", row.status));
-    grid.appendChild(detailField("attempts", (row.attempt_count === null || row.attempt_count === undefined ? "-" : row.attempt_count)
+    grid.appendChild(detailField("ID", row.id));
+    grid.appendChild(el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: "Operation"}),
+      el("span", {class: "detail-value", title: row.operation || "", text: opLabel})
+    ]));
+    grid.appendChild(el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: "Status"}),
+      el("span", {class: "detail-value"}, [statusBadge(row.status)])
+    ]));
+    grid.appendChild(detailField("Attempts", (row.attempt_count === null || row.attempt_count === undefined ? "-" : row.attempt_count)
       + " / " + (row.max_attempts === null || row.max_attempts === undefined ? "-" : row.max_attempts)));
-    grid.appendChild(detailField("failure code", row.failure_code));
+    grid.appendChild(el("div", {class: "detail-field"}, [
+      el("span", {class: "detail-label", text: "Failure code"}),
+      el("span", {class: "detail-value", title: row.failure_code || "", text: row.failure_code ? failureLabel(row.failure_code) : "None"})
+    ]));
     host.appendChild(grid);
     host.appendChild(el("div", {class: "detail-field"}, [
-      el("span", {class: "detail-label", text: "error"}),
+      el("span", {class: "detail-label", text: "Error"}),
       el("span", {id: "execution-detail-error", class: "detail-value", text: row.error ? oneLine(row.error) : "-"})
     ]));
     if (row.report_text) {
@@ -4013,7 +4038,7 @@
     } else {
       var table = el("table", {id: "execution-detail-steps", class: "table"});
       var headRow = el("tr");
-      ["step", "status", "attempt", "started", "finished", "error"].forEach(function (name) {
+      ["Step", "Status", "Attempt", "Started", "Finished", "Error"].forEach(function (name) {
         headRow.appendChild(el("th", {text: name}));
       });
       var thead = el("thead");
@@ -4022,21 +4047,22 @@
       var tbody = el("tbody");
       steps.forEach(function (step) {
         var tr = el("tr");
-        tr.appendChild(el("td", {text: step.step_name || "-"}));
-        tr.appendChild(el("td", {text: step.status || "-"}));
+        tr.appendChild(el("td", {title: step.step_name || "", text: step.step_name ? humanizeText(step.step_name) : "-"}));
+        tr.appendChild(el("td", {}, [statusBadge(step.status)]));
         tr.appendChild(el("td", {text: step.attempt === null || step.attempt === undefined ? "-" : String(step.attempt)}));
-        tr.appendChild(el("td", {text: step.started_at || "-"}));
-        tr.appendChild(el("td", {text: step.finished_at || "-"}));
-        tr.appendChild(el("td", {text: step.error ? oneLine(step.error) : "-"}));
+        tr.appendChild(el("td", {}, [step.started_at ? timeEl(step.started_at) : document.createTextNode("-")]));
+        tr.appendChild(el("td", {}, [step.finished_at ? timeEl(step.finished_at) : document.createTextNode("-")]));
+        tr.appendChild(el("td", {text: step.error ? humanizeText(oneLine(step.error)) : "-"}));
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
       host.appendChild(table);
     }
     host.appendChild(el("div", {class: "detail-field"}, [
-      el("span", {class: "detail-label", text: "parent"}),
+      el("span", {class: "detail-label", text: "Parent"}),
       el("span", {id: "execution-detail-parent", class: "detail-value",
-                  text: row.parent_execution_id ? oneLine(row.parent_execution_id) : "none"})
+                  title: row.parent_execution_id || "",
+                  text: row.parent_execution_id ? shortId(oneLine(row.parent_execution_id)) : "None"})
     ]));
     host.appendChild(el("h4", {text: "Children"}));
     var childrenHost = el("div", {id: "execution-detail-children-host"});
@@ -4049,12 +4075,12 @@
         var children = (data && data.children) || [];
         if (!children.length) {
           childrenHost.appendChild(el("p", {id: "execution-detail-children-empty",
-                                            class: "meta", text: "no children"}));
+                                            class: "meta", text: "No children"}));
           return;
         }
         var table = el("table", {id: "execution-detail-children", class: "table"});
         var headRow = el("tr");
-        ["id", "operation", "status", "attempt", "created"].forEach(function (name) {
+        ["ID", "Operation", "Status", "Attempt", "Created"].forEach(function (name) {
           headRow.appendChild(el("th", {text: name}));
         });
         var thead = el("thead");
@@ -4064,11 +4090,11 @@
         children.forEach(function (child) {
           var tr = el("tr", {class: "row-clickable", title: "Open child execution",
                              onclick: function () { openExecutionDetail(child.id); }});
-          tr.appendChild(el("td", {text: child.id || "-"}));
-          tr.appendChild(el("td", {text: child.operation || "-"}));
-          tr.appendChild(el("td", {text: child.status || "-"}));
+          tr.appendChild(el("td", {class: "mono", title: child.id || "", text: child.id ? shortId(child.id) : "-"}));
+          tr.appendChild(el("td", {title: child.operation || "", text: child.operation ? operationLabel(child.operation) : "-"}));
+          tr.appendChild(el("td", {}, [statusBadge(child.status)]));
           tr.appendChild(el("td", {text: child.attempt_count === null || child.attempt_count === undefined ? "-" : String(child.attempt_count)}));
-          tr.appendChild(el("td", {text: child.created_at || "-"}));
+          tr.appendChild(el("td", {}, [child.created_at ? timeEl(child.created_at) : document.createTextNode("-")]));
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
@@ -4397,6 +4423,7 @@
     activateDocTab: activateDocTab,
     closeDocTab: closeDocTab,
     getActiveDocTabId: function () { return docTabs.active; },
+    getActiveProjectId: function () { return state.project ? state.project.id : ""; },
     openProjectFromPalette: function (slug) {
       if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
         window.history.replaceState(null, "", "/");

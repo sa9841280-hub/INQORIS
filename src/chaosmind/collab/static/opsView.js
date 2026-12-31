@@ -591,7 +591,8 @@
     ensureCatalogue().then(function () {
       var op = findOperation(name) || { name: name, label: operationLabel(name), group: "Other", description: "", fields: [], supports_cancel: false };
       currentOperation = op;
-      currentProjectId = projectId || pendingProjectId || "";
+      var activeProj = (window.InqorisApp && window.InqorisApp.getActiveProjectId) ? window.InqorisApp.getActiveProjectId() : "";
+      currentProjectId = projectId || pendingProjectId || activeProj || "";
       if (projectId) pendingProjectId = "";
       liveExecutionId = executionId || null;
       stopLiveTimers();
