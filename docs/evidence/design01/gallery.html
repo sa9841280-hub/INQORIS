@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>INQORIS Design Gallery: Before and After (Cycle 7)</title>
+  <title>INQORIS Founder Design Gallery (Cycles 1 to 9)</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -33,226 +33,37 @@
       color: var(--text);
       line-height: 1.5;
     }
-    header, main { max-width: 1400px; margin: 0 auto; }
+    header, main { max-width: 1440px; margin: 0 auto; }
     header { margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
     h1 { margin: 0 0 6px; font-size: 26px; }
-    h2 { margin: 28px 0 12px; font-size: 18px; }
-    p { margin: 0 0 8px; color: var(--muted); }
+    h2 { margin: 32px 0 12px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--text); }
+    p { margin: 0 0 10px; color: var(--muted); }
+    .counts { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
     .surface-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 16px;
-      margin: 16px 0;
+      padding: 14px;
+      margin: 14px 0;
     }
-    .surface-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .surface-title { font-size: 16px; font-weight: 600; margin: 0; color: var(--text); }
-    .surface-note { font-size: 13px; color: var(--muted); }
     .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .single { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .mobile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     figure { margin: 0; border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: var(--bg); }
     img { width: 100%; height: auto; display: block; border-radius: 4px; }
-    figcaption { margin-top: 6px; font-size: 12px; color: var(--muted); }
-    a { color: var(--accent); }
-    @media (max-width: 900px) { .pair, .single { grid-template-columns: 1fr; } }
+    figcaption { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .vp { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; }
+    @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>INQORIS Design Gallery: Before and After</h1>
-    <p>Cycle 7 visual evidence for all 26 app surfaces plus 7 mobile website header checks at 390 px. Self-contained local file: relative links only, no server, no JavaScript, no external assets.</p>
+    <h1>INQORIS Founder Design Gallery (Cycles 1 to 9)</h1>
+    <p>Self-contained local gallery covering baseline audit through Cycle 9 auth redesign, real pywebview desktop preview, usability journey proofs and public website. Zero server, zero JavaScript, zero external assets. Showing 76 verified captures out of 375 PNGs stored in <code>docs/evidence/design01/</code>.</p>
+    <ul class="counts"><li><strong>before/</strong>: 38 PNGs</li><li><strong>cycle2/</strong>: 24 PNGs</li><li><strong>cycle3/</strong>: 25 PNGs</li><li><strong>cycle4/</strong>: 56 PNGs</li><li><strong>cycle5/</strong>: 62 PNGs</li><li><strong>cycle6/</strong>: 29 PNGs</li><li><strong>after/</strong>: 92 PNGs</li><li><strong>after/site-390/</strong>: 7 PNGs</li><li><strong>cycle8/</strong>: 6 PNGs</li><li><strong>cycle8/journey/</strong>: 10 PNGs</li><li><strong>cycle9/auth/</strong>: 22 PNGs</li><li><strong>cycle9/desktop/</strong>: 4 PNGs</li></ul>
   </header>
   <main>
-    <h2>Before and After Pairs (1366x768)</h2>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">1. Home for a new user</h3><span class="surface-note">Before: first-run-onboarding | After: home-new</span></div>
-      <div class="pair">
-        <figure><img src="before/first-run-onboarding-1366x768.png" alt="Before home for a new user"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/home-new-1366x768-dark.png" alt="After home for a new user dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">2. Home for a returning user</h3><span class="surface-note">Before: home | After: home-returning</span></div>
-      <div class="pair">
-        <figure><img src="before/home-1366x768.png" alt="Before home returning"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/home-returning-1366x768-dark.png" alt="After home returning dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">4. Project overview</h3><span class="surface-note">Before: project-workspace | After: project-overview</span></div>
-      <div class="pair">
-        <figure><img src="before/project-workspace-1366x768.png" alt="Before project workspace"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/project-overview-1366x768-dark.png" alt="After project overview dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">6. Operations catalogue</h3><span class="surface-note">Before: operations-catalogue | After: operations-catalogue</span></div>
-      <div class="pair">
-        <figure><img src="before/operations-catalogue-1366x768.png" alt="Before operations catalogue"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/operations-catalogue-1366x768-dark.png" alt="After operations catalogue dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">7. Operation workspace before a run</h3><span class="surface-note">Before: operation-input | After: operation-before-run</span></div>
-      <div class="pair">
-        <figure><img src="before/operation-input-1366x768.png" alt="Before operation input"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/operation-before-run-1366x768-dark.png" alt="After operation before run dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">8. Operation running</h3><span class="surface-note">Before: active-execution | After: operation-running</span></div>
-      <div class="pair">
-        <figure><img src="before/active-execution-1366x768.png" alt="Before active execution"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/operation-running-1366x768-dark.png" alt="After operation running dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">9. Operation succeeded</h3><span class="surface-note">Before: completed-execution | After: operation-succeeded</span></div>
-      <div class="pair">
-        <figure><img src="before/completed-execution-1366x768.png" alt="Before completed execution"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/operation-succeeded-1366x768-dark.png" alt="After operation succeeded dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">15. Report view</h3><span class="surface-note">Before: diagnostics-report | After: report-view</span></div>
-      <div class="pair">
-        <figure><img src="before/diagnostics-report-1366x768.png" alt="Before diagnostics report"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/report-view-1366x768-dark.png" alt="After report view dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">16. Investigations list</h3><span class="surface-note">Before: investigation | After: investigations-list</span></div>
-      <div class="pair">
-        <figure><img src="before/investigation-1366x768.png" alt="Before investigation"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/investigations-list-1366x768-dark.png" alt="After investigations list dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">20. Settings account</h3><span class="surface-note">Before: settings | After: settings-account</span></div>
-      <div class="pair">
-        <figure><img src="before/settings-1366x768.png" alt="Before settings"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/settings-account-1366x768-dark.png" alt="After settings account dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">21. Settings security</h3><span class="surface-note">Before: security-settings | After: settings-security</span></div>
-      <div class="pair">
-        <figure><img src="before/security-settings-1366x768.png" alt="Before security settings"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/settings-security-1366x768-dark.png" alt="After settings security dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">22. Settings plan and usage</h3><span class="surface-note">Before: settings-panels | After: settings-plan</span></div>
-      <div class="pair">
-        <figure><img src="before/settings-panels-1366x768.png" alt="Before settings panels"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/settings-plan-1366x768-dark.png" alt="After settings plan dark"><figcaption>After (dark)</figcaption></figure>
-      </div>
-    </section>
-
-    <section class="surface-card">
-      <div class="surface-head"><h3 class="surface-title">25. Tab strip with overflow</h3><span class="surface-note">Before: multiple-tabs | After: tab-overflow (left/right fades + distinct run tabs)</span></div>
-      <div class="pair">
-        <figure><img src="before/multiple-tabs-1366x768.png" alt="Before multiple tabs"><figcaption>Before (baseline)</figcaption></figure>
-        <figure><img src="after/tab-overflow-1366x768-dark.png" alt="After tab overflow dark"><figcaption>After (dark, left and right fades)</figcaption></figure>
-      </div>
-      <div class="pair" style="margin-top: 12px;">
-        <figure><img src="cycle8/defect5-duplicate-run-tabs-1366x768-dark.png" alt="Two distinct Code review workflow run tabs"><figcaption>Two runs of the same operation with full 6-character real run refs</figcaption></figure>
-        <figure><img src="cycle8/defect2-tab-strip-left-fade-1366x768-dark.png" alt="Left-edge fade on overflowing tab strip"><figcaption>Left-edge fade when scrolled right</figcaption></figure>
-      </div>
-    </section>
-
-    <h2>New and Restyled Surfaces Without a Baseline Pair (Dark and Light at 1366x768)</h2>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">3. Projects list</h3></div><div class="single">
-      <figure><img src="after/projects-list-1366x768-dark.png" alt="Projects list dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/projects-list-1366x768-light.png" alt="Projects list light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">5. Project activity</h3></div><div class="single">
-      <figure><img src="after/project-activity-1366x768-dark.png" alt="Project activity dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/project-activity-1366x768-light.png" alt="Project activity light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">10. Operation failed</h3></div><div class="single">
-      <figure><img src="after/operation-failed-1366x768-dark.png" alt="Operation failed dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/operation-failed-1366x768-light.png" alt="Operation failed light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">11. Execution history</h3></div><div class="single">
-      <figure><img src="after/execution-history-1366x768-dark.png" alt="Execution history dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/execution-history-1366x768-light.png" alt="Execution history light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">12. Results list</h3></div><div class="single">
-      <figure><img src="after/results-list-1366x768-dark.png" alt="Results list dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/results-list-1366x768-light.png" alt="Results list light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">13. Result detail</h3></div><div class="single">
-      <figure><img src="after/result-detail-1366x768-dark.png" alt="Result detail dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/result-detail-1366x768-light.png" alt="Result detail light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">14. Reports list</h3></div><div class="single">
-      <figure><img src="after/reports-list-1366x768-dark.png" alt="Reports list dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/reports-list-1366x768-light.png" alt="Reports list light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">17. Investigation detail</h3></div><div class="single">
-      <figure><img src="after/investigation-detail-1366x768-dark.png" alt="Investigation detail dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/investigation-detail-1366x768-light.png" alt="Investigation detail light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">18. Knowledge</h3></div><div class="single">
-      <figure><img src="after/knowledge-1366x768-dark.png" alt="Knowledge dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/knowledge-1366x768-light.png" alt="Knowledge light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">19. Search results</h3></div><div class="single">
-      <figure><img src="after/search-results-1366x768-dark.png" alt="Search results dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/search-results-1366x768-light.png" alt="Search results light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">23. Command palette</h3></div><div class="single">
-      <figure><img src="after/command-palette-1366x768-dark.png" alt="Command palette dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/command-palette-1366x768-light.png" alt="Command palette light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">24. Shortcuts sheet</h3></div><div class="single">
-      <figure><img src="after/shortcuts-sheet-1366x768-dark.png" alt="Shortcuts sheet dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/shortcuts-sheet-1366x768-light.png" alt="Shortcuts sheet light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <section class="surface-card"><div class="surface-head"><h3 class="surface-title">26. Notifications</h3></div><div class="single">
-      <figure><img src="after/notifications-1366x768-dark.png" alt="Notifications dark"><figcaption>Dark</figcaption></figure>
-      <figure><img src="after/notifications-1366x768-light.png" alt="Notifications light"><figcaption>Light</figcaption></figure>
-    </div></section>
-
-    <h2>Fixed Public Website Mobile Headers (390x844)</h2>
-    <div class="surface-card">
-      <div class="mobile-grid">
-        <figure><img src="after/site-390/site-index-390x844-light.png" alt="Home mobile 390px"><figcaption>index.html</figcaption></figure>
-        <figure><img src="after/site-390/site-download-390x844-light.png" alt="Download mobile 390px"><figcaption>download.html</figcaption></figure>
-        <figure><img src="after/site-390/site-install-390x844-light.png" alt="Install mobile 390px"><figcaption>install.html</figcaption></figure>
-        <figure><img src="after/site-390/site-docs-390x844-light.png" alt="Docs mobile 390px"><figcaption>docs.html</figcaption></figure>
-        <figure><img src="after/site-390/site-security-390x844-light.png" alt="Security mobile 390px"><figcaption>security.html</figcaption></figure>
-        <figure><img src="after/site-390/site-privacy-390x844-light.png" alt="Privacy mobile 390px"><figcaption>privacy.html</figcaption></figure>
-        <figure><img src="after/site-390/site-feedback-390x844-light.png" alt="Feedback mobile 390px"><figcaption>feedback.html</figcaption></figure>
-      </div>
-    </div>
+    <section class="group"><h2>Auth and First-Run (Cycle 9 Final Fix)</h2><div class="surface-card"><h3>Sign in (dark)</h3><div class="pair"><figure><img src="before/login-1366x768.png" alt="Sign in (dark) - Before (baseline)"><figcaption>Before (baseline) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-signin-1366x768-dark.png" alt="Sign in (dark) - After (Cycle 9, dark)"><figcaption>After (Cycle 9, dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Sign in (light &amp; 390px)</h3><div class="pair"><figure><img src="cycle9/auth/auth-signin-1366x768-light.png" alt="Sign in (light &amp; 390px) - Cycle 9 light"><figcaption>Cycle 9 light <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-signin-390x844-dark.png" alt="Sign in (light &amp; 390px) - Cycle 9 narrow"><figcaption>Cycle 9 narrow <span class="vp">390x844</span></figcaption></figure></div></div><div class="surface-card"><h3>Create account</h3><div class="pair"><figure><img src="before/registration-1366x768.png" alt="Create account - Before (baseline)"><figcaption>Before (baseline) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-register-1366x768-dark.png" alt="Create account - After (Cycle 9, dark)"><figcaption>After (Cycle 9, dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Reset password &amp; Sign-in error</h3><div class="pair"><figure><img src="cycle9/auth/auth-reset-1366x768-dark.png" alt="Reset password &amp; Sign-in error - Reset password (dark)"><figcaption>Reset password (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-signin-error-1366x768-dark.png" alt="Reset password &amp; Sign-in error - Inline sign-in error (dark)"><figcaption>Inline sign-in error (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Verify email &amp; Verify with code</h3><div class="pair"><figure><img src="cycle8/journey/before-01b-verify-deadend.png" alt="Verify email &amp; Verify with code - Before (Cycle 8 baseline)"><figcaption>Before (Cycle 8 baseline) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-verify-after-register-1366x768-dark.png" alt="Verify email &amp; Verify with code - After signup (Cycle 9, dark)"><figcaption>After signup (Cycle 9, dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Verify email with a code (no pending session)</h3><div class="pair"><figure><img src="cycle9/auth/auth-verify-code-1366x768-light.png" alt="Verify email with a code (no pending session) - Cycle 9 light"><figcaption>Cycle 9 light <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-verify-code-390x844-dark.png" alt="Verify email with a code (no pending session) - Cycle 9 narrow"><figcaption>Cycle 9 narrow <span class="vp">390x844</span></figcaption></figure></div></div><div class="surface-card"><h3>First-run setup</h3><div class="pair"><figure><img src="before/first-run-onboarding-1366x768.png" alt="First-run setup - Before (baseline)"><figcaption>Before (baseline) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle9/auth/auth-first-run-1366x768-dark.png" alt="First-run setup - After (Cycle 9, dark)"><figcaption>After (Cycle 9, dark) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Real Portable Desktop Preview (Cycle 9, pywebview Window)</h2><div class="surface-card"><h3>Sign in and Home</h3><div class="pair"><figure><img src="cycle9/desktop/desktop-signin.png" alt="Sign in and Home - INQORIS.exe Sign in"><figcaption>INQORIS.exe Sign in <span class="vp">Native window</span></figcaption></figure><figure><img src="cycle9/desktop/desktop-home.png" alt="Sign in and Home - INQORIS.exe Home"><figcaption>INQORIS.exe Home <span class="vp">Native window</span></figcaption></figure></div></div><div class="surface-card"><h3>Project and Operation</h3><div class="pair"><figure><img src="cycle9/desktop/desktop-project.png" alt="Project and Operation - INQORIS.exe Project open"><figcaption>INQORIS.exe Project open <span class="vp">Native window</span></figcaption></figure><figure><img src="cycle9/desktop/desktop-operation.png" alt="Project and Operation - INQORIS.exe Operation open"><figcaption>INQORIS.exe Operation open <span class="vp">Native window</span></figcaption></figure></div></div></section><section class="group"><h2>Home and Product Shell (Cycles 2, 3, 7)</h2><div class="surface-card"><h3>Home for a new user</h3><div class="pair"><figure><img src="before/first-run-onboarding-1366x768.png" alt="Home for a new user - Before"><figcaption>Before <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/home-new-1366x768-dark.png" alt="Home for a new user - After (dark)"><figcaption>After (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Home for a returning user</h3><div class="pair"><figure><img src="before/home-1366x768.png" alt="Home for a returning user - Before"><figcaption>Before <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/home-returning-1366x768-dark.png" alt="Home for a returning user - After (dark)"><figcaption>After (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Home returning (light &amp; 2560px)</h3><div class="pair"><figure><img src="after/home-returning-1366x768-light.png" alt="Home returning (light &amp; 2560px) - After (light)"><figcaption>After (light) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/home-returning-2560x1440-dark.png" alt="Home returning (light &amp; 2560px) - After (ultrawide)"><figcaption>After (ultrawide) <span class="vp">2560x1440</span></figcaption></figure></div></div><div class="surface-card"><h3>Sidebar expanded &amp; collapsed (Cycle 2)</h3><div class="pair"><figure><img src="cycle2/sidebar-expanded-1366x768-dark.png" alt="Sidebar expanded &amp; collapsed (Cycle 2) - Expanded 260px (Cycle 2)"><figcaption>Expanded 260px (Cycle 2) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle2/sidebar-collapsed-1366x768-dark.png" alt="Sidebar expanded &amp; collapsed (Cycle 2) - Collapsed 56px (Cycle 2)"><figcaption>Collapsed 56px (Cycle 2) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Projects and Project Workspace (Cycles 3, 7, 8)</h2><div class="surface-card"><h3>Projects list</h3><div class="pair"><figure><img src="after/projects-list-1366x768-dark.png" alt="Projects list - After (dark)"><figcaption>After (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/projects-list-1024x768-dark.png" alt="Projects list - After (narrow desktop)"><figcaption>After (narrow desktop) <span class="vp">1024x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Project overview</h3><div class="pair"><figure><img src="before/project-workspace-1366x768.png" alt="Project overview - Before"><figcaption>Before <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/project-overview-1366x768-dark.png" alt="Project overview - After (single tab, Cycle 8)"><figcaption>After (single tab, Cycle 8) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Project activity</h3><div class="pair"><figure><img src="after/project-activity-1366x768-dark.png" alt="Project activity - After (dark)"><figcaption>After (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/project-activity-1366x768-light.png" alt="Project activity - After (light)"><figcaption>After (light) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Operations, Results and Reports (Cycles 4, 5, 7, 8)</h2><div class="surface-card"><h3>Operations catalogue</h3><div class="pair"><figure><img src="after/operations-catalogue-1366x768-dark.png" alt="Operations catalogue - After (dark)"><figcaption>After (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/operations-catalogue-2560x1440-dark.png" alt="Operations catalogue - After (ultrawide)"><figcaption>After (ultrawide) <span class="vp">2560x1440</span></figcaption></figure></div></div><div class="surface-card"><h3>Operation workspace before run</h3><div class="pair"><figure><img src="after/operation-before-run-1366x768-dark.png" alt="Operation workspace before run - Before run (dark)"><figcaption>Before run (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/operation-before-run-1366x768-light.png" alt="Operation workspace before run - Before run (light)"><figcaption>Before run (light) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Live execution states</h3><div class="pair"><figure><img src="before/active-execution-1366x768.png" alt="Live execution states - Before active run"><figcaption>Before active run <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/operation-running-1366x768-dark.png" alt="Live execution states - After running (dark)"><figcaption>After running (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Succeeded &amp; failed runs</h3><div class="pair"><figure><img src="after/operation-succeeded-1366x768-dark.png" alt="Succeeded &amp; failed runs - Succeeded (dark)"><figcaption>Succeeded (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/operation-failed-1366x768-dark.png" alt="Succeeded &amp; failed runs - Failed (dark)"><figcaption>Failed (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Execution history (synced project, Title Case, plain labels)</h3><div class="pair"><figure><img src="before/completed-execution-1366x768.png" alt="Execution history (synced project, Title Case, plain labels) - Before"><figcaption>Before <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/execution-history-1366x768-dark.png" alt="Execution history (synced project, Title Case, plain labels) - After (Cycle 8)"><figcaption>After (Cycle 8) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Results list &amp; Result detail</h3><div class="pair"><figure><img src="after/results-list-1366x768-dark.png" alt="Results list &amp; Result detail - Results list (dark)"><figcaption>Results list (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/result-detail-1366x768-dark.png" alt="Results list &amp; Result detail - Result detail (dark)"><figcaption>Result detail (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Reports list &amp; Report view</h3><div class="pair"><figure><img src="before/diagnostics-report-1366x768.png" alt="Reports list &amp; Report view - Before diagnostics report"><figcaption>Before diagnostics report <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/report-view-1366x768-dark.png" alt="Reports list &amp; Report view - After report view (dark)"><figcaption>After report view (dark) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Investigations, Knowledge, Search and Notifications (Cycles 5, 7)</h2><div class="surface-card"><h3>Investigations list &amp; detail</h3><div class="pair"><figure><img src="before/investigation-1366x768.png" alt="Investigations list &amp; detail - Before investigation"><figcaption>Before investigation <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/investigation-detail-1366x768-dark.png" alt="Investigations list &amp; detail - After detail (dark)"><figcaption>After detail (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Knowledge &amp; Search</h3><div class="pair"><figure><img src="after/knowledge-1366x768-dark.png" alt="Knowledge &amp; Search - Knowledge (dark)"><figcaption>Knowledge (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/search-results-1366x768-dark.png" alt="Knowledge &amp; Search - Global search (dark)"><figcaption>Global search (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Notifications</h3><div class="pair"><figure><img src="after/notifications-1366x768-dark.png" alt="Notifications - Notifications (dark)"><figcaption>Notifications (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/notifications-1366x768-light.png" alt="Notifications - Notifications (light)"><figcaption>Notifications (light) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Multitasking, Command Palette and Shortcuts (Cycles 5, 7, 8)</h2><div class="surface-card"><h3>Tab strip overflow (left &amp; right fade)</h3><div class="pair"><figure><img src="before/multiple-tabs-1366x768.png" alt="Tab strip overflow (left &amp; right fade) - Before"><figcaption>Before <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/tab-overflow-1366x768-dark.png" alt="Tab strip overflow (left &amp; right fade) - After overflow (Cycle 8)"><figcaption>After overflow (Cycle 8) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Duplicate run tabs &amp; left fade proof</h3><div class="pair"><figure><img src="cycle8/defect5-duplicate-run-tabs-1366x768-dark.png" alt="Duplicate run tabs &amp; left fade proof - Full 6-char run refs (300px tab)"><figcaption>Full 6-char run refs (300px tab) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle8/defect2-tab-strip-left-fade-1366x768-dark.png" alt="Duplicate run tabs &amp; left fade proof - Left fade scroll affordance"><figcaption>Left fade scroll affordance <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Command palette &amp; Shortcuts sheet</h3><div class="pair"><figure><img src="after/command-palette-1366x768-dark.png" alt="Command palette &amp; Shortcuts sheet - Command palette (Ctrl+K)"><figcaption>Command palette (Ctrl+K) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/shortcuts-sheet-1366x768-dark.png" alt="Command palette &amp; Shortcuts sheet - Keyboard shortcuts sheet"><figcaption>Keyboard shortcuts sheet <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Settings (Cycles 2, 3, 5, 6, 7)</h2><div class="surface-card"><h3>Account &amp; Security</h3><div class="pair"><figure><img src="after/settings-account-1366x768-dark.png" alt="Account &amp; Security - Account (dark)"><figcaption>Account (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/settings-security-1366x768-dark.png" alt="Account &amp; Security - Security (dark)"><figcaption>Security (dark) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Plan and usage (deduplicated limits)</h3><div class="pair"><figure><img src="after/settings-plan-1366x768-dark.png" alt="Plan and usage (deduplicated limits) - Plan and usage (dark)"><figcaption>Plan and usage (dark) <span class="vp">1366x768</span></figcaption></figure><figure><img src="after/settings-plan-1366x768-light.png" alt="Plan and usage (deduplicated limits) - Plan and usage (light)"><figcaption>Plan and usage (light) <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>API keys &amp; Members (Cycle 5)</h3><div class="pair"><figure><img src="cycle5/settings-api-keys-1366x768-dark.png" alt="API keys &amp; Members (Cycle 5) - API keys (Cycle 5)"><figcaption>API keys (Cycle 5) <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle5/settings-members-1366x768-dark.png" alt="API keys &amp; Members (Cycle 5) - Members and seats (Cycle 5)"><figcaption>Members and seats (Cycle 5) <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Usability Journey Proofs (Cycle 8 Part 2)</h2><div class="surface-card"><h3>Signup dead end removed</h3><div class="pair"><figure><img src="cycle8/journey/before-01b-verify-deadend.png" alt="Signup dead end removed - Before: forced re-sign-in"><figcaption>Before: forced re-sign-in <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle8/journey/after-01b-verify-continue.png" alt="Signup dead end removed - After: Continue to workspace"><figcaption>After: Continue to workspace <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Active project auto-preselected</h3><div class="pair"><figure><img src="cycle8/journey/before-03-operation-filled.png" alt="Active project auto-preselected - Before: blank project select"><figcaption>Before: blank project select <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle8/journey/after-03-operation-filled.png" alt="Active project auto-preselected - After: active project preselected"><figcaption>After: active project preselected <span class="vp">1366x768</span></figcaption></figure></div></div></section><section class="group"><h2>Public Website (Cycles 6 and 7)</h2><div class="surface-card"><h3>Home page (desktop)</h3><div class="pair"><figure><img src="cycle6/site-index-1366x768-light.png" alt="Home page (desktop) - Light theme"><figcaption>Light theme <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle6/site-index-1366x768-dark.png" alt="Home page (desktop) - Dark theme"><figcaption>Dark theme <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Download &amp; Docs</h3><div class="pair"><figure><img src="cycle6/site-download-1366x768-dark.png" alt="Download &amp; Docs - Download page"><figcaption>Download page <span class="vp">1366x768</span></figcaption></figure><figure><img src="cycle6/site-docs-1366x768-dark.png" alt="Download &amp; Docs - Docs page"><figcaption>Docs page <span class="vp">1366x768</span></figcaption></figure></div></div><div class="surface-card"><h3>Mobile 390px header fix (Cycle 7)</h3><div class="mobile-grid"><figure><img src="after/site-390/site-index-390x844-light.png" alt="Mobile 390px header fix (Cycle 7) - Home"><figcaption>Home <span class="vp">390x844</span></figcaption></figure><figure><img src="after/site-390/site-download-390x844-light.png" alt="Mobile 390px header fix (Cycle 7) - Download"><figcaption>Download <span class="vp">390x844</span></figcaption></figure><figure><img src="after/site-390/site-docs-390x844-light.png" alt="Mobile 390px header fix (Cycle 7) - Docs"><figcaption>Docs <span class="vp">390x844</span></figcaption></figure><figure><img src="after/site-390/site-feedback-390x844-light.png" alt="Mobile 390px header fix (Cycle 7) - Feedback"><figcaption>Feedback <span class="vp">390x844</span></figcaption></figure></div></div></section>
   </main>
 </body>
 </html>

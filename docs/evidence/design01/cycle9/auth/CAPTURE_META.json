@@ -1,0 +1,366 @@
+{
+  "round": 181,
+  "cycle": 9,
+  "surface_group": "auth",
+  "count": 22,
+  "unique_hashes": 22,
+  "generated_at": "2026-12-31T09:00:00Z",
+  "captures": [
+    {
+      "file": "auth-first-run-1366x768-dark.png",
+      "surface": "auth-first-run",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "First-run owner setup banner above redesigned Sign in card",
+      "horizontal_overflow_px": 0,
+      "sha256": "aa3333afb8f8244b34c69fe9daf3b5b5243a592a87986e206821105ed025ae93",
+      "checks": {
+        "firstRunVisible": true
+      }
+    },
+    {
+      "file": "auth-signin-1366x768-dark.png",
+      "surface": "auth-signin",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Default Sign in tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "0b118edabd0d69a76ae6ed53aa7af60c5bdb930955690ddf8025adb7c31251ba",
+      "checks": {
+        "login": true,
+        "register": false,
+        "reset": false,
+        "verify": false,
+        "mfa": false,
+        "tabs": true,
+        "theme": "dark"
+      }
+    },
+    {
+      "file": "auth-register-1366x768-dark.png",
+      "surface": "auth-register",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Create account tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "e2540755929f128cac390e0e4d3ec16e5a9555880a49d971ef1465bc47be8a14",
+      "checks": {
+        "register": true,
+        "loginHidden": true
+      }
+    },
+    {
+      "file": "auth-reset-1366x768-dark.png",
+      "surface": "auth-reset",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Reset password tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "b3ba2b29723172ae7f0af953ebccbcd3335606b60c365675df51f361728051a5",
+      "checks": {
+        "reset": true,
+        "registerHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-code-1366x768-dark.png",
+      "surface": "auth-verify-code",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Verify email with a code (no pending session)",
+      "horizontal_overflow_px": 0,
+      "sha256": "cef385fd31d15faef5cfdcf515b4fb4a6f7b1742060d1ac844e421d80f46ef99",
+      "checks": {
+        "verify": true,
+        "tabsHidden": true,
+        "continueHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-after-register-1366x768-dark.png",
+      "surface": "auth-verify-after-register",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Verify email after real signup with Continue to workspace",
+      "horizontal_overflow_px": 0,
+      "sha256": "cbd32d96cd5facf9c2c0c9382e7ea8942e5a87a86b411c246a2b8dad9680b355",
+      "checks": {
+        "verify": true,
+        "continueVisible": true,
+        "tabsHidden": true
+      }
+    },
+    {
+      "file": "auth-signin-error-1366x768-dark.png",
+      "surface": "auth-signin-error",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "state": "Sign in inline error state",
+      "horizontal_overflow_px": 0,
+      "sha256": "8c381d26191451978ba31d1a2e9a466493530eb6e89e4605f467f54735bbdfb1",
+      "checks": {
+        "error_text": "Invalid credentials"
+      }
+    },
+    {
+      "file": "auth-signin-1366x768-light.png",
+      "surface": "auth-signin",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "state": "Default Sign in tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "e8ccaa855db6904ecbf27f882e9a31fc92b3aa66dc443eaaebf9063f66958f71",
+      "checks": {
+        "login": true,
+        "register": false,
+        "reset": false,
+        "verify": false,
+        "mfa": false,
+        "tabs": true,
+        "theme": "light"
+      }
+    },
+    {
+      "file": "auth-register-1366x768-light.png",
+      "surface": "auth-register",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "state": "Create account tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "937bda6caef61594e1922c0be244e3f630483826da7a1756dadc5a13e9fc49fa",
+      "checks": {
+        "register": true,
+        "loginHidden": true
+      }
+    },
+    {
+      "file": "auth-reset-1366x768-light.png",
+      "surface": "auth-reset",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "state": "Reset password tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "5c2326322dda06f682ad7e7a3dd843ac543fe16284b9fa7a36750ebac05c1f96",
+      "checks": {
+        "reset": true,
+        "registerHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-code-1366x768-light.png",
+      "surface": "auth-verify-code",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "state": "Verify email with a code (no pending session)",
+      "horizontal_overflow_px": 0,
+      "sha256": "02b867b42c3231cf2da3fedd41ea074f4f3df9a46c8506abbc2ba2d341259816",
+      "checks": {
+        "verify": true,
+        "tabsHidden": true,
+        "continueHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-after-register-1366x768-light.png",
+      "surface": "auth-verify-after-register",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "state": "Verify email after real signup with Continue to workspace",
+      "horizontal_overflow_px": 0,
+      "sha256": "5c487089b0aa1fa61e2cfd8d60527c1661cbff17593e04e7f658fdb3877a4444",
+      "checks": {
+        "verify": true,
+        "continueVisible": true,
+        "tabsHidden": true
+      }
+    },
+    {
+      "file": "auth-signin-1920x1080-dark.png",
+      "surface": "auth-signin",
+      "viewport": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "state": "Default Sign in tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "f1e044d8ac36bd067e82c09fd9611f574e605af5003a91bff6508a4a7b4a7404",
+      "checks": {
+        "login": true,
+        "register": false,
+        "reset": false,
+        "verify": false,
+        "mfa": false,
+        "tabs": true,
+        "theme": "dark"
+      }
+    },
+    {
+      "file": "auth-register-1920x1080-dark.png",
+      "surface": "auth-register",
+      "viewport": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "state": "Create account tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "05d91e52e8c2784af665c1a6ac3743de1956c505b5903f3c7445723e09201453",
+      "checks": {
+        "register": true,
+        "loginHidden": true
+      }
+    },
+    {
+      "file": "auth-reset-1920x1080-dark.png",
+      "surface": "auth-reset",
+      "viewport": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "state": "Reset password tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "862c97d6d7a31c56d381b59723c5fa83af4e16a5e89c2593b0fb8503883ce682",
+      "checks": {
+        "reset": true,
+        "registerHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-code-1920x1080-dark.png",
+      "surface": "auth-verify-code",
+      "viewport": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "state": "Verify email with a code (no pending session)",
+      "horizontal_overflow_px": 0,
+      "sha256": "6eae44500cd7ccfe943147126fe9e4052d2d7ac31f997791e3173bc0690396b8",
+      "checks": {
+        "verify": true,
+        "tabsHidden": true,
+        "continueHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-after-register-1920x1080-dark.png",
+      "surface": "auth-verify-after-register",
+      "viewport": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "state": "Verify email after real signup with Continue to workspace",
+      "horizontal_overflow_px": 0,
+      "sha256": "06781a7dc198d4a4232d26058ba6dba16eba6a95808ac3f90ecd4b9a1725e366",
+      "checks": {
+        "verify": true,
+        "continueVisible": true,
+        "tabsHidden": true
+      }
+    },
+    {
+      "file": "auth-signin-390x844-dark.png",
+      "surface": "auth-signin",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "state": "Default Sign in tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "c7d0ff2e0f0040efc6d8a96c89b491e056189938b9686996367dd663a9a2f47b",
+      "checks": {
+        "login": true,
+        "register": false,
+        "reset": false,
+        "verify": false,
+        "mfa": false,
+        "tabs": true,
+        "theme": "dark"
+      }
+    },
+    {
+      "file": "auth-register-390x844-dark.png",
+      "surface": "auth-register",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "state": "Create account tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "9c4cf9394c43e957b9683457419e07b88a685535609cc5cca62860c5958f5ecc",
+      "checks": {
+        "register": true,
+        "loginHidden": true
+      }
+    },
+    {
+      "file": "auth-reset-390x844-dark.png",
+      "surface": "auth-reset",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "state": "Reset password tab",
+      "horizontal_overflow_px": 0,
+      "sha256": "0f46717200080a364e3beeaa855ea303abf0dac5537483a29ecb01c77ea38e96",
+      "checks": {
+        "reset": true,
+        "registerHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-code-390x844-dark.png",
+      "surface": "auth-verify-code",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "state": "Verify email with a code (no pending session)",
+      "horizontal_overflow_px": 0,
+      "sha256": "b1b3c5b9b986b39a0871c8af34ec0d7a713f8aaee4e05f9630036b8e8cb33f62",
+      "checks": {
+        "verify": true,
+        "tabsHidden": true,
+        "continueHidden": true
+      }
+    },
+    {
+      "file": "auth-verify-after-register-390x844-dark.png",
+      "surface": "auth-verify-after-register",
+      "viewport": "390x844",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "state": "Verify email after real signup with Continue to workspace",
+      "horizontal_overflow_px": 0,
+      "sha256": "5c3e4ba307b9d8a0c7d204c60b512bf6eba87b00ad0d1706d082cb3bdf8a7eb1",
+      "checks": {
+        "verify": true,
+        "continueVisible": true,
+        "tabsHidden": true
+      }
+    }
+  ]
+}

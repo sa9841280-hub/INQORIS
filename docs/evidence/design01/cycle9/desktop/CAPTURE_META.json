@@ -1,0 +1,40 @@
+{
+  "round": 181,
+  "cycle": 9,
+  "zip_file": "INQORIS-0.1.0rc9-design-preview-x64-portable.zip",
+  "zip_size_bytes": 18055845,
+  "zip_sha256": "c35beba8811d95bff93d64b729747b7c3b9570cb305794c5497d4e792a02fb8e",
+  "extracted_to": "C:\\Users\\austi\\AppData\\Local\\Temp\\inqoris-cycle9-preview\\app",
+  "unsigned": true,
+  "local_only": true,
+  "captures": [
+    {
+      "file": "desktop-signin.png",
+      "width": 1500,
+      "height": 1000,
+      "sha256": "96236088dad8917b87f29c57ad237d3e7b18aa6338f30b53ebb8005cdfa36f2f",
+      "state": "Real pywebview window on redesigned Sign in screen"
+    },
+    {
+      "file": "desktop-home.png",
+      "width": 1500,
+      "height": 1000,
+      "sha256": "386a617a3168e82c123e5d05df99379c13b59d69b6d3d79037f67e164e3fb876",
+      "state": "Real pywebview window on redesigned Home dashboard"
+    },
+    {
+      "file": "desktop-project.png",
+      "width": 1500,
+      "height": 1000,
+      "sha256": "465a39929419196e4196bd82b6ca43819fd0b53dcb73c32ce0483d7c661cade5",
+      "state": "Real pywebview window with project 'Checkout Service Audit' open"
+    },
+    {
+      "file": "desktop-operation.png",
+      "width": 1500,
+      "height": 1000,
+      "sha256": "cd7ca7a003aca9762ae5ca6659dd936758f8ae932812acea61aa0af390d40bea",
+      "state": "Real pywebview window with 'Code review workflow' operation open"
+    }
+  ]
+}
