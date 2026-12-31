@@ -1,0 +1,415 @@
+{
+  "screenshots": [
+    {
+      "file": "first-run-onboarding-1366x768.png",
+      "surface": "first-run-onboarding",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 43806,
+      "sha256": "d1c5fb17ed0a23da406636c0ba3c660b975ff78a1dde81ca5e6988863048759e",
+      "note": "First run setup panel on an empty database (no owner account yet)"
+    },
+    {
+      "file": "first-run-onboarding-1920x1080.png",
+      "surface": "first-run-onboarding",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 53203,
+      "sha256": "225d06dfdd1ef97218f44e6d6507b0445ac44a99603d62fd611ad5260b658fcb",
+      "note": "First run setup panel on an empty database (no owner account yet)"
+    },
+    {
+      "file": "login-1366x768.png",
+      "surface": "login",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 29621,
+      "sha256": "8f494edf995200c7aa0fc222933eb0b6f9decac94e942dff512ae07f9afe66a0",
+      "note": "Signed-out auth page: Sign in, Create account and Reset password cards side by side"
+    },
+    {
+      "file": "registration-1366x768.png",
+      "surface": "registration",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 36830,
+      "sha256": "f60eca9c657853cf99b8c37c19da3201a48deefa8d660ea7f0dbe88708a876d7",
+      "note": "Registration form on the same signed-out auth page, filled with real test input and not submitted"
+    },
+    {
+      "file": "home-1366x768.png",
+      "surface": "home",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 43453,
+      "sha256": "aa67d7df54f00686fea2cfea0dc372d8bf09f07f93618689f84fd0fdc514a8b6",
+      "note": "Default view after sign-in: Public project discovery results plus Next step, Plan and Usage cards"
+    },
+    {
+      "file": "project-workspace-1366x768.png",
+      "surface": "project-workspace",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 55758,
+      "sha256": "1d06cfd761c17da8bec0e408e850798630a911e0a0dad1dfc9d2be77853b54e4",
+      "note": "Project workspace for Checkout Service Audit with project tab strip and the Profile tab"
+    },
+    {
+      "file": "investigation-1366x768.png",
+      "surface": "investigation",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 45308,
+      "sha256": "9d2a3fb38e1c6402f032e1af7fdd72d2adc2bbaf5304bbbf8acd2bf9bbff4741",
+      "note": "Investigation result detail for the seeded Checkout failure triage investigation"
+    },
+    {
+      "file": "multiple-tabs-1366x768.png",
+      "surface": "multiple-tabs",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 54661,
+      "sha256": "b87fee362c84af5b51a666b69fe67934cc3d063955250484ec4b48d8296d050a",
+      "note": "Executions view with two project tabs (Checkout Service Audit active, Payments API Review inactive)"
+    },
+    {
+      "file": "operations-catalogue-1366x768.png",
+      "surface": "operations-catalogue",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 54441,
+      "sha256": "a1ea737a428c47899894bea1e123af34840669a3ffdf060843ea2a89b455bc2b",
+      "note": "Executions page scrolled to the Start a run card: Operation selector lists the registered operations; executions table below"
+    },
+    {
+      "file": "completed-execution-1366x768.png",
+      "surface": "completed-execution",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 48053,
+      "sha256": "75b8bd542f7fd2da33a61798087c65d7a4e9213388ee21b26279465c5e46e1eb",
+      "note": "Execution detail panel for succeeded workflow.execution f62cf05c-e8c6-4344-8087-74fde4eccdcd"
+    },
+    {
+      "file": "active-execution-1366x768.png",
+      "surface": "active-execution",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 48532,
+      "sha256": "e16a7b145703e74f4cd8e77539e730ddfb2cb261ed944f87c232ba7e49c8f22d",
+      "note": "Execution detail panel for queued (active, not finished) workflow.execution 833ba9db-a95d-4473-a03c-f44ea0087de6; detail fields: ['statusqueued']"
+    },
+    {
+      "file": "operation-input-1366x768.png",
+      "surface": "operation-input",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 60906,
+      "sha256": "f641045d3cb98c82fd51075fb22b6a5016cfce9a9abb32e31354ce801fc3296c",
+      "note": "Start a run form filled with Operation project.diagnostics and a real Request JSON root path"
+    },
+    {
+      "file": "diagnostics-report-1366x768.png",
+      "surface": "diagnostics-report",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56534,
+      "sha256": "1064b5009f339eff2ea3e816c4f7b17cf4e228fcf1341b569351befbea38d02a",
+      "note": "Diagnostics view after a real Run diagnostics click: Files analyzed and findings for examples/sample_project"
+    },
+    {
+      "file": "settings-1366x768.png",
+      "surface": "settings",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 35061,
+      "sha256": "dd55140c61dc113c2b57de5ec7d371ff26d4165fcb4d430999d0e1fb3a049fb5",
+      "note": "Settings page /settings as signed-in demo org owner: state {\"contentHidden\": true, \"errorHidden\": false, \"errorText\": \"internal error\", \"loadingHidden\": false, \"loadingText\": \"Loading...\"}"
+    },
+    {
+      "file": "settings-panels-1366x768.png",
+      "surface": "settings-panels",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 44333,
+      "sha256": "eade62bf27ee39d2909f06ec6600174ec36545c27c0ca57aba43f9baf4428c7e",
+      "note": "Settings page /settings rendered for the signed-in reviewer account (owns no organization): Profile, Security, Plan and usage, API keys, Members, Data, Worker concurrency, Appearance panels"
+    },
+    {
+      "file": "security-settings-1366x768.png",
+      "surface": "security-settings",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 31091,
+      "sha256": "583a181f058aa773c96df9095cd7b4b3c7aed59c2e5676d771c17ce21d90a94c",
+      "note": "Security view in the workspace: two-factor enable/disable forms"
+    },
+    {
+      "file": "light-theme-1366x768.png",
+      "surface": "light-theme",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 57420,
+      "sha256": "7fd268a00f30a9c95f13061fe215c3e6e8484eb35044f74db4a847a0aa1a99a6",
+      "note": "Light theme on the Executions view with project tabs"
+    },
+    {
+      "file": "dark-theme-1366x768.png",
+      "surface": "dark-theme",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 57542,
+      "sha256": "ec1951eb2d5a0b107eef94406f4449df722f66540a6e824eaee31207e618f926",
+      "note": "Dark theme on the Executions view with project tabs"
+    },
+    {
+      "file": "login-1920x1080.png",
+      "surface": "login",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 33665,
+      "sha256": "01fafabce773d45660ae80cf28b6a324dd2ad736fd073764554b955885b44809",
+      "note": "Signed-out auth page: Sign in, Create account and Reset password cards side by side"
+    },
+    {
+      "file": "registration-1920x1080.png",
+      "surface": "registration",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 41032,
+      "sha256": "5fad4db6403487864c52ed5d0642e616a372bbab0ac2345746d7946824229a44",
+      "note": "Registration form on the same signed-out auth page, filled with real test input and not submitted"
+    },
+    {
+      "file": "home-1920x1080.png",
+      "surface": "home",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 58131,
+      "sha256": "62c49238e29e1ec80d799bbfe300aa4ec6a0e915fa2ce8aec035c4ff21f80a63",
+      "note": "Default view after sign-in: Public project discovery results plus Next step, Plan and Usage cards"
+    },
+    {
+      "file": "project-workspace-1920x1080.png",
+      "surface": "project-workspace",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 69699,
+      "sha256": "940d1502dd8e6581e49621f284aeddd241324243d03decb0caa2f97d6ea2e507",
+      "note": "Project workspace for Checkout Service Audit with project tab strip and the Profile tab"
+    },
+    {
+      "file": "investigation-1920x1080.png",
+      "surface": "investigation",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 65416,
+      "sha256": "1308c9d9a22ff3f7a7e6224004288eea6b844aaa49d2debaf0e0ba650b551042",
+      "note": "Investigation result detail for the seeded Checkout failure triage investigation"
+    },
+    {
+      "file": "multiple-tabs-1920x1080.png",
+      "surface": "multiple-tabs",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 74891,
+      "sha256": "5f521983e05296db47075ea8151eb65de5ccb723c35ead2f7662b070b030c06c",
+      "note": "Executions view with two project tabs (Checkout Service Audit active, Payments API Review inactive)"
+    },
+    {
+      "file": "operations-catalogue-1920x1080.png",
+      "surface": "operations-catalogue",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 74612,
+      "sha256": "1c2aab1a07403c4c9119d90d89f4edb0d689a312751387c4551982793f0e2ddb",
+      "note": "Executions page scrolled to the Start a run card: Operation selector lists the registered operations; executions table below"
+    },
+    {
+      "file": "completed-execution-1920x1080.png",
+      "surface": "completed-execution",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 72733,
+      "sha256": "b847fcb668a2e17b35686107303dfcfd745499fa9923557c5a91aed6511542fd",
+      "note": "Execution detail panel for succeeded workflow.execution f62cf05c-e8c6-4344-8087-74fde4eccdcd"
+    },
+    {
+      "file": "active-execution-1920x1080.png",
+      "surface": "active-execution",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 73255,
+      "sha256": "e8cc8f0ae3fc3ea3db1881b7fd80662b1c79e091674be30a010827ea661e205e",
+      "note": "Execution detail panel for queued (active, not finished) workflow.execution 833ba9db-a95d-4473-a03c-f44ea0087de6; detail fields: ['statusqueued']"
+    },
+    {
+      "file": "operation-input-1920x1080.png",
+      "surface": "operation-input",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 81658,
+      "sha256": "076cf5ca63c644f710491f05a9bf87e36ce9c33c9c110a2dac617d7c17a56fd4",
+      "note": "Start a run form filled with Operation project.diagnostics and a real Request JSON root path"
+    },
+    {
+      "file": "diagnostics-report-1920x1080.png",
+      "surface": "diagnostics-report",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 73362,
+      "sha256": "cf3454cbb761a5380dc415f53593cc9bba0a85c14ef4699eb33c324b03702d11",
+      "note": "Diagnostics view after a real Run diagnostics click: Files analyzed and findings for examples/sample_project"
+    },
+    {
+      "file": "settings-1920x1080.png",
+      "surface": "settings",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 49647,
+      "sha256": "15a77dac878b1bf67fb762a2cfdbce242376a9f60e36a528557159c9afb4bd7c",
+      "note": "Settings page /settings as signed-in demo org owner: state {\"contentHidden\": true, \"errorHidden\": false, \"errorText\": \"internal error\", \"loadingHidden\": false, \"loadingText\": \"Loading...\"}"
+    },
+    {
+      "file": "settings-panels-1920x1080.png",
+      "surface": "settings-panels",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 64610,
+      "sha256": "19ecfb550b4891a9820fbd39f3ee5656b3143b1c9f43dea3d87f6a4191cfab6e",
+      "note": "Settings page /settings rendered for the signed-in reviewer account (owns no organization): Profile, Security, Plan and usage, API keys, Members, Data, Worker concurrency, Appearance panels"
+    },
+    {
+      "file": "security-settings-1920x1080.png",
+      "surface": "security-settings",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 47896,
+      "sha256": "6ae9e58d7e40501f71ed66dcfb463e2045e2b3a4c3df6ddee48b25f95bac6bc1",
+      "note": "Security view in the workspace: two-factor enable/disable forms"
+    },
+    {
+      "file": "light-theme-1920x1080.png",
+      "surface": "light-theme",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 76323,
+      "sha256": "18e01178036c2c8463b179bb840fbde276f0cda2a4511e6dd22b4219782e4bc8",
+      "note": "Light theme on the Executions view with project tabs"
+    },
+    {
+      "file": "dark-theme-1920x1080.png",
+      "surface": "dark-theme",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 76708,
+      "sha256": "3198221aec3f8f46eeb7dfc9351b0cde2c7e59b8db0f2879e835f0b54d2bd85c",
+      "note": "Dark theme on the Executions view with project tabs"
+    },
+    {
+      "file": "website-home-1366x768.png",
+      "surface": "website-home",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 52492,
+      "sha256": "d40064def2f26d2d7f56d0d5dd74a4fb2cc7771ef10b1bc0c06acd1819dcb04f",
+      "note": "Public website home page site/index.html served locally"
+    },
+    {
+      "file": "website-download-1366x768.png",
+      "surface": "website-download",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 60588,
+      "sha256": "3c03c02464ec54c15d5bfb7cec0bc3d8f15519527e97e52961d3e0d2d6651bf8",
+      "note": "Public website download page site/download.html served locally"
+    },
+    {
+      "file": "website-home-1920x1080.png",
+      "surface": "website-home",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 81080,
+      "sha256": "1258855961b3290a09ea232c233a0b2123871c8ef43bd824949d6541523d4b2f",
+      "note": "Public website home page site/index.html served locally"
+    },
+    {
+      "file": "website-download-1920x1080.png",
+      "surface": "website-download",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 89466,
+      "sha256": "5c11fc36f32f2aef0b9a45968f9a78dfbdf6993693d8855b8d97017f5f93caea",
+      "note": "Public website download page site/download.html served locally"
+    }
+  ],
+  "states": {
+    "base": "http://127.0.0.1:51141",
+    "project_a": {
+      "id": "c0dbc2971618ea95314f4acb8d7b13f1",
+      "slug": "checkout-service-audit",
+      "name": "Checkout Service Audit"
+    },
+    "project_b": {
+      "id": "11045840084e6ed377cb4258b3c2fd6e",
+      "slug": "payments-api-review",
+      "name": "Payments API Review"
+    },
+    "project_c_public": {
+      "id": "2f42ab49ffd0b707059be0e8d9bbff7a",
+      "slug": "cache-layer-study",
+      "name": "Cache Layer Study"
+    },
+    "executions": {
+      "workflow_execution_succeeded": "f62cf05c-e8c6-4344-8087-74fde4eccdcd",
+      "structure_summary_succeeded": "224f2ad5-953d-4af6-a0f9-6b55c08c1653",
+      "diagnostics_succeeded": "3d0e6e27-9eb6-48a1-bcc7-d2d7389b49ce",
+      "workflow_execution_queued": "833ba9db-a95d-4473-a03c-f44ea0087de6",
+      "project_b_structure_succeeded": "50e21737-7314-4a86-a6f7-fa132091209e"
+    },
+    "diagnostics_findings": 0,
+    "investigation": {
+      "id": "b362eb61ac65ba108163d9e21274d5d4",
+      "validation_status": "evaluator_validated",
+      "status": "completed"
+    },
+    "sample_root": "C:\\Users\\austi\\OneDrive\\Desktop\\CHAOESMIND ALL\\AR TOOLS GLOBAL\\CHAOSMIND\\examples\\sample_project",
+    "settings_as_demo_org_owner_1366": {
+      "contentHidden": true,
+      "errorHidden": false,
+      "errorText": "internal error",
+      "loadingHidden": false,
+      "loadingText": "Loading..."
+    },
+    "settings_as_demo_org_owner_1920": {
+      "contentHidden": true,
+      "errorHidden": false,
+      "errorText": "internal error",
+      "loadingHidden": false,
+      "loadingText": "Loading..."
+    }
+  },
+  "operations": [
+    "code.review.report",
+    "code.review.static",
+    "project.diagnostics",
+    "project.diagnostics.report",
+    "project.structure.summary",
+    "workflow.code.review",
+    "workflow.execution",
+    "workflow.project.diagnostics"
+  ],
+  "missing_surfaces": [
+    "sidebar-expanded",
+    "sidebar-collapsed",
+    "split-workspace",
+    "command-palette"
+  ],
+  "desktop_launcher_check": {
+    "ok": true,
+    "port": 51715,
+    "health_status": 200,
+    "index_status": 200,
+    "index_bytes": 27866
+  }
+}
