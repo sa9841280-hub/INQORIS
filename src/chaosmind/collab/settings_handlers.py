@@ -42,7 +42,13 @@ def _h_settings_get(self, ctx):
         orgs = conn.execute("SELECT id, name FROM organizations WHERE owner_id = ?", (actor_id,)).fetchall()
         members = []
         for o in orgs:
-            rows = conn.execute("SELECT om.id, om.user_id, u.username, u.email, om.role FROM organization_members om JOIN users u ON u.id = om.user_id WHERE om.organization_id = ?", (o["id"],)).fetchall()
+            # organization_members has no surrogate id: its key is (org_id, user_id).
+            # Use user_id as the stable member id the remove route expects.
+            rows = conn.execute(
+                "SELECT om.user_id AS id, om.user_id, u.username, u.email, om.role "
+                "FROM organization_members om JOIN users u ON u.id = om.user_id "
+                "WHERE om.org_id = ? ORDER BY om.joined_at ASC",
+                (o["id"],)).fetchall()
             for r in rows:
                 members.append({"id": r["id"], "user_id": r["user_id"], "username": r["username"], "email": r["email"], "role": r["role"], "organization": o["name"]})
         prefs = {}

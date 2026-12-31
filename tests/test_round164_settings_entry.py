@@ -43,15 +43,20 @@ class Round164SettingsEntryTests(unittest.TestCase):
             return resp.status, resp.read().decode("utf-8")
 
     def test_workspace_has_settings_entry_point(self):
+        # Round 173: Settings is a real route inside the shell sidebar (not a top tab button).
         status, html = self._get("/")
         self.assertEqual(status, 200)
-        self.assertIn('<button data-view="settings">Settings</button>', html)
+        self.assertIn('href="/settings" data-route="settings"', html)
+        self.assertIn('id="view-settings"', html)
+        self.assertNotIn('id="main-tabs"', html)
 
     def test_settings_button_loads_settings_page(self):
+        # Round 173: the shell routes /settings to the in-shell Settings view instead of a JS redirect.
         status, js = self._get("/static/app.js")
         self.assertEqual(status, 200)
-        self.assertIn('if (view === "settings")', js)
-        self.assertIn('window.location.href = "/settings"', js)
+        self.assertIn("function isSettingsRoute()", js)
+        self.assertIn('path === "/settings"', js)
+        self.assertIn('if (view === "settings") loadSettingsView();', js)
 
     def test_settings_page_works_directly(self):
         status, html = self._get("/settings")

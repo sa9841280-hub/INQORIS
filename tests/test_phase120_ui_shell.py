@@ -45,11 +45,16 @@ class TestPhase120UiShell(unittest.TestCase):
             return fh.read()
 
     def test_design_system_css_served(self):
+        # Round 173: literal token values live in tokens.css; styles.css is the component layer.
         with urllib.request.urlopen(self.base + "/static/styles.css", timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             body = resp.read().decode("utf-8")
-        self.assertIn("--bg:", body)
-        self.assertIn("--space-1:", body)
+        self.assertIn("/static/tokens.css", body)
+        with urllib.request.urlopen(self.base + "/static/tokens.css", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            tokens = resp.read().decode("utf-8")
+        self.assertIn("--color-bg:", tokens)
+        self.assertIn("--space-1:", tokens)
 
     def test_index_includes_stylesheet(self):
         html = self._read("index.html")
@@ -89,7 +94,8 @@ class TestPhase120UiShell(unittest.TestCase):
                         "%s: %s" % (name, line.strip()))
 
     def test_design_system_tokens_present(self):
-        css = self._read("styles.css")
+        # Round 173: tokens are defined in tokens.css and consumed by styles.css.
+        css = self._read("tokens.css") + self._read("styles.css")
         for token in ("--text-xs", "--radius", "--shadow", "prefers-reduced-motion"):
             self.assertIn(token, css)
 

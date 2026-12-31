@@ -1,0 +1,366 @@
+{
+  "screenshots": [
+    {
+      "file": "home-1366x768-dark.png",
+      "surface": "home",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 51039,
+      "sha256": "462a965df1e9f9184d74e8cef256ba31bdf73937ce0089787e4437d9cdca6907",
+      "horizontal_overflow_px": 0,
+      "note": "Home view in the shell: grouped sidebar, workspace switcher, New operation button, top bar with breadcrumb and search, no global Next step/Plan/Usage cards"
+    },
+    {
+      "file": "project-workspace-1366x768-dark.png",
+      "surface": "project-workspace",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 94119,
+      "sha256": "52d5f82470b571309dfc17b0a7e58baf931f53b96a829c93ae360ffb3b8146bb",
+      "horizontal_overflow_px": 0,
+      "note": "Project workspace for Checkout Service Audit inside the shell: sidebar, top bar breadcrumb and context, project tab strip and nested project tabs"
+    },
+    {
+      "file": "settings-1366x768-dark.png",
+      "surface": "settings",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 69485,
+      "sha256": "886c098690c2fc17b63ac51df70ab3a7a1d732d81dc5f8d339dcc5cc6d441967",
+      "horizontal_overflow_px": 0,
+      "note": "Settings route /settings inside the shell as the org owner: sidebar stays visible, Account profile with real values, settings section nav; state {\"errorHidden\": true, \"errorText\": \"\", \"loadingText\": \"Loading settings...\", \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"planName\": \"Free\", \"planPrice\": \"0 USD / month\", \"planLimits\": \"Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50\", \"usageSeats\": \"Seats: 1 / 5\", \"usageOperations\": \"Operations this month: 2 / 50\", \"subscriptionState\": \"Subscription: none\", \"nextStep\": \"You are using the Free edition. No payment is taken. Test mode is active.\", \"memberRows\": 1, \"sidebarVisible\": true}"
+    },
+    {
+      "file": "settings-plan-1366x768-dark.png",
+      "surface": "settings-plan",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 68488,
+      "sha256": "1c9b9dc6c230d5f66a28bbf11dde7b0c7d67d8a8f4b04bf706efe86a7abb188c",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Plan and usage section: the former global Next step, Plan and Usage cards now live only inside Settings"
+    },
+    {
+      "file": "sidebar-expanded-1366x768-dark.png",
+      "surface": "sidebar-expanded",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 74727,
+      "sha256": "011f2117c5bdd1d7cf2de7190e04b66bfcc3db771b27ed68ec564f80c218ddfb",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar expanded (260 px): project tab strip with tabs, top bar, executions table"
+    },
+    {
+      "file": "sidebar-collapsed-1366x768-dark.png",
+      "surface": "sidebar-collapsed",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56129,
+      "sha256": "aa1e9e278b55a06aad683f6562819edd820325487345c057a5de2262c95a167b",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar collapsed to 56 px (icons and tooltips only), state kept in localStorage"
+    },
+    {
+      "file": "home-1366x768-light.png",
+      "surface": "home",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 50935,
+      "sha256": "f1811c74c40a8cd74037f5e55fc53c3cc84a5b604bd884afa09253fbf961b638",
+      "horizontal_overflow_px": 0,
+      "note": "Home view in the shell: grouped sidebar, workspace switcher, New operation button, top bar with breadcrumb and search, no global Next step/Plan/Usage cards"
+    },
+    {
+      "file": "project-workspace-1366x768-light.png",
+      "surface": "project-workspace",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 93660,
+      "sha256": "ad7e74d08583947e3cb005b0b65bad3ce59a6c95c6c7b6e6f51d3480a0855ebd",
+      "horizontal_overflow_px": 0,
+      "note": "Project workspace for Checkout Service Audit inside the shell: sidebar, top bar breadcrumb and context, project tab strip and nested project tabs"
+    },
+    {
+      "file": "settings-1366x768-light.png",
+      "surface": "settings",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 68995,
+      "sha256": "dd1e1d599b8a76c0f1df723987148a480155d5531846826d2b1d0f5b4b35bea1",
+      "horizontal_overflow_px": 0,
+      "note": "Settings route /settings inside the shell as the org owner: sidebar stays visible, Account profile with real values, settings section nav; state {\"errorHidden\": true, \"errorText\": \"\", \"loadingText\": \"Loading settings...\", \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"planName\": \"Free\", \"planPrice\": \"0 USD / month\", \"planLimits\": \"operations 3/50, seats 1/5, API keys 0/5\", \"usageSeats\": \"Seats: 1 / 5\", \"usageOperations\": \"Operations this month: 2 / 50\", \"subscriptionState\": \"Subscription: none\", \"nextStep\": \"You are using the Free edition. No payment is taken. Test mode is active.\", \"memberRows\": 1, \"sidebarVisible\": true}"
+    },
+    {
+      "file": "settings-plan-1366x768-light.png",
+      "surface": "settings-plan",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 65286,
+      "sha256": "6904fce8cfac31f9c2aa6952f47d3c4783146716c1e9e67129f65662677760f3",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Plan and usage section: the former global Next step, Plan and Usage cards now live only inside Settings"
+    },
+    {
+      "file": "sidebar-expanded-1366x768-light.png",
+      "surface": "sidebar-expanded",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 74492,
+      "sha256": "ccb342113e9ad2722383f5970ee3f66749a18d9ad2b75e42174478fe3ba24927",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar expanded (260 px): project tab strip with tabs, top bar, executions table"
+    },
+    {
+      "file": "sidebar-collapsed-1366x768-light.png",
+      "surface": "sidebar-collapsed",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56238,
+      "sha256": "5992fb0ad6f13609f0b73a7ac5350e1688c0adc3870362be7cce438bc0cf12cc",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar collapsed to 56 px (icons and tooltips only), state kept in localStorage"
+    },
+    {
+      "file": "home-1920x1080-dark.png",
+      "surface": "home",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 55293,
+      "sha256": "db280b1b05a444152f598d1dff575fb831641f8dc1d732c9fc5d18349f019775",
+      "horizontal_overflow_px": 0,
+      "note": "Home view in the shell: grouped sidebar, workspace switcher, New operation button, top bar with breadcrumb and search, no global Next step/Plan/Usage cards"
+    },
+    {
+      "file": "project-workspace-1920x1080-dark.png",
+      "surface": "project-workspace",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 99442,
+      "sha256": "7ad29e71329b493619cb931fd8d68d32c3172fda0e94840255b09d0162795478",
+      "horizontal_overflow_px": 0,
+      "note": "Project workspace for Checkout Service Audit inside the shell: sidebar, top bar breadcrumb and context, project tab strip and nested project tabs"
+    },
+    {
+      "file": "settings-1920x1080-dark.png",
+      "surface": "settings",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 101142,
+      "sha256": "011928c0776b5453628fafe33bfa59ce569df9182af53869a3b4033283e92fd1",
+      "horizontal_overflow_px": 0,
+      "note": "Settings route /settings inside the shell as the org owner: sidebar stays visible, Account profile with real values, settings section nav; state {\"errorHidden\": true, \"errorText\": \"\", \"loadingText\": \"Loading settings...\", \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"planName\": \"Free\", \"planPrice\": \"0 USD / month\", \"planLimits\": \"Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50\", \"usageSeats\": \"Seats: 1 / 5\", \"usageOperations\": \"Operations this month: 2 / 50\", \"subscriptionState\": \"Subscription: none\", \"nextStep\": \"You are using the Free edition. No payment is taken. Test mode is active.\", \"memberRows\": 1, \"sidebarVisible\": true}"
+    },
+    {
+      "file": "settings-plan-1920x1080-dark.png",
+      "surface": "settings-plan",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 84216,
+      "sha256": "fdd2961c33ee0d18500621ddf145c235ce68bdec6b1bcab9572ba7d4f344bafd",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Plan and usage section: the former global Next step, Plan and Usage cards now live only inside Settings"
+    },
+    {
+      "file": "sidebar-expanded-1920x1080-dark.png",
+      "surface": "sidebar-expanded",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 79394,
+      "sha256": "cd0a020b9f61dfd8e3d713d3270fb3f83d8da3cd98f21d9bb5ffe01fec1b32f3",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar expanded (260 px): project tab strip with tabs, top bar, executions table"
+    },
+    {
+      "file": "sidebar-collapsed-1920x1080-dark.png",
+      "surface": "sidebar-collapsed",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 61391,
+      "sha256": "53cb052f1ce06687b901321cffc268706598079572c579a323f9e6aa72141bd6",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar collapsed to 56 px (icons and tooltips only), state kept in localStorage"
+    },
+    {
+      "file": "home-1920x1080-light.png",
+      "surface": "home",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 55220,
+      "sha256": "24cf321d73d3ce038c1e665b4a0ea0733d8d7ac922b482a0990b61f186f3ece2",
+      "horizontal_overflow_px": 0,
+      "note": "Home view in the shell: grouped sidebar, workspace switcher, New operation button, top bar with breadcrumb and search, no global Next step/Plan/Usage cards"
+    },
+    {
+      "file": "project-workspace-1920x1080-light.png",
+      "surface": "project-workspace",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 99036,
+      "sha256": "49321b0201d89f8e1a64fc4d452961c9a9db442d84758a67275f521d31b1c918",
+      "horizontal_overflow_px": 0,
+      "note": "Project workspace for Checkout Service Audit inside the shell: sidebar, top bar breadcrumb and context, project tab strip and nested project tabs"
+    },
+    {
+      "file": "settings-1920x1080-light.png",
+      "surface": "settings",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 104829,
+      "sha256": "1462e7d127143ef96bb4471977c36575dfe7ea2b699f1efbc1da80edfd89b6d2",
+      "horizontal_overflow_px": 0,
+      "note": "Settings route /settings inside the shell as the org owner: sidebar stays visible, Account profile with real values, settings section nav; state {\"errorHidden\": true, \"errorText\": \"\", \"loadingText\": \"Loading settings...\", \"displayName\": \"Demo User\", \"email\": \"demo@example.com\", \"planName\": \"Free\", \"planPrice\": \"0 USD / month\", \"planLimits\": \"Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50\", \"usageSeats\": \"Seats: 1 / 5\", \"usageOperations\": \"Operations this month: 2 / 50\", \"subscriptionState\": \"Subscription: none\", \"nextStep\": \"You are using the Free edition. No payment is taken. Test mode is active.\", \"memberRows\": 1, \"sidebarVisible\": true}"
+    },
+    {
+      "file": "settings-plan-1920x1080-light.png",
+      "surface": "settings-plan",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 83341,
+      "sha256": "e6bb8a9df6f3a742a8de955f885bcd50e9e40ff39f693dca014740cb564bfebf",
+      "horizontal_overflow_px": 0,
+      "note": "Settings Plan and usage section: the former global Next step, Plan and Usage cards now live only inside Settings"
+    },
+    {
+      "file": "sidebar-expanded-1920x1080-light.png",
+      "surface": "sidebar-expanded",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 79275,
+      "sha256": "f43f719eb26ad94f0da291f7d5bf7e017cafa0a22f248e8f2498e161fc7dc49a",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar expanded (260 px): project tab strip with tabs, top bar, executions table"
+    },
+    {
+      "file": "sidebar-collapsed-1920x1080-light.png",
+      "surface": "sidebar-collapsed",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 61431,
+      "sha256": "ac6136110b11c2c0c90a8d7ac6a4c150a65a6080fa68b436db9a7e6429938f7f",
+      "horizontal_overflow_px": 0,
+      "note": "Operations view with the sidebar collapsed to 56 px (icons and tooltips only), state kept in localStorage"
+    }
+  ],
+  "states": {
+    "settings_1366x768_dark": {
+      "errorHidden": true,
+      "errorText": "",
+      "loadingText": "Loading settings...",
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "planName": "Free",
+      "planPrice": "0 USD / month",
+      "planLimits": "Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50",
+      "usageSeats": "Seats: 1 / 5",
+      "usageOperations": "Operations this month: 2 / 50",
+      "subscriptionState": "Subscription: none",
+      "nextStep": "You are using the Free edition. No payment is taken. Test mode is active.",
+      "memberRows": 1,
+      "sidebarVisible": true
+    },
+    "settings_1366x768_light": {
+      "errorHidden": true,
+      "errorText": "",
+      "loadingText": "Loading settings...",
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "planName": "Free",
+      "planPrice": "0 USD / month",
+      "planLimits": "operations 3/50, seats 1/5, API keys 0/5",
+      "usageSeats": "Seats: 1 / 5",
+      "usageOperations": "Operations this month: 2 / 50",
+      "subscriptionState": "Subscription: none",
+      "nextStep": "You are using the Free edition. No payment is taken. Test mode is active.",
+      "memberRows": 1,
+      "sidebarVisible": true
+    },
+    "settings_1920x1080_dark": {
+      "errorHidden": true,
+      "errorText": "",
+      "loadingText": "Loading settings...",
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "planName": "Free",
+      "planPrice": "0 USD / month",
+      "planLimits": "Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50",
+      "usageSeats": "Seats: 1 / 5",
+      "usageOperations": "Operations this month: 2 / 50",
+      "subscriptionState": "Subscription: none",
+      "nextStep": "You are using the Free edition. No payment is taken. Test mode is active.",
+      "memberRows": 1,
+      "sidebarVisible": true
+    },
+    "settings_1920x1080_light": {
+      "errorHidden": true,
+      "errorText": "",
+      "loadingText": "Loading settings...",
+      "displayName": "Demo User",
+      "email": "demo@example.com",
+      "planName": "Free",
+      "planPrice": "0 USD / month",
+      "planLimits": "Limits: max_api_keys 5, api_keys 5, max_seats 5, seats 5, max_operations_per_month 50, operations_per_month 50",
+      "usageSeats": "Seats: 1 / 5",
+      "usageOperations": "Operations this month: 2 / 50",
+      "subscriptionState": "Subscription: none",
+      "nextStep": "You are using the Free edition. No payment is taken. Test mode is active.",
+      "memberRows": 1,
+      "sidebarVisible": true
+    }
+  },
+  "checks": {
+    "theme_class_1366_dark": "theme-dark",
+    "details_panel_1366_dark": {
+      "opened": true,
+      "closed": true,
+      "expanded_sidebar_px": 260,
+      "collapsed_sidebar_px": 56
+    },
+    "theme_class_1366_light": "theme-light",
+    "details_panel_1366_light": {
+      "opened": true,
+      "closed": true,
+      "expanded_sidebar_px": 260,
+      "collapsed_sidebar_px": 56
+    },
+    "theme_class_1920_dark": "theme-dark",
+    "details_panel_1920_dark": {
+      "opened": true,
+      "closed": true,
+      "expanded_sidebar_px": 260,
+      "collapsed_sidebar_px": 56
+    },
+    "theme_class_1920_light": "theme-light",
+    "details_panel_1920_light": {
+      "opened": true,
+      "closed": true,
+      "expanded_sidebar_px": 260,
+      "collapsed_sidebar_px": 56
+    },
+    "unique_screenshots": true,
+    "screenshot_count": 24
+  }
+}

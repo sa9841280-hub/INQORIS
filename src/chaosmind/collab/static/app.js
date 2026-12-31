@@ -178,23 +178,153 @@
     if ($("verify-email-token")) $("verify-email-token").focus();
   }
 
+  function isSettingsRoute() {
+    var path = window.location.pathname || "/";
+    return path === "/settings" || path === "/settings.html" || path === "/security";
+  }
+
+  function routeWantsSecurity() {
+    return (window.location.pathname || "") === "/security" || window.location.hash === "#settings-security";
+  }
+
+  function loadSettingsView() {
+    if (window.InqorisSettings && window.InqorisSettings.load) window.InqorisSettings.load();
+    loadPlan();
+    loadUsage();
+    loadOnboarding();
+    loadApiKeys();
+  }
+
+  function applyInitialRoute() {
+    if (!isSettingsRoute()) return false;
+    showView("settings");
+    loadSettingsView();
+    if (routeWantsSecurity()) {
+      var security = $("settings-security");
+      if (security && security.scrollIntoView) security.scrollIntoView({block: "start"});
+    }
+    return true;
+  }
+
+  function syncAccountTheme() {
+    api("/api/settings").then(function (data) {
+      var prefs = (data && data.preferences) || {};
+      if (prefs.theme && window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(prefs.theme, true);
+    }).catch(function () {});
+  }
+
+  var VIEW_LABELS = {
+    discover: "Home", projects: "Projects", executions: "Operations", organizations: "Organizations",
+    autonomous: "Investigations", knowledge: "Knowledge", templates: "Templates",
+    relationships: "Relationships", reviews: "Reviews", network: "Network", federation: "Federation",
+    search: "Search", reports: "Reports", ai: "AI Assist", invitations: "Invitations",
+    notifications: "Notifications", project: "Project workspace", diagnostics: "Diagnostics",
+    settings: "Settings"
+  };
+
+  function updateBreadcrumb(name) {
+    var crumb = $("breadcrumb");
+    if (!crumb) return;
+    clear(crumb);
+    var root = el("a", {class: "crumb-root", href: "/", text: "Workspace"});
+    root.addEventListener("click", function (event) {
+      if (event) event.preventDefault();
+      openNavIntent("discover");
+    });
+    crumb.appendChild(root);
+    crumb.appendChild(el("span", {class: "crumb-sep", "aria-hidden": "true", text: "/"}));
+    if (name === "project" && state.project) {
+      crumb.appendChild(el("span", {class: "crumb-parent", text: "Projects"}));
+      crumb.appendChild(el("span", {class: "crumb-sep", "aria-hidden": "true", text: "/"}));
+      crumb.appendChild(el("span", {class: "crumb-current", text: state.project.name || "Project"}));
+    } else {
+      crumb.appendChild(el("span", {class: "crumb-current", text: VIEW_LABELS[name] || name}));
+    }
+  }
+
+  function setTopbarContext(text) {
+    var node = $("topbar-context");
+    if (!node) return;
+    node.textContent = text || "";
+    node.title = text || "";
+  }
+
+  function markActiveNav(name, btn) {
+    document.querySelectorAll(".sidebar .nav-item").forEach(function (item) {
+      item.classList.remove("active");
+      item.removeAttribute("aria-current");
+    });
+    if (name === "settings") {
+      var routeLink = document.querySelector('.sidebar .nav-item[data-route="settings"]');
+      if (routeLink) { routeLink.classList.add("active"); routeLink.setAttribute("aria-current", "page"); }
+      return;
+    }
+    var target = btn || document.querySelector('.sidebar .nav-item[data-view="' + name + '"]');
+    if (target) { target.classList.add("active"); target.setAttribute("aria-current", "page"); }
+  }
+
+  function populateWorkspaceSwitcher() {
+    var select = $("workspace-switcher");
+    if (!select) return;
+    api("/api/organizations").then(function (data) {
+      var orgs = (data && data.organizations) || [];
+      clear(select);
+      select.appendChild(el("option", {value: "", text: orgs.length ? "All workspaces" : "No workspace yet"}));
+      orgs.forEach(function (org) {
+        select.appendChild(el("option", {value: org.slug, text: org.name}));
+      });
+      if (state.workspace) select.value = state.workspace;
+    }).catch(function () {});
+  }
+
+  function updateActiveOperation(rows) {
+    var indicator = $("active-operation-indicator");
+    if (!indicator) return;
+    var list = rows || [];
+    var active = list.filter(function (r) { return r.status === "queued" || r.status === "running"; }).length;
+    if (active > 0) {
+      indicator.textContent = active + " active operation" + (active === 1 ? "" : "s");
+      indicator.classList.remove("hidden");
+      return;
+    }
+    if (executionDetailId) {
+      var current = list.filter(function (r) { return r.id === executionDetailId; })[0];
+      if (current) {
+        indicator.textContent = "Operation " + oneLine(current.operation || "run") + ": " + oneLine(current.status);
+        indicator.classList.remove("hidden");
+        return;
+      }
+    }
+    indicator.classList.add("hidden");
+  }
+
   function showAuth() {
     clearMfaSecrets();
     resetMfaLogin();
     resetVerifyEmail();
+    var auth = $("auth-screen");
+    if (auth) auth.classList.remove("hidden");
+    var shell = $("app-shell");
+    if (shell) shell.hidden = true;
     $("auth-panel").classList.remove("hidden");
-    $("app-panel").classList.add("hidden");
+    document.body.classList.add("is-auth");
     $("logout-btn").classList.add("hidden");
     $("whoami").textContent = "Not signed in";
     loadFirstRunSetup();
   }
 
   function showApp() {
+    var auth = $("auth-screen");
+    if (auth) auth.classList.add("hidden");
+    var shell = $("app-shell");
+    if (shell) shell.hidden = false;
+    document.body.classList.remove("is-auth");
     $("auth-panel").classList.add("hidden");
-    $("app-panel").classList.remove("hidden");
     $("logout-btn").classList.remove("hidden");
-    $("whoami").textContent = "Signed in as " + state.user.username;
-    showView("discover");
+    var display = state.user.display_name || state.user.username || "Signed in";
+    $("whoami").textContent = display;
+    if ($("profile-avatar")) $("profile-avatar").textContent = (display.trim().charAt(0) || "?").toUpperCase();
+    populateWorkspaceSwitcher();
     loadDiscover();
     loadUnread();
     loadPlan();
@@ -203,6 +333,9 @@
     loadFirstRunSetup();
     renderProjectTabs();
     if (tabsState.active) activateProjectTab(tabsState.active);
+    var onSettings = applyInitialRoute();
+    if (!onSettings) showView("discover");
+    syncAccountTheme();
   }
 
   function loadPlan() {
@@ -237,15 +370,18 @@
     }).catch(function () {});
   }
 
+  var APP_VIEWS = ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "diagnostics", "settings"];
+
   function showView(name) {
-    ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "security", "apikeys"].forEach(function (v) {
+    APP_VIEWS.forEach(function (v) {
       var node = $("view-" + v);
       if (node) node.classList.add("hidden");
     });
-    $("view-" + name).classList.remove("hidden");
-    document.querySelectorAll("#main-tabs button").forEach(function (btn) {
-      btn.classList.toggle("active", btn.getAttribute("data-view") === name);
-    });
+    var target = $("view-" + name);
+    if (target) target.classList.remove("hidden");
+    state.view = name;
+    markActiveNav(name);
+    updateBreadcrumb(name);
   }
 
   function setSession(data) {
@@ -525,28 +661,111 @@
   });
 
   /* ---------------- Navigation ---------------- */
-  document.querySelectorAll("#main-tabs button").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var view = btn.getAttribute("data-view");
-      if (view === "settings") {
-        window.location.href = "/settings";
-        return;
+  function openNavIntent(viewName, extra) {
+    var view = viewName;
+    extra = extra || {};
+    if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", "/");
+    }
+    showView(view);
+    var btn = extra.intent === "history"
+      ? document.querySelector('.sidebar .nav-item[data-intent="history"]')
+      : document.querySelector('.sidebar .nav-item[data-view="' + view + '"]');
+    if (extra.presetOperation) btn = document.querySelector('.sidebar .nav-item[data-preset-operation="' + extra.presetOperation + '"]');
+    if (btn) markActiveNav(view, btn);
+    if (view !== "project") setTopbarContext("");
+    if (view === "discover") loadDiscover();
+    if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
+    if (view === "executions") {
+      renderProjectTabs();
+      loadOperationOptions();
+      loadExecutions();
+      if (extra.presetOperation) {
+        window.setTimeout(function () {
+          var sel = $("execution-create-operation");
+          if (sel) {
+            for (var i = 0; i < sel.options.length; i++) {
+              if (sel.options[i].value === extra.presetOperation) sel.selectedIndex = i;
+            }
+          }
+          var form = $("execution-create-request");
+          if (form && form.scrollIntoView) form.scrollIntoView({block: "start"});
+        }, 350);
       }
-      showView(view);
-      if (view === "discover") loadDiscover();
-      if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); }
-      if (view === "executions") { renderProjectTabs(); loadOperationOptions(); loadExecutions(); }
-      if (view === "organizations") loadOrganizations();
-      if (view === "autonomous") loadAutonomous();
-      if (view === "knowledge") loadKnowledge();
-      if (view === "templates") loadTemplates();
-      if (view === "relationships") loadRelationships();
-      if (view === "reviews") loadReviews();
-      if (view === "network") loadNetwork();
-      if (view === "federation") loadFederation();
-      if (view === "invitations") loadInvitations();
-      if (view === "notifications") loadNotifications();
-      if (view === "apikeys") loadApiKeys();
+      if (extra.intent === "history") {
+        window.setTimeout(function () {
+          var table = $("executions-table");
+          if (table && table.scrollIntoView) table.scrollIntoView({block: "start"});
+        }, 450);
+      }
+    }
+    if (view === "organizations") loadOrganizations();
+    if (view === "autonomous") loadAutonomous();
+    if (view === "knowledge") loadKnowledge();
+    if (view === "templates") loadTemplates();
+    if (view === "relationships") loadRelationships();
+    if (view === "reviews") loadReviews();
+    if (view === "network") loadNetwork();
+    if (view === "federation") loadFederation();
+    if (view === "invitations") loadInvitations();
+    if (view === "notifications") loadNotifications();
+    if (view === "settings") loadSettingsView();
+  }
+
+  document.querySelectorAll(".sidebar .nav-item[data-view]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      openNavIntent(btn.getAttribute("data-view"), {
+        intent: btn.getAttribute("data-intent") || "",
+        presetOperation: btn.getAttribute("data-preset-operation") || ""
+      });
+    });
+  });
+
+  var newOperationBtn = $("new-operation-btn");
+  if (newOperationBtn) {
+    newOperationBtn.addEventListener("click", function () {
+      openNavIntent("executions");
+      window.setTimeout(function () {
+        var field = $("execution-create-request");
+        if (field && field.focus) field.focus();
+      }, 300);
+    });
+  }
+
+  var workspaceSwitcher = $("workspace-switcher");
+  if (workspaceSwitcher) {
+    workspaceSwitcher.addEventListener("change", function () {
+      state.workspace = workspaceSwitcher.value;
+      if (!state.workspace) return;
+      openNavIntent("organizations");
+      openOrganization(state.workspace);
+    });
+  }
+
+  var topbarSearch = $("topbar-search");
+  if (topbarSearch) {
+    topbarSearch.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      var query = topbarSearch.value.trim();
+      openNavIntent("search");
+      if ($("global-search-q")) $("global-search-q").value = query;
+      if (query) globalSearch();
+    });
+  }
+
+  var topbarNotifications = $("topbar-notifications");
+  if (topbarNotifications) {
+    topbarNotifications.addEventListener("click", function () { openNavIntent("notifications"); });
+  }
+
+  document.querySelectorAll(".settings-nav a[href^='#']").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      var id = (link.getAttribute("href") || "").replace("#", "");
+      var target = $(id);
+      if (!target) return;
+      event.preventDefault();
+      if (target.scrollIntoView) target.scrollIntoView({block: "start", behavior: "smooth"});
     });
   });
 
@@ -600,7 +819,7 @@
         msgBox.className = (msg && msg.className) ? msg.className : "meta";
         msgBox.textContent = (msg && msg.text) ? msg.text : "";
       }
-      showView("executions");
+      if (!isSettingsRoute()) showView("executions");
       loadOperationOptions();
       loadExecutions();
       var detailId = tabDetails[project.id];
@@ -938,6 +1157,7 @@
       state.discussion = null;
       state.replyTo = null;
       showView("project");
+      setTopbarContext(project.name);
       if (window.ChaosmindTabs && window.ChaosmindTabs.openTab) {
         tabsState = window.ChaosmindTabs.openTab(tabsState, {id: project.id, name: project.name});
         renderProjectTabs();
@@ -1923,6 +2143,15 @@
       } else {
         badge.classList.add("hidden");
       }
+      var topBadge = $("topbar-unread");
+      if (topBadge) {
+        if (data.unread_count > 0) {
+          topBadge.textContent = String(data.unread_count);
+          topBadge.classList.remove("hidden");
+        } else {
+          topBadge.classList.add("hidden");
+        }
+      }
     }).catch(function () {});
   }
 
@@ -2641,6 +2870,7 @@
       tr.appendChild(actionCell);
       body.appendChild(tr);
     });
+    updateActiveOperation(rows);
   }
 
   var executionDetailId = null;
@@ -2656,6 +2886,7 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.remove("hidden");
+    if (window.InqorisShell && window.InqorisShell.openDetails) window.InqorisShell.openDetails("Execution");
     StateViews.renderLoading(host, oneLine(text));
   }
 
@@ -2664,6 +2895,7 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.add("hidden");
+    if (window.InqorisShell && window.InqorisShell.closeDetails) window.InqorisShell.closeDetails();
   }
 
   function closeExecutionDetail() {
@@ -2675,6 +2907,7 @@
     var host = $("execution-detail");
     clear(host);
     host.classList.remove("hidden");
+    if (window.InqorisShell && window.InqorisShell.openDetails) window.InqorisShell.openDetails("Execution " + oneLine(row.operation || "run"));
     host.appendChild(el("div", {class: "row between"}, [
       el("h3", {text: "Execution " + oneLine(row.id)}),
       el("button", {class: "secondary small", text: "Close", onclick: closeExecutionDetail})
@@ -2943,7 +3176,7 @@
     result.appendChild(el("p", {text: "Files analyzed: " + (summary.files_analyzed || 0) + ", findings: " + (summary.findings || 0)}));
     var list = data.findings || [];
     list.forEach(function (f) {
-      var card = el("div", {cls: "card"});
+      var card = el("div", {class: "card"});
       card.appendChild(el("p", {text: (f.severity || "") + " " + (f.category || "") + " " + (f.file || "") + ":" + (f.line || "")}));
       card.appendChild(el("p", {text: "Evidence: " + (f.evidence || "")}));
       card.appendChild(el("p", {text: "Confidence: " + (f.confidence || "")}));
@@ -3028,6 +3261,20 @@
   if (diagReport) diagReport.addEventListener("click", saveDiagnosticsReport);
 
   try { window.runDiagnostics = runDiagnostics; window.saveDiagnosticsReport = saveDiagnosticsReport; } catch (e) {}
+
+  window.addEventListener("hashchange", function () {
+    if (!isSettingsRoute()) return;
+    var id = (window.location.hash || "").replace("#", "");
+    var target = id ? $(id) : null;
+    if (target && target.scrollIntoView) target.scrollIntoView({block: "start"});
+  });
+
+  window.InqorisApp = {
+    closeDetails: closeExecutionDetail,
+    openDetails: openExecutionDetail,
+    showView: showView,
+    openNavIntent: openNavIntent
+  };
 
   /* ---------------- Boot ---------------- */
   var inviteParam = new URLSearchParams(window.location.search).get("invite");

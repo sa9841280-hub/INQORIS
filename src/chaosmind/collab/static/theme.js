@@ -1,38 +1,76 @@
+/* INQORIS theme controller. Runs in <head> before first paint so the theme
+ * class is on <html> with no flash of the wrong theme.
+ * Themes: light, dark, system. Stored in localStorage "inqoris-theme" and,
+ * when signed in, also in the account preference (GET/POST /api/settings). */
 (function () {
   var key = "inqoris-theme";
   var root = document.documentElement;
-  function apply(theme) {
-    root.setAttribute("data-theme", theme);
+  var THEMES = ["light", "dark", "system"];
+
+  function normalize(theme) {
+    return THEMES.indexOf(theme) >= 0 ? theme : "system";
   }
-  var stored = null;
-  try { stored = localStorage.getItem(key); } catch (e) {}
-  var systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  apply(stored || (systemDark ? "dark" : "light"));
+
+  function stored() {
+    try { return normalize(localStorage.getItem(key) || "system"); }
+    catch (e) { return "system"; }
+  }
+
+  function apply(theme) {
+    theme = normalize(theme);
+    root.classList.remove("theme-light", "theme-dark", "theme-system");
+    root.classList.add("theme-" + theme);
+    root.setAttribute("data-theme", theme);
+    updateButton(theme);
+    return theme;
+  }
+
+  function updateButton(theme) {
+    var btn = null;
+    try { btn = document.getElementById("theme-toggle"); } catch (e) { btn = null; }
+    if (!btn) return;
+    var next = theme === "dark" ? "light" : "dark";
+    btn.textContent = next === "dark" ? "Dark theme" : "Light theme";
+    btn.setAttribute("aria-label", "Switch to " + next + " theme");
+  }
+
+  function setTheme(theme, persistLocal) {
+    theme = apply(normalize(theme));
+    if (persistLocal !== false) {
+      try { localStorage.setItem(key, theme); } catch (e) {}
+    }
+    return theme;
+  }
+
+  function toggle() {
+    var current = root.getAttribute("data-theme") || stored();
+    return setTheme(current === "dark" ? "light" : "dark");
+  }
+
+  /* Initial apply before first paint. */
+  apply(stored());
 
   if (window.matchMedia) {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
-      try { if (localStorage.getItem(key)) return; } catch (err) {}
-      apply(e.matches ? "dark" : "light");
-      updateButton();
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+      if (stored() === "system" && root.classList.contains("theme-system")) {
+        apply("system");
+      }
     });
   }
 
-  function updateButton() {
-    var btn = document.getElementById("theme-toggle");
-    if (!btn) return;
-    btn.textContent = root.getAttribute("data-theme") === "dark" ? "Light theme" : "Dark theme";
-  }
-
   document.addEventListener("DOMContentLoaded", function () {
-    var btn = document.getElementById("theme-toggle");
+    var btn = null;
+    try { btn = document.getElementById("theme-toggle"); } catch (e) { btn = null; }
     if (btn) {
-      btn.addEventListener("click", function () {
-        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        try { localStorage.setItem(key, next); } catch (e) {}
-        apply(next);
-        updateButton();
-      });
-      updateButton();
+      btn.addEventListener("click", function () { toggle(); });
+      updateButton(stored());
     }
   });
+
+  window.InqorisTheme = {
+    apply: apply,
+    set: setTheme,
+    get: function () { return stored(); },
+    toggle: toggle
+  };
 })();
