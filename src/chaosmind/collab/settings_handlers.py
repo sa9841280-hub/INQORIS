@@ -78,6 +78,12 @@ def _h_settings_profile(self, ctx):
     email = body.get("email")
     if current_password is None:
         return 400, {"error": {"code": "validation_error", "message": "current_password is required"}}
+    # Verify the supplied password for every profile change, before any write or
+    # activity row. A display-name-only save must not accept an unchecked password.
+    with self.service.db.transaction() as conn:
+        actor = self.service._require_actor(conn, actor_id)
+        if not _verify_password(current_password, actor["password_salt"], actor["password_hash"], actor["password_iterations"]):
+            return 403, {"error": {"code": "unauthorized", "message": "current password is incorrect"}}
     try:
         if display_name is not None:
             self.service.update_profile(actor_id, display_name=display_name)
