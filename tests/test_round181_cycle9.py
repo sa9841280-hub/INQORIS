@@ -42,7 +42,8 @@ class TestRound181Cycle9(unittest.TestCase):
             'id="verify-email-cancel"',
             'id="open-verify-email-link"',
             'href="#verify-email-form"',
-            'href="/pricing"',
+            # Design-02 Cycle 4 (Round 185) removed /pricing links from auth in favor of /status.
+            'href="/status"',
             'class="btn btn-secondary btn-sm auth-theme-toggle"',
         ):
             self.assertIn(token, html, f"missing auth markup: {token}")
@@ -83,7 +84,9 @@ class TestRound181Cycle9(unittest.TestCase):
         ops = (STATIC / "opsView.js").read_text(encoding="utf-8")
         block = ops[ops.index("function submitOperation(event)"):ops.index("/* ---------- results ---------- */")]
         self.assertIn("renderLive(created, []);", block)
-        self.assertIn("Promise.all([runReq, stepsReq])", block)
+        # Design-02 Cycle 4 (Round 185) removed redundant parallel GET /steps during POST /run;
+        # steps are fetched once POST /run reaches a terminal status.
+        self.assertIn('"/steps"', block)
 
     def test_auth_capture_meta_valid(self):
         meta_path = ROOT / "docs" / "evidence" / "design01" / "cycle9" / "auth" / "CAPTURE_META.json"

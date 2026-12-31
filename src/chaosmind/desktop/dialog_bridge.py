@@ -13,8 +13,14 @@ from __future__ import annotations
 import os
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from chaosmind.collab.operations_code_review import MAX_FILES
 from chaosmind.collab.path_validation import validate_selected_path
+
+
+def _max_files() -> int:
+    from chaosmind.collab import operations  # noqa: F401
+    from chaosmind.collab.operations_code_review import MAX_FILES
+
+    return MAX_FILES
 
 
 class DesktopDialogBridge:
@@ -42,6 +48,12 @@ class DesktopDialogBridge:
                 return str(check["path"])
         return ""
 
+    def _dialog_const(self, wv: Any, enum_name: str, legacy_name: str) -> Any:
+        fd = getattr(wv, "FileDialog", None)
+        if fd is not None and hasattr(fd, enum_name):
+            return getattr(fd, enum_name)
+        return getattr(wv, legacy_name)
+
     def _call_dialog(self, dialog_type: Any, allow_multiple: bool = False,
                      directory: str = "", file_types: Sequence[str] = ()) -> Optional[List[str]]:
         window = self._window_getter()
@@ -64,7 +76,7 @@ class DesktopDialogBridge:
         try:
             wv = self._wv()
             selected = self._call_dialog(
-                getattr(wv, "FOLDER_DIALOG"),
+                self._dialog_const(wv, "FOLDER", "FOLDER_DIALOG"),
                 allow_multiple=False,
                 directory=self._normalize_initial_dir(initial_dir),
             )
@@ -82,7 +94,7 @@ class DesktopDialogBridge:
         try:
             wv = self._wv()
             selected = self._call_dialog(
-                getattr(wv, "OPEN_DIALOG"),
+                self._dialog_const(wv, "OPEN", "OPEN_DIALOG"),
                 allow_multiple=False,
                 directory=self._normalize_initial_dir(initial_dir),
                 file_types=tuple(file_types or ()),
@@ -101,7 +113,7 @@ class DesktopDialogBridge:
         try:
             wv = self._wv()
             selected = self._call_dialog(
-                getattr(wv, "OPEN_DIALOG"),
+                self._dialog_const(wv, "OPEN", "OPEN_DIALOG"),
                 allow_multiple=True,
                 directory=self._normalize_initial_dir(initial_dir),
                 file_types=tuple(file_types or ()),
@@ -110,12 +122,13 @@ class DesktopDialogBridge:
             return {"ok": False, "cancelled": False, "error": "dialog_error", "message": f"Could not open file dialog: {exc}"}
         if not selected:
             return {"ok": False, "cancelled": True, "error": "cancelled", "message": "Selection cancelled."}
-        if len(selected) > MAX_FILES:
+        max_files = _max_files()
+        if len(selected) > max_files:
             return {
                 "ok": False,
                 "cancelled": False,
                 "error": "too_many_files",
-                "message": f"Select at most {MAX_FILES} files at once.",
+                "message": f"Select at most {max_files} files at once.",
             }
         accepted: List[Dict[str, Any]] = []
         rejected: List[Dict[str, str]] = []
