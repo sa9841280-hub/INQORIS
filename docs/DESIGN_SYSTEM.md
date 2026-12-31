@@ -205,3 +205,47 @@ expanded from the More actions menu.
   `GET /api/settings` (which reflects an active confirmed MFA secret or the stored preference)
   and from the state after a successful enable or disable. Visibility is set with the `.hidden`
   class from JS state, never by a CSS-only rule.
+
+## Cycle 5 patterns
+
+- Sidebar integrity: each `<nav>` item inside `#sidebar` is a `<button class="nav-item">` with
+  one 16x16 inline `<svg>` icon and one `.nav-label` span; no stray `<svg>` may sit outside a
+  `<button>` or `<a>`. Footer links and profile controls live inside `.sidebar-footer`.
+- Document tab overflow (`.doc-tabs`, `.doc-tab-scroll`, `.doc-tab-fade`, `.doc-tabs-more`,
+  `.doc-tabs-menu`, `.doc-tabs-menu-item`): when only the Home tab is open, `#doc-tab-strip` is
+  hidden consistently on every page (including Settings). When multiple tabs are open, opening
+  or switching to a tab scrolls it into view inside `.doc-tab-scroll`. When tabs overflow the
+  strip width, a right-edge gradient fade (`.doc-tab-fade`) indicates hidden tabs to the right
+  and a `More (N)` menu (`.doc-tabs-more`) lists every open tab so users can jump to any hidden
+  tab.
+- Distinguishable results rows (`.result-run-ref`, `timeWithSecondsEl`): each Results card shows
+  a short real run reference (`Run <first 6 chars of id>`) alongside the timestamp formatted
+  with seconds so repeated runs of the same operation can be told apart.
+- Plain cancel copy: when an operation has no cancel action, the note uses plain product copy
+  ("This operation runs to completion. You cannot cancel it.") rather than mentioning the
+  backend.
+- Command palette (`.palette-overlay`, `.palette`, `.palette-input-row`, `.palette-results`,
+  `.palette-group`, `.palette-group-title`, `.palette-item`, `.palette-item.active`,
+  `.palette-status`): opened with `Ctrl/Cmd+K`, searches real operations, projects, results,
+  reports, all eight settings sections, and real app commands (New operation, Toggle sidebar,
+  Switch theme, Open settings, Keyboard shortcuts). Full keyboard control: `ArrowDown` and
+  `ArrowUp` move selection, `Enter` executes, `Escape` closes. Every entry maps to an existing
+  action.
+- Keyboard shortcuts sheet (`#shortcuts-dialog`, `.shortcuts-sheet`, `.shortcut-list`,
+  `.shortcut-name`, `.shortcut-keys`, `kbd`): reachable from the command palette and the
+  profile menu (`.profile-menu`). Lists only working shortcuts (`Ctrl+K` palette, `Ctrl+W`
+  close active tab, `Ctrl+Shift+O` new operation, `Ctrl+,` open settings, `Ctrl+B` toggle
+  sidebar; `Cmd` on macOS).
+- Feedback, loading and motion: Settings sections use consistent `.form-grid` and full-width
+  `.form-actions` rows with Save and Cancel buttons (Cancel reverts/clears without calling the
+  API), `setButtonBusy` loading states (`disabled`, `aria-busy="true"`, descriptive `title` and
+  label) during in-flight requests, and toasts for both success and failure. `#security h3`
+  headings after the first get a top margin, padding and border separator so Active sessions
+  has clear breathing room below Change password. All added transitions respect
+  `@media (prefers-reduced-motion: reduce)`.
+- Secondary views: Organizations, Invitations, Notifications, Knowledge, Templates,
+  Relationships, Reviews, Network, Federation, Search, AI assistance, Diagnostics and API keys
+  use the shared `.page-header`, `.card`, `.form-grid`, `.form-actions`, `.list-card`,
+  `.list-row`, `.badge`, and `.empty-state` components. Empty states name the next real action.
+  All visible status, role, category, domain and review labels are humanized at render time so
+  no raw underscore tokens appear in customer-facing text.

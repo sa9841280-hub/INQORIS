@@ -145,6 +145,13 @@
     return span;
   }
 
+  function timeWithSecondsEl(value) {
+    var d = toDate(value);
+    if (!d) return el("span", { class: "meta", text: "-" });
+    var text = d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return el("time", { class: "meta", datetime: d.toISOString(), text: text });
+  }
+
   function formatDuration(ms) {
     if (ms === null || ms === undefined || isNaN(ms) || ms < 0) return "-";
     var total = Math.floor(ms / 1000);
@@ -600,7 +607,7 @@
       var cancelBtn = $("operation-cancel");
       var cancelNote = $("operation-cancel-note");
       if (cancelBtn) cancelBtn.classList.toggle("hidden", !op.supports_cancel);
-      if (cancelNote) cancelNote.textContent = op.supports_cancel ? "" : "This operation cannot be cancelled once it starts. The backend has no cancel action for operation runs.";
+      if (cancelNote) cancelNote.textContent = op.supports_cancel ? "" : "This operation runs to completion. You cannot cancel it.";
       fillProjectSelect(currentProjectId);
       if (window.InqorisApp && window.InqorisApp.openDocTab) {
         window.InqorisApp.openDocTab("operation", { operation: op.name, projectId: currentProjectId || "" }, op.label);
@@ -714,7 +721,9 @@
     var box = $("results-list");
     if (!box) return;
     clear(box);
-    box.appendChild(el("p", { class: "meta", text: "Loading results\u2026" }));
+    box.appendChild(el("p", { class: "meta", role: "status", text: "Loading results\u2026" }));
+    var refreshBtn = $("results-refresh-btn");
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.title = "Results are loading."; }
     loadProjects().then(function (projects) {
       return Promise.all(projects.map(function (p) {
         return api("/api/projects/" + encodeURIComponent(p.id) + "/executions?limit=10").then(function (data) {
@@ -724,6 +733,7 @@
         }).catch(function () { return []; });
       }));
     }).then(function (groups) {
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.title = ""; }
       var rows = [];
       groups.forEach(function (list) {
         list.forEach(function (r) { if (String(r.status).toLowerCase() === "succeeded") rows.push(r); });
@@ -751,7 +761,9 @@
             document.createTextNode(" \u00b7 "),
             statusBadge(row.status),
             document.createTextNode(" \u00b7 "),
-            timeEl(row.finished_at || row.created_at)
+            el("span", { class: "mono result-run-ref", text: "Run " + String(row.id).slice(0, 6) }),
+            document.createTextNode(" \u00b7 "),
+            timeWithSecondsEl(row.finished_at || row.created_at)
           ])
         ]);
         var action = el("button", { class: "btn btn-secondary", type: "button", text: "Open result", onclick: function () { openResult(row.id); } });
@@ -760,6 +772,7 @@
         box.appendChild(card);
       });
     }).catch(function (err) {
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.title = "Results are loading."; }
       clear(box);
       box.appendChild(el("p", { class: "error", text: err.message }));
     });

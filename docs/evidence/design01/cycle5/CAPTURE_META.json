@@ -1,0 +1,1143 @@
+{
+  "screenshots": [
+    {
+      "file": "sidebar-fixed-1366x768-dark.png",
+      "surface": "sidebar-fixed",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 79691,
+      "sha256": "53e39426d1cf49a8a657348f20c79b69ce8162564070442aa92a415f407ad557",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "svgCount": 10,
+        "orphanSvgs": 0,
+        "maxSvgW": 16,
+        "maxSvgH": 16,
+        "navItemCount": 10,
+        "maxItemH": 32,
+        "reportsLabels": 1,
+        "directChildren": [
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 229
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 66
+          }
+        ]
+      },
+      "note": "Fixed sidebar at 1366x768: 10 nav items, 0 orphan SVGs, max SVG 16x16px, max item height 32px"
+    },
+    {
+      "file": "sidebar-fixed-1920x1080-dark.png",
+      "surface": "sidebar-fixed",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 84787,
+      "sha256": "a4007137c81e28d4d09315d487f2c523cc0a5111bd1af2aa1ca6febb1f49eeb0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "svgCount": 10,
+        "orphanSvgs": 0,
+        "maxSvgW": 16,
+        "maxSvgH": 16,
+        "navItemCount": 10,
+        "maxItemH": 32,
+        "reportsLabels": 1,
+        "directChildren": [
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 229
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 66
+          }
+        ]
+      },
+      "note": "Fixed sidebar at 1920x1080: 10 nav items, 0 orphan SVGs, max SVG 16x16px, max item height 32px"
+    },
+    {
+      "file": "sidebar-fixed-1024x768-dark.png",
+      "surface": "sidebar-fixed",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 78029,
+      "sha256": "5bac158ace014f8ef95ee71c60e35198db1676dbc906b47ce6206a988da73bc0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "svgCount": 10,
+        "orphanSvgs": 0,
+        "maxSvgW": 16,
+        "maxSvgH": 16,
+        "navItemCount": 10,
+        "maxItemH": 32,
+        "reportsLabels": 1,
+        "directChildren": [
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 229
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 32
+          },
+          {
+            "tag": "DIV",
+            "cls": "nav-group",
+            "w": 243,
+            "h": 66
+          }
+        ]
+      },
+      "note": "Fixed sidebar at 1024x768: 10 nav items, 0 orphan SVGs, max SVG 16x16px, max item height 32px"
+    },
+    {
+      "file": "settings-account-1366x768-dark.png",
+      "surface": "settings-account",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 68042,
+      "sha256": "cee2453a81cf0b85f03549270329442fb8c2f56e09e5b3a60da8f8b0f4bb0145",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section account at 1366x768 dark"
+    },
+    {
+      "file": "settings-security-1366x768-dark.png",
+      "surface": "settings-security",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 80843,
+      "sha256": "d6e763fc7e80f0be9fa337737b5c27575d93a098923c1dbb63d1af1b2a1dabcc",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "sessions_gap": {
+          "gapPx": 24,
+          "marginTop": "24px"
+        }
+      },
+      "note": "Settings section security at 1366x768 dark"
+    },
+    {
+      "file": "settings-plan-1366x768-dark.png",
+      "surface": "settings-plan",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 77715,
+      "sha256": "2da4363c1a79391813a259d338ce558394dff8738cdbdcb2de8826d7d319c1d2",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section plan at 1366x768 dark"
+    },
+    {
+      "file": "settings-appearance-1366x768-dark.png",
+      "surface": "settings-appearance",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61858,
+      "sha256": "a7020400b2dce8021060ab1073b6e8c190db2e46ba6efdcb1bb623e2d933513c",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section appearance at 1366x768 dark"
+    },
+    {
+      "file": "settings-api-keys-1366x768-dark.png",
+      "surface": "settings-api-keys",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 75945,
+      "sha256": "54b7e19199303ae513d095baeb79d41f96d8372e5f8c6a7d2326b459b7915bcb",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section api-keys at 1366x768 dark"
+    },
+    {
+      "file": "settings-members-1366x768-dark.png",
+      "surface": "settings-members",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 59845,
+      "sha256": "2d352f181d10b56abab35719853a77d60ba8df1ca0455bf5a7a742403e2dcf8f",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section members at 1366x768 dark"
+    },
+    {
+      "file": "settings-data-1366x768-dark.png",
+      "surface": "settings-data",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 72744,
+      "sha256": "ffc1de76de786ae7fc899634802a38bd8fee6bc9b36ff15b83e36901c54b1ff9",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section data at 1366x768 dark"
+    },
+    {
+      "file": "settings-concurrency-1366x768-dark.png",
+      "surface": "settings-concurrency",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 62890,
+      "sha256": "7b2979dd087f41b3029640077f8ad2f2f9d5fd6b9949d6abba44f91155a35e05",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section concurrency at 1366x768 dark"
+    },
+    {
+      "file": "settings-account-1366x768-light.png",
+      "surface": "settings-account",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 67257,
+      "sha256": "d3f5c093c71c2780c9055cc7ec24b3cab2478ddc0207e08de113ddf94da6af57",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section account at 1366x768 light"
+    },
+    {
+      "file": "settings-security-1366x768-light.png",
+      "surface": "settings-security",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 80351,
+      "sha256": "b960b5dc583c32ed847122741400eb9a4882efad92fea09bef33d88ca9105a35",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "sessions_gap": {
+          "gapPx": 24,
+          "marginTop": "24px"
+        }
+      },
+      "note": "Settings section security at 1366x768 light"
+    },
+    {
+      "file": "settings-plan-1366x768-light.png",
+      "surface": "settings-plan",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 72535,
+      "sha256": "5da3b990a6ebe601f7bee334ee139a87c7feb25f1108af60a0234a86c49c459d",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section plan at 1366x768 light"
+    },
+    {
+      "file": "settings-appearance-1366x768-light.png",
+      "surface": "settings-appearance",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61307,
+      "sha256": "e16af0a263691142a9654fabc240652d5b04b10d4f666d38261f4adeb4bf2e83",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section appearance at 1366x768 light"
+    },
+    {
+      "file": "settings-api-keys-1366x768-light.png",
+      "surface": "settings-api-keys",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 75255,
+      "sha256": "ad512138d167f5542a217534547c605c9e75357138d5c69bf7d58b9e0277d6d7",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section api-keys at 1366x768 light"
+    },
+    {
+      "file": "settings-members-1366x768-light.png",
+      "surface": "settings-members",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 59339,
+      "sha256": "06575806e6c66cc9691136714d913747eead069bcc0844052e6d0de694042de3",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section members at 1366x768 light"
+    },
+    {
+      "file": "settings-data-1366x768-light.png",
+      "surface": "settings-data",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 71584,
+      "sha256": "2b5f197ac553a112a1a4f24d86e19be8935308edd6033d53d060096ff9963f36",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section data at 1366x768 light"
+    },
+    {
+      "file": "settings-concurrency-1366x768-light.png",
+      "surface": "settings-concurrency",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 62251,
+      "sha256": "97daec8d4bc025d7124b0631b62f3e73d6927dd7a24aa0c368ae6b494aa65978",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Settings section concurrency at 1366x768 light"
+    },
+    {
+      "file": "settings-account-1920x1080-dark.png",
+      "surface": "settings-account",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 73268,
+      "sha256": "7e344264417a9a7a92f5532c08d6812dd37ff1bb014462f8137cd015b6932e43",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Account settings at 1920x1080 dark"
+    },
+    {
+      "file": "settings-security-1920x1080-dark.png",
+      "surface": "settings-security",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 85450,
+      "sha256": "501ccd11d63bb7abb7735bd1f99ed5a5c8145c4404f3bbd1bb6cae1c594244d4",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Security settings at 1920x1080 dark"
+    },
+    {
+      "file": "settings-account-1920x1080-light.png",
+      "surface": "settings-account",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 72341,
+      "sha256": "3ee79f3a4d352f04e7f6fe7dceb4c90c94ad9490d686a3170de3e380452dff8c",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Account settings at 1920x1080 light"
+    },
+    {
+      "file": "settings-security-1920x1080-light.png",
+      "surface": "settings-security",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 84939,
+      "sha256": "74ea1f64351963a738dfadf2c45f15f1abc3d8f8b80b365ee657be6862fc27b0",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Security settings at 1920x1080 light"
+    },
+    {
+      "file": "settings-account-2560x1440-dark.png",
+      "surface": "settings-account",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 79362,
+      "sha256": "8b05862302ce949bc8c50dddcc2ae7aef3d807e982203f0414bf17b342645884",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Account settings at 2560x1440 dark"
+    },
+    {
+      "file": "settings-security-2560x1440-dark.png",
+      "surface": "settings-security",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 91050,
+      "sha256": "d1b53542446b330114af9c9bef35abe2c9b4086019318a305a7aa771a74bab8b",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Security settings at 2560x1440 dark"
+    },
+    {
+      "file": "settings-account-2560x1440-light.png",
+      "surface": "settings-account",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 78518,
+      "sha256": "5b5c17e87b1d54a45895e141948016b53e8dee407efa570165cda8bf3e1e3f45",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Account settings at 2560x1440 light"
+    },
+    {
+      "file": "settings-security-2560x1440-light.png",
+      "surface": "settings-security",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 90516,
+      "sha256": "d7c97e13aceab0e5240d32db7f7e1bbc59116a5986858dfb446db5ba5c6cdc89",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Security settings at 2560x1440 light"
+    },
+    {
+      "file": "results-list-1366x768-dark.png",
+      "surface": "results-list",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 86418,
+      "sha256": "dd4543f52ef61fd80471f522f9cef9fc33430cda336f1769e4e6ba9da50d7ea2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "refs": [
+          "Run 47ceec",
+          "Run bf7f65",
+          "Run 9dc408",
+          "Run ec51e8"
+        ]
+      },
+      "note": "Results list with real short run references and timestamps including seconds (4 unique refs)"
+    },
+    {
+      "file": "results-list-1366x768-light.png",
+      "surface": "results-list",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 86148,
+      "sha256": "69077fc5793385a2c81da9cc52212df90230719b37f9dd0968765e756ef831d2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "refs": [
+          "Run 47ceec",
+          "Run bf7f65",
+          "Run 9dc408",
+          "Run ec51e8"
+        ]
+      },
+      "note": "Results list with real short run references and timestamps including seconds (4 unique refs)"
+    },
+    {
+      "file": "tab-overflow-1366x768-dark.png",
+      "surface": "tab-overflow",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 82484,
+      "sha256": "2ac6d7148263a4be5f7686123389272c54be79d3f8fd1d939cbd065bfaaf5d67",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "tabCount": 9,
+        "scrollWidth": 1402,
+        "clientWidth": 1026,
+        "overflows": true,
+        "activeLabel": "Diagnostics report\u00d7",
+        "activeLeft": 1119,
+        "activeRight": 1277,
+        "stripLeft": 260,
+        "stripRight": 1286,
+        "activeFullyInside": true,
+        "moreVisible": true,
+        "fadeHidden": false
+      },
+      "note": "Tab strip overflowing with 9 tabs, active tab 'Diagnostics report\u00d7' fully inside strip (1277 <= 1286), More menu visible"
+    },
+    {
+      "file": "command-palette-open-1366x768-dark.png",
+      "surface": "command-palette-open",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 96564,
+      "sha256": "e78949597e282a2440460a676af1b4623af8ee5fe3ced422bf9bd1ad55731d76",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 28,
+        "groups": [
+          "Commands",
+          "Settings",
+          "Operations",
+          "Projects",
+          "Results",
+          "Reports"
+        ],
+        "inputFocused": true
+      },
+      "note": "Command palette opened via Ctrl+K: 28 grouped results across Commands, Settings, Operations, Projects, Results, Reports"
+    },
+    {
+      "file": "command-palette-filtered-1366x768-dark.png",
+      "surface": "command-palette-filtered",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 95019,
+      "sha256": "40e4eeaebccfcf6672eeaca5ee7d52e7d74911dbc029c7cef4b46abb1f2504c0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 3,
+        "items": [
+          {
+            "text": "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.",
+            "active": false
+          },
+          {
+            "text": "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.",
+            "active": true
+          },
+          {
+            "text": "Diagnostics workflowFind project problems and write a Markdown diagnostics report.",
+            "active": false
+          }
+        ]
+      },
+      "note": "Command palette filtered by 'diag' with ArrowDown selection: 3 matches"
+    },
+    {
+      "file": "shortcuts-sheet-1366x768-dark.png",
+      "surface": "shortcuts-sheet",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 94473,
+      "sha256": "0605b569a8336139bf32cef23377af516694d5319c7d31fc913fbb2116ca3c7d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "shortcuts": [
+          "Open the command paletteCtrl + K",
+          "Close the active tabCtrl + W",
+          "Start a new operationCtrl + Shift + O",
+          "Open settingsCtrl + ,",
+          "Toggle the sidebarCtrl + B"
+        ]
+      },
+      "note": "Keyboard shortcuts sheet opened from profile menu (5 wired shortcuts)"
+    },
+    {
+      "file": "view-organizations-1366x768-dark.png",
+      "surface": "view-organizations",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 55342,
+      "sha256": "fe0c430abbc9feca76b3bb4e9d03d30ac60fa4c04fdc2cd0ea65b2ee3a5cda48",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled organizations view at 1366x768 dark"
+    },
+    {
+      "file": "view-knowledge-1366x768-dark.png",
+      "surface": "view-knowledge",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 58459,
+      "sha256": "32bdd20ac035026e33346f4077baa4f6c5e780458af76501322d0a2b304cf259",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled knowledge view at 1366x768 dark"
+    },
+    {
+      "file": "view-ai-1366x768-dark.png",
+      "surface": "view-ai",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 51217,
+      "sha256": "f6dd260efc1752332497439f7acb91d498dfbbc4f8a6540a90896bb5c9798ef3",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled ai view at 1366x768 dark"
+    },
+    {
+      "file": "view-diagnostics-1366x768-dark.png",
+      "surface": "view-diagnostics",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 60546,
+      "sha256": "fcb82ddc886cf8176a20fdd80dc1cfd4c4c17207b47bae48ec2b55c4a9ab17e9",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled diagnostics view at 1366x768 dark"
+    },
+    {
+      "file": "view-federation-1366x768-dark.png",
+      "surface": "view-federation",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 77014,
+      "sha256": "7434ebc79b5f59fdd5a1aa9c764e0922a395c4bc596ef59d3b7f00e7ec17a4b6",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled federation view at 1366x768 dark"
+    },
+    {
+      "file": "view-reviews-1366x768-dark.png",
+      "surface": "view-reviews",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61024,
+      "sha256": "f24485a52b7f35b3c7ace7809f1b6c5b8f6a7d7be681342e947e2d9f56f67d04",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled reviews view at 1366x768 dark"
+    },
+    {
+      "file": "view-network-1366x768-dark.png",
+      "surface": "view-network",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 61807,
+      "sha256": "29e77d6f8eb74a300d22594830958211ff15eec9bdc9af44eebeb90880b4e146",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled network view at 1366x768 dark"
+    },
+    {
+      "file": "view-templates-1366x768-dark.png",
+      "surface": "view-templates",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56632,
+      "sha256": "394bfb0346d706f945397a865ec9024b6457132a4076f8a55666d747d029204c",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled templates view at 1366x768 dark"
+    },
+    {
+      "file": "view-search-1366x768-dark.png",
+      "surface": "view-search",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 53151,
+      "sha256": "3304cf33926ba76a1e12d67cc002091908de0b748be6fa84277e31f0f7e21aea",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled search view at 1366x768 dark"
+    },
+    {
+      "file": "view-notifications-1366x768-dark.png",
+      "surface": "view-notifications",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 49373,
+      "sha256": "12be54dadd31480f0efd14915349f5d0d2ef3c30e90546409c3761e0a2b76082",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled notifications view at 1366x768 dark"
+    },
+    {
+      "file": "view-invitations-1366x768-dark.png",
+      "surface": "view-invitations",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 57275,
+      "sha256": "562ab413138e33d1b5cf6acc058930c618e5f7a7ba1b4add63ea227e1d9950d6",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled invitations view at 1366x768 dark"
+    },
+    {
+      "file": "view-relationships-1366x768-dark.png",
+      "surface": "view-relationships",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56493,
+      "sha256": "ea3311f659c13d2b208c81750e255ea6b36bfc431a9c82daccf8840bca53b087",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled relationships view at 1366x768 dark"
+    },
+    {
+      "file": "view-organizations-1366x768-light.png",
+      "surface": "view-organizations",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 54982,
+      "sha256": "8e61fdfd630a28597612100a5de52476393c542eaa1788217defdf9a1b0d250d",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled organizations view at 1366x768 light"
+    },
+    {
+      "file": "view-knowledge-1366x768-light.png",
+      "surface": "view-knowledge",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 57540,
+      "sha256": "c8c2372d134965dc6084ca016480c91f9a2415398afc973a3a33c75066469bee",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled knowledge view at 1366x768 light"
+    },
+    {
+      "file": "view-ai-1366x768-light.png",
+      "surface": "view-ai",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 50625,
+      "sha256": "cf9376af41c12776e995b9973cdf713faa0b720ea8d5d941511657552b795004",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled ai view at 1366x768 light"
+    },
+    {
+      "file": "view-diagnostics-1366x768-light.png",
+      "surface": "view-diagnostics",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 59954,
+      "sha256": "7aa21f60173fd698af8daa2d20c370eac8bc3e65e60c574502828628ed585f83",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled diagnostics view at 1366x768 light"
+    },
+    {
+      "file": "view-federation-1366x768-light.png",
+      "surface": "view-federation",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 76792,
+      "sha256": "06fc3745c22b6e27e01a2076de9cc1eb400a35546ac41afbe8d0275db949132e",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled federation view at 1366x768 light"
+    },
+    {
+      "file": "view-reviews-1366x768-light.png",
+      "surface": "view-reviews",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 60249,
+      "sha256": "86c10d5aca51ecdfefcf065b75cb0af903fdf3ea9954048254855ad9f2b18d8f",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled reviews view at 1366x768 light"
+    },
+    {
+      "file": "view-network-1366x768-light.png",
+      "surface": "view-network",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 60748,
+      "sha256": "3b3b07de74624de942fa4a81e74afea3990d3b4039ffadc318098631ac09fbc4",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled network view at 1366x768 light"
+    },
+    {
+      "file": "view-templates-1366x768-light.png",
+      "surface": "view-templates",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56132,
+      "sha256": "0d4140e7597453506b769fc1cf18e4145c9e8eac4c5ef6a6e69cc2abcb03820a",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled templates view at 1366x768 light"
+    },
+    {
+      "file": "view-search-1366x768-light.png",
+      "surface": "view-search",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 52368,
+      "sha256": "8b4ac8e11a3c6915a9edcbaf5adf5dec6f12b5be823f38393211b60bfbe7dbbf",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled search view at 1366x768 light"
+    },
+    {
+      "file": "view-notifications-1366x768-light.png",
+      "surface": "view-notifications",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 48701,
+      "sha256": "e484f65d0b718fafcafccb47ce0e4a773e32b1eca9064ae175542803c28ab170",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled notifications view at 1366x768 light"
+    },
+    {
+      "file": "view-invitations-1366x768-light.png",
+      "surface": "view-invitations",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 56333,
+      "sha256": "5e2e793635bbb652763a21dc0556ed9dea957110b92076c7ea4403120552d793",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled invitations view at 1366x768 light"
+    },
+    {
+      "file": "view-relationships-1366x768-light.png",
+      "surface": "view-relationships",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 55601,
+      "sha256": "91b293527a0a7384643bb81785ebe5a837ac330c6deb05289f5f349f3c1de018",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Restyled relationships view at 1366x768 light"
+    },
+    {
+      "file": "view-organizations-1024x768-dark.png",
+      "surface": "view-organizations",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 53749,
+      "sha256": "bdaee4d311a67f6f7041ea9f8025659ce1867cc342dc3f34815f1e70ee42d7fb",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Dense organizations view at 1024x768 dark (zero overflow check)"
+    },
+    {
+      "file": "view-knowledge-1024x768-dark.png",
+      "surface": "view-knowledge",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 55579,
+      "sha256": "383e96c97000cbb53f46a0dcdd18690516544112eb8e4ec6f048cd784150ee0b",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Dense knowledge view at 1024x768 dark (zero overflow check)"
+    },
+    {
+      "file": "view-diagnostics-1024x768-dark.png",
+      "surface": "view-diagnostics",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 59748,
+      "sha256": "6c22d790c7c849d06bfffc3c99bf5448ecb9a75613f81549b96126a4d88ca778",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Dense diagnostics view at 1024x768 dark (zero overflow check)"
+    },
+    {
+      "file": "view-federation-1024x768-dark.png",
+      "surface": "view-federation",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 75894,
+      "sha256": "eeb00186e0e857ea0147a230c4805696e0f617879b2ec3476a4df2210ce16ca1",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Dense federation view at 1024x768 dark (zero overflow check)"
+    },
+    {
+      "file": "view-templates-1024x768-dark.png",
+      "surface": "view-templates",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 55206,
+      "sha256": "4fbe2a25970f73e4571cab78d4dc803bdaeeebe7a00ead81fed0096791465201",
+      "horizontal_overflow_px": 0,
+      "state": {},
+      "note": "Dense templates view at 1024x768 dark (zero overflow check)"
+    }
+  ],
+  "states": {},
+  "checks": {
+    "sidebar_1366x768_dark": {
+      "svgCount": 10,
+      "orphanSvgs": 0,
+      "maxSvgW": 16,
+      "maxSvgH": 16,
+      "navItemCount": 10,
+      "maxItemH": 32,
+      "reportsLabels": 1,
+      "directChildren": [
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 229
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 66
+        }
+      ]
+    },
+    "sidebar_1920x1080_dark": {
+      "svgCount": 10,
+      "orphanSvgs": 0,
+      "maxSvgW": 16,
+      "maxSvgH": 16,
+      "navItemCount": 10,
+      "maxItemH": 32,
+      "reportsLabels": 1,
+      "directChildren": [
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 229
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 66
+        }
+      ]
+    },
+    "sidebar_1024x768_dark": {
+      "svgCount": 10,
+      "orphanSvgs": 0,
+      "maxSvgW": 16,
+      "maxSvgH": 16,
+      "navItemCount": 10,
+      "maxItemH": 32,
+      "reportsLabels": 1,
+      "directChildren": [
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 229
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 32
+        },
+        {
+          "tag": "DIV",
+          "cls": "nav-group",
+          "w": 243,
+          "h": 66
+        }
+      ]
+    },
+    "settings_lone_home_hidden_dark": true,
+    "security_sessions_gap_dark": {
+      "gapPx": 24,
+      "marginTop": "24px"
+    },
+    "settings_lone_home_hidden_light": true,
+    "security_sessions_gap_light": {
+      "gapPx": 24,
+      "marginTop": "24px"
+    },
+    "results_distinguishable_dark": {
+      "row_count": 4,
+      "refs": [
+        "Run 47ceec",
+        "Run bf7f65",
+        "Run 9dc408",
+        "Run ec51e8"
+      ],
+      "unique_refs": 4,
+      "times": [
+        "Dec 31, 2026, 01:03:11 PM",
+        "Dec 31, 2026, 01:03:11 PM",
+        "Dec 31, 2026, 01:03:10 PM",
+        "Dec 31, 2026, 01:03:09 PM"
+      ],
+      "has_seconds": true
+    },
+    "results_distinguishable_light": {
+      "row_count": 4,
+      "refs": [
+        "Run 47ceec",
+        "Run bf7f65",
+        "Run 9dc408",
+        "Run ec51e8"
+      ],
+      "unique_refs": 4,
+      "times": [
+        "Dec 31, 2026, 01:03:11 PM",
+        "Dec 31, 2026, 01:03:11 PM",
+        "Dec 31, 2026, 01:03:10 PM",
+        "Dec 31, 2026, 01:03:09 PM"
+      ],
+      "has_seconds": true
+    },
+    "cancel_note_plain": "This operation runs to completion. You cannot cancel it.",
+    "tab_overflow": {
+      "tabCount": 9,
+      "scrollWidth": 1402,
+      "clientWidth": 1026,
+      "overflows": true,
+      "activeLabel": "Diagnostics report\u00d7",
+      "activeLeft": 1119,
+      "activeRight": 1277,
+      "stripLeft": 260,
+      "stripRight": 1286,
+      "activeFullyInside": true,
+      "moreVisible": true,
+      "fadeHidden": false
+    },
+    "tab_fade_on_left_scroll": {
+      "fadeVisible": true
+    },
+    "palette_open": {
+      "count": 28,
+      "groups": [
+        "Commands",
+        "Settings",
+        "Operations",
+        "Projects",
+        "Results",
+        "Reports"
+      ],
+      "inputFocused": true
+    },
+    "palette_filtered": {
+      "count": 3,
+      "items": [
+        {
+          "text": "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.",
+          "active": false
+        },
+        {
+          "text": "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.",
+          "active": true
+        },
+        {
+          "text": "Diagnostics workflowFind project problems and write a Markdown diagnostics report.",
+          "active": false
+        }
+      ]
+    },
+    "palette_escape_closes": true,
+    "shortcuts_sheet": [
+      "Open the command paletteCtrl + K",
+      "Close the active tabCtrl + W",
+      "Start a new operationCtrl + Shift + O",
+      "Open settingsCtrl + ,",
+      "Toggle the sidebarCtrl + B"
+    ],
+    "view_organizations_underscores": [],
+    "view_knowledge_underscores": [],
+    "view_ai_underscores": [],
+    "view_diagnostics_underscores": [],
+    "view_federation_underscores": [],
+    "view_reviews_underscores": [],
+    "view_network_underscores": [],
+    "view_templates_underscores": [],
+    "view_search_underscores": [],
+    "view_notifications_underscores": [],
+    "view_invitations_underscores": [],
+    "view_relationships_underscores": [],
+    "unique_screenshots": true,
+    "screenshot_count": 62
+  }
+}

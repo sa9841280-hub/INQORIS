@@ -117,6 +117,22 @@
     if (!box) return;
     box.classList.remove("hidden");
     box.textContent = message;
+    toast(message, "error");
+  }
+  function setButtonBusy(btn, busy, busyLabel) {
+    if (!btn) return;
+    if (busy) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.title = busyLabel || "Saving...";
+      btn.textContent = busyLabel || "Saving...";
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.title = "";
+      if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+    }
   }
   function clearError() {
     var box = $("settings-error");
@@ -214,10 +230,17 @@
     if (node) node.textContent = value;
   }
 
+  var lastLoaded = { display_name: "", email: "", theme: "system", storage_location: "", worker_concurrency: "" };
+
   function applyPayload(body) {
     var u = body.user || {};
-    if ($("display_name")) $("display_name").value = u.display_name || "";
-    if ($("email")) $("email").value = u.email || "";
+    lastLoaded.display_name = u.display_name || "";
+    lastLoaded.email = u.email || "";
+    lastLoaded.storage_location = body.storage_location || "";
+    lastLoaded.worker_concurrency = body.worker_concurrency !== undefined ? String(body.worker_concurrency) : "";
+    if ($("display_name")) $("display_name").value = lastLoaded.display_name;
+    if ($("email")) $("email").value = lastLoaded.email;
+    if ($("concurrency_value") && lastLoaded.worker_concurrency) $("concurrency_value").value = lastLoaded.worker_concurrency;
     if ($("two_factor")) $("two_factor").checked = !!body.two_factor_enabled;
     if (window.InqorisApp && window.InqorisApp.setTwoFactorEnabled) {
       window.InqorisApp.setTwoFactorEnabled(!!body.two_factor_enabled);
@@ -245,6 +268,7 @@
     setText("storage_info", "Storage: " + (body.storage_location || ""));
 
     var theme = (body.preferences && body.preferences.theme) || "system";
+    lastLoaded.theme = theme;
     var radios = document.querySelectorAll("input[name='theme']");
     Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === theme); });
     if (window.InqorisTheme && body.preferences && body.preferences.theme) {
@@ -338,29 +362,53 @@
         confirmLabel: "Save profile"
       }).then(function (pw) {
         if (pw === null) return null;
+        setButtonBusy(saveProfile, true, "Saving...");
         return post("/api/settings/profile", {
           display_name: $("display_name").value,
           email: $("email").value,
           current_password: pw
         }).then(function (body) {
-          if (body) toast("Profile saved.", "success");
+          setButtonBusy(saveProfile, false);
+          if (body) {
+            lastLoaded.display_name = $("display_name").value;
+            lastLoaded.email = $("email").value;
+            toast("Profile saved.", "success");
+          }
           return body;
         });
       });
     });
 
+    var cancelProfile = $("cancel_profile");
+    if (cancelProfile) cancelProfile.addEventListener("click", function () {
+      if ($("display_name")) $("display_name").value = lastLoaded.display_name;
+      if ($("email")) $("email").value = lastLoaded.email;
+      clearError();
+      toast("Profile changes discarded.", "neutral");
+    });
+
     var changePassword = $("change_password");
     if (changePassword) changePassword.addEventListener("click", function () {
+      setButtonBusy(changePassword, true, "Changing...");
       post("/api/settings/password", {
         current_password: $("sec_current").value,
         new_password: $("sec_new").value
       }).then(function (body) {
+        setButtonBusy(changePassword, false);
         if (body) {
           toast("Password changed.", "success");
           $("sec_current").value = "";
           $("sec_new").value = "";
         }
       });
+    });
+
+    var cancelPassword = $("cancel_password");
+    if (cancelPassword) cancelPassword.addEventListener("click", function () {
+      if ($("sec_current")) $("sec_current").value = "";
+      if ($("sec_new")) $("sec_new").value = "";
+      clearError();
+      toast("Password fields cleared.", "neutral");
     });
 
     var saveTwoFactor = $("save_2fa");
@@ -389,19 +437,39 @@
 
     var changeStorage = $("change_storage");
     if (changeStorage) changeStorage.addEventListener("click", function () {
+      setButtonBusy(changeStorage, true, "Saving...");
       post("/api/settings/data/location", {
         path: $("storage_path").value,
         current_password: $("storage_password").value
       }).then(function (body) {
-        if (body) { setText("storage_info", "Storage: " + body.storage_location); toast("Storage location saved.", "success"); }
+        setButtonBusy(changeStorage, false);
+        if (body) {
+          lastLoaded.storage_location = body.storage_location;
+          setText("storage_info", "Storage: " + body.storage_location);
+          $("storage_password").value = "";
+          toast("Storage location saved.", "success");
+        }
       });
+    });
+
+    var cancelStorage = $("cancel_storage");
+    if (cancelStorage) cancelStorage.addEventListener("click", function () {
+      if ($("storage_path")) $("storage_path").value = "";
+      if ($("storage_password")) $("storage_password").value = "";
+      clearError();
+      toast("Storage changes discarded.", "neutral");
     });
 
     var exportData = $("export_data");
     if (exportData) exportData.addEventListener("click", function () {
+      setButtonBusy(exportData, true, "Exporting...");
       fetch("/api/settings/export", { headers: authHeaders() })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+          if (!res.ok) throw new Error("Export failed.");
+          return res.json();
+        })
         .then(function (body) {
+          setButtonBusy(exportData, false);
           var blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
@@ -409,32 +477,54 @@
           a.click();
           toast("Account export downloaded.", "success");
         })
-        .catch(function () { showError("Could not export data."); });
+        .catch(function () { setButtonBusy(exportData, false); showError("Could not export data."); });
     });
 
     var saveTheme = $("save_theme");
     if (saveTheme) saveTheme.addEventListener("click", function () {
       var checked = document.querySelector("input[name='theme']:checked");
       var value = checked ? checked.value : "system";
+      setButtonBusy(saveTheme, true, "Saving...");
       post("/api/settings/appearance", { theme: value }).then(function (body) {
+        setButtonBusy(saveTheme, false);
         if (!body) return;
+        lastLoaded.theme = value;
         if (window.InqorisTheme) window.InqorisTheme.set(value, true);
         toast("Appearance saved.", "success");
       });
     });
 
+    var cancelTheme = $("cancel_theme");
+    if (cancelTheme) cancelTheme.addEventListener("click", function () {
+      var radios = document.querySelectorAll("input[name='theme']");
+      Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === lastLoaded.theme); });
+      clearError();
+      toast("Appearance reverted.", "neutral");
+    });
+
     var saveConcurrency = $("save_concurrency");
     if (saveConcurrency) saveConcurrency.addEventListener("click", function () {
+      setButtonBusy(saveConcurrency, true, "Saving...");
       post("/api/settings/concurrency", {
         value: $("concurrency_value").value,
         current_password: $("concurrency_password").value
       }).then(function (body) {
+        setButtonBusy(saveConcurrency, false);
         if (body) {
+          lastLoaded.worker_concurrency = String(body.worker_concurrency);
           setText("concurrency_info", "Saved: " + body.worker_concurrency);
           $("concurrency_password").value = "";
           toast("Concurrency saved.", "success");
         }
       });
+    });
+
+    var cancelConcurrency = $("cancel_concurrency");
+    if (cancelConcurrency) cancelConcurrency.addEventListener("click", function () {
+      if ($("concurrency_value")) $("concurrency_value").value = lastLoaded.worker_concurrency;
+      if ($("concurrency_password")) $("concurrency_password").value = "";
+      clearError();
+      toast("Concurrency reverted.", "neutral");
     });
   }
 

@@ -106,7 +106,7 @@
           <button class="nav-item" type="button" data-view="operations" data-preset-operation="workflow.execution" title="Workflows"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4h4v3H3zM9 9h4v3H9zM7 5.5h2v5"/></svg><span class="nav-label">Workflows</span></button>
           <button class="nav-item" type="button" data-view="autonomous" title="Investigations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4"/><path d="M10.2 10.2 13.5 13.5"/></svg><span class="nav-label">Investigations</span></button>
           <button class="nav-item" type="button" data-view="reports" title="Reports"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h5.5L12.5 5.5V13.5H4Z"/><path d="M6 8h4M6 10.5h4"/></svg><span class="nav-label">Reports</span></button>
-          <button class="nav-item" type="button" data-view="results" title="Results"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8.5 6.2 11.7 13 4.5"/></svg><span class="nav-label">Results</span></button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h5.5L12.5 5.5V13.5H4Z"/><path d="M6 8h4M6 10.5h4"/></svg><span class="nav-label">Reports</span></button>
+          <button class="nav-item" type="button" data-view="results" title="Results"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8.5 6.2 11.7 13 4.5"/></svg><span class="nav-label">Results</span></button>
         </div>
         <div class="nav-group">
           <button class="nav-item" type="button" data-view="knowledge" title="Knowledge"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3V13c0-.6-.5-1-1.1-1H3Zm10 0H8.8C8.1 3.2 7.5 3.8 7.5 4.5V13c0-.6.5-1 1.1-1H13Z"/></svg><span class="nav-label">Knowledge</span></button>
@@ -122,8 +122,12 @@
         </a>
         <div class="profile-row">
           <span class="avatar" id="profile-avatar" aria-hidden="true">?</span>
-          <span class="profile-name" id="whoami">Not signed in</span>
+          <button id="profile-menu-btn" class="profile-name-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="Profile menu"><span class="profile-name" id="whoami">Not signed in</span></button>
           <button id="logout-btn" class="icon-btn hidden" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 3H3.5v10H6M9.5 5 12.5 8l-3 3M6 8h6"/></svg></button>
+          <div id="profile-menu" class="profile-menu hidden" role="menu" aria-label="Profile menu">
+            <a href="/settings" class="profile-menu-item" data-route="settings" role="menuitem">Settings</a>
+            <button id="profile-shortcuts-btn" class="profile-menu-item" type="button" role="menuitem">Keyboard shortcuts</button>
+          </div>
         </div>
       </div>
     </aside>
@@ -140,7 +144,14 @@
         <button id="topbar-notifications" class="icon-btn" type="button" aria-label="Notifications" data-tip="Notifications"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 11V7.2a4 4 0 0 1 8 0V11l1 1.3H3Zm3 2.2a1.2 1.2 0 0 0 2 0"/></svg><span id="topbar-unread" class="badge hidden"></span></button>
         <div id="topbar-actions" class="topbar-actions"></div>
       </header>
-      <div id="doc-tab-strip" class="doc-tabs" role="tablist" aria-label="Open tabs"></div>
+      <div id="doc-tab-strip" class="doc-tabs hidden">
+        <div id="doc-tab-scroll" class="doc-tab-scroll" role="tablist" aria-label="Open tabs"></div>
+        <span id="doc-tab-fade" class="doc-tab-fade hidden" aria-hidden="true"></span>
+        <details id="doc-tab-more" class="doc-tabs-more hidden">
+          <summary aria-label="More open tabs" title="More open tabs">More</summary>
+          <div id="doc-tab-menu" class="doc-tabs-menu" role="menu"></div>
+        </details>
+      </div>
       <div class="app-content">
         <main id="main-content" class="content" role="main">
           <div id="global-message" class="message hidden" role="status"></div>
@@ -254,40 +265,53 @@
       
         </section>
         <section id="view-organizations" class="view hidden">
-
-        <h2>Organizations</h2>
-        <form id="create-org-form" class="card inline-form">
-          <h3>Create organization</h3>
-          <div class="row wrap">
-            <label>Name <input name="name" required aria-label="name"></label>
-            <label>Description <input name="description" aria-label="description"></label>
+          <div class="page-header">
+            <div>
+              <h1>Organizations</h1>
+              <p class="meta">Create organizations, manage members and group projects across teams.</p>
+            </div>
           </div>
-          <button type="submit">Create organization</button>
-        </form>
-        <div id="orgs-list" class="list"></div>
-        <div id="org-detail" class="card hidden"></div>
-      
+          <form id="create-org-form" class="card inline-form">
+            <h3>Create organization</h3>
+            <div class="form-grid">
+              <label>Name <input name="name" required aria-label="Organization name"></label>
+              <label>Description <input name="description" aria-label="Organization description"></label>
+            </div>
+            <div class="row form-actions"><button type="submit" class="btn btn-primary">Create organization</button></div>
+          </form>
+          <div id="orgs-list" class="list"></div>
+          <div id="org-detail" class="card hidden"></div>
         </section>
         <section id="view-invitations" class="view hidden">
-
-        <h2>Invitations</h2>
-        <div class="card inline-form">
-          <h3>Accept or reject an invitation</h3>
-          <div class="row">
-            <input id="invite-token" placeholder="Invitation token from the inviter" size="45" aria-label="Invitation token from the inviter">
-            <button id="accept-invite-btn">Accept</button>
-            <button id="reject-invite-btn" class="secondary">Reject</button>
+          <div class="page-header">
+            <div>
+              <h1>Invitations</h1>
+              <p class="meta">Pending invitations for your email and token responses.</p>
+            </div>
           </div>
-        </div>
-        <div id="invitations-list" class="list"></div>
-      
+          <div class="card inline-form">
+            <h3>Accept or reject an invitation</h3>
+            <div class="form-grid">
+              <label>Invitation token <input id="invite-token" placeholder="Paste the token from your inviter" aria-label="Invitation token from the inviter"></label>
+            </div>
+            <div class="row form-actions">
+              <button id="accept-invite-btn" type="button" class="btn btn-primary">Accept</button>
+              <button id="reject-invite-btn" type="button" class="btn btn-secondary">Reject</button>
+            </div>
+          </div>
+          <div id="invitations-list" class="list"></div>
         </section>
         <section id="view-notifications" class="view hidden">
-
-        <h2>Notifications</h2>
-        <button id="mark-all-read-btn" class="secondary">Mark all read</button>
-        <div id="notifications-list" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Notifications</h1>
+              <p class="meta">Updates across your projects, runs and invitations.</p>
+            </div>
+            <div class="page-actions">
+              <button id="mark-all-read-btn" type="button" class="btn btn-secondary btn-sm">Mark all read</button>
+            </div>
+          </div>
+          <div id="notifications-list" class="list"></div>
         </section>
         <section id="view-autonomous" class="view hidden">
 
@@ -310,122 +334,185 @@
       
         </section>
         <section id="view-knowledge" class="view hidden">
-
-        <h2>Knowledge exploration</h2>
-        <div class="row">
-          <input id="know-q" placeholder="Search knowledge" aria-label="Search knowledge">
-          <select id="know-status"><option value="">Any status</option>
-            <option value="proposed">proposed</option><option value="under_review">under_review</option>
-            <option value="evidence_supported">evidence_supported</option>
-            <option value="independently_validated">independently_validated</option>
-            <option value="contradicted">contradicted</option><option value="outdated">outdated</option>
-            <option value="withdrawn">withdrawn</option></select>
-          <input id="know-domain" placeholder="Domain" aria-label="Domain">
-          <button id="know-search-btn">Search</button>
-        </div>
-        <div id="know-results" class="list"></div>
-        <div id="know-detail" class="card hidden"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Knowledge</h1>
+              <p class="meta">Search verified findings, review statuses and related evidence across projects.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="form-grid">
+              <label>Search <input id="know-q" placeholder="Search knowledge" aria-label="Search knowledge"></label>
+              <label>Status
+                <select id="know-status" aria-label="Knowledge status"><option value="">Any status</option>
+                  <option value="proposed">Proposed</option>
+                  <option value="under_review">Under review</option>
+                  <option value="evidence_supported">Evidence supported</option>
+                  <option value="independently_validated">Independently validated</option>
+                  <option value="contradicted">Contradicted</option>
+                  <option value="outdated">Outdated</option>
+                  <option value="withdrawn">Withdrawn</option>
+                </select>
+              </label>
+              <label>Domain <input id="know-domain" placeholder="Domain" aria-label="Domain"></label>
+            </div>
+            <div class="row form-actions">
+              <button id="know-search-btn" type="button" class="btn btn-primary">Search</button>
+            </div>
+          </div>
+          <div id="know-results" class="list"></div>
+          <div id="know-detail" class="card hidden"></div>
         </section>
         <section id="view-templates" class="view hidden">
-
-        <h2>Investigation templates</h2>
-        <form id="create-template-form" class="card inline-form">
-          <h3>Create template</h3>
-          <div class="row wrap">
-            <label>Name <input name="name" required aria-label="name"></label>
-            <label>Domain <input name="domain" placeholder="engineering" aria-label="engineering"></label>
-            <label>Visibility
-              <select name="visibility">
-                <option value="private">Private</option>
-                <option value="public">Public</option>
-              </select>
-            </label>
+          <div class="page-header">
+            <div>
+              <h1>Templates</h1>
+              <p class="meta">Reusable investigation templates you can publish and instantiate into projects.</p>
+            </div>
           </div>
-          <label>Description <textarea name="description" rows="2"></textarea></label>
-          <label>Problem definition <textarea name="problem_definition" rows="2"></textarea></label>
-          <button type="submit">Create template</button>
-        </form>
-        <div class="row">
-          <input id="template-q" placeholder="Search templates" aria-label="Search templates">
-          <button id="template-search-btn">Search</button>
-        </div>
-        <div id="templates-list" class="list"></div>
-      
+          <form id="create-template-form" class="card inline-form">
+            <h3>Create template</h3>
+            <div class="form-grid">
+              <label>Name <input name="name" required aria-label="Template name"></label>
+              <label>Domain <input name="domain" placeholder="Engineering" aria-label="Template domain"></label>
+              <label>Visibility
+                <select name="visibility" aria-label="Template visibility">
+                  <option value="private">Private</option>
+                  <option value="public">Public</option>
+                </select>
+              </label>
+            </div>
+            <label class="field-block">Description <textarea name="description" rows="2"></textarea></label>
+            <label class="field-block">Problem definition <textarea name="problem_definition" rows="2"></textarea></label>
+            <div class="row form-actions"><button type="submit" class="btn btn-primary">Create template</button></div>
+          </form>
+          <div class="card inline-form">
+            <div class="row">
+              <input id="template-q" class="search-input" placeholder="Search templates" aria-label="Search templates">
+              <button id="template-search-btn" type="button" class="btn btn-secondary">Search</button>
+            </div>
+          </div>
+          <div id="templates-list" class="list"></div>
         </section>
         <section id="view-relationships" class="view hidden">
-
-        <h2>Relationship explorer</h2>
-        <div class="row">
-          <select id="rel-type"><option value="project">project</option><option value="investigation">investigation</option><option value="knowledge">knowledge</option><option value="artifact">artifact</option></select>
-          <input id="rel-id" placeholder="Entity id" aria-label="Entity id">
-          <button id="rel-load-btn">Load graph</button>
-        </div>
-        <div id="rel-results" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Relationships</h1>
+              <p class="meta">Inspect links between projects, investigations, knowledge items and artifacts.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="form-grid">
+              <label>Item type
+                <select id="rel-type" aria-label="Item type">
+                  <option value="project">Project</option>
+                  <option value="investigation">Investigation</option>
+                  <option value="knowledge">Knowledge</option>
+                  <option value="artifact">Artifact</option>
+                </select>
+              </label>
+              <label>Item reference <input id="rel-id" placeholder="Reference ID" aria-label="Entity id"></label>
+            </div>
+            <div class="row form-actions"><button id="rel-load-btn" type="button" class="btn btn-primary">Load graph</button></div>
+          </div>
+          <div id="rel-results" class="list"></div>
         </section>
         <section id="view-reviews" class="view hidden">
-
-        <h2>Knowledge reviews</h2>
-        <div class="row">
-          <input id="review-knowledge-id" placeholder="Knowledge id" aria-label="Knowledge id">
-          <select id="review-type"><option value="challenge">challenge</option><option value="clarify">clarify</option><option value="support">support</option></select>
-          <input id="review-summary" placeholder="Summary" aria-label="Summary">
-          <button id="review-submit-btn">Submit review</button>
-        </div>
-        <div id="reviews-list" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Reviews</h1>
+              <p class="meta">Review, challenge, clarify or support knowledge records.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <h3>Submit a review</h3>
+            <div class="form-grid">
+              <label>Knowledge reference <input id="review-knowledge-id" placeholder="Knowledge ID" aria-label="Knowledge id"></label>
+              <label>Review type
+                <select id="review-type" aria-label="Review type">
+                  <option value="challenge">Challenge</option>
+                  <option value="clarify">Clarify</option>
+                  <option value="support">Support</option>
+                </select>
+              </label>
+              <label>Summary <input id="review-summary" placeholder="Short summary of your review" aria-label="Summary"></label>
+            </div>
+            <div class="row form-actions"><button id="review-submit-btn" type="button" class="btn btn-primary">Submit review</button></div>
+          </div>
+          <div id="reviews-list" class="list"></div>
         </section>
         <section id="view-network" class="view hidden">
-
-        <h2>Knowledge network</h2>
-        <div class="row">
-          <input id="net-knowledge-id" placeholder="Knowledge id for trust" aria-label="Knowledge id for trust">
-          <button id="net-trust-btn">Trust indicators</button>
-          <button id="net-gaps-btn">Detect gaps</button>
-          <button id="net-load-btn">Load network</button>
-        </div>
-        <div id="net-results" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Network</h1>
+              <p class="meta">Inspect trust indicators, gaps and connections across your knowledge network.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="form-grid">
+              <label>Knowledge reference <input id="net-knowledge-id" placeholder="Knowledge ID for trust check" aria-label="Knowledge id for trust"></label>
+            </div>
+            <div class="row form-actions">
+              <button id="net-load-btn" type="button" class="btn btn-primary">Load network</button>
+              <button id="net-trust-btn" type="button" class="btn btn-secondary">Trust indicators</button>
+              <button id="net-gaps-btn" type="button" class="btn btn-secondary">Detect gaps</button>
+            </div>
+          </div>
+          <div id="net-results" class="list"></div>
         </section>
         <section id="view-federation" class="view hidden">
-
-        <h2>Federation identity</h2>
-        <div id="fed-identity" class="list"></div>
-        <h3>Peers</h3>
-        <div class="row">
-          <input id="fed-peer-installation" placeholder="Peer installation id" aria-label="Peer installation id">
-          <input id="fed-peer-key" placeholder="Peer public key (hex)" aria-label="Peer public key (hex)">
-          <input id="fed-peer-label" placeholder="Label" aria-label="Label">
-          <button id="fed-register-peer">Register peer</button>
-        </div>
-        <div id="fed-peers" class="list"></div>
-        <div class="row">
-          <input id="fed-challenge-peer" placeholder="Peer id for challenge" aria-label="Peer id for challenge">
-          <button id="fed-challenge-btn">Create challenge</button>
-        </div>
-        <div id="fed-challenge" class="list"></div>
-        <h3>Knowledge import quarantine</h3>
-        <div class="row">
-          <textarea id="fed-import-package" rows="6" placeholder="Paste signed package JSON"></textarea>
-        </div>
-        <div class="row">
-          <input id="fed-import-project" placeholder="Target project id (optional)" aria-label="Target project id (optional)">
-          <button id="fed-import-submit">Submit import</button>
-          <button id="fed-import-refresh" class="secondary">Refresh imports</button>
-        </div>
-        <div id="fed-imports" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Federation</h1>
+              <p class="meta">Manage installation identity, trusted peers, challenges and quarantined imports.</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Installation identity</h3>
+            <div id="fed-identity" class="list"></div>
+          </div>
+          <div class="card inline-form">
+            <h3>Peers</h3>
+            <div class="form-grid">
+              <label>Peer installation reference <input id="fed-peer-installation" placeholder="Installation ID" aria-label="Peer installation id"></label>
+              <label>Peer public key <input id="fed-peer-key" placeholder="Public key (hex)" aria-label="Peer public key (hex)"></label>
+              <label>Label <input id="fed-peer-label" placeholder="Friendly name" aria-label="Label"></label>
+            </div>
+            <div class="row form-actions"><button id="fed-register-peer" type="button" class="btn btn-primary">Register peer</button></div>
+            <div id="fed-peers" class="list"></div>
+            <div class="form-grid">
+              <label>Peer reference for challenge <input id="fed-challenge-peer" placeholder="Peer ID" aria-label="Peer id for challenge"></label>
+            </div>
+            <div class="row form-actions"><button id="fed-challenge-btn" type="button" class="btn btn-secondary">Create challenge</button></div>
+            <div id="fed-challenge" class="list"></div>
+          </div>
+          <div class="card inline-form">
+            <h3>Knowledge import quarantine</h3>
+            <label class="field-block">Signed package JSON <textarea id="fed-import-package" rows="5" placeholder="Paste signed package JSON"></textarea></label>
+            <div class="form-grid">
+              <label>Target project (optional) <input id="fed-import-project" placeholder="Project reference" aria-label="Target project id (optional)"></label>
+            </div>
+            <div class="row form-actions">
+              <button id="fed-import-submit" type="button" class="btn btn-primary">Submit import</button>
+              <button id="fed-import-refresh" type="button" class="btn btn-secondary">Refresh imports</button>
+            </div>
+            <div id="fed-imports" class="list"></div>
+          </div>
         </section>
         <section id="view-search" class="view hidden">
-
-        <h2>Global search</h2>
-        <div class="row">
-          <input id="global-search-q" placeholder="Search across projects, knowledge, investigations" aria-label="Search across projects, knowledge, investigations">
-          <button id="global-search-btn">Search</button>
-        </div>
-        <div id="global-search-results" class="list"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Search</h1>
+              <p class="meta">Search across projects, knowledge records and investigations.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="row">
+              <input id="global-search-q" class="search-input" placeholder="Search across projects, knowledge, investigations" aria-label="Search across projects, knowledge, investigations">
+              <button id="global-search-btn" type="button" class="btn btn-primary">Search</button>
+            </div>
+          </div>
+          <div id="global-search-results" class="list"></div>
         </section>
         <section id="view-reports" class="view hidden">
           <div class="page-header">
@@ -439,15 +526,25 @@
           <div id="report-output" class="card report-output hidden"></div>
         </section>
         <section id="view-ai" class="view hidden">
-
-        <h2>AI assistance (advisory)</h2>
-        <div class="card inline-form">
-          <label>Investigation id <input id="ai-investigation-id" aria-label="ai investigation id"></label>
-          <label>Adapter <select id="ai-adapter"><option value="mock">mock</option><option value="local">local</option></select></label>
-          <button id="ai-assist-btn">Run advisory assistance</button>
-        </div>
-        <div id="ai-output"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>AI assistance</h1>
+              <p class="meta">Optional advisory assistance for an investigation. Output is clearly marked when no live provider is configured.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="form-grid">
+              <label>Investigation reference <input id="ai-investigation-id" placeholder="Investigation ID" aria-label="Investigation reference"></label>
+              <label>Adapter
+                <select id="ai-adapter" aria-label="Adapter">
+                  <option value="mock">Simulated (local)</option>
+                  <option value="local">Local adapter</option>
+                </select>
+              </label>
+            </div>
+            <div class="row form-actions"><button id="ai-assist-btn" type="button" class="btn btn-primary">Run advisory assistance</button></div>
+          </div>
+          <div id="ai-output" class="list"></div>
         </section>
         <section id="view-executions" class="view hidden">
 
@@ -524,20 +621,27 @@
           <div id="ptab-activity" class="ptab hidden" role="tabpanel"></div>
         </section>
         <section id="view-diagnostics" class="view hidden">
-
-      <h2>Diagnostics</h2>
-      <p class="meta">Supported categories: syntax_error, missing_required_file, configuration_inconsistency, documentation_completeness, unresolved_local_reference, dependency_inconsistency, duplicate_configuration_entry, build_log_interpretation.</p>
-      <p class="meta">Operations: project.diagnostics, project.diagnostics.report.</p>
-      <label>Project id <input id="diag-project" placeholder="Project id"></label>
-      <label>Root folder <input id="diag-root" placeholder="Absolute path to project folder"></label>
-      <button type="button" id="diag-run">Run diagnostics</button>
-      <p id="diag-status" class="meta"></p>
-      <div id="diag-loading" class="hidden">Running diagnostics...</div>
-      <div id="diag-result" class="hidden"></div>
-      <div id="diag-findings"></div>
-      <button type="button" id="diag-report" class="secondary">Save report</button>
-      <p id="diag-unsupported" class="meta">Unsupported: security vulnerability scanning, secret detection, dynamic code execution, shell command injection checks, SQL injection semantics, swallowed exception semantics, performance profiling.</p>
-    
+          <div class="page-header">
+            <div>
+              <h1>Diagnostics</h1>
+              <p class="meta">Check a project folder for syntax issues, missing files, configuration mismatches, documentation gaps and build log problems.</p>
+            </div>
+          </div>
+          <div class="card inline-form">
+            <div class="form-grid">
+              <label>Project reference <input id="diag-project" placeholder="Project ID" aria-label="Project reference"></label>
+              <label>Root folder <input id="diag-root" placeholder="Absolute path to project folder" aria-label="Root folder"></label>
+            </div>
+            <div class="row form-actions">
+              <button type="button" id="diag-run" class="btn btn-primary">Run diagnostics</button>
+              <button type="button" id="diag-report" class="btn btn-secondary">Save report</button>
+            </div>
+            <p id="diag-status" class="meta" role="status"></p>
+            <div id="diag-loading" class="meta hidden" role="status">Running diagnostics...</div>
+          </div>
+          <div id="diag-result" class="card hidden"></div>
+          <div id="diag-findings" class="list"></div>
+          <p id="diag-unsupported" class="meta">Not covered: security vulnerability scanning, secret detection, dynamic code execution, shell or SQL injection checks, swallowed exceptions, or performance profiling.</p>
         </section>
 
         <section id="view-operations" class="view hidden">
@@ -632,7 +736,8 @@
                   <label>Display name <input id="display_name" aria-label="Display name"></label>
                   <label>Email <input id="email" type="email" aria-label="Email"></label>
                 </div>
-                <div class="row form-actions"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button></div>
+                <p class="meta">Your display name appears on projects, tasks and activity. Your email is used to sign in.</p>
+                <div class="row form-actions"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button><button id="cancel_profile" class="btn btn-secondary" type="button">Cancel</button></div>
                 <p class="meta">When you save, you confirm your identity with your current password.</p>
               </div>
             </section>
@@ -647,7 +752,8 @@
                     <label>Current password <input id="sec_current" type="password" aria-label="Current password"></label>
                     <label>New password <input id="sec_new" type="password" aria-label="New password"></label>
                   </div>
-                  <div class="row form-actions"><button id="change_password" type="button">Change password</button></div>
+                  <p class="meta">Use at least 8 characters. You stay signed in after the change.</p>
+                  <div class="row form-actions"><button id="change_password" class="btn btn-primary" type="button">Change password</button><button id="cancel_password" class="btn btn-secondary" type="button">Cancel</button></div>
                   <h3>Active sessions</h3>
                   <ul id="sessions" class="plain-list"></ul>
                 </div>
@@ -718,10 +824,13 @@
             <section class="settings-section hidden" id="settings-appearance" data-settings-key="appearance" role="tabpanel" aria-labelledby="settings-appearance-title">
               <h2 id="settings-appearance-title">Appearance</h2>
               <div class="panel" id="appearance" aria-label="Appearance">
-                <label class="check-label"><input type="radio" name="theme" value="light"> Light</label>
-                <label class="check-label"><input type="radio" name="theme" value="dark"> Dark</label>
-                <label class="check-label"><input type="radio" name="theme" value="system"> System</label>
-                <div class="row form-actions"><button id="save_theme" type="button">Save appearance</button></div>
+                <p class="meta">Choose how the workspace looks. System follows your device setting. Your choice is saved to your account.</p>
+                <div class="row wrap theme-options">
+                  <label class="check-label"><input type="radio" name="theme" value="light" aria-label="Light theme"> Light</label>
+                  <label class="check-label"><input type="radio" name="theme" value="dark" aria-label="Dark theme"> Dark</label>
+                  <label class="check-label"><input type="radio" name="theme" value="system" aria-label="System theme"> System</label>
+                </div>
+                <div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button></div>
               </div>
             </section>
 
@@ -731,17 +840,18 @@
 <div id="apikeys-message" class="message hidden"></div>
         <form id="create-api-key-form" class="card inline-form">
           <h3>Create key</h3>
-          <div class="row wrap">
-            <label>Name <input name="name" placeholder="my-script" aria-label="my-script"></label>
+          <p class="meta">Use a key to call the API from a script. Give it a name you will recognise.</p>
+          <div class="form-grid">
+            <label>Name <input name="name" placeholder="my-script" aria-label="Key name"></label>
             <label>Scope
-              <select name="scope">
-                <option value="read">read</option>
-                <option value="write">write</option>
+              <select name="scope" aria-label="Key scope">
+                <option value="read">Read only</option>
+                <option value="write">Read and write</option>
               </select>
             </label>
-            <label>Expires in days <input name="expires_days" type="number" min="1" placeholder="optional" aria-label="optional"></label>
+            <label>Expires in days <input name="expires_days" type="number" min="1" placeholder="optional" aria-label="Expires in days"></label>
           </div>
-          <button type="submit">Create key</button>
+          <div class="row form-actions"><button type="submit" class="btn btn-primary">Create key</button><button id="cancel_api_key" class="btn btn-secondary" type="button">Cancel</button></div>
           <p id="create-api-key-error" class="error"></p>
           <div id="create-api-key-result" class="hidden">
             <p class="meta">New key (shown once, will not be shown again):</p>
@@ -759,6 +869,7 @@
             <section class="settings-section hidden" id="settings-members" data-settings-key="members" role="tabpanel" aria-labelledby="settings-members-title">
               <h2 id="settings-members-title">Members and seats</h2>
               <div class="panel" id="members" aria-label="Members and seats">
+                <p class="meta">People in organizations you own. Change roles or remove a member here.</p>
                 <ul id="member_list" class="plain-list"></ul>
               </div>
             </section>
@@ -771,7 +882,8 @@
                   <label>New storage path <input id="storage_path" aria-label="New storage path"></label>
                   <label>Current password <input id="storage_password" type="password" aria-label="Current password"></label>
                 </div>
-                <div class="row form-actions"><button id="change_storage" type="button">Change storage location</button><button id="export_data" type="button" class="btn-secondary">Export data</button></div>
+                <p class="meta">Storage holds project files and uploads. Export downloads a copy of your account data as JSON.</p>
+                <div class="row form-actions"><button id="change_storage" class="btn btn-primary" type="button">Change storage location</button><button id="cancel_storage" class="btn btn-secondary" type="button">Cancel</button><button id="export_data" type="button" class="btn btn-secondary">Export data</button></div>
               </div>
             </section>
 
@@ -782,7 +894,8 @@
                   <label>Operations at once <input id="concurrency_value" type="number" min="1" max="4" aria-label="Operations at once"></label>
                   <label>Current password <input id="concurrency_password" type="password" aria-label="Current password"></label>
                 </div>
-                <div class="row form-actions"><button id="save_concurrency" type="button">Save concurrency</button></div>
+                <p class="meta">Set how many operations this worker runs at once (1 to 4).</p>
+                <div class="row form-actions"><button id="save_concurrency" class="btn btn-primary" type="button">Save concurrency</button><button id="cancel_concurrency" class="btn btn-secondary" type="button">Cancel</button></div>
                 <div id="concurrency_info" class="meta"></div>
               </div>
             </section>
@@ -799,6 +912,34 @@
             <div id="execution-detail" class="hidden"></div>
           </div>
         </aside>
+
+    <div id="command-palette" class="palette-overlay hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette">
+        <div class="palette-input-row">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4"/><path d="M10.2 10.2 13.5 13.5"/></svg>
+          <input id="palette-input" type="text" placeholder="Search operations, projects, results, reports, settings and commands" aria-label="Command palette search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palette-results">
+          <kbd>Esc</kbd>
+        </div>
+        <div id="palette-results" class="palette-results" role="listbox" aria-label="Palette results"></div>
+        <p id="palette-status" class="palette-status meta" role="status"></p>
+      </div>
+    </div>
+    <div id="shortcuts-dialog" class="palette-overlay hidden" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div class="palette shortcuts-sheet">
+        <div class="palette-input-row shortcuts-head">
+          <h2>Keyboard shortcuts</h2>
+          <button id="shortcuts-close-btn" class="icon-btn" type="button" aria-label="Close shortcuts">&times;</button>
+        </div>
+        <ul class="shortcut-list" id="shortcut-list">
+          <li><span class="shortcut-name">Open the command palette</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>K</kbd></span></li>
+          <li><span class="shortcut-name">Close the active tab</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>W</kbd></span></li>
+          <li><span class="shortcut-name">Start a new operation</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></span></li>
+          <li><span class="shortcut-name">Open settings</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>,</kbd></span></li>
+          <li><span class="shortcut-name">Toggle the sidebar</span><span class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>B</kbd></span></li>
+        </ul>
+        <p class="meta">On a Mac, use Cmd in place of Ctrl. Press Esc to close this sheet.</p>
+      </div>
+    </div>
       </div>
     </div>
   </div>
@@ -809,6 +950,7 @@
   <script src="/static/shell.js"></script>
   <script src="/static/settingsView.js"></script>
   <script src="/static/opsView.js"></script>
+  <script src="/static/palette.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

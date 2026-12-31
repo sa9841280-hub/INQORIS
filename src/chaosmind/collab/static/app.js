@@ -372,7 +372,7 @@
       var limits = plan.limits || {};
       var keys = Object.keys(limits);
       $("plan-limits").textContent = keys.length
-        ? "Limits: " + keys.map(function (k) { return k + " " + limits[k]; }).join(", ")
+        ? "Limits: " + keys.map(function (k) { return humanizeText(k) + " " + limits[k]; }).join(", ")
         : "Limits: none advertised.";
     }).catch(function () {});
   }
@@ -461,11 +461,69 @@
     renderDocTabs();
   }
 
+  function updateDocTabOverflow() {
+    var scroll = $("doc-tab-scroll");
+    var fade = $("doc-tab-fade");
+    var more = $("doc-tab-more");
+    var menu = $("doc-tab-menu");
+    if (!scroll || !fade || !more || !menu) return;
+    var overflows = scroll.scrollWidth > scroll.clientWidth + 1;
+    var hasMoreRight = overflows && (scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+    fade.classList.toggle("hidden", !hasMoreRight);
+    more.classList.toggle("hidden", !overflows);
+    clear(menu);
+    if (!overflows) {
+      more.removeAttribute("open");
+      return;
+    }
+    var viewLeft = scroll.scrollLeft;
+    var viewRight = viewLeft + scroll.clientWidth;
+    var items = scroll.querySelectorAll(".doc-tab");
+    var hiddenCount = 0;
+    Array.prototype.forEach.call(items, function (node, idx) {
+      var tab = docTabs.tabs[idx];
+      if (!tab) return;
+      var left = node.offsetLeft;
+      var right = left + node.offsetWidth;
+      if (left < viewLeft - 2 || right > viewRight + 2) hiddenCount += 1;
+      var itemBtn = el("button", {
+        class: "doc-tabs-menu-item" + (docTabs.active === tab.id ? " active" : ""),
+        type: "button",
+        role: "menuitem",
+        text: tab.label,
+        onclick: function () {
+          more.removeAttribute("open");
+          activateDocTab(tab.id);
+        }
+      });
+      menu.appendChild(itemBtn);
+    });
+    var summary = more.querySelector("summary");
+    if (summary) summary.textContent = hiddenCount > 0 ? "More (" + hiddenCount + ")" : "More";
+  }
+
+  function scrollActiveDocTabIntoView() {
+    var scroll = $("doc-tab-scroll");
+    if (!scroll) return;
+    var active = scroll.querySelector(".doc-tab.active");
+    if (!active) return;
+    var left = active.offsetLeft;
+    var right = left + active.offsetWidth;
+    if (left < scroll.scrollLeft) {
+      scroll.scrollLeft = Math.max(0, left - 8);
+    } else if (right > scroll.scrollLeft + scroll.clientWidth) {
+      scroll.scrollLeft = Math.max(0, right - scroll.clientWidth + 8);
+    }
+  }
+
   function renderDocTabs() {
     var strip = $("doc-tab-strip");
     if (!strip) return;
-    clear(strip);
-    strip.classList.toggle("hidden", !docTabs.tabs.length);
+    var scroll = $("doc-tab-scroll") || strip;
+    clear(scroll);
+    var onlyHome = docTabs.tabs.length <= 1 && (!docTabs.tabs[0] || docTabs.tabs[0].id === "home");
+    strip.classList.toggle("hidden", onlyHome);
+    if (onlyHome) return;
     docTabs.tabs.forEach(function (tab) {
       var isActive = docTabs.active === tab.id;
       var wrap = el("div", {class: "doc-tab" + (isActive ? " active" : ""), role: "presentation"});
@@ -480,9 +538,17 @@
         }});
         wrap.appendChild(close);
       }
-      strip.appendChild(wrap);
+      scroll.appendChild(wrap);
     });
+    if (scroll !== strip) {
+      scrollActiveDocTabIntoView();
+      updateDocTabOverflow();
+    }
   }
+
+  var docTabScrollEl = $("doc-tab-scroll");
+  if (docTabScrollEl) docTabScrollEl.addEventListener("scroll", updateDocTabOverflow);
+  window.addEventListener("resize", updateDocTabOverflow);
 
   function restoreDocTab(tab) {
     if (!tab) return;
@@ -876,10 +942,25 @@
     if (view === "autonomous") loadAutonomous();
     if (view === "knowledge") loadKnowledge();
     if (view === "templates") loadTemplates();
-    if (view === "relationships") loadRelationships();
+    if (view === "relationships") {
+      var relBox = $("rel-results");
+      if (relBox && !($("rel-id") && $("rel-id").value.trim())) {
+        clear(relBox);
+        relBox.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "Explore relationships"}),
+          el("p", {class: "meta", text: "Choose an item type and enter its reference ID above, then select Load graph."})
+        ]));
+      } else {
+        loadRelationships();
+      }
+    }
     if (view === "reviews") loadReviews();
     if (view === "network") loadNetwork();
-    if (view === "federation") loadFederation();
+    if (view === "federation") { loadFederation(); loadFederationImports(); }
+    if (view === "search") {
+      var gsBox = $("global-search-results");
+      if (gsBox && !($("global-search-q") && $("global-search-q").value.trim())) globalSearch();
+    }
     if (view === "invitations") loadInvitations();
     if (view === "notifications") loadNotifications();
     if (view === "settings") loadSettingsView();
@@ -1564,15 +1645,23 @@
       var box = $("orgs-list");
       clear(box);
       if (!data.organizations.length) {
-        box.appendChild(el("p", {class: "meta", text: "You are not a member of any organization yet."}));
+        var emptyOrg = el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No organizations yet"}),
+          el("p", {class: "meta", text: "Create an organization above to group projects and invite members."})
+        ]);
+        box.appendChild(emptyOrg);
       }
       data.organizations.forEach(function (org) {
-        box.appendChild(el("div", {class: "item"}, [
-          el("h4", {text: org.name}),
-          el("div", {class: "meta", text: "slug: " + org.slug + " · your role: " + org.role}),
-          el("p", {text: org.description || ""}),
+        box.appendChild(el("div", {class: "card list-card"}, [
+          el("div", {class: "list-card-main"}, [
+            el("h4", {text: org.name}),
+            el("div", {class: "meta"}, [
+              el("span", {class: "badge", text: humanizeText(org.role)}),
+              document.createTextNode(" · " + (org.description || "No description yet."))
+            ])
+          ]),
           el("div", {class: "row"}, [
-            el("button", {class: "small", text: "Open organization", onclick: function () { openOrganization(org.slug); }})
+            el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open organization", onclick: function () { openOrganization(org.slug); }})
           ])
         ]));
       });
@@ -1599,14 +1688,19 @@
       clear(box);
       box.classList.remove("hidden");
       box.appendChild(el("h3", {text: org.name}));
-      box.appendChild(el("p", {class: "meta", text: "Slug: " + org.slug + " · Your role: " + org.role}));
+      box.appendChild(el("p", {class: "meta"}, [
+        document.createTextNode("Your role: "),
+        el("span", {class: "badge", text: humanizeText(org.role)})
+      ]));
       box.appendChild(el("p", {text: org.description || ""}));
 
       var memberList = el("div", {class: "list"});
       org.members.forEach(function (m) {
-        memberList.appendChild(el("div", {class: "item"}, [
-          el("strong", {text: m.user.display_name + " (@" + m.user.username + ")"}),
-          el("span", {class: "meta", text: " — " + m.role})
+        memberList.appendChild(el("div", {class: "list-row"}, [
+          el("span", {class: "list-row-main"}, [
+            el("strong", {text: m.user.display_name + " (@" + m.user.username + ")"}),
+            el("span", {class: "meta", text: " — " + humanizeText(m.role)})
+          ])
         ]));
       });
       box.appendChild(el("h4", {text: "Members"}));
@@ -2872,14 +2966,20 @@
       var box = $("invitations-list");
       clear(box);
       if (!data.invitations.length) {
-        box.appendChild(el("p", {class: "meta", text: "No pending invitations for your email."}));
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No pending invitations"}),
+          el("p", {class: "meta", text: "Paste an invitation token above to accept or reject an invite."})
+        ]));
       }
       data.invitations.forEach(function (inv) {
-        box.appendChild(el("div", {class: "item"}, [
-          el("h4", {text: "Invitation to " + inv.scope_type + ": " + (inv.scope ? inv.scope.name : inv.scope_id)}),
-          el("div", {class: "meta", text: "Role: " + inv.role + " · from " + (inv.created_by ? inv.created_by.username : "") +
-            " · expires " + inv.expires_at}),
-          el("div", {class: "meta", text: "Use the token provided by the inviter in the field above to accept."})
+        box.appendChild(el("div", {class: "card"}, [
+          el("h4", {text: "Invitation to " + humanizeText(inv.scope_type) + ": " + (inv.scope ? inv.scope.name : inv.scope_id)}),
+          el("div", {class: "meta"}, [
+            el("span", {class: "badge", text: humanizeText(inv.role)}),
+            document.createTextNode(" · from " + (inv.created_by ? inv.created_by.username : "a teammate") + " · expires "),
+            timeEl(inv.expires_at)
+          ]),
+          el("div", {class: "meta", text: "Paste the token provided by the inviter above to respond."})
         ]));
       });
     }).catch(function (err) { message(err.message, true); });
@@ -2922,16 +3022,24 @@
       var box = $("notifications-list");
       clear(box);
       if (!data.notifications.length) {
-        box.appendChild(el("p", {class: "meta", text: "No notifications."}));
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "All caught up"}),
+          el("p", {class: "meta", text: "No notifications yet. Run an operation or open a project to get updates here."})
+        ]));
       }
       data.notifications.forEach(function (n) {
-        var row = el("div", {class: "item"}, [
-          el("div", {text: n.message}),
-          el("div", {class: "meta", text: "from " + (n.actor ? n.actor.username : "system") +
-            " · " + n.created_at + (n.read_at ? " · read" : " · unread")})
+        var row = el("div", {class: "card list-card"}, [
+          el("div", {class: "list-card-main"}, [
+            el("div", {text: humanizeText(n.message)}),
+            el("div", {class: "meta"}, [
+              el("span", {class: "badge" + (n.read_at ? "" : " badge-info"), text: n.read_at ? "Read" : "Unread"}),
+              document.createTextNode(" · from " + (n.actor ? n.actor.username : "system") + " · "),
+              timeEl(n.created_at)
+            ])
+          ])
         ]);
         if (!n.read_at) {
-          row.appendChild(el("button", {class: "small secondary", text: "Mark read", onclick: function () {
+          row.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Mark read", onclick: function () {
             api("/api/notifications/" + encodeURIComponent(n.id) + "/read", {method: "POST", body: {}})
               .then(function () { loadNotifications(); loadUnread(); })
               .catch(function (err) { message(err.message, true); });
@@ -2953,19 +3061,33 @@
       var box = $("api-keys-list");
       clear(box);
       if (!data.keys || !data.keys.length) {
-        box.appendChild(el("p", {class: "meta", text: "No API keys yet."}));
+        box.appendChild(el("div", {class: "empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No API keys yet"}),
+          el("p", {class: "meta", text: "Create a key above to call the API from a script or automation."})
+        ]));
         return;
       }
       data.keys.forEach(function (k) {
-        var status = k.revoked_at ? "revoked " + k.revoked_at : "active";
-        var row = el("div", {class: "item"}, [
-          el("div", {text: k.name + "  " + k.prefix}),
-          el("div", {class: "meta", text: "scope: " + k.scope + " · created " + k.created_at +
-            " · expires " + (k.expires_at || "never") + " · last used " + (k.last_used_at || "never") +
-            " · status: " + status})
+        var isRevoked = !!k.revoked_at;
+        var scopeLabel = k.scope === "write" ? "Read and write" : (k.scope === "read" ? "Read only" : humanizeText(k.scope));
+        var row = el("div", {class: "list-row"}, [
+          el("div", {class: "list-row-main"}, [
+            el("div", {}, [
+              el("strong", {text: k.name}),
+              document.createTextNode(" "),
+              el("span", {class: "mono meta", text: k.prefix})
+            ]),
+            el("div", {class: "meta"}, [
+              el("span", {class: "badge " + (isRevoked ? "badge-error" : "badge-success"), text: isRevoked ? "Revoked" : "Active"}),
+              document.createTextNode(" · " + scopeLabel + " · created "),
+              timeEl(k.created_at),
+              document.createTextNode(" · expires " + (k.expires_at ? plainTime(k.expires_at) : "never") +
+                " · last used " + (k.last_used_at ? plainTime(k.last_used_at) : "never"))
+            ])
+          ])
         ]);
         if (!k.revoked_at) {
-          var revokeBtn = el("button", {class: "small secondary", text: "Revoke", onclick: function () {
+          var revokeBtn = el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Revoke", onclick: function () {
             if (!window.confirm("Revoke key " + k.prefix + "?")) return;
             api("/api/auth/api-keys/" + encodeURIComponent(k.prefix), {method: "DELETE"})
               .then(function () { loadApiKeys(); message("Key revoked."); })
@@ -2976,6 +3098,17 @@
         box.appendChild(row);
       });
     }).catch(function (err) { message(err.message, true); });
+  }
+
+  var cancelApiKeyBtn = $("cancel_api_key");
+  if (cancelApiKeyBtn) {
+    cancelApiKeyBtn.addEventListener("click", function () {
+      var form = $("create-api-key-form");
+      if (form) form.reset();
+      var err = $("create-api-key-error");
+      if (err) err.textContent = "";
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Key form cleared.", "neutral");
+    });
   }
 
   var createApiKeyForm = $("create-api-key-form");
@@ -3230,24 +3363,44 @@
     api("/api/knowledge-network").then(function (data) {
       var box = $("net-results");
       clear(box);
-      box.appendChild(el("p", {text: "Knowledge: " + data.knowledge_count + " · Orphaned: " + (data.orphaned_knowledge_ids || []).length}));
-      (data.nodes || []).slice(0, 20).forEach(function (n) {
-        box.appendChild(el("div", {class: "item", text: n.title + " (" + n.validation_status + ")"}));
+      box.appendChild(el("div", {class: "card summary-grid"}, [
+        el("div", {class: "summary-item"}, [
+          el("span", {class: "summary-label", text: "Knowledge items"}),
+          el("span", {class: "summary-value", text: String(data.knowledge_count || 0)})
+        ]),
+        el("div", {class: "summary-item"}, [
+          el("span", {class: "summary-label", text: "Unlinked items"}),
+          el("span", {class: "summary-value", text: String((data.orphaned_knowledge_ids || []).length)})
+        ])
+      ]));
+      var nodes = (data.nodes || []).slice(0, 20);
+      if (!nodes.length) {
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No network items yet"}),
+          el("p", {class: "meta", text: "Open Knowledge to add or validate records, then reload the network."})
+        ]));
+        return;
+      }
+      nodes.forEach(function (n) {
+        box.appendChild(el("div", {class: "card list-card"}, [
+          el("span", {class: "list-card-main", text: humanizeText(n.title)}),
+          el("span", {class: "badge", text: humanizeText(n.validation_status)})
+        ]));
       });
     }).catch(function (e) { message(e.message, true); });
   }
   var netTrustBtn = $("net-trust-btn");
   if (netTrustBtn) netTrustBtn.addEventListener("click", function () {
     var id = $("net-knowledge-id").value.trim();
-    if (!id) { message("Knowledge id is required.", true); return; }
+    if (!id) { message("Enter a knowledge reference first.", true); return; }
     api("/api/knowledge/" + encodeURIComponent(id) + "/trust").then(function (data) {
-      message("Trust: " + data.validation_status + ", provenance complete: " + data.provenance_complete);
+      message("Trust: " + humanizeText(data.validation_status) + ", provenance " + (data.provenance_complete ? "complete." : "incomplete."));
     }).catch(function (e) { message(e.message, true); });
   });
   var netGapsBtn = $("net-gaps-btn");
   if (netGapsBtn) netGapsBtn.addEventListener("click", function () {
     api("/api/knowledge-gaps").then(function (data) {
-      message("Knowledge gaps: " + data.total_knowledge_gaps);
+      message("Knowledge gaps found: " + data.total_knowledge_gaps);
     }).catch(function (e) { message(e.message, true); });
   });
   var netLoadBtn = $("net-load-btn");
@@ -3258,15 +3411,37 @@
     api("/api/federation/identity").then(function (data) {
       var box = $("fed-identity");
       clear(box);
-      box.appendChild(el("div", {class: "item", text: "Installation: " + data.installation_id}));
-      box.appendChild(el("div", {class: "item", text: "Fingerprint: " + data.key_fingerprint}));
-      box.appendChild(el("div", {class: "item", text: "Key version: " + data.key_version}));
+      box.appendChild(el("div", {class: "summary-grid"}, [
+        el("div", {class: "summary-item"}, [
+          el("span", {class: "summary-label", text: "Installation"}),
+          el("span", {class: "summary-value mono", text: data.installation_id || "-"})
+        ]),
+        el("div", {class: "summary-item"}, [
+          el("span", {class: "summary-label", text: "Fingerprint"}),
+          el("span", {class: "summary-value mono", text: data.key_fingerprint || "-"})
+        ]),
+        el("div", {class: "summary-item"}, [
+          el("span", {class: "summary-label", text: "Key version"}),
+          el("span", {class: "summary-value", text: String(data.key_version || "-")})
+        ])
+      ]));
     }).catch(function (e) { message(e.message, true); });
     api("/api/federation/peers").then(function (data) {
       var box = $("fed-peers");
       clear(box);
-      (data.peers || []).forEach(function (p) {
-        box.appendChild(el("div", {class: "item", text: p.installation_id + " (" + p.approval_state + ")"}));
+      var peers = data.peers || [];
+      if (!peers.length) {
+        box.appendChild(el("div", {class: "empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No peers registered yet"}),
+          el("p", {class: "meta", text: "Enter a peer installation reference and public key above to register one."})
+        ]));
+        return;
+      }
+      peers.forEach(function (p) {
+        box.appendChild(el("div", {class: "list-row"}, [
+          el("span", {class: "list-row-main mono", text: p.display_label ? (p.display_label + " · " + p.installation_id) : p.installation_id}),
+          el("span", {class: "badge", text: humanizeText(p.approval_state)})
+        ]));
       });
     }).catch(function () {});
   }
@@ -3297,22 +3472,33 @@
     api("/api/federation/imports").then(function (data) {
       var box = $("fed-imports");
       clear(box);
-      (data.imports || []).forEach(function (imp) {
-        box.appendChild(el("div", {class: "item", text: imp.package_id + " (" + imp.status + ")"}));
+      var imports = data.imports || [];
+      if (!imports.length) {
+        box.appendChild(el("div", {class: "empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No quarantined imports yet"}),
+          el("p", {class: "meta", text: "Paste a signed package JSON above to submit an import."})
+        ]));
+        return;
+      }
+      imports.forEach(function (imp) {
+        box.appendChild(el("div", {class: "list-row"}, [
+          el("span", {class: "list-row-main mono", text: imp.package_id}),
+          el("span", {class: "badge", text: humanizeText(imp.status)})
+        ]));
       });
     }).catch(function () {});
   }
   var fedImportSubmit = $("fed-import-submit");
   if (fedImportSubmit) fedImportSubmit.addEventListener("click", function () {
     var raw = $("fed-import-package").value.trim();
-    if (!raw) { message("Package JSON is required.", true); return; }
+    if (!raw) { message("Paste package JSON before submitting.", true); return; }
     var pkg;
-    try { pkg = JSON.parse(raw); } catch (e) { message("Invalid JSON.", true); return; }
+    try { pkg = JSON.parse(raw); } catch (e) { message("That is not valid JSON.", true); return; }
     var body = {package: pkg};
     var project = $("fed-import-project").value.trim();
     if (project) body.target_project_reference = project;
     api("/api/federation/imports", {method: "POST", body: body}).then(function (data) {
-      message("Import submitted: " + data.status);
+      message("Import submitted: " + humanizeText(data.status));
       loadFederationImports();
     }).catch(function (e) { message(e.message, true); });
   });
@@ -3324,12 +3510,26 @@
     api("/api/knowledge-reviews").then(function (data) {
       var box = $("reviews-list");
       clear(box);
-      (data.reviews || []).forEach(function (r) {
-        box.appendChild(el("div", {class: "item", text: r.review_type + " · " + r.status + " · " + (r.summary || "")}));
-      });
-      if (!data.reviews || !data.reviews.length) {
-        box.appendChild(el("p", {class: "meta", text: "No reviews."}));
+      var reviews = data.reviews || [];
+      if (!reviews.length) {
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No reviews yet"}),
+          el("p", {class: "meta", text: "Submit a review above with a knowledge reference and short summary."})
+        ]));
+        return;
       }
+      reviews.forEach(function (r) {
+        box.appendChild(el("div", {class: "card list-card"}, [
+          el("div", {class: "list-card-main"}, [
+            el("div", {text: r.summary || "Review"}),
+            el("div", {class: "meta"}, [
+              el("span", {class: "badge", text: humanizeText(r.review_type)}),
+              document.createTextNode(" · "),
+              el("span", {class: "badge", text: humanizeText(r.status)})
+            ])
+          ])
+        ]));
+      });
     }).catch(function (e) { message(e.message, true); });
   }
   var reviewSubmitBtn = $("review-submit-btn");
@@ -3347,14 +3547,39 @@
   function loadRelationships() {
     var type = $("rel-type").value;
     var id = $("rel-id").value.trim();
-    if (!id) { message("Entity id is required.", true); return; }
+    var box = $("rel-results");
+    if (!id) {
+      clear(box);
+      box.appendChild(el("div", {class: "card empty-state"}, [
+        el("p", {class: "empty-state-title", text: "Enter an item reference"}),
+        el("p", {class: "meta", text: "Choose an item type and enter its reference ID above, then select Load graph."})
+      ]));
+      message("Enter an item reference first.", true);
+      return;
+    }
     api("/api/graph?entity_type=" + encodeURIComponent(type) + "&entity_id=" + encodeURIComponent(id) + "&depth=1")
       .then(function (data) {
-        var box = $("rel-results");
         clear(box);
-        box.appendChild(el("p", {text: "Nodes: " + data.nodes.length + " · Edges: " + data.edges.length}));
+        box.appendChild(el("div", {class: "card summary-grid"}, [
+          el("div", {class: "summary-item"}, [
+            el("span", {class: "summary-label", text: "Items"}),
+            el("span", {class: "summary-value", text: String(data.nodes.length)})
+          ]),
+          el("div", {class: "summary-item"}, [
+            el("span", {class: "summary-label", text: "Connections"}),
+            el("span", {class: "summary-value", text: String(data.edges.length)})
+          ])
+        ]));
+        if (!data.edges.length) {
+          box.appendChild(el("div", {class: "card empty-state"}, [
+            el("p", {class: "empty-state-title", text: "No connections yet"}),
+            el("p", {class: "meta", text: "This item has no linked relationships in the graph yet."})
+          ]));
+        }
         data.edges.forEach(function (e) {
-          box.appendChild(el("div", {class: "item", text: e.source.type + ":" + e.source.id + " --" + e.relation_type + "--> " + e.target.type + ":" + e.target.id}));
+          box.appendChild(el("div", {class: "card list-card"}, [
+            el("span", {class: "list-card-main", text: humanizeText(e.source.type) + " " + String(e.source.id).slice(0, 6) + " → " + humanizeText(e.relation_type) + " → " + humanizeText(e.target.type) + " " + String(e.target.id).slice(0, 6)})
+          ]));
         });
       }).catch(function (e) { message(e.message, true); });
   }
@@ -3370,26 +3595,29 @@
       var box = $("templates-list");
       clear(box);
       if (!data.templates.length) {
-        box.appendChild(el("p", {class: "meta", text: "No templates found."}));
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No templates found"}),
+          el("p", {class: "meta", text: "Create a template above or clear the search box."})
+        ]));
         return;
       }
       data.templates.forEach(function (t) {
         var actions = el("div", {class: "row"});
         if (t.permissions && t.permissions.can_publish) {
-          var pub = el("button", {text: "Publish", onclick: function () {
+          var pub = el("button", {class: "btn btn-primary btn-sm", type: "button", text: "Publish", onclick: function () {
             api("/api/templates/" + encodeURIComponent(t.slug) + "/publish", {method: "POST", body: {}})
               .then(function () { message("Template published."); loadTemplates(); })
               .catch(function (e) { message(e.message, true); });
           }});
           actions.appendChild(pub);
         }
-        var ver = el("button", {class: "secondary", text: "Versions", onclick: function () {
+        var ver = el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Versions", onclick: function () {
           api("/api/templates/" + encodeURIComponent(t.slug) + "/versions")
             .then(function (d) { message("Versions: " + d.versions.map(function (v) { return v.version; }).join(", ")); })
             .catch(function (e) { message(e.message, true); });
         }});
         actions.appendChild(ver);
-        var inst = el("button", {class: "secondary", text: "Instantiate", onclick: function () {
+        var inst = el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Use in project", onclick: function () {
           var project = window.prompt("Project id or slug");
           if (!project) return;
           api("/api/templates/" + encodeURIComponent(t.slug) + "/instantiate", {method: "POST", body: {project: project}})
@@ -3397,10 +3625,14 @@
             .catch(function (e) { message(e.message, true); });
         }});
         actions.appendChild(inst);
-        box.appendChild(el("div", {class: "item"}, [
+        box.appendChild(el("div", {class: "card"}, [
           el("h4", {text: t.name}),
-          el("div", {class: "meta", text: "Domain: " + (t.domain || "none") +
-            " · Visibility: " + t.visibility + " · Status: " + t.status}),
+          el("div", {class: "meta"}, [
+            el("span", {class: "badge", text: humanizeText(t.visibility)}),
+            document.createTextNode(" "),
+            el("span", {class: "badge", text: humanizeText(t.status)}),
+            document.createTextNode(" · " + (t.domain ? humanizeText(t.domain) : "General"))
+          ]),
           el("p", {text: t.description || ""}),
           actions
         ]));
@@ -3432,6 +3664,10 @@
     var box = $("know-results");
     if (!box) return;
     clear(box);
+    box.appendChild(el("div", {class: "card empty-state"}, [
+      el("p", {class: "empty-state-title", text: "Search knowledge"}),
+      el("p", {class: "meta", text: "Enter a keyword, status or domain above and choose Search to view knowledge records."})
+    ]));
   }
   function searchKnowledge() {
     var params = new URLSearchParams();
@@ -3445,16 +3681,25 @@
       var box = $("know-results");
       clear(box);
       var items = data.results || data.knowledge || data.assets || [];
-      if (!items.length) { box.appendChild(el("p", {class: "meta", text: "No knowledge found."})); return; }
+      if (!items.length) {
+        box.appendChild(el("div", {class: "card empty-state"}, [
+          el("p", {class: "empty-state-title", text: "No knowledge records found"}),
+          el("p", {class: "meta", text: "Try clearing the filters or run an investigation to build knowledge."})
+        ]));
+        return;
+      }
       items.forEach(function (k) {
         var id = k.id || k.asset_id;
-        var row = el("div", {class: "item"}, [
-          el("h4", {text: k.title || id}),
-          el("div", {class: "meta", text: "status: " + (k.validation_status || k.status || "") +
-            " · domain: " + (k.domain || "") + " · type: " + (k.knowledge_type || k.asset_type || "")}),
+        var row = el("div", {class: "card"}, [
+          el("h4", {text: humanizeText(k.title || id)}),
+          el("div", {class: "meta"}, [
+            el("span", {class: "badge", text: humanizeText(k.validation_status || k.status || "proposed")}),
+            document.createTextNode(" · " + (k.domain ? humanizeText(k.domain) : "General") +
+              (k.knowledge_type || k.asset_type ? " · " + humanizeText(k.knowledge_type || k.asset_type) : ""))
+          ]),
           el("p", {text: (k.summary || k.content || "").slice(0, 300)})
         ]);
-        row.appendChild(el("button", {class: "small", text: "Open", onclick: function () { openKnowledge(id); }}));
+        row.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open", onclick: function () { openKnowledge(id); }}));
         box.appendChild(row);
       });
     }).catch(function (err) { message(err.message, true); });
@@ -3467,8 +3712,11 @@
     host.classList.remove("hidden");
     clear(host);
     api("/api/knowledge/" + encodeURIComponent(id)).then(function (k) {
-      host.appendChild(el("h3", {text: k.title || id}));
-      host.appendChild(el("div", {class: "meta", text: "status: " + (k.validation_status || "") + " · domain: " + (k.domain || "")}));
+      host.appendChild(el("h3", {text: humanizeText(k.title || id)}));
+      host.appendChild(el("div", {class: "meta"}, [
+        el("span", {class: "badge", text: humanizeText(k.validation_status || "proposed")}),
+        document.createTextNode(" · " + (k.domain ? humanizeText(k.domain) : "General"))
+      ]));
       host.appendChild(el("p", {text: k.summary || k.content || ""}));
       // versions
       api("/api/knowledge/" + encodeURIComponent(id) + "/versions").then(function (data) {
@@ -3503,9 +3751,9 @@
           .then(function () { message("Relationship added."); openKnowledge(id); }).catch(function (e) { message(e.message, true); });
       }})]));
       // validation actions
-      var vBox = el("div", {class: "row"});
+      var vBox = el("div", {class: "row wrap"});
       function vBtn(label, endpoint, body) {
-        vBox.appendChild(el("button", {class: "small secondary", text: label, onclick: function () {
+        vBox.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: label, onclick: function () {
           api("/api/knowledge/" + encodeURIComponent(id) + "/" + endpoint, {method: "POST", body: body || {}})
             .then(function (u) { message(label + " done."); openKnowledge(id); }).catch(function (e) { message(e.message, true); });
         }}));
@@ -3523,7 +3771,7 @@
         host.appendChild(el("h4", {text: "Patterns"}));
         var ps = data.patterns || [];
         if (!ps.length) host.appendChild(el("p", {class: "meta", text: "No patterns."}));
-        ps.forEach(function (p) { host.appendChild(el("div", {class: "item"}, [el("div", {text: (p.pattern_type || "") + " — " + (p.description || "")})])); });
+        ps.forEach(function (p) { host.appendChild(el("div", {class: "list-row"}, [el("div", {text: humanizeText(p.pattern_type || "") + " — " + (p.description || "")})])); });
       }).catch(function () {});
     }).catch(function (err) { message(err.message, true); });
   }
@@ -3533,22 +3781,37 @@
     var q = $("global-search-q").value.trim();
     var box = $("global-search-results");
     clear(box);
-    if (!q) { box.appendChild(el("p", {class: "meta", text: "Enter a query."})); return; }
+    if (!q) {
+      box.appendChild(el("div", {class: "card empty-state"}, [
+        el("p", {class: "empty-state-title", text: "Search the workspace"}),
+        el("p", {class: "meta", text: "Enter a keyword above to search across projects and knowledge records."})
+      ]));
+      return;
+    }
     // projects
     api("/api/discover/projects?q=" + encodeURIComponent(q)).then(function (data) {
-      box.appendChild(el("h4", {text: "Projects"}));
+      box.appendChild(el("h3", {text: "Projects"}));
       (data.projects || []).forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
-      if (!(data.projects || []).length) box.appendChild(el("p", {class: "meta", text: "No projects."}));
+      if (!(data.projects || []).length) box.appendChild(el("div", {class: "card empty-state"}, [
+        el("p", {class: "empty-state-title", text: "No matching projects"}),
+        el("p", {class: "meta", text: "Try a different keyword or open Projects to browse all projects."})
+      ]));
     }).catch(function () {});
     // knowledge
     api("/api/knowledge/search?q=" + encodeURIComponent(q)).then(function (data) {
-      box.appendChild(el("h4", {text: "Knowledge"}));
+      box.appendChild(el("h3", {text: "Knowledge"}));
       var items = data.results || data.knowledge || data.assets || [];
-      if (!items.length) box.appendChild(el("p", {class: "meta", text: "No knowledge."}));
+      if (!items.length) box.appendChild(el("div", {class: "card empty-state"}, [
+        el("p", {class: "empty-state-title", text: "No matching knowledge"}),
+        el("p", {class: "meta", text: "Try a broader term or open Knowledge to filter by status."})
+      ]));
       items.forEach(function (k) {
-        box.appendChild(el("div", {class: "item"}, [
-          el("h4", {text: k.title || k.id}),
-          el("div", {class: "meta", text: (k.validation_status || "") + " · " + (k.domain || "")})
+        box.appendChild(el("div", {class: "card"}, [
+          el("h4", {text: humanizeText(k.title || k.id)}),
+          el("div", {class: "meta"}, [
+            el("span", {class: "badge", text: humanizeText(k.validation_status || "")}),
+            document.createTextNode(" · " + (k.domain ? humanizeText(k.domain) : "General"))
+          ])
         ]));
       });
     }).catch(function () {});
@@ -3972,15 +4235,23 @@
     result.appendChild(el("p", {text: "Files analyzed: " + (summary.files_analyzed || 0) + ", findings: " + (summary.findings || 0)}));
     var list = data.findings || [];
     list.forEach(function (f) {
+      var sev = String(f.severity || "info").toLowerCase();
+      var sevClass = sev === "error" || sev === "high" || sev === "critical" ? "badge-error" : (sev === "warning" || sev === "medium" ? "badge-warning" : "badge-info");
       var card = el("div", {class: "card"});
-      card.appendChild(el("p", {text: (f.severity || "") + " " + (f.category || "") + " " + (f.file || "") + ":" + (f.line || "")}));
-      card.appendChild(el("p", {text: "Evidence: " + (f.evidence || "")}));
-      card.appendChild(el("p", {text: "Confidence: " + (f.confidence || "")}));
-      card.appendChild(el("p", {text: "Remediation: " + (f.remediation || "")}));
-      card.appendChild(el("p", {text: "Limitation: " + (f.limitation || "")}));
+      card.appendChild(el("div", {class: "meta"}, [
+        el("span", {class: "badge " + sevClass, text: humanizeText(f.severity || "info")}),
+        document.createTextNode(" · " + humanizeText(f.category || "Finding") + " · " + (f.file || "") + (f.line ? ":" + f.line : ""))
+      ]));
+      card.appendChild(el("p", {text: "Evidence: " + (f.evidence || "None")}));
+      card.appendChild(el("p", {text: "Confidence: " + humanizeText(f.confidence || "Unknown")}));
+      card.appendChild(el("p", {text: "Remediation: " + (f.remediation || "None")}));
+      if (f.limitation) card.appendChild(el("p", {class: "meta", text: "Limitation: " + f.limitation}));
       findings.appendChild(card);
     });
-    if (list.length === 0) findings.appendChild(el("p", {text: "No findings."}));
+    if (list.length === 0) findings.appendChild(el("div", {class: "card empty-state"}, [
+      el("p", {class: "empty-state-title", text: "No findings"}),
+      el("p", {class: "meta", text: "Diagnostics completed without issues in the supported categories."})
+    ]));
   }
 
   function runDiagnostics() {
@@ -4076,6 +4347,14 @@
     openDocTab: openDocTab,
     activateDocTab: activateDocTab,
     closeDocTab: closeDocTab,
+    getActiveDocTabId: function () { return docTabs.active; },
+    openProjectFromPalette: function (slug) {
+      if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "/");
+      }
+      openProject(slug);
+    },
+    humanizeText: humanizeText,
     refreshAfterRun: function () {
       loadHome();
       if (state.view === "executions") loadExecutions();
