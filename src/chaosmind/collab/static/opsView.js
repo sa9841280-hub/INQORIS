@@ -654,18 +654,35 @@
           currentOperation.label + " \u00b7 " + String(created.id).slice(0, 6)
         );
       }
-      // Show and poll the live state immediately, while the run request is in flight.
-      attachLive(created.id);
-      return api("/api/executions/" + encodeURIComponent(created.id) + "/run", { method: "POST", body: {} }).catch(function (err) {
+      // Render the real create response immediately, then fetch detail and steps in parallel.
+      stopLiveTimers();
+      liveExecutionId = created.id;
+      renderLive(created, []);
+      var runReq = api("/api/executions/" + encodeURIComponent(created.id) + "/run", { method: "POST", body: {} }).catch(function (err) {
         // The run endpoint can return an error for a failed execution; show the real state instead.
         return api("/api/executions/" + encodeURIComponent(created.id)).then(function (fresh) {
           return fresh;
         }).catch(function () { throw err; });
       });
-    }).then(function () {
+      var stepsReq = api("/api/executions/" + encodeURIComponent(created.id) + "/steps").catch(function () { return { steps: [] }; });
+      return Promise.all([runReq, stepsReq]).then(function (out) {
+        return { row: out[0], steps: (out[1] && out[1].steps) || [] };
+      });
+    }).then(function (result) {
       if (runBtn) runBtn.disabled = false;
       if (window.InqorisApp && window.InqorisApp.refreshAfterRun) window.InqorisApp.refreshAfterRun();
-      if (created && created.id) attachLive(created.id);
+      if (created && created.id && liveExecutionId === created.id) {
+        var row = result && result.row;
+        if (row && row.status && row.status !== "queued" && row.status !== "running" && row.status !== "pending") {
+          stopLiveTimers();
+          renderLive(row, (result && result.steps) || []);
+          api("/api/executions/" + encodeURIComponent(created.id) + "/steps").then(function (s) {
+            if (liveExecutionId === created.id) renderLive(row, (s && s.steps) || []);
+          }).catch(function () { /* keep current steps */ });
+        } else {
+          attachLive(created.id);
+        }
+      }
     }).catch(function (err) {
       if (runBtn) runBtn.disabled = false;
       setFormMessage(err.message || "Could not start the operation.", true);

@@ -11,74 +11,128 @@
 <body class="is-auth">
   <div id="auth-screen" class="auth-screen">
     <header class="auth-topbar">
-      <span class="wordmark">INQORIS</span>
+      <a class="wordmark" href="/" title="INQORIS">INQORIS</a>
       <div id="auth-status" class="auth-status">
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme">Theme</button>
+        <a class="btn btn-ghost btn-sm auth-site-link" href="/pricing">Overview and plans</a>
+        <button id="theme-toggle" class="btn btn-secondary btn-sm auth-theme-toggle" type="button" aria-label="Toggle theme">Theme</button>
       </div>
     </header>
     <main class="auth-main">
-      <section id="first-run-panel" class="panel hidden">
-
-    <h2>First run setup</h2>
-    <p>Create your local owner account. The Free edition will be used. No email verification is needed to use this local install.</p>
-    <ol>
-      <li>Create the local owner account with the form below.</li>
-      <li>Choose the Free edition.</li>
-      <li>Open the operations page.</li>
-    </ol>
-    <p id="first-run-status" class="meta"></p>
-    <p id="first-run-data-folder" class="meta"></p>
-    <label>Theme <select id="first-run-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <button type="button" id="first-run-free-choice" class="secondary">Use the Free edition</button>
+      <section id="first-run-panel" class="panel auth-first-run hidden">
+        <h2>First run setup</h2>
+        <p class="meta">Create your local owner account. The Free edition is selected automatically. No email verification is required to use this local install.</p>
+        <ol class="auth-steps">
+          <li>Create your local owner account in the form below.</li>
+          <li>Confirm the Free edition.</li>
+          <li>Open the workspace and run your first operation.</li>
+        </ol>
+        <p id="first-run-status" class="meta"></p>
+        <p id="first-run-data-folder" class="meta mono"></p>
+        <div class="auth-first-run-actions">
+          <label>Theme <select id="first-run-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <button type="button" id="first-run-free-choice" class="btn btn-secondary">Use the Free edition</button>
+        </div>
       </section>
-      <section id="auth-panel" class="panel">
-
-      <div class="auth-grid">
-        <form id="login-form" class="card">
-          <h2>Sign in</h2>
-          <label>Username or email <input name="identifier" required autocomplete="username" aria-label="identifier"></label>
-          <label>Password <input name="password" type="password" required autocomplete="current-password" aria-label="password"></label>
-          <button type="submit">Sign in</button>
-          <p id="login-error" class="error"></p>
-          <p class="meta"><a href="#verify-email-form" id="open-verify-email-link">Verify your email with a code</a></p>
-        </form>
-        <form id="register-form" class="card">
-          <h2>Create account</h2>
-          <label>Username <input name="username" required minlength="3" maxlength="32" aria-label="username"></label>
-          <label>Email <input name="email" type="email" required aria-label="email"></label>
-          <label>Display name <input name="display_name" aria-label="display name"></label>
-          <label>Password <input name="password" type="password" required minlength="8" aria-label="password"></label>
-          <button type="submit">Register</button>
-          <p id="register-error" class="error"></p>
-        </form>
-        <form id="reset-password-form" class="card">
-          <h2>Reset password</h2>
-          <label>Reset token (from operator) <input name="token" required autocomplete="off" aria-label="token"></label>
-          <label>New password <input name="new_password" type="password" required minlength="8" autocomplete="new-password" aria-label="new password"></label>
-          <button type="submit">Reset password</button>
-          <p id="reset-message" class="meta"></p>
-        </form>
-        <form id="mfa-login-form" class="card hidden">
-          <h2>Two-factor sign-in</h2>
-          <p id="mfa-login-hint" class="meta">Enter the 6-digit code from your authenticator app.</p>
-          <label>Code or recovery code <input id="mfa-login-code" name="code" required autocomplete="one-time-code" placeholder="6-digit code" aria-label="6-digit code"></label>
-          <label><input type="checkbox" id="mfa-use-recovery" aria-label="mfa use recovery"> Use a recovery code instead</label>
-          <button type="submit">Verify code</button>
-          <p id="mfa-login-error" class="error"></p>
-          <button type="button" id="mfa-login-cancel" class="secondary">Back to sign in</button>
-        </form>
-        <form id="verify-email-form" class="card hidden">
-          <h2>Verify email</h2>
-          <p id="verify-email-notice" class="meta"><span id="verify-email-notice-text">Paste the verification code or token from your verification email to verify your address.</span> <button type="button" id="resend-verify-email" class="secondary small">Send a new link</button></p>
-          <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" placeholder="Verification token" aria-label="Verification token"></label>
-          <button type="submit">Verify email</button>
-          <button type="button" id="verify-email-continue" class="btn btn-primary hidden">Continue to workspace</button>
-          <button type="button" id="verify-email-cancel" class="secondary">Back to sign in</button>
-          <p id="verify-email-error" class="error"></p>
-          <p id="verify-email-result" class="meta"></p>
-        </form>
+      <div class="auth-layout">
+        <aside class="auth-aside" aria-label="About INQORIS">
+          <p class="auth-kicker">Local collaborative workspace</p>
+          <h1 class="auth-hero-title">Structured diagnostics, reviews and investigations.</h1>
+          <p class="auth-hero-body">Run real project operations on this machine, review plain-language results and keep a clear record of every decision.</p>
+          <ul class="auth-facts">
+            <li>Local SQLite storage and audit trail</li>
+            <li>Readable reports and step-by-step run history</li>
+            <li>Optional two-factor sign-in and recovery codes</li>
+          </ul>
+          <a class="auth-aside-link" href="/pricing">Read overview, plan limits and limitations</a>
+        </aside>
+        <div class="auth-card-wrap">
+          <section id="auth-panel" class="panel auth-card" aria-label="Account access">
+            <div id="auth-mode-tabs" class="auth-tabs" role="tablist" aria-label="Account access options">
+              <button type="button" class="auth-tab active" role="tab" aria-selected="true" aria-controls="login-form" data-auth-tab="login">Sign in</button>
+              <button type="button" class="auth-tab" role="tab" aria-selected="false" aria-controls="register-form" data-auth-tab="register">Create account</button>
+              <button type="button" class="auth-tab" role="tab" aria-selected="false" aria-controls="reset-password-form" data-auth-tab="reset">Reset</button>
+            </div>
+            <div class="auth-forms">
+              <form id="login-form" class="auth-form">
+                <div class="auth-form-head">
+                  <h2>Sign in</h2>
+                  <p class="meta">Enter your workspace credentials to continue.</p>
+                </div>
+                <label>Username or email <input name="identifier" required autocomplete="username" placeholder="you@example.com" aria-label="identifier"></label>
+                <label>Password <input name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" aria-label="password"></label>
+                <button type="submit" id="login-submit" class="btn btn-primary btn-block auth-submit">Sign in</button>
+                <p id="login-error" class="error auth-inline-error" role="alert"></p>
+                <div class="auth-form-footer">
+                  <a href="#verify-email-form" id="open-verify-email-link">Verify your email with a code</a>
+                  <button type="button" class="auth-text-link" data-auth-switch="reset">Reset password</button>
+                </div>
+              </form>
+              <form id="register-form" class="auth-form hidden">
+                <div class="auth-form-head">
+                  <h2>Create account</h2>
+                  <p class="meta">Create an account on this local workspace. Free edition applies by default.</p>
+                </div>
+                <label>Username <input name="username" required minlength="3" maxlength="32" autocomplete="username" placeholder="3 to 32 characters" aria-label="username"></label>
+                <label>Email <input name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="email"></label>
+                <label>Display name <span class="auth-optional">Optional</span><input name="display_name" autocomplete="name" placeholder="How your name appears" aria-label="display name"></label>
+                <label>Password <input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" aria-label="password"></label>
+                <button type="submit" id="register-submit" class="btn btn-primary btn-block auth-submit">Register</button>
+                <p id="register-error" class="error auth-inline-error" role="alert"></p>
+                <div class="auth-form-footer">
+                  <span class="meta">Already have an account?</span>
+                  <button type="button" class="auth-text-link" data-auth-switch="login">Sign in</button>
+                </div>
+              </form>
+              <form id="reset-password-form" class="auth-form hidden">
+                <div class="auth-form-head">
+                  <h2>Reset password</h2>
+                  <p class="meta">Paste a reset token issued by your workspace operator and choose a new password.</p>
+                </div>
+                <label>Reset token (from operator) <input name="token" required autocomplete="off" class="mono" placeholder="Paste operator token" aria-label="token"></label>
+                <label>New password <input name="new_password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" aria-label="new password"></label>
+                <button type="submit" id="reset-submit" class="btn btn-primary btn-block auth-submit">Reset password</button>
+                <p id="reset-message" class="meta auth-inline-message" role="status"></p>
+                <div class="auth-form-footer">
+                  <span class="meta">Remembered your password?</span>
+                  <button type="button" class="auth-text-link" data-auth-switch="login">Back to sign in</button>
+                </div>
+              </form>
+              <form id="mfa-login-form" class="auth-form hidden">
+                <div class="auth-form-head">
+                  <h2>Two-factor sign-in</h2>
+                  <p id="mfa-login-hint" class="meta">Enter the 6-digit code from your authenticator app.</p>
+                </div>
+                <label>Code or recovery code <input id="mfa-login-code" name="code" required autocomplete="one-time-code" class="mono" placeholder="6-digit code" aria-label="6-digit code"></label>
+                <label class="auth-check-row"><input type="checkbox" id="mfa-use-recovery" aria-label="mfa use recovery"> <span>Use a recovery code instead</span></label>
+                <button type="submit" id="mfa-login-submit" class="btn btn-primary btn-block auth-submit">Verify code</button>
+                <p id="mfa-login-error" class="error auth-inline-error" role="alert"></p>
+                <button type="button" id="mfa-login-cancel" class="btn btn-secondary btn-block">Back to sign in</button>
+              </form>
+              <form id="verify-email-form" class="auth-form hidden">
+                <div class="auth-form-head">
+                  <h2>Verify email</h2>
+                </div>
+                <div id="verify-email-notice" class="auth-notice">
+                  <span id="verify-email-notice-text">Paste the verification code or token from your verification email to verify your address.</span>
+                  <button type="button" id="resend-verify-email" class="btn btn-secondary btn-sm">Send a new link</button>
+                </div>
+                <label>Verification token <input id="verify-email-token" name="token" required autocomplete="off" class="mono" placeholder="Verification token" aria-label="Verification token"></label>
+                <div class="auth-verify-actions">
+                  <button type="submit" id="verify-email-submit" class="btn btn-primary btn-block">Verify email</button>
+                  <button type="button" id="verify-email-continue" class="btn btn-secondary btn-block hidden">Continue to workspace</button>
+                  <button type="button" id="verify-email-cancel" class="btn btn-ghost btn-block">Back to sign in</button>
+                </div>
+                <p id="verify-email-error" class="error auth-inline-error" role="alert"></p>
+                <p id="verify-email-result" class="meta auth-inline-message" role="status"></p>
+              </form>
+            </div>
+          </section>
+          <footer class="auth-footer">
+            <span class="meta">INQORIS 0.1.0rc9 · Local workspace</span>
+            <a class="auth-footer-link" href="/pricing">Plans and limitations</a>
+          </footer>
+        </div>
       </div>
-      </section>
     </main>
   </div>
 

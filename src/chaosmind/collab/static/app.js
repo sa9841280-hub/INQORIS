@@ -122,6 +122,61 @@
     if ($("mfa-recovery-panel")) $("mfa-recovery-panel").classList.add("hidden");
   }
 
+  function setAuthBusy(btn, busy, busyLabel) {
+    if (!btn) return;
+    if (busy) {
+      if (!btn.dataset.idleText) btn.dataset.idleText = btn.textContent || "";
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      if (busyLabel) btn.textContent = busyLabel;
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      if (btn.dataset.idleText !== undefined && btn.dataset.idleText !== "") {
+        btn.textContent = btn.dataset.idleText;
+      }
+    }
+  }
+
+  function setAuthMode(mode, shouldFocus) {
+    var active = (mode === "register" || mode === "reset") ? mode : "login";
+    var tabs = $("auth-mode-tabs");
+    if (tabs) {
+      tabs.classList.remove("hidden");
+      var btns = tabs.querySelectorAll("[data-auth-tab]");
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-auth-tab") === active;
+        btns[i].classList.toggle("active", on);
+        btns[i].setAttribute("aria-selected", on ? "true" : "false");
+      }
+    }
+    var loginForm = $("login-form");
+    var regForm = $("register-form");
+    var resetForm = $("reset-password-form");
+    var mfaForm = $("mfa-login-form");
+    var verifyForm = $("verify-email-form");
+    if (loginForm) loginForm.classList.toggle("hidden", active !== "login");
+    if (regForm) regForm.classList.toggle("hidden", active !== "register");
+    if (resetForm) resetForm.classList.toggle("hidden", active !== "reset");
+    if (mfaForm) mfaForm.classList.add("hidden");
+    if (verifyForm) verifyForm.classList.add("hidden");
+    if (shouldFocus) {
+      var target = active === "register" ? regForm : (active === "reset" ? resetForm : loginForm);
+      if (target) {
+        var first = target.querySelector("input");
+        if (first) first.focus();
+      }
+    }
+  }
+
+  function hidePrimaryAuthForms() {
+    var tabs = $("auth-mode-tabs");
+    if (tabs) tabs.classList.add("hidden");
+    if ($("login-form")) $("login-form").classList.add("hidden");
+    if ($("register-form")) $("register-form").classList.add("hidden");
+    if ($("reset-password-form")) $("reset-password-form").classList.add("hidden");
+  }
+
   function resetMfaLogin() {
     state.mfaChallenge = null;
     if ($("mfa-login-form")) {
@@ -133,7 +188,7 @@
     if ($("mfa-use-recovery")) $("mfa-use-recovery").checked = false;
     if ($("mfa-login-hint")) $("mfa-login-hint").textContent = "Enter the 6-digit code from your authenticator app.";
     if ($("mfa-login-code")) $("mfa-login-code").placeholder = "6-digit code";
-    if ($("login-form")) $("login-form").classList.remove("hidden");
+    setAuthMode("login", false);
   }
 
   function showMfaLogin(challenge) {
@@ -141,11 +196,13 @@
     state.user = null;
     sessionStorage.removeItem(TOKEN_KEY);
     state.mfaChallenge = challenge;
+    hidePrimaryAuthForms();
     if ($("login-form")) {
       $("login-form").reset();
       $("login-form").classList.add("hidden");
     }
     $("login-error").textContent = "";
+    if ($("verify-email-form")) $("verify-email-form").classList.add("hidden");
     if ($("mfa-login-form")) $("mfa-login-form").classList.remove("hidden");
     $("mfa-login-error").textContent = "";
     $("mfa-login-code").value = "";
@@ -162,6 +219,7 @@
       $("verify-email-form").classList.add("hidden");
     }
     if ($("verify-email-error")) $("verify-email-error").textContent = "";
+    if ($("verify-email-continue")) $("verify-email-continue").classList.add("hidden");
     if ($("verify-email-notice-text")) {
       $("verify-email-notice-text").textContent =
         "Paste the verification code or token from your verification email to verify your address.";
@@ -170,10 +228,13 @@
         "Paste the verification code or token from your verification email to verify your address.";
     }
     if ($("verify-email-result")) $("verify-email-result").textContent = "";
+    setAuthMode("login", false);
   }
 
   function showVerifyEmail(noticeText, pendingSession) {
     state.pendingAuthSession = pendingSession || null;
+    hidePrimaryAuthForms();
+    if ($("mfa-login-form")) $("mfa-login-form").classList.add("hidden");
     if ($("verify-email-error")) $("verify-email-error").textContent = "";
     if ($("verify-email-token")) $("verify-email-token").value = "";
     if ($("verify-email-notice-text")) {
@@ -682,20 +743,42 @@
   }
 
   /* ---------------- Auth ---------------- */
+  if ($("auth-mode-tabs")) {
+    var authTabBtns = $("auth-mode-tabs").querySelectorAll("[data-auth-tab]");
+    for (var ai = 0; ai < authTabBtns.length; ai++) {
+      authTabBtns[ai].addEventListener("click", function () {
+        setAuthMode(this.getAttribute("data-auth-tab"), true);
+      });
+    }
+  }
+  var authSwitchBtns = document.querySelectorAll("[data-auth-switch]");
+  for (var si = 0; si < authSwitchBtns.length; si++) {
+    authSwitchBtns[si].addEventListener("click", function () {
+      setAuthMode(this.getAttribute("data-auth-switch"), true);
+    });
+  }
+
   $("login-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var fd = new FormData(e.target);
+    var submitBtn = $("login-submit");
     $("login-error").textContent = "";
+    setAuthBusy(submitBtn, true, "Signing in\u2026");
     api("/api/auth/login", {
       method: "POST",
       body: {identifier: fd.get("identifier"), password: fd.get("password")}
     }).then(function (data) {
+      setAuthBusy(submitBtn, false);
       if (data && data.mfa_required && data.challenge) {
         showMfaLogin(data.challenge);
       } else {
         setSession(data);
       }
-    }).catch(function (err) { $("login-error").textContent = err.message; });
+    }).catch(function (err) {
+      setAuthBusy(submitBtn, false);
+      var msg = (err && err.message) ? String(err.message) : "Sign-in failed.";
+      $("login-error").textContent = msg.charAt(0).toUpperCase() + msg.slice(1);
+    });
   });
 
   $("mfa-use-recovery").addEventListener("change", function () {
@@ -709,19 +792,23 @@
   $("mfa-login-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("mfa-login-error");
+    var submitBtn = $("mfa-login-submit");
     msg.textContent = "";
     if (!state.mfaChallenge) {
       msg.textContent = "Start sign-in again.";
       return;
     }
     var code = ($("mfa-login-code").value || "").trim();
+    setAuthBusy(submitBtn, true, "Verifying\u2026");
     api("/api/v1/auth/mfa/verify", {
       method: "POST",
       body: {challenge: state.mfaChallenge, code: code}
     }).then(function (data) {
+      setAuthBusy(submitBtn, false);
       $("mfa-login-form").reset();
       setSession(data);
     }).catch(function (err) {
+      setAuthBusy(submitBtn, false);
       msg.textContent = err.message;
       $("mfa-login-code").value = "";
     });
@@ -735,7 +822,9 @@
   $("register-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var fd = new FormData(e.target);
+    var submitBtn = $("register-submit");
     $("register-error").textContent = "";
+    setAuthBusy(submitBtn, true, "Creating account\u2026");
     api("/api/auth/register", {
       method: "POST",
       body: {
@@ -744,6 +833,7 @@
         password: fd.get("password")
       }
     }).then(function (data) {
+      setAuthBusy(submitBtn, false);
       var panel = $("first-run-panel");
       if (panel) panel.classList.add("hidden");
       e.target.reset();
@@ -757,7 +847,10 @@
           "). Paste your verification token below if you receive one, or sign in later.";
       }
       showVerifyEmail(notice, data);
-    }).catch(function (err) { $("register-error").textContent = err.message; });
+    }).catch(function (err) {
+      setAuthBusy(submitBtn, false);
+      $("register-error").textContent = err.message;
+    });
   });
 
   if ($("open-verify-email-link")) {
@@ -793,6 +886,7 @@
     $("verify-email-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var msg = $("verify-email-error");
+      var submitBtn = $("verify-email-submit");
       msg.textContent = "";
       var token = ($("verify-email-token").value || "").trim();
       if (!token) {
@@ -800,10 +894,12 @@
         return;
       }
       var pending = state.pendingAuthSession;
+      setAuthBusy(submitBtn, true, "Verifying\u2026");
       api("/api/auth/email/verification/confirm", {
         method: "POST",
         body: {token: token}
       }).then(function (data) {
+        setAuthBusy(submitBtn, false);
         resetVerifyEmail();
         if (pending && pending.token) {
           pending.user = (data && data.user) || pending.user;
@@ -811,11 +907,13 @@
           showView("organizations");
           loadOrganizations();
         } else {
+          hidePrimaryAuthForms();
           $("verify-email-form").classList.remove("hidden");
           $("verify-email-notice").textContent =
             "Email verified. Sign in with your account to view your organizations.";
         }
       }).catch(function (err) {
+        setAuthBusy(submitBtn, false);
         msg.textContent = err.message;
       });
     });
@@ -846,17 +944,21 @@
     e.preventDefault();
     var fd = new FormData(e.target);
     var msg = $("reset-message");
+    var submitBtn = $("reset-submit");
     msg.textContent = "";
-    msg.className = "meta";
+    msg.className = "meta auth-inline-message";
+    setAuthBusy(submitBtn, true, "Resetting\u2026");
     api("/api/auth/reset-password", {
       method: "POST",
       body: {token: (fd.get("token") || "").trim(), new_password: fd.get("new_password") || ""}
     }).then(function () {
+      setAuthBusy(submitBtn, false);
       e.target.reset();
-      msg.className = "meta";
+      msg.className = "meta auth-inline-message";
       msg.textContent = "Password reset. Sign in with your new password.";
     }).catch(function (err) {
-      msg.className = "error";
+      setAuthBusy(submitBtn, false);
+      msg.className = "error auth-inline-message";
       msg.textContent = err.message;
     });
   });
