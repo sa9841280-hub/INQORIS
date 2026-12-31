@@ -1,0 +1,149 @@
+{
+  "round": 185,
+  "cycle": 4,
+  "mission": "INQORIS-CRISP-DESIGN-02",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "settings_app_version": "0.1.0rc9",
+    "theme_toggle_label_system_dark": "Theme: System (Dark)",
+    "settings_theme_resolved": "Current setting: System (following device \u2014 Dark)"
+  },
+  "screenshots": [
+    {
+      "file": "cycle4/auth-first-run-1366x768-dark.png",
+      "caption": "Auth: First-run setup (single centred card, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "5802eaa63846"
+    },
+    {
+      "file": "cycle4/auth-signin-1366x768-dark.png",
+      "caption": "Auth: Sign in (single centred card, no pricing links, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "c0722dcf7eaa"
+    },
+    {
+      "file": "cycle4/auth-signin-1366x768-light.png",
+      "caption": "Auth: Sign in (light)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "c939f4d47e27"
+    },
+    {
+      "file": "cycle4/auth-register-1366x768-dark.png",
+      "caption": "Auth: Registration (single centred card, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "6ef0f1add22b"
+    },
+    {
+      "file": "cycle4/auth-reset-1366x768-dark.png",
+      "caption": "Auth: Password reset (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "2d0af2507881"
+    },
+    {
+      "file": "cycle4/home-1366x768-dark.png",
+      "caption": "Home: scope note cleanly below launcher box (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "8d3bfd518109"
+    },
+    {
+      "file": "cycle4/focus-ring-launcher-1366x768-dark.png",
+      "caption": "Interaction: visible focus ring on Home launcher",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "2c8165db2a2b"
+    },
+    {
+      "file": "cycle4/focus-ring-sidebar-1366x768-dark.png",
+      "caption": "Interaction: visible focus ring on sidebar navigation",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "744ddbab9773"
+    },
+    {
+      "file": "cycle4/settings-general-1366x768-dark.png",
+      "caption": "Settings: Account left-rail layout & real app version (dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "31cefd703256"
+    },
+    {
+      "file": "cycle4/settings-appearance-system-dark-1366x768.png",
+      "caption": "Settings: Appearance showing System (Dark) label",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "828730c1e236"
+    },
+    {
+      "file": "cycle4/settings-saved-confirmation-1366x768-dark.png",
+      "caption": "Interaction: inline Saved confirmation in Settings",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "4de3239908d9"
+    },
+    {
+      "file": "cycle4/settings-security-1366x768-dark.png",
+      "caption": "Settings: Security (left-rail layout, dark)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "38ce25f27992"
+    },
+    {
+      "file": "cycle4/settings-1366x768-light.png",
+      "caption": "Settings: Account (light theme)",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "a5088324789b"
+    },
+    {
+      "file": "cycle4/loading-skeleton-1366x768-dark.png",
+      "caption": "Interaction: loading skeleton state",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "143e64b2e8aa"
+    },
+    {
+      "file": "cycle4/failed-request-retry-1366x768-dark.png",
+      "caption": "Interaction: failed request message with Retry button",
+      "viewport": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "f7d3bef6411e"
+    }
+  ]
+}

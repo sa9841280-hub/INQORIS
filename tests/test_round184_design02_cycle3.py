@@ -230,10 +230,10 @@ class TestRound184Design02Cycle3(unittest.TestCase):
         ops_js = _read("opsView.js")
         pal_js = _read("palette.js")
 
-        # Home inline scope line sits inside .home-launcher-bottom
-        bottom = html[html.index('class="home-launcher-bottom"') : html.index("home-launcher-submit")]
-        self.assertIn('id="home-launcher-scope"', bottom)
-        self.assertIn("Searches supported registered operations only.", bottom)
+        # Cycle 4 (Round 185) moved #home-launcher-scope to sit cleanly below #home-launcher.
+        launcher_block = html[html.index('id="home-launcher"') : html.index('class="home-quick-actions"')]
+        self.assertIn('id="home-launcher-scope"', launcher_block)
+        self.assertIn("Searches supported registered operations only.", launcher_block)
         home = html[html.index('id="view-discover"') : html.index('id="view-projects"')]
         self.assertIsNone(re.search(r"\bai\b", home.lower()))
 
