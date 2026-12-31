@@ -102,10 +102,15 @@ class ExecutionsUiTests(ExecutionsUiTestBase):
         self.assertIn('id="executions-project"', html)
         self.assertIn('id="executions-status"', html)
         self.assertIn('id="executions-refresh-btn"', html)
-        for value in ("queued", "running", "succeeded", "failed", "unknown", "cancelled"):
-            self.assertIn('<option value="%s">%s</option>' % (value, value), html)
-        self.assertIn('<option value="">all</option>', html)
-        for column in ("id", "status", "attempt", "created", "failure code", "action"):
+        # Cycle 8 (Round 179): visible status option labels and table headers use Title Case
+        # while keeping lowercase API option values intact.
+        for value, label in (
+            ("queued", "Queued"), ("running", "Running"), ("succeeded", "Succeeded"),
+            ("failed", "Failed"), ("unknown", "Unknown"), ("cancelled", "Cancelled"),
+        ):
+            self.assertIn('<option value="%s">%s</option>' % (value, label), html)
+        self.assertIn('<option value="">All</option>', html)
+        for column in ("ID", "Status", "Attempt", "Created", "Failure code", "Action"):
             self.assertIn("<th>%s</th>" % column, html)
         self.assertIn('id="executions-table"', html)
         self.assertIn('id="executions-body"', html)

@@ -467,7 +467,7 @@
   function docTabId(type, ref) {
     if (type === "home") return "home";
     if (type === "project") return "project:" + ref.id;
-    if (type === "operation") return "operation:" + ref.operation + ":" + (ref.projectId || "");
+    if (type === "operation") return "operation:" + ref.operation + ":" + (ref.projectId || "") + (ref.executionId ? ":" + ref.executionId : "");
     if (type === "result") return "result:" + ref.id;
     if (type === "report") return "report:" + ref.id;
     return type + ":" + JSON.stringify(ref);
@@ -496,12 +496,15 @@
 
   function updateDocTabOverflow() {
     var scroll = $("doc-tab-scroll");
+    var fadeLeft = $("doc-tab-fade-left");
     var fade = $("doc-tab-fade");
     var more = $("doc-tab-more");
     var menu = $("doc-tab-menu");
     if (!scroll || !fade || !more || !menu) return;
     var overflows = scroll.scrollWidth > scroll.clientWidth + 1;
+    var hasMoreLeft = overflows && scroll.scrollLeft > 2;
     var hasMoreRight = overflows && (scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+    if (fadeLeft) fadeLeft.classList.toggle("hidden", !hasMoreLeft);
     fade.classList.toggle("hidden", !hasMoreRight);
     more.classList.toggle("hidden", !overflows);
     clear(menu);
@@ -589,7 +592,7 @@
     var ref = tab.ref || {};
     if (ref.type === "home") { openNavIntent("discover"); return; }
     if (ref.type === "project") { openProject(ref.slug || ref.id); return; }
-    if (ref.type === "operation" && window.InqorisOps) { window.InqorisOps.openWorkspace(ref.operation, ref.projectId || ""); return; }
+    if (ref.type === "operation" && window.InqorisOps) { window.InqorisOps.openWorkspace(ref.operation, ref.projectId || "", ref.executionId || ""); return; }
     if (ref.type === "result" && window.InqorisOps) { window.InqorisOps.openResult(ref.id); return; }
     if (ref.type === "report" && window.InqorisOps) { window.InqorisOps.openReport(ref.id, tab.label.replace(/^Report · /, "")); return; }
   }
@@ -939,8 +942,14 @@
     if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); loadDiscover(); }
     if (view === "executions") {
       renderProjectTabs();
-      loadProjectSelects();
       loadOperationOptions();
+      if (state.project && state.project.id) {
+        ensureSelectOption($("executions-project"), state.project.id, state.project.name);
+        ensureSelectOption($("execution-create-project"), state.project.id, state.project.name);
+        if ($("executions-project")) $("executions-project").value = state.project.id;
+        if ($("execution-create-project")) $("execution-create-project").value = state.project.id;
+      }
+      loadProjectSelects().then(function () { loadExecutions(); });
       loadExecutions();
       if (extra.presetOperation) {
         window.setTimeout(function () {
@@ -4118,7 +4127,8 @@
         });
         if (current) ensureSelectOption(select, current, state.project && state.project.id === current ? state.project.name : current);
         if (state.project) ensureSelectOption(select, state.project.id, state.project.name);
-        select.value = current || (state.project ? state.project.id : (state.projects.length ? state.projects[0].id : ""));
+        // Prefer the active project context over any stale dropdown value or first-project default.
+        select.value = (state.project && state.project.id) ? state.project.id : (current || (state.projects.length ? state.projects[0].id : ""));
       });
       return state.projects;
     }).catch(function () { return []; });

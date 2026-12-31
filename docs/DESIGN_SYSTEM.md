@@ -277,3 +277,11 @@ expanded from the More actions menu.
 - Mobile website header (`<= 640px`): brand wordmark and spaced header actions (`gap: var(--space-2)`, bordered ghost toggle button) share the first row; `.site-nav` sits on its own single horizontally scrollable row with a top border divider so no nav link wraps onto an orphan line and no horizontal page overflow occurs at 390 px.
 - Document tab fade clearance: `.doc-tab-scroll` reserves `padding-right: 48px` (`scroll-padding-right: 52px`) and `scrollActiveDocTabIntoView` clears `48px` on the right so the active tab is never overlapped by `.doc-tab-fade`.
 - Consistent secondary/primary views: Projects, Autonomous investigations, and Executions create forms use `.page-header`, `.form-grid`, `.field-block`, and `.form-actions`; Investigations domain and status labels use `humanizeText` and `statusBadge` with the raw ID inside `Technical details`; Execution history operation dropdown displays plain labels via `operationLabel(name)`.
+
+## Cycle 8 refinements
+
+- Execution history context sync: `loadProjectSelects()` and `openNavIntent("executions")` prefer `state.project.id` over stale dropdown state or first-project fallback, keeping filter and Start a run selects aligned with the active project context.
+- Left-edge tab strip fade: `.doc-tab-fade-left` mirrors `.doc-tab-fade` on the left edge whenever the overflowing tab strip is scrolled right (`scroll.scrollLeft > 2`).
+- Single visible project tab: `#project-tab-strip` is hidden on `#view-project` (retained in DOM for `ChaosmindTabs` hooks) so each project appears once as a tab in the top document tab strip.
+- Execution history labels: table headers use Title Case (`ID`, `Operation`, `Status`, `Attempt`, `Created`, `Failure code`, `Action`) and status options use plain Title Case labels (`All`, `Queued`, `Running`, `Succeeded`, `Failed`, `Unknown`, `Cancelled`).
+- Distinct run tabs: `docTabId("operation", ref)` includes `ref.executionId` and `opsView.js` appends `· <first 6 chars of run id>` so multiple runs of the same operation never share identical tab titles.

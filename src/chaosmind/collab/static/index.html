@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>INQORIS</title>
+  <title>INQORIS: Collaborative Problem-Solving Infrastructure</title>
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/styles.css">
@@ -145,6 +145,7 @@
         <div id="topbar-actions" class="topbar-actions"></div>
       </header>
       <div id="doc-tab-strip" class="doc-tabs hidden">
+        <span id="doc-tab-fade-left" class="doc-tab-fade-left hidden" aria-hidden="true"></span>
         <div id="doc-tab-scroll" class="doc-tab-scroll" role="tablist" aria-label="Open tabs"></div>
         <span id="doc-tab-fade" class="doc-tab-fade hidden" aria-hidden="true"></span>
         <details id="doc-tab-more" class="doc-tabs-more hidden">
@@ -563,13 +564,13 @@
           <label>Project <select id="executions-project" aria-label="Project"><option value="">Choose a project</option></select></label>
           <label>Status
             <select id="executions-status">
-              <option value="">all</option>
-              <option value="queued">queued</option>
-              <option value="running">running</option>
-              <option value="succeeded">succeeded</option>
-              <option value="failed">failed</option>
-              <option value="unknown">unknown</option>
-              <option value="cancelled">cancelled</option>
+              <option value="">All</option>
+              <option value="queued">Queued</option>
+              <option value="running">Running</option>
+              <option value="succeeded">Succeeded</option>
+              <option value="failed">Failed</option>
+              <option value="unknown">Unknown</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </label>
           <button id="executions-refresh-btn" class="secondary">Refresh</button>
@@ -592,13 +593,13 @@
           <table id="executions-table" class="table">
             <thead>
               <tr>
-                <th>id</th>
-                <th>operation</th>
-                <th>status</th>
-                <th>attempt</th>
-                <th>created</th>
-                <th>failure code</th>
-                <th>action</th>
+                <th>ID</th>
+                <th>Operation</th>
+                <th>Status</th>
+                <th>Attempt</th>
+                <th>Created</th>
+                <th>Failure code</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="executions-body"></tbody>
@@ -609,7 +610,7 @@
         <section id="view-project" class="view hidden">
           <div class="project-topline">
             <button id="back-to-projects-btn" class="btn btn-ghost btn-sm" type="button">&larr; Projects</button>
-            <div id="project-tab-strip" role="tablist" class="tab-strip"></div>
+            <div id="project-tab-strip" role="tablist" class="tab-strip hidden"></div>
           </div>
           <div id="project-header" class="project-header card"></div>
           <div class="tabs" id="project-tabs" role="tablist" aria-label="Project views">

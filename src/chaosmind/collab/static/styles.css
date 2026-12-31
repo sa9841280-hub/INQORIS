@@ -901,6 +901,17 @@ body.is-resizing { cursor: col-resize; user-select: none; }
   scrollbar-width: none;
 }
 .doc-tab-scroll::-webkit-scrollbar { display: none; }
+.doc-tab-fade-left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(to left, transparent, var(--color-surface-muted));
+}
+.doc-tab-fade-left.hidden { display: none; }
 .doc-tab-fade {
   position: absolute;
   top: 0;
@@ -908,6 +919,7 @@ body.is-resizing { cursor: col-resize; user-select: none; }
   right: 76px;
   width: 40px;
   pointer-events: none;
+  z-index: 2;
   background: linear-gradient(to right, transparent, var(--color-surface-muted));
 }
 .doc-tab-fade.hidden { display: none; }

@@ -166,7 +166,8 @@ class Round174Cycle3Tests(unittest.TestCase):
                        "function statusLabel", "function failureLabel"):
             self.assertIn(needle, js)
         html = self._static("index.html")
-        self.assertIn("<th>failure code</th>", html)
+        # Cycle 8 (Round 179) changed Execution history headers to Title Case.
+        self.assertIn("<th>Failure code</th>", html)
         executions_block = html[html.index('id="view-executions"'): html.index('id="view-project"')]
         self.assertIn('<select id="executions-project" aria-label="Project">', executions_block)
         self.assertIn('<select id="execution-create-project" name="project" aria-label="Project">', executions_block)

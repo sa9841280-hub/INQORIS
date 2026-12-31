@@ -51,7 +51,8 @@ class LandingLeadsTests(unittest.TestCase):
         # signed-in page still present
         index = open(os.path.join("src", "chaosmind", "collab", "static", "index.html"),
                      encoding="utf-8").read()
-        self.assertIn('id="app-panel"', index)
+        # Cycle 2 (Round 173) renamed the signed-in shell container from app-panel to app-shell.
+        self.assertIn('id="app-shell"', index)
         self.assertIn('id="auth-panel"', index)
 
     def test_02_pricing_page_served(self):
@@ -143,7 +144,8 @@ class LandingLeadsTests(unittest.TestCase):
         index = open(os.path.join("src", "chaosmind", "collab", "static", "index.html"),
                      encoding="utf-8").read()
         self.assertIn('id="auth-panel"', index)
-        self.assertIn('id="app-panel"', index)
+        # Cycle 2 (Round 173) renamed the signed-in shell container from app-panel to app-shell.
+        self.assertIn('id="app-shell"', index)
         # plans endpoint still works
         status, headers, body = self.api.dispatch("GET", "/api/plans")
         self.assertEqual(status, 200)

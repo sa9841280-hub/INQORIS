@@ -28,10 +28,13 @@ class Round134DiagnosticsUiTests(unittest.TestCase):
 
     def test_02_index_html_lists_supported_categories_and_operations(self):
         html = _read_static("/")
-        self.assertIn("syntax_error", html)
-        self.assertIn("missing_required_file", html)
-        self.assertIn("project.diagnostics", html)
-        self.assertIn("project.diagnostics.report", html)
+        # Cycle 5 (Round 176) replaced raw snake_case and dotted operation identifiers
+        # in customer-facing Diagnostics copy with plain-language descriptions.
+        self.assertIn("syntax issues", html)
+        self.assertIn("missing files", html)
+        js = _read_static("/static/app.js")
+        self.assertIn("project.diagnostics", js)
+        self.assertIn("project.diagnostics.report", js)
 
     def test_03_app_js_wires_diagnostics_api(self):
         js = _read_static("/static/app.js")

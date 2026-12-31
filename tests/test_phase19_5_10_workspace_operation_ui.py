@@ -134,9 +134,10 @@ class OperationColumnTests(OperationUiTestBase):
         status, _, body = self._get("/")
         self.assertEqual(status, 200)
         html = body.decode("utf-8")
-        self.assertIn("<th>operation</th>", html)
-        self.assertIn("<th>id</th>", html)
-        self.assertIn("<th>status</th>", html)
+        # Cycle 8 (Round 179): table headers use Title Case ("Operation", "ID", "Status").
+        self.assertIn("<th>Operation</th>", html)
+        self.assertIn("<th>ID</th>", html)
+        self.assertIn("<th>Status</th>", html)
         self.assertIn('id="execution-detail"', html)
         self.assertIn("<h2>Executions</h2>", html)
 

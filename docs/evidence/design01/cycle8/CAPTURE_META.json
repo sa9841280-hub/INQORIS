@@ -1,0 +1,130 @@
+{
+  "screenshots": [
+    {
+      "file": "defect3-project-overview-single-tab-1366x768-dark.png",
+      "pixels": "1366x768",
+      "sha256": "6f3610305a5a8a3b7a27ce44b0ec39cb3c105ec07ec0be8d580b78b5a5a9e94a",
+      "note": "Project overview shows Checkout Service Audit once in the document tab strip",
+      "state": {
+        "legacy_strip_hidden": true,
+        "visible_project_tabs": 1
+      }
+    },
+    {
+      "file": "defect1-4-execution-history-synced-1366x768-dark.png",
+      "pixels": "1366x768",
+      "sha256": "77453c2791505c9118b8550738ec6d273bd51557aec00483da272c7359af5e3c",
+      "note": "Execution history preselects Checkout Service Audit with Title Case headers and status labels",
+      "state": {
+        "topbar_context": "Checkout Service Audit",
+        "filter_project": "Checkout Service Audit",
+        "create_project": "Checkout Service Audit",
+        "matches_context": true,
+        "headers": [
+          "ID",
+          "Operation",
+          "Status",
+          "Attempt",
+          "Created",
+          "Failure code",
+          "Action"
+        ],
+        "statuses": [
+          "All",
+          "Queued",
+          "Running",
+          "Succeeded",
+          "Failed",
+          "Unknown",
+          "Cancelled"
+        ],
+        "row_count": 2
+      }
+    },
+    {
+      "file": "defect5-duplicate-run-tabs-1366x768-dark.png",
+      "pixels": "1366x768",
+      "sha256": "006bbec04885dcb39391fac1249e5d02d0556e3785e914211e8b98ce18d1848d",
+      "note": "Two Code review workflow run tabs carry distinct short real run refs",
+      "state": {
+        "labels": [
+          "Code review workflow \u00b7 3f4756",
+          "Code review workflow \u00b7 0af2a6"
+        ],
+        "unique_labels": [
+          "Code review workflow \u00b7 3f4756",
+          "Code review workflow \u00b7 0af2a6"
+        ]
+      }
+    },
+    {
+      "file": "defect2-tab-strip-left-fade-1366x768-dark.png",
+      "pixels": "1366x768",
+      "sha256": "7e0c6b3b7b1d2fd15d1d96c23483ab4fe4d97262812e792b26dcdec0af7de468",
+      "note": "Left-edge fade renders when the overflowing tab strip is scrolled right",
+      "state": {
+        "scrollLeft": 734,
+        "scrollWidth": 1760,
+        "clientWidth": 1026,
+        "fade_left_visible": true
+      }
+    }
+  ],
+  "checks": {
+    "defect3_single_project_tab": {
+      "legacy_strip_hidden": true,
+      "visible_project_tabs": 1
+    },
+    "defect1_project_sync": {
+      "topbar_context": "Checkout Service Audit",
+      "filter_project": "Checkout Service Audit",
+      "create_project": "Checkout Service Audit",
+      "matches_context": true,
+      "headers": [
+        "ID",
+        "Operation",
+        "Status",
+        "Attempt",
+        "Created",
+        "Failure code",
+        "Action"
+      ],
+      "statuses": [
+        "All",
+        "Queued",
+        "Running",
+        "Succeeded",
+        "Failed",
+        "Unknown",
+        "Cancelled"
+      ],
+      "row_count": 2
+    },
+    "defect4_headers": [
+      "ID",
+      "Operation",
+      "Status",
+      "Attempt",
+      "Created",
+      "Failure code",
+      "Action"
+    ],
+    "defect5_run_tabs": {
+      "labels": [
+        "Code review workflow \u00b7 3f4756",
+        "Code review workflow \u00b7 0af2a6"
+      ],
+      "unique_labels": [
+        "Code review workflow \u00b7 3f4756",
+        "Code review workflow \u00b7 0af2a6"
+      ]
+    },
+    "defect2_left_fade": {
+      "scrollLeft": 734,
+      "scrollWidth": 1760,
+      "clientWidth": 1026,
+      "fade_left_visible": true
+    },
+    "unique_screenshots": true
+  }
+}

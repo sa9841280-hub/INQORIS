@@ -613,7 +613,8 @@
       if (cancelNote) cancelNote.textContent = op.supports_cancel ? "" : "This operation runs to completion. You cannot cancel it.";
       fillProjectSelect(currentProjectId);
       if (window.InqorisApp && window.InqorisApp.openDocTab) {
-        window.InqorisApp.openDocTab("operation", { operation: op.name, projectId: currentProjectId || "" }, op.label);
+        var tabLabel = executionId ? (op.label + " \u00b7 " + String(executionId).slice(0, 6)) : op.label;
+        window.InqorisApp.openDocTab("operation", { operation: op.name, projectId: currentProjectId || "", executionId: executionId || "" }, tabLabel);
       }
       if (executionId) {
         if (liveBox) {
@@ -645,6 +646,13 @@
       body: { domain: "software_debugging", operation: currentOperation.name, request: collected.request, idempotency_key: key }
     }).then(function (row) {
       created = row;
+      if (window.InqorisApp && window.InqorisApp.openDocTab && created && created.id) {
+        window.InqorisApp.openDocTab(
+          "operation",
+          { operation: currentOperation.name, projectId: projectId, executionId: created.id },
+          currentOperation.label + " \u00b7 " + String(created.id).slice(0, 6)
+        );
+      }
       // Show and poll the live state immediately, while the run request is in flight.
       attachLive(created.id);
       return api("/api/executions/" + encodeURIComponent(created.id) + "/run", { method: "POST", body: {} }).catch(function (err) {
