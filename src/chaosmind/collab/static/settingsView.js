@@ -219,6 +219,9 @@
     if ($("display_name")) $("display_name").value = u.display_name || "";
     if ($("email")) $("email").value = u.email || "";
     if ($("two_factor")) $("two_factor").checked = !!body.two_factor_enabled;
+    if (window.InqorisApp && window.InqorisApp.setTwoFactorEnabled) {
+      window.InqorisApp.setTwoFactorEnabled(!!body.two_factor_enabled);
+    }
 
     renderSessions(body.sessions || []);
     renderKeys(body.api_keys || []);

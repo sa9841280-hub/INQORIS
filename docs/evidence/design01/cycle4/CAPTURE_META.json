@@ -1,0 +1,2103 @@
+{
+  "screenshots": [
+    {
+      "file": "operations-catalogue-1366x768-dark.png",
+      "surface": "operations-catalogue",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 91076,
+      "sha256": "84acc0a19a81166f12f0aabdac1ee138870c088bdbebb72c73cfbe4458d1944b",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "groups": [
+          "Code review",
+          "Project analysis",
+          "Workflows"
+        ],
+        "operation_count": 8
+      },
+      "note": "Operations catalogue grouped by purpose with plain name, one-sentence description and search box; groups Code review, Project analysis, Workflows"
+    },
+    {
+      "file": "operation-workspace-before-run-1366x768-dark.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 77545,
+      "sha256": "f1c44d1187635cf7f8e9cc590a920230374f1fee15dca28ddbbfff6d7a67a15d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "operation": "project.diagnostics",
+        "fields": [
+          "root",
+          "files",
+          "max_findings",
+          "log_file"
+        ],
+        "tabs": [
+          "Home",
+          "Project diagnostics"
+        ]
+      },
+      "note": "Focused operation workspace for Project diagnostics before any run: real catalogue fields root, files, max_findings, log_file, project picker, Run operation, Cancel hidden because the backend has no cancel action"
+    },
+    {
+      "file": "operation-running-1366x768-dark.png",
+      "surface": "operation-running",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 96688,
+      "sha256": "542a4bebdc13b2c48202d372403a3090d8e72e3c7dacee7b46bbbd2fc46c5bb9",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Running",
+        "elapsed": "1s",
+        "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "note": "Operation workspace while a real code review workflow is running: status Running and live elapsed 1s"
+    },
+    {
+      "file": "operation-succeeded-1366x768-dark.png",
+      "surface": "operation-succeeded",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 105653,
+      "sha256": "2fe34e606cc101d05041e2c7463b0c47558ae60cb43caae00bad81a0df871cf7",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true,
+        "steps": 2,
+        "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+      },
+      "note": "Operation workspace after the real code review workflow succeeded: status Succeeded, final elapsed 0s, steps 2, Open result"
+    },
+    {
+      "file": "operation-failed-1366x768-dark.png",
+      "surface": "operation-failed",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 93800,
+      "sha256": "bea1e21110d05ab8e727e0465f8dcb4cead4c2b9fc3e430ed8128306268393d0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Failed",
+        "elapsed": "0s",
+        "error": "Run failedKeyError: 'root must be an existing directory'",
+        "hasErrorBox": true
+      },
+      "note": "Operation workspace after a real failed diagnostics run: status Failed, elapsed 0s, real error message Run failedKeyError: 'root must be an existing directory'"
+    },
+    {
+      "file": "results-list-1366x768-dark.png",
+      "surface": "results-list",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 81830,
+      "sha256": "9dce144237dc7feb76531682e52777555f10a7beb8719795f3071782f3e5bfe6",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 4,
+        "titles": [
+          "Code review workflow in Checkout Service Audit",
+          "Project structure summary in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Workflow run in Checkout Service Audit"
+        ]
+      },
+      "note": "Results list: real succeeded runs with title, operation, status badge and time"
+    },
+    {
+      "file": "result-1366x768-dark.png",
+      "surface": "result",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 82007,
+      "sha256": "a73b1cbf08add5110e1cc452acefebcf2cebb87697c381e139941057f074a30f",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Code review workflow result",
+        "headings": [
+          "Checkout service review",
+          "Summary",
+          "Findings"
+        ],
+        "codeBlocks": 1,
+        "visibleCodeBlocks": 1,
+        "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+        "bodyChars": 487
+      },
+      "note": "Result page for a succeeded code review: title, meta, report body with 3 headings and 1 code blocks in the monospace stack"
+    },
+    {
+      "file": "report-1366x768-dark.png",
+      "surface": "report",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 64362,
+      "sha256": "622012a33baaeaa749ead0b7d94b7fd802850d97e089fdce38694c8103c3b52f",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Checkout retry failures",
+        "headings": [
+          "Checkout retry failures"
+        ],
+        "chars": 1307
+      },
+      "note": "Reports view with the real investigation report opened: card list and report body rendered from the API with headings and monospace blocks"
+    },
+    {
+      "file": "multitasking-tabs-1366x768-dark.png",
+      "surface": "multitasking-tabs",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 99241,
+      "sha256": "80fafbc06f96d8b5f597794fbca7ea76b613184c3e02cc3898bc72fc8c79ab70",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Checkout Service Audit"
+      },
+      "note": "Multitasking document tabs: Home, project workspace, operation, result and report open together; closable tabs and the project workspace tab active; state Home, Project diagnostics, Code review workflow, Code review workflow result, Report \u00b7 Checkout retry failures, Checkout Service Audit, Workflow run"
+    },
+    {
+      "file": "operations-catalogue-1366x768-light.png",
+      "surface": "operations-catalogue",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 90403,
+      "sha256": "7de798a647d50dfbcedea964d33706e846e4ad6db734889b7c1f9fb3097703d7",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "groups": [
+          "Code review",
+          "Project analysis",
+          "Workflows"
+        ],
+        "operation_count": 8
+      },
+      "note": "Operations catalogue grouped by purpose with plain name, one-sentence description and search box; groups Code review, Project analysis, Workflows"
+    },
+    {
+      "file": "operation-workspace-before-run-1366x768-light.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 76764,
+      "sha256": "9ed6b783c12dcccc8478c14905ad3399c075e4c27b24eda4b9d2bcc7679c3479",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "operation": "project.diagnostics",
+        "fields": [
+          "root",
+          "files",
+          "max_findings",
+          "log_file"
+        ],
+        "tabs": [
+          "Home",
+          "Project diagnostics"
+        ]
+      },
+      "note": "Focused operation workspace for Project diagnostics before any run: real catalogue fields root, files, max_findings, log_file, project picker, Run operation, Cancel hidden because the backend has no cancel action"
+    },
+    {
+      "file": "operation-running-1366x768-light.png",
+      "surface": "operation-running",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 96334,
+      "sha256": "38e5a3f9a79fdbbe50ecd0141b081975666a74bb09cb983629096597344ffb4e",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Running",
+        "elapsed": "0s",
+        "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "note": "Operation workspace while a real code review workflow is running: status Running and live elapsed 0s"
+    },
+    {
+      "file": "operation-succeeded-1366x768-light.png",
+      "surface": "operation-succeeded",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 105038,
+      "sha256": "b7a203c07cac5458aaa1712ac14c7e99fc467e60308f1b3c55dbbd1a42f7ec85",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true,
+        "steps": 2,
+        "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+      },
+      "note": "Operation workspace after the real code review workflow succeeded: status Succeeded, final elapsed 0s, steps 2, Open result"
+    },
+    {
+      "file": "operation-failed-1366x768-light.png",
+      "surface": "operation-failed",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 92780,
+      "sha256": "2b8fe52aa3eba211eb234ca1edffae2dcc3f0333a0f9445dc129222664c2a18e",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Failed",
+        "elapsed": "0s",
+        "error": "Run failedKeyError: 'root must be an existing directory'",
+        "hasErrorBox": true
+      },
+      "note": "Operation workspace after a real failed diagnostics run: status Failed, elapsed 0s, real error message Run failedKeyError: 'root must be an existing directory'"
+    },
+    {
+      "file": "results-list-1366x768-light.png",
+      "surface": "results-list",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 91943,
+      "sha256": "4d8747e49cded21528d6fb884b1c67b071556bf80c2db41b3adacd4d480eba34",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 5,
+        "titles": [
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Project structure summary in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit"
+        ]
+      },
+      "note": "Results list: real succeeded runs with title, operation, status badge and time"
+    },
+    {
+      "file": "result-1366x768-light.png",
+      "surface": "result",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 82657,
+      "sha256": "85483d28944e3092dce7a3f7092c4c769288195a008fc107a1002cea4dd51067",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Code review workflow result",
+        "headings": [
+          "Checkout service review",
+          "Summary",
+          "Findings"
+        ],
+        "codeBlocks": 1,
+        "visibleCodeBlocks": 1,
+        "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+        "bodyChars": 487
+      },
+      "note": "Result page for a succeeded code review: title, meta, report body with 3 headings and 1 code blocks in the monospace stack"
+    },
+    {
+      "file": "report-1366x768-light.png",
+      "surface": "report",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 64323,
+      "sha256": "04043413b09702d3076a9d4dabfdcaf5597d326ce6323499ad64cce0022164c8",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Checkout retry failures",
+        "headings": [
+          "Checkout retry failures"
+        ],
+        "chars": 1307
+      },
+      "note": "Reports view with the real investigation report opened: card list and report body rendered from the API with headings and monospace blocks"
+    },
+    {
+      "file": "multitasking-tabs-1366x768-light.png",
+      "surface": "multitasking-tabs",
+      "theme": "light",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 99576,
+      "sha256": "d8f596cfbc27780851d2f1897d864c6c8bb396be4675c541742d44b5f9ae7338",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Checkout Service Audit"
+      },
+      "note": "Multitasking document tabs: Home, project workspace, operation, result and report open together; closable tabs and the project workspace tab active; state Home, Project diagnostics, Code review workflow, Code review workflow result, Report \u00b7 Checkout retry failures, Checkout Service Audit, Workflow run"
+    },
+    {
+      "file": "operations-catalogue-1920x1080-dark.png",
+      "surface": "operations-catalogue",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 101260,
+      "sha256": "aedee339d261bcd157223b63248e3a36e00ed165de4ac82705427373d765dd51",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "groups": [
+          "Code review",
+          "Project analysis",
+          "Workflows"
+        ],
+        "operation_count": 8
+      },
+      "note": "Operations catalogue grouped by purpose with plain name, one-sentence description and search box; groups Code review, Project analysis, Workflows"
+    },
+    {
+      "file": "operation-workspace-before-run-1920x1080-dark.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 85136,
+      "sha256": "67834b0ca74f58f78c22b3f9c80c0424f35707853fb08caf1479e14ad68dcd85",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "operation": "project.diagnostics",
+        "fields": [
+          "root",
+          "files",
+          "max_findings",
+          "log_file"
+        ],
+        "tabs": [
+          "Home",
+          "Project diagnostics"
+        ]
+      },
+      "note": "Focused operation workspace for Project diagnostics before any run: real catalogue fields root, files, max_findings, log_file, project picker, Run operation, Cancel hidden because the backend has no cancel action"
+    },
+    {
+      "file": "operation-running-1920x1080-dark.png",
+      "surface": "operation-running",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 104061,
+      "sha256": "5c4b7ce046866bb2897ab8696f299ea8846a11aaba75c4ae8cb6518f4b74cda0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Running",
+        "elapsed": "0s",
+        "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "note": "Operation workspace while a real code review workflow is running: status Running and live elapsed 0s"
+    },
+    {
+      "file": "operation-succeeded-1920x1080-dark.png",
+      "surface": "operation-succeeded",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 112997,
+      "sha256": "52c1c73d5d56ef6c6d1c3939a39f85f1bc33be8b2cde7e2ab7fd373c6c048a70",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true,
+        "steps": 2,
+        "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+      },
+      "note": "Operation workspace after the real code review workflow succeeded: status Succeeded, final elapsed 0s, steps 2, Open result"
+    },
+    {
+      "file": "operation-failed-1920x1080-dark.png",
+      "surface": "operation-failed",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 102006,
+      "sha256": "00564151e910bd4edc4b5717aaae7ddd240a8a6ab6822f9f29db7b915392d2b5",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Failed",
+        "elapsed": "0s",
+        "error": "Run failedKeyError: 'root must be an existing directory'",
+        "hasErrorBox": true
+      },
+      "note": "Operation workspace after a real failed diagnostics run: status Failed, elapsed 0s, real error message Run failedKeyError: 'root must be an existing directory'"
+    },
+    {
+      "file": "results-list-1920x1080-dark.png",
+      "surface": "results-list",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 102346,
+      "sha256": "06e5cce27e2570df69352e7ff06b474a11b7069e3a5deff676e4b05cc5db21b0",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 5,
+        "titles": [
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Project structure summary in Checkout Service Audit"
+        ]
+      },
+      "note": "Results list: real succeeded runs with title, operation, status badge and time"
+    },
+    {
+      "file": "result-1920x1080-dark.png",
+      "surface": "result",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 92649,
+      "sha256": "501909b7cc86c1adf1f726fb5c58d0723b9bd8118139dc6c1bf4538e8cffd06d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Code review workflow result",
+        "headings": [
+          "Checkout service review",
+          "Summary",
+          "Findings"
+        ],
+        "codeBlocks": 1,
+        "visibleCodeBlocks": 1,
+        "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+        "bodyChars": 487
+      },
+      "note": "Result page for a succeeded code review: title, meta, report body with 3 headings and 1 code blocks in the monospace stack"
+    },
+    {
+      "file": "report-1920x1080-dark.png",
+      "surface": "report",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 74228,
+      "sha256": "9a773b4ff1c8dad65be690b636f4f2ca9f219eb386dd51486976e160aa416e17",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Checkout retry failures",
+        "headings": [
+          "Checkout retry failures"
+        ],
+        "chars": 1307
+      },
+      "note": "Reports view with the real investigation report opened: card list and report body rendered from the API with headings and monospace blocks"
+    },
+    {
+      "file": "multitasking-tabs-1920x1080-dark.png",
+      "surface": "multitasking-tabs",
+      "theme": "dark",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 110129,
+      "sha256": "35a575b4fd2c9f6224fb2bc00ffe2da58ce014a23d6e9acd699be6ee41eb0de7",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Checkout Service Audit"
+      },
+      "note": "Multitasking document tabs: Home, project workspace, operation, result and report open together; closable tabs and the project workspace tab active; state Home, Project diagnostics, Code review workflow, Code review workflow result, Report \u00b7 Checkout retry failures, Checkout Service Audit, Workflow run"
+    },
+    {
+      "file": "operations-catalogue-1920x1080-light.png",
+      "surface": "operations-catalogue",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 100690,
+      "sha256": "3822abaae5420986dd04b6e82f9d2c5e9c0dda7dd01b67fbf8fb9f3ea1d1d427",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "groups": [
+          "Code review",
+          "Project analysis",
+          "Workflows"
+        ],
+        "operation_count": 8
+      },
+      "note": "Operations catalogue grouped by purpose with plain name, one-sentence description and search box; groups Code review, Project analysis, Workflows"
+    },
+    {
+      "file": "operation-workspace-before-run-1920x1080-light.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 84343,
+      "sha256": "1685f748e0767715cce3ef8fdb2d9c0e47628a02327d3bc68f553b373db76eef",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "operation": "project.diagnostics",
+        "fields": [
+          "root",
+          "files",
+          "max_findings",
+          "log_file"
+        ],
+        "tabs": [
+          "Home",
+          "Project diagnostics"
+        ]
+      },
+      "note": "Focused operation workspace for Project diagnostics before any run: real catalogue fields root, files, max_findings, log_file, project picker, Run operation, Cancel hidden because the backend has no cancel action"
+    },
+    {
+      "file": "operation-running-1920x1080-light.png",
+      "surface": "operation-running",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 103483,
+      "sha256": "f43bfcb3f5a1c41c18dc56e0f60e941895b254dd2816cfb877da55dd050c010d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Running",
+        "elapsed": "1s",
+        "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:37 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "note": "Operation workspace while a real code review workflow is running: status Running and live elapsed 1s"
+    },
+    {
+      "file": "operation-succeeded-1920x1080-light.png",
+      "surface": "operation-succeeded",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 112341,
+      "sha256": "fd25cd9973adb21d386b5865d00868444938462c7cfaa5146b56c0d6efb6841e",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true,
+        "steps": 2,
+        "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:37 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:37 PM2s-reportSucceededDec 31, 2026, 12:37 PM0s-"
+      },
+      "note": "Operation workspace after the real code review workflow succeeded: status Succeeded, final elapsed 0s, steps 2, Open result"
+    },
+    {
+      "file": "operation-failed-1920x1080-light.png",
+      "surface": "operation-failed",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 101131,
+      "sha256": "3ee1207381059670244b600db056b1b94c116ef249d4db7f4fbfdafaa860c725",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Failed",
+        "elapsed": "0s",
+        "error": "Run failedKeyError: 'root must be an existing directory'",
+        "hasErrorBox": true
+      },
+      "note": "Operation workspace after a real failed diagnostics run: status Failed, elapsed 0s, real error message Run failedKeyError: 'root must be an existing directory'"
+    },
+    {
+      "file": "results-list-1920x1080-light.png",
+      "surface": "results-list",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 91954,
+      "sha256": "64d0022f93a2ff8a18cec74d3145aa78798dd4971720e723c5d5981a85413c7d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "count": 4,
+        "titles": [
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit",
+          "Code review workflow in Checkout Service Audit"
+        ]
+      },
+      "note": "Results list: real succeeded runs with title, operation, status badge and time"
+    },
+    {
+      "file": "result-1920x1080-light.png",
+      "surface": "result",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 92976,
+      "sha256": "cdfb5e269aee9b2b4b2d089338a5117cfdb22ac8a45e9ad1d456fc9ccf40c408",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Code review workflow result",
+        "headings": [
+          "Checkout service review",
+          "Summary",
+          "Findings"
+        ],
+        "codeBlocks": 1,
+        "visibleCodeBlocks": 1,
+        "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+        "bodyChars": 487
+      },
+      "note": "Result page for a succeeded code review: title, meta, report body with 3 headings and 1 code blocks in the monospace stack"
+    },
+    {
+      "file": "report-1920x1080-light.png",
+      "surface": "report",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 73963,
+      "sha256": "6c2a0a777342c51d7608abce54b386ae7028ca9e83aee4b187c7bf797d6d1f25",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Checkout retry failures",
+        "headings": [
+          "Checkout retry failures"
+        ],
+        "chars": 1307
+      },
+      "note": "Reports view with the real investigation report opened: card list and report body rendered from the API with headings and monospace blocks"
+    },
+    {
+      "file": "multitasking-tabs-1920x1080-light.png",
+      "surface": "multitasking-tabs",
+      "theme": "light",
+      "viewport": "1920x1080",
+      "pixels": "1920x1080",
+      "bytes": 110747,
+      "sha256": "b44b85f85d3b48c41c828f779e8ccf314cdad5c06e558ba1eb1d00501fd703d2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Checkout Service Audit"
+      },
+      "note": "Multitasking document tabs: Home, project workspace, operation, result and report open together; closable tabs and the project workspace tab active; state Home, Project diagnostics, Code review workflow, Code review workflow result, Report \u00b7 Checkout retry failures, Checkout Service Audit, Workflow run"
+    },
+    {
+      "file": "operations-catalogue-2560x1440-dark.png",
+      "surface": "operations-catalogue",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 107115,
+      "sha256": "7718862bfeff153ec18dadcb764ab9b7d8fbd8d4dd1bca971e8517f76d3c7986",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "cards": 8,
+        "groups": 3
+      },
+      "note": "Operations catalogue grouped by purpose (main screen at 2560x1440)"
+    },
+    {
+      "file": "operation-workspace-before-run-2560x1440-dark.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 91519,
+      "sha256": "b8fe5671f0f9b161bd6e882b9843f55c1b4a4ff3f366105a742c2c62c474b8f9",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Project diagnostics",
+        "fields": 4
+      },
+      "note": "Operation workspace before a run (main screen at 2560x1440)"
+    },
+    {
+      "file": "operation-succeeded-2560x1440-dark.png",
+      "surface": "operation-succeeded",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 103642,
+      "sha256": "966f9fbfcfc333167a8c2bcdc5b919489fc9ea539251ba3876f230b106fe776a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true
+      },
+      "note": "Operation workspace after a succeeded static code review (main screen at 2560x1440)"
+    },
+    {
+      "file": "multitasking-tabs-2560x1440-dark.png",
+      "surface": "multitasking-tabs",
+      "theme": "dark",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 68934,
+      "sha256": "94d4db1f3d6f19538d3883b905811c97aa7ea4a2b59d8fd9be9a01b137e1592e",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Checkout Service Audit",
+          "Workflow run",
+          "Static code review result"
+        ]
+      },
+      "note": "Multitasking document tabs with Home, project, operation and result open (main screen at 2560x1440)"
+    },
+    {
+      "file": "operations-catalogue-2560x1440-light.png",
+      "surface": "operations-catalogue",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 106236,
+      "sha256": "bcb4be50b6da9afac9db70ca7eadf24ebb74b62a0b59b56edc0b2b8e267f757c",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "cards": 8,
+        "groups": 3
+      },
+      "note": "Operations catalogue grouped by purpose (main screen at 2560x1440)"
+    },
+    {
+      "file": "operation-workspace-before-run-2560x1440-light.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 90720,
+      "sha256": "c7a73c65c9b99e5d9c9ef432c96545f518e3c9ab1039b3169270d3f33e2d3031",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Project diagnostics",
+        "fields": 4
+      },
+      "note": "Operation workspace before a run (main screen at 2560x1440)"
+    },
+    {
+      "file": "operation-succeeded-2560x1440-light.png",
+      "surface": "operation-succeeded",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 103165,
+      "sha256": "666249381063e8b3b890ead6c2820eb8c6beef4c7b6565e5dba4a8bd8d292697",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true
+      },
+      "note": "Operation workspace after a succeeded static code review (main screen at 2560x1440)"
+    },
+    {
+      "file": "multitasking-tabs-2560x1440-light.png",
+      "surface": "multitasking-tabs",
+      "theme": "light",
+      "viewport": "2560x1440",
+      "pixels": "2560x1440",
+      "bytes": 68045,
+      "sha256": "60ee6bc1ed1bca254c6acadbe5e6a51401a8569ee07394833f9fd0da7d7d52ec",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Checkout Service Audit",
+          "Workflow run",
+          "Static code review result"
+        ]
+      },
+      "note": "Multitasking document tabs with Home, project, operation and result open (main screen at 2560x1440)"
+    },
+    {
+      "file": "operations-catalogue-1024x768-dark.png",
+      "surface": "operations-catalogue",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 77295,
+      "sha256": "d7f8f79cb74881152378fe2eacdb65f667ae01219b7a8c8d382625c149760d9a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "cards": 8,
+        "groups": 3
+      },
+      "note": "Operations catalogue grouped by purpose (main screen at 1024x768)"
+    },
+    {
+      "file": "operation-workspace-before-run-1024x768-dark.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 76226,
+      "sha256": "a706d7e5dd3c52ea480d97a2428738aa10d73983cae70c2fb3cb430b3ae9600f",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Project diagnostics",
+        "fields": 4
+      },
+      "note": "Operation workspace before a run (main screen at 1024x768)"
+    },
+    {
+      "file": "operation-succeeded-1024x768-dark.png",
+      "surface": "operation-succeeded",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 84916,
+      "sha256": "60578c2e19e7accfbad89a40c2517e1c1fe9b743290c0143b909c3b545266660",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true
+      },
+      "note": "Operation workspace after a succeeded static code review (main screen at 1024x768)"
+    },
+    {
+      "file": "multitasking-tabs-1024x768-dark.png",
+      "surface": "multitasking-tabs",
+      "theme": "dark",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 50546,
+      "sha256": "699aafccde2e9fb19022d5f605db718a92cae974ee700e2b3fd4ba6fd1c61d4d",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Checkout Service Audit",
+          "Workflow run",
+          "Static code review result"
+        ]
+      },
+      "note": "Multitasking document tabs with Home, project, operation and result open (main screen at 1024x768)"
+    },
+    {
+      "file": "operations-catalogue-1024x768-light.png",
+      "surface": "operations-catalogue",
+      "theme": "light",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 76881,
+      "sha256": "e9b25848b8ceec2dd22a93d762b334528202f5237fb05034a9e7878285f90e08",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "cards": 8,
+        "groups": 3
+      },
+      "note": "Operations catalogue grouped by purpose (main screen at 1024x768)"
+    },
+    {
+      "file": "operation-workspace-before-run-1024x768-light.png",
+      "surface": "operation-workspace-before-run",
+      "theme": "light",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 75375,
+      "sha256": "a9d4e1089ed30e7d6d794d3bedae03b0305dc392af1d8c6d931be4f5b370d22a",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "title": "Project diagnostics",
+        "fields": 4
+      },
+      "note": "Operation workspace before a run (main screen at 1024x768)"
+    },
+    {
+      "file": "operation-succeeded-1024x768-light.png",
+      "surface": "operation-succeeded",
+      "theme": "light",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 84166,
+      "sha256": "5a0d0df6cc4de9884dca1003abfcb5b51af9551f843d495ef08d5c2848c199f6",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "status": "Succeeded",
+        "elapsed": "0s",
+        "hasOpenResult": true
+      },
+      "note": "Operation workspace after a succeeded static code review (main screen at 1024x768)"
+    },
+    {
+      "file": "multitasking-tabs-1024x768-light.png",
+      "surface": "multitasking-tabs",
+      "theme": "light",
+      "viewport": "1024x768",
+      "pixels": "1024x768",
+      "bytes": 50157,
+      "sha256": "d53c8e1b24673e870e70bf7030e362bc26e301403de0fa99520c8a5c36e8ccf2",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "labels": [
+          "Home",
+          "Checkout Service Audit",
+          "Workflow run",
+          "Static code review result"
+        ]
+      },
+      "note": "Multitasking document tabs with Home, project, operation and result open (main screen at 1024x768)"
+    },
+    {
+      "file": "settings-security-2fa-off-1366x768-dark.png",
+      "surface": "settings-security-2fa-off",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 73393,
+      "sha256": "9297da4763164b4b19cc3340c8990393c367d17549a3ba504237fd86c446a5ba",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "enableVisible": true,
+        "disableVisible": false,
+        "twoFactorFlag": null
+      },
+      "note": "Security settings with two-factor off: only the enable panel is shown, the disable form is hidden by JS state"
+    },
+    {
+      "file": "settings-security-2fa-on-1366x768-dark.png",
+      "surface": "settings-security-2fa-on",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 72758,
+      "sha256": "d4ecfec18c54a590876d12b62e22444d1464bd618050614ced33b610f64e013b",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "enableVisible": false,
+        "disableVisible": true,
+        "twoFactorFlag": null
+      },
+      "note": "Security settings with two-factor on (real GET /api/settings two_factor_enabled true): only the disable form is shown"
+    },
+    {
+      "file": "settings-account-actions-1366x768-dark.png",
+      "surface": "settings-account-actions",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 59379,
+      "sha256": "d66ae85899afe942ad7330d74a090601520e2a3dfbef9668b4651e8ac588b7b1",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "buttonLeft": 309,
+        "panelLeft": 292,
+        "panelInnerLeft": 308,
+        "rowLeft": 309,
+        "rowWidth": 1008,
+        "panelWidth": 1042,
+        "gridBottom": 361,
+        "rowTop": 377,
+        "rowBelowGrid": true,
+        "borderTop": "1px"
+      },
+      "note": "Account settings: Save profile sits on its own full-width row below the two-column fields, aligned to the panel left edge; measured {\"buttonLeft\": 309, \"panelLeft\": 292, \"panelInnerLeft\": 308, \"rowLeft\": 309, \"rowWidth\": 1008, \"panelWidth\": 1042, \"gridBottom\": 361, \"rowTop\": 377, \"rowBelowGrid\": true, \"borderTop\": \"1px\"}"
+    },
+    {
+      "file": "project-overview-plain-1366x768-dark.png",
+      "surface": "project-overview-plain",
+      "theme": "dark",
+      "viewport": "1366x768",
+      "pixels": "1366x768",
+      "bytes": 94422,
+      "sha256": "d9e00b271060264283ddf69865749b570386d7b14fc5e24b7ff552d98f1651fa",
+      "horizontal_overflow_px": 0,
+      "state": {
+        "underscoreTokens": [],
+        "hasWorkflowPlain": true
+      },
+      "note": "Project overview with plain names: Workflow run and plain investigation titles, no underscore token in the rendered text; visible text sample About\n\nStatic audit of checkout handlers and payment retries.\n\nStatus\nActive\n\u00b7 Visibility Private \u00b7 Last updated\n2 minutes ago\n\nActive work\nWorkflow run\nStarted 2 minutes ago\nQueued\nOpen tasks\nReview payment retry handling\nOpen \u00b7 Unassigned\nRecent results\nSoftware debugging investigation\nEvaluator v"
+    }
+  ],
+  "states": {
+    "catalogue_1366x768_dark": {
+      "groups": [
+        "Code review",
+        "Project analysis",
+        "Workflows"
+      ],
+      "cards": [
+        "Code review reportTurn a finished review result into a Markdown report file.Open \u2192",
+        "Static code reviewReview a Python source folder for code problems and list the findings.Open \u2192",
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Project structure summarySummarise the files and folders of a project folder.Open \u2192",
+        "Code review workflowReview a Python folder and write a Markdown code review report.Open \u2192",
+        "Workflow runRun the standard analysis workflow for a project and record the result.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ],
+      "names": [
+        "code.review.report",
+        "code.review.static",
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "project.structure.summary",
+        "workflow.code.review",
+        "workflow.execution",
+        "workflow.project.diagnostics"
+      ],
+      "apiOperations": null,
+      "rawToken": false,
+      "underscoreToken": false,
+      "hasSearch": true
+    },
+    "workspace_before_1366x768_dark": {
+      "title": "Project diagnostics",
+      "description": "Find problems in a project folder, such as syntax errors, missing files and broken references.",
+      "fields": [
+        "root",
+        "files",
+        "max_findings",
+        "log_file"
+      ],
+      "fieldLabels": [
+        "Folder to analyse *",
+        "Files to include",
+        "Maximum findings",
+        "Build log file"
+      ],
+      "liveText": "No run yet. Fill in the form and choose Run operation.",
+      "cancelHidden": true,
+      "cancelNote": "This operation cannot be cancelled once it starts. The backend has no cancel action for operation runs.",
+      "tabs": [
+        "Home",
+        "Project diagnostics"
+      ]
+    },
+    "workspace_running_1366x768_dark": {
+      "status": "Running",
+      "elapsed": "1s",
+      "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+    },
+    "workspace_succeeded_1366x768_dark": {
+      "status": "Succeeded",
+      "elapsed": "0s",
+      "hasOpenResult": true,
+      "steps": 2,
+      "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+    },
+    "workspace_failed_1366x768_dark": {
+      "status": "Failed",
+      "elapsed": "0s",
+      "error": "Run failedKeyError: 'root must be an existing directory'",
+      "hasErrorBox": true
+    },
+    "results_1366x768_dark": {
+      "cards": [
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Project structure summary in Checkout Service AuditProject structure summary \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Workflow run in Checkout Service AuditWorkflow run \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result"
+      ],
+      "titles": [
+        "Code review workflow in Checkout Service Audit",
+        "Project structure summary in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Workflow run in Checkout Service Audit"
+      ],
+      "badges": [
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded"
+      ],
+      "rawToken": false
+    },
+    "result_open_1366x768_dark": {
+      "title": "Code review workflow result",
+      "headings": [
+        "Checkout service review",
+        "Summary",
+        "Findings"
+      ],
+      "codeBlocks": 1,
+      "visibleCodeBlocks": 1,
+      "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+      "bodyChars": 487
+    },
+    "report_open_1366x768_dark": {
+      "title": "Checkout retry failures",
+      "headings": [
+        "Checkout retry failures"
+      ],
+      "codeBlocks": 1,
+      "chars": 1307,
+      "cards": [
+        "Checkout retry failuresCheckout Service Audit \u00b7 Draft \u00b7 Dec 31, 2026, 12:36 PMOpen report"
+      ]
+    },
+    "tabs_1366x768_dark": {
+      "beforeReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "closeButtons": 6,
+        "stored": {
+          "tabs": [
+            {
+              "id": "home",
+              "label": "Home",
+              "ref": {
+                "type": "home"
+              }
+            },
+            {
+              "id": "operation:project.diagnostics:",
+              "label": "Project diagnostics",
+              "ref": {
+                "operation": "project.diagnostics",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "operation:workflow.code.review:",
+              "label": "Code review workflow",
+              "ref": {
+                "operation": "workflow.code.review",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "result:069ed73a-ebc6-411e-8e11-be863156be2b",
+              "label": "Code review workflow result",
+              "ref": {
+                "id": "069ed73a-ebc6-411e-8e11-be863156be2b",
+                "type": "result"
+              }
+            },
+            {
+              "id": "report:1641e2130a4bf037f0fec12e38b09325",
+              "label": "Report \u00b7 Checkout retry failures",
+              "ref": {
+                "id": "1641e2130a4bf037f0fec12e38b09325",
+                "type": "report"
+              }
+            },
+            {
+              "id": "project:12ce5accc0353df71ec0a4a609f4a07c",
+              "label": "Checkout Service Audit",
+              "ref": {
+                "id": "12ce5accc0353df71ec0a4a609f4a07c",
+                "slug": "checkout-service-audit",
+                "type": "project"
+              }
+            },
+            {
+              "id": "operation:workflow.execution:",
+              "label": "Workflow run",
+              "ref": {
+                "operation": "workflow.execution",
+                "projectId": "",
+                "type": "operation"
+              }
+            }
+          ],
+          "active": "project:12ce5accc0353df71ec0a4a609f4a07c"
+        }
+      },
+      "afterReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "view": [
+          "view-reports"
+        ]
+      }
+    },
+    "catalogue_1366x768_light": {
+      "groups": [
+        "Code review",
+        "Project analysis",
+        "Workflows"
+      ],
+      "cards": [
+        "Code review reportTurn a finished review result into a Markdown report file.Open \u2192",
+        "Static code reviewReview a Python source folder for code problems and list the findings.Open \u2192",
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Project structure summarySummarise the files and folders of a project folder.Open \u2192",
+        "Code review workflowReview a Python folder and write a Markdown code review report.Open \u2192",
+        "Workflow runRun the standard analysis workflow for a project and record the result.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ],
+      "names": [
+        "code.review.report",
+        "code.review.static",
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "project.structure.summary",
+        "workflow.code.review",
+        "workflow.execution",
+        "workflow.project.diagnostics"
+      ],
+      "apiOperations": null,
+      "rawToken": false,
+      "underscoreToken": false,
+      "hasSearch": true
+    },
+    "workspace_before_1366x768_light": {
+      "title": "Project diagnostics",
+      "description": "Find problems in a project folder, such as syntax errors, missing files and broken references.",
+      "fields": [
+        "root",
+        "files",
+        "max_findings",
+        "log_file"
+      ],
+      "fieldLabels": [
+        "Folder to analyse *",
+        "Files to include",
+        "Maximum findings",
+        "Build log file"
+      ],
+      "liveText": "No run yet. Fill in the form and choose Run operation.",
+      "cancelHidden": true,
+      "cancelNote": "This operation cannot be cancelled once it starts. The backend has no cancel action for operation runs.",
+      "tabs": [
+        "Home",
+        "Project diagnostics"
+      ]
+    },
+    "workspace_running_1366x768_light": {
+      "status": "Running",
+      "elapsed": "0s",
+      "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+    },
+    "workspace_succeeded_1366x768_light": {
+      "status": "Succeeded",
+      "elapsed": "0s",
+      "hasOpenResult": true,
+      "steps": 2,
+      "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+    },
+    "workspace_failed_1366x768_light": {
+      "status": "Failed",
+      "elapsed": "0s",
+      "error": "Run failedKeyError: 'root must be an existing directory'",
+      "hasErrorBox": true
+    },
+    "results_1366x768_light": {
+      "cards": [
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Project structure summary in Checkout Service AuditProject structure summary \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Workflow run in Checkout Service AuditWorkflow run \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result"
+      ],
+      "titles": [
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Project structure summary in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Workflow run in Checkout Service Audit"
+      ],
+      "badges": [
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded"
+      ],
+      "rawToken": false
+    },
+    "result_open_1366x768_light": {
+      "title": "Code review workflow result",
+      "headings": [
+        "Checkout service review",
+        "Summary",
+        "Findings"
+      ],
+      "codeBlocks": 1,
+      "visibleCodeBlocks": 1,
+      "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+      "bodyChars": 487
+    },
+    "report_open_1366x768_light": {
+      "title": "Checkout retry failures",
+      "headings": [
+        "Checkout retry failures"
+      ],
+      "codeBlocks": 1,
+      "chars": 1307,
+      "cards": [
+        "Checkout retry failuresCheckout Service Audit \u00b7 Draft \u00b7 Dec 31, 2026, 12:36 PMOpen report"
+      ]
+    },
+    "tabs_1366x768_light": {
+      "beforeReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "closeButtons": 6,
+        "stored": {
+          "tabs": [
+            {
+              "id": "home",
+              "label": "Home",
+              "ref": {
+                "type": "home"
+              }
+            },
+            {
+              "id": "operation:project.diagnostics:",
+              "label": "Project diagnostics",
+              "ref": {
+                "operation": "project.diagnostics",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "operation:workflow.code.review:",
+              "label": "Code review workflow",
+              "ref": {
+                "operation": "workflow.code.review",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "result:739d2a4c-b400-4f01-9cbd-d75a42c82617",
+              "label": "Code review workflow result",
+              "ref": {
+                "id": "739d2a4c-b400-4f01-9cbd-d75a42c82617",
+                "type": "result"
+              }
+            },
+            {
+              "id": "report:1641e2130a4bf037f0fec12e38b09325",
+              "label": "Report \u00b7 Checkout retry failures",
+              "ref": {
+                "id": "1641e2130a4bf037f0fec12e38b09325",
+                "type": "report"
+              }
+            },
+            {
+              "id": "project:12ce5accc0353df71ec0a4a609f4a07c",
+              "label": "Checkout Service Audit",
+              "ref": {
+                "id": "12ce5accc0353df71ec0a4a609f4a07c",
+                "slug": "checkout-service-audit",
+                "type": "project"
+              }
+            },
+            {
+              "id": "operation:workflow.execution:",
+              "label": "Workflow run",
+              "ref": {
+                "operation": "workflow.execution",
+                "projectId": "",
+                "type": "operation"
+              }
+            }
+          ],
+          "active": "project:12ce5accc0353df71ec0a4a609f4a07c"
+        }
+      },
+      "afterReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "view": [
+          "view-reports"
+        ]
+      }
+    },
+    "catalogue_1920x1080_dark": {
+      "groups": [
+        "Code review",
+        "Project analysis",
+        "Workflows"
+      ],
+      "cards": [
+        "Code review reportTurn a finished review result into a Markdown report file.Open \u2192",
+        "Static code reviewReview a Python source folder for code problems and list the findings.Open \u2192",
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Project structure summarySummarise the files and folders of a project folder.Open \u2192",
+        "Code review workflowReview a Python folder and write a Markdown code review report.Open \u2192",
+        "Workflow runRun the standard analysis workflow for a project and record the result.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ],
+      "names": [
+        "code.review.report",
+        "code.review.static",
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "project.structure.summary",
+        "workflow.code.review",
+        "workflow.execution",
+        "workflow.project.diagnostics"
+      ],
+      "apiOperations": null,
+      "rawToken": false,
+      "underscoreToken": false,
+      "hasSearch": true
+    },
+    "workspace_before_1920x1080_dark": {
+      "title": "Project diagnostics",
+      "description": "Find problems in a project folder, such as syntax errors, missing files and broken references.",
+      "fields": [
+        "root",
+        "files",
+        "max_findings",
+        "log_file"
+      ],
+      "fieldLabels": [
+        "Folder to analyse *",
+        "Files to include",
+        "Maximum findings",
+        "Build log file"
+      ],
+      "liveText": "No run yet. Fill in the form and choose Run operation.",
+      "cancelHidden": true,
+      "cancelNote": "This operation cannot be cancelled once it starts. The backend has no cancel action for operation runs.",
+      "tabs": [
+        "Home",
+        "Project diagnostics"
+      ]
+    },
+    "workspace_running_1920x1080_dark": {
+      "status": "Running",
+      "elapsed": "0s",
+      "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+    },
+    "workspace_succeeded_1920x1080_dark": {
+      "status": "Succeeded",
+      "elapsed": "0s",
+      "hasOpenResult": true,
+      "steps": 2,
+      "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:36 PM1s-reportSucceededDec 31, 2026, 12:36 PM0s-"
+    },
+    "workspace_failed_1920x1080_dark": {
+      "status": "Failed",
+      "elapsed": "0s",
+      "error": "Run failedKeyError: 'root must be an existing directory'",
+      "hasErrorBox": true
+    },
+    "results_1920x1080_dark": {
+      "cards": [
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Project structure summary in Checkout Service AuditProject structure summary \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result"
+      ],
+      "titles": [
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Project structure summary in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit"
+      ],
+      "badges": [
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded"
+      ],
+      "rawToken": false
+    },
+    "result_open_1920x1080_dark": {
+      "title": "Code review workflow result",
+      "headings": [
+        "Checkout service review",
+        "Summary",
+        "Findings"
+      ],
+      "codeBlocks": 1,
+      "visibleCodeBlocks": 1,
+      "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+      "bodyChars": 487
+    },
+    "report_open_1920x1080_dark": {
+      "title": "Checkout retry failures",
+      "headings": [
+        "Checkout retry failures"
+      ],
+      "codeBlocks": 1,
+      "chars": 1307,
+      "cards": [
+        "Checkout retry failuresCheckout Service Audit \u00b7 Draft \u00b7 Dec 31, 2026, 12:36 PMOpen report"
+      ]
+    },
+    "tabs_1920x1080_dark": {
+      "beforeReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "closeButtons": 6,
+        "stored": {
+          "tabs": [
+            {
+              "id": "home",
+              "label": "Home",
+              "ref": {
+                "type": "home"
+              }
+            },
+            {
+              "id": "operation:project.diagnostics:",
+              "label": "Project diagnostics",
+              "ref": {
+                "operation": "project.diagnostics",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "operation:workflow.code.review:",
+              "label": "Code review workflow",
+              "ref": {
+                "operation": "workflow.code.review",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "result:a10c9663-b019-4d7e-a55a-bbe9b906076c",
+              "label": "Code review workflow result",
+              "ref": {
+                "id": "a10c9663-b019-4d7e-a55a-bbe9b906076c",
+                "type": "result"
+              }
+            },
+            {
+              "id": "report:1641e2130a4bf037f0fec12e38b09325",
+              "label": "Report \u00b7 Checkout retry failures",
+              "ref": {
+                "id": "1641e2130a4bf037f0fec12e38b09325",
+                "type": "report"
+              }
+            },
+            {
+              "id": "project:12ce5accc0353df71ec0a4a609f4a07c",
+              "label": "Checkout Service Audit",
+              "ref": {
+                "id": "12ce5accc0353df71ec0a4a609f4a07c",
+                "slug": "checkout-service-audit",
+                "type": "project"
+              }
+            },
+            {
+              "id": "operation:workflow.execution:",
+              "label": "Workflow run",
+              "ref": {
+                "operation": "workflow.execution",
+                "projectId": "",
+                "type": "operation"
+              }
+            }
+          ],
+          "active": "project:12ce5accc0353df71ec0a4a609f4a07c"
+        }
+      },
+      "afterReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "view": [
+          "view-reports"
+        ]
+      }
+    },
+    "catalogue_1920x1080_light": {
+      "groups": [
+        "Code review",
+        "Project analysis",
+        "Workflows"
+      ],
+      "cards": [
+        "Code review reportTurn a finished review result into a Markdown report file.Open \u2192",
+        "Static code reviewReview a Python source folder for code problems and list the findings.Open \u2192",
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Project structure summarySummarise the files and folders of a project folder.Open \u2192",
+        "Code review workflowReview a Python folder and write a Markdown code review report.Open \u2192",
+        "Workflow runRun the standard analysis workflow for a project and record the result.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ],
+      "names": [
+        "code.review.report",
+        "code.review.static",
+        "project.diagnostics",
+        "project.diagnostics.report",
+        "project.structure.summary",
+        "workflow.code.review",
+        "workflow.execution",
+        "workflow.project.diagnostics"
+      ],
+      "apiOperations": null,
+      "rawToken": false,
+      "underscoreToken": false,
+      "hasSearch": true
+    },
+    "workspace_before_1920x1080_light": {
+      "title": "Project diagnostics",
+      "description": "Find problems in a project folder, such as syntax errors, missing files and broken references.",
+      "fields": [
+        "root",
+        "files",
+        "max_findings",
+        "log_file"
+      ],
+      "fieldLabels": [
+        "Folder to analyse *",
+        "Files to include",
+        "Maximum findings",
+        "Build log file"
+      ],
+      "liveText": "No run yet. Fill in the form and choose Run operation.",
+      "cancelHidden": true,
+      "cancelNote": "This operation cannot be cancelled once it starts. The backend has no cancel action for operation runs.",
+      "tabs": [
+        "Home",
+        "Project diagnostics"
+      ]
+    },
+    "workspace_running_1920x1080_light": {
+      "status": "Running",
+      "elapsed": "1s",
+      "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:37 PMThis run is in progress.StepsNo steps recorded yet."
+    },
+    "workspace_succeeded_1920x1080_light": {
+      "status": "Succeeded",
+      "elapsed": "0s",
+      "hasOpenResult": true,
+      "steps": 2,
+      "text": "SucceededElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:37 PMOpen resultStepsStepStatusStartedElapsedErrorreviewSucceededDec 31, 2026, 12:37 PM2s-reportSucceededDec 31, 2026, 12:37 PM0s-"
+    },
+    "workspace_failed_1920x1080_light": {
+      "status": "Failed",
+      "elapsed": "0s",
+      "error": "Run failedKeyError: 'root must be an existing directory'",
+      "hasErrorBox": true
+    },
+    "results_1920x1080_light": {
+      "cards": [
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:37 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result",
+        "Code review workflow in Checkout Service AuditCode review workflow \u00b7 Succeeded \u00b7 Dec 31, 2026, 12:36 PMOpen result"
+      ],
+      "titles": [
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit",
+        "Code review workflow in Checkout Service Audit"
+      ],
+      "badges": [
+        "Succeeded",
+        "Succeeded",
+        "Succeeded",
+        "Succeeded"
+      ],
+      "rawToken": false
+    },
+    "result_open_1920x1080_light": {
+      "title": "Code review workflow result",
+      "headings": [
+        "Checkout service review",
+        "Summary",
+        "Findings"
+      ],
+      "codeBlocks": 1,
+      "visibleCodeBlocks": 1,
+      "monoFont": "\"Cascadia Mono\", Consolas, SFMono-Regular, Menlo, \"Courier New\", monospace",
+      "bodyChars": 487
+    },
+    "report_open_1920x1080_light": {
+      "title": "Checkout retry failures",
+      "headings": [
+        "Checkout retry failures"
+      ],
+      "codeBlocks": 1,
+      "chars": 1307,
+      "cards": [
+        "Checkout retry failuresCheckout Service Audit \u00b7 Draft \u00b7 Dec 31, 2026, 12:36 PMOpen report"
+      ]
+    },
+    "tabs_1920x1080_light": {
+      "beforeReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "closeButtons": 6,
+        "stored": {
+          "tabs": [
+            {
+              "id": "home",
+              "label": "Home",
+              "ref": {
+                "type": "home"
+              }
+            },
+            {
+              "id": "operation:project.diagnostics:",
+              "label": "Project diagnostics",
+              "ref": {
+                "operation": "project.diagnostics",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "operation:workflow.code.review:",
+              "label": "Code review workflow",
+              "ref": {
+                "operation": "workflow.code.review",
+                "projectId": "",
+                "type": "operation"
+              }
+            },
+            {
+              "id": "result:7ec7ad9a-4d32-4611-a8c6-3d6813e5e271",
+              "label": "Code review workflow result",
+              "ref": {
+                "id": "7ec7ad9a-4d32-4611-a8c6-3d6813e5e271",
+                "type": "result"
+              }
+            },
+            {
+              "id": "report:1641e2130a4bf037f0fec12e38b09325",
+              "label": "Report \u00b7 Checkout retry failures",
+              "ref": {
+                "id": "1641e2130a4bf037f0fec12e38b09325",
+                "type": "report"
+              }
+            },
+            {
+              "id": "project:12ce5accc0353df71ec0a4a609f4a07c",
+              "label": "Checkout Service Audit",
+              "ref": {
+                "id": "12ce5accc0353df71ec0a4a609f4a07c",
+                "slug": "checkout-service-audit",
+                "type": "project"
+              }
+            },
+            {
+              "id": "operation:workflow.execution:",
+              "label": "Workflow run",
+              "ref": {
+                "operation": "workflow.execution",
+                "projectId": "",
+                "type": "operation"
+              }
+            }
+          ],
+          "active": "project:12ce5accc0353df71ec0a4a609f4a07c"
+        }
+      },
+      "afterReload": {
+        "labels": [
+          "Home",
+          "Project diagnostics",
+          "Code review workflow",
+          "Code review workflow result",
+          "Report \u00b7 Checkout retry failures",
+          "Checkout Service Audit",
+          "Workflow run"
+        ],
+        "active": "Report \u00b7 Checkout retry failures",
+        "view": [
+          "view-reports"
+        ]
+      }
+    }
+  },
+  "checks": {
+    "seed_code_review": {
+      "status": 200,
+      "result_keys": [
+        "status",
+        "attempt_count",
+        "id"
+      ]
+    },
+    "seed_report": {
+      "status": 200,
+      "keys": [
+        "id",
+        "project",
+        "organization",
+        "title",
+        "problem_statement",
+        "domain",
+        "status",
+        "config",
+        "problem_spec",
+        "hypotheses",
+        "evidence_gaps",
+        "plan",
+        "execution_history",
+        "report",
+        "budget",
+        "max_steps",
+        "steps_executed",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
+        "error"
+      ]
+    },
+    "catalogue_search_1366x768_dark": {
+      "count": 3,
+      "cards": [
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ]
+    },
+    "workspace_validation_1366x768_dark": "Choose a project before you run the operation.",
+    "running_state_1366x768_dark": {
+      "sampled": {
+        "status": "Running",
+        "elapsed": "1s",
+        "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "status_after_shot": "Running"
+    },
+    "tab_close_1366x768_dark": {
+      "labels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ],
+      "storedLabels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ]
+    },
+    "catalogue_search_1366x768_light": {
+      "count": 3,
+      "cards": [
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ]
+    },
+    "workspace_validation_1366x768_light": "Choose a project before you run the operation.",
+    "running_state_1366x768_light": {
+      "sampled": {
+        "status": "Running",
+        "elapsed": "0s",
+        "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "status_after_shot": "Running"
+    },
+    "tab_close_1366x768_light": {
+      "labels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ],
+      "storedLabels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ]
+    },
+    "catalogue_search_1920x1080_dark": {
+      "count": 3,
+      "cards": [
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ]
+    },
+    "workspace_validation_1920x1080_dark": "Choose a project before you run the operation.",
+    "running_state_1920x1080_dark": {
+      "sampled": {
+        "status": "Running",
+        "elapsed": "0s",
+        "text": "RunningElapsed 0sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:36 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "status_after_shot": "Running"
+    },
+    "tab_close_1920x1080_dark": {
+      "labels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ],
+      "storedLabels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ]
+    },
+    "catalogue_search_1920x1080_light": {
+      "count": 3,
+      "cards": [
+        "Project diagnosticsFind problems in a project folder, such as syntax errors, missing files and broken references.Open \u2192",
+        "Diagnostics reportTurn a finished diagnostics result into a Markdown report file.Open \u2192",
+        "Diagnostics workflowFind project problems and write a Markdown diagnostics report.Open \u2192"
+      ]
+    },
+    "workspace_validation_1920x1080_light": "Choose a project before you run the operation.",
+    "running_state_1920x1080_light": {
+      "sampled": {
+        "status": "Running",
+        "elapsed": "1s",
+        "text": "RunningElapsed 1sOperationCode review workflowProjectCheckout Service AuditStartedDec 31, 2026, 12:37 PMThis run is in progress.StepsNo steps recorded yet."
+      },
+      "status_after_shot": "Running"
+    },
+    "tab_close_1920x1080_light": {
+      "labels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ],
+      "storedLabels": [
+        "Home",
+        "Project diagnostics",
+        "Code review workflow",
+        "Code review workflow result",
+        "Report \u00b7 Checkout retry failures",
+        "Checkout Service Audit"
+      ]
+    },
+    "two_factor_off": {
+      "enableVisible": true,
+      "disableVisible": false,
+      "twoFactorFlag": null
+    },
+    "two_factor_on": {
+      "enableVisible": false,
+      "disableVisible": true,
+      "twoFactorFlag": null
+    },
+    "settings_actions": {
+      "buttonLeft": 309,
+      "panelLeft": 292,
+      "panelInnerLeft": 308,
+      "rowLeft": 309,
+      "rowWidth": 1008,
+      "panelWidth": 1042,
+      "gridBottom": 361,
+      "rowTop": 377,
+      "rowBelowGrid": true,
+      "borderTop": "1px"
+    },
+    "project_overview_plain": {
+      "text": "About\n\nStatic audit of checkout handlers and payment retries.\n\nStatus\nActive\n\u00b7 Visibility Private \u00b7 Last updated\n2 minutes ago\n\nActive work\nWorkflow run\nStarted 2 minutes ago\nQueued\nOpen tasks\nReview payment retry handling\nOpen \u00b7 Unassigned\nRecent results\nSoftware debugging investigation\nEvaluator validated \u00b7 2 minutes ago\nOpen\nRecent activity\nDemo User created investigation report artifact: Checkout failure triage\n2 minutes ago\nTechnical details\nDemo User created project Checkout Service Audit\n2 minutes ago\nTechnical details",
+      "underscoreTokens": [],
+      "hasWorkflowPlain": true,
+      "hasLegacyWorkflowToken": false,
+      "hasLegacyUnderscoreTitle": false
+    },
+    "unique_screenshots": true,
+    "screenshot_count": 56
+  }
+}

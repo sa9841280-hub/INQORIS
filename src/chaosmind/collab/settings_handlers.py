@@ -57,6 +57,12 @@ def _h_settings_get(self, ctx):
         plan = {"name": "Free", "operations_limit": 50, "seats_limit": 5, "api_keys_limit": 5}
         op_used = conn.execute("SELECT COUNT(*) AS n FROM workflow_executions we JOIN projects p ON p.id = we.project_id WHERE p.owner_id = ?", (actor_id,)).fetchone()["n"]
         storage = os.path.dirname(str(getattr(self.service.db, "path", ""))) if getattr(self.service.db, "path", None) else ""
+        mfa_active = False
+        try:
+            mfa_row = conn.execute("SELECT secret, activated_at FROM user_mfa WHERE user_id = ?", (actor_id,)).fetchone()
+            mfa_active = bool(mfa_row and mfa_row["secret"] and mfa_row["activated_at"])
+        except Exception:
+            mfa_active = False
         return 200, {
             "user": {"id": user["id"], "username": user["username"], "email": user["email"], "display_name": user["display_name"]},
             "preferences": prefs,
@@ -66,7 +72,7 @@ def _h_settings_get(self, ctx):
             "plan": plan,
             "usage": {"operations": op_used, "api_keys": len(keys), "seats": len(members)},
             "storage_location": storage,
-            "two_factor_enabled": prefs.get("two_factor") == "1",
+            "two_factor_enabled": bool(mfa_active or prefs.get("two_factor") == "1"),
         }
 
 
@@ -78,6 +84,12 @@ def _h_settings_profile(self, ctx):
     email = body.get("email")
     if current_password is None:
         return 400, {"error": {"code": "validation_error", "message": "current_password is required"}}
+    # Verify the supplied password for every profile change, before any write or
+    # activity row. A display-name-only save must not accept an unchecked password.
+    with self.service.db.transaction() as conn:
+        actor = self.service._require_actor(conn, actor_id)
+        if not _verify_password(current_password, actor["password_salt"], actor["password_hash"], actor["password_iterations"]):
+            return 403, {"error": {"code": "unauthorized", "message": "current password is incorrect"}}
     try:
         if display_name is not None:
             self.service.update_profile(actor_id, display_name=display_name)

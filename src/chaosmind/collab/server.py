@@ -29,6 +29,7 @@ STATIC_FILES = {
     "/pricing.html": ("pricing.html", "text/html; charset=utf-8"),
     "/static/pricing.js": ("pricing.js", "application/javascript; charset=utf-8"),
     "/static/app.js": ("app.js", "application/javascript; charset=utf-8"),
+    "/static/opsView.js": ("opsView.js", "application/javascript; charset=utf-8"),
     "/static/stateViews.js": ("stateViews.js", "application/javascript; charset=utf-8"),
     "/static/tabs.js": ("tabs.js", "application/javascript; charset=utf-8"),
     "/static/styles.css": ("styles.css", "text/css; charset=utf-8"),

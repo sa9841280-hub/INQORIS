@@ -100,6 +100,16 @@
     });
   }
 
+  function renderTwoFactorState(enabled) {
+    var on = !!enabled;
+    var enablePanel = $("mfa-security-panel");
+    var disableForm = $("mfa-disable-form");
+    if (enablePanel) enablePanel.classList.toggle("hidden", on);
+    if (disableForm) disableForm.classList.toggle("hidden", !on);
+    var toggle = $("two_factor");
+    if (toggle) toggle.checked = on;
+  }
+
   function clearMfaSecrets() {
     if ($("mfa-enroll-secret")) $("mfa-enroll-secret").textContent = "";
     if ($("mfa-enroll-uri")) $("mfa-enroll-uri").textContent = "";
@@ -189,6 +199,11 @@
 
   function loadSettingsView() {
     if (window.InqorisSettings && window.InqorisSettings.load) window.InqorisSettings.load();
+    if (window.InqorisSettings && window.InqorisSettings.load) {
+      api("/api/settings").then(function (data) {
+        if (data && typeof data.two_factor_enabled !== "undefined") renderTwoFactorState(data.two_factor_enabled);
+      }).catch(function () {});
+    }
     loadPlan();
     loadUsage();
     loadOnboarding();
@@ -210,11 +225,13 @@
     api("/api/settings").then(function (data) {
       var prefs = (data && data.preferences) || {};
       if (prefs.theme && window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(prefs.theme, true);
+      if (data && typeof data.two_factor_enabled !== "undefined") renderTwoFactorState(data.two_factor_enabled);
     }).catch(function () {});
   }
 
   var VIEW_LABELS = {
-    discover: "Home", projects: "Projects", executions: "Operations", organizations: "Organizations",
+    discover: "Home", projects: "Projects", executions: "Execution history", operations: "Operations",
+    operation: "Operation", results: "Results", result: "Result", organizations: "Organizations",
     autonomous: "Investigations", knowledge: "Knowledge", templates: "Templates",
     relationships: "Relationships", reviews: "Reviews", network: "Network", federation: "Federation",
     search: "Search", reports: "Reports", ai: "AI Assist", invitations: "Invitations",
@@ -333,9 +350,15 @@
     loadOnboarding();
     loadFirstRunSetup();
     renderProjectTabs();
+    skipProjectTabRestore = !!(docTabs.active && docTabs.active !== "home");
     if (tabsState.active) activateProjectTab(tabsState.active);
     var onSettings = applyInitialRoute();
-    if (!onSettings) showView("discover");
+    if (onSettings) {
+      renderDocTabs();
+    } else {
+      showView("discover");
+      restoreActiveDocTab();
+    }
     syncAccountTheme();
   }
 
@@ -371,7 +394,137 @@
     }).catch(function () {});
   }
 
-  var APP_VIEWS = ["discover", "projects", "executions", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "diagnostics", "settings"];
+  var APP_VIEWS = ["discover", "projects", "executions", "operations", "operation", "results", "result", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "diagnostics", "settings"];
+
+  /* ---------------- Document tabs (survive reload) ---------------- */
+  var DOC_TAB_KEY = "inqoris_document_tabs";
+  var docTabs = loadDocTabs();
+
+  function loadDocTabs() {
+    try {
+      var raw = null;
+      try { raw = window.localStorage.getItem(DOC_TAB_KEY); } catch (e) { raw = null; }
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Array.isArray(parsed.tabs)) {
+        var tabs = parsed.tabs.filter(function (t) {
+          if (!t || !t.id || !t.ref) return false;
+          if (t.ref.type) return true;
+          var prefix = String(t.id).split(":")[0];
+          if (["project", "operation", "result", "report", "home"].indexOf(prefix) < 0) return false;
+          t.ref.type = prefix === "home" ? "home" : prefix;
+          if (t.id === "home") t.ref.type = "home";
+          return true;
+        });
+        if (!tabs.some(function (t) { return t.id === "home"; })) tabs.unshift({id: "home", label: "Home", ref: {type: "home"}});
+        return {tabs: tabs, active: parsed.active || "home"};
+      }
+    } catch (e) { /* start fresh */ }
+    return {tabs: [{id: "home", label: "Home", ref: {type: "home"}}], active: "home"};
+  }
+
+  function saveDocTabs() {
+    try { window.localStorage.setItem(DOC_TAB_KEY, JSON.stringify(docTabs)); } catch (e) { /* ignore quota */ }
+  }
+
+  function findDocTab(id) {
+    for (var i = 0; i < docTabs.tabs.length; i++) if (docTabs.tabs[i].id === id) return docTabs.tabs[i];
+    return null;
+  }
+
+  function docTabId(type, ref) {
+    if (type === "home") return "home";
+    if (type === "project") return "project:" + ref.id;
+    if (type === "operation") return "operation:" + ref.operation + ":" + (ref.projectId || "");
+    if (type === "result") return "result:" + ref.id;
+    if (type === "report") return "report:" + ref.id;
+    return type + ":" + JSON.stringify(ref);
+  }
+
+  function openDocTab(type, ref, label) {
+    ref = Object.assign({}, ref || {}, {type: type});
+    var id = docTabId(type, ref);
+    var existing = findDocTab(id);
+    if (existing) {
+      existing.label = label || existing.label;
+      existing.ref = ref;
+    } else {
+      docTabs.tabs.push({id: id, label: label || "Tab", ref: ref});
+    }
+    docTabs.active = id;
+    saveDocTabs();
+    renderDocTabs();
+  }
+
+  function setDocTabActive(id) {
+    docTabs.active = id || null;
+    saveDocTabs();
+    renderDocTabs();
+  }
+
+  function renderDocTabs() {
+    var strip = $("doc-tab-strip");
+    if (!strip) return;
+    clear(strip);
+    strip.classList.toggle("hidden", !docTabs.tabs.length);
+    docTabs.tabs.forEach(function (tab) {
+      var isActive = docTabs.active === tab.id;
+      var wrap = el("div", {class: "doc-tab" + (isActive ? " active" : ""), role: "presentation"});
+      var btn = el("button", {class: "doc-tab-btn", type: "button", role: "tab", "aria-selected": isActive ? "true" : "false", title: tab.label, onclick: function () { activateDocTab(tab.id); }}, [
+        el("span", {class: "doc-tab-label", text: tab.label})
+      ]);
+      wrap.appendChild(btn);
+      if (tab.id !== "home") {
+        var close = el("button", {class: "doc-tab-close", type: "button", "aria-label": "Close " + tab.label, title: "Close " + tab.label, text: "×", onclick: function (event) {
+          if (event && event.stopPropagation) event.stopPropagation();
+          closeDocTab(tab.id);
+        }});
+        wrap.appendChild(close);
+      }
+      strip.appendChild(wrap);
+    });
+  }
+
+  function restoreDocTab(tab) {
+    if (!tab) return;
+    var ref = tab.ref || {};
+    if (ref.type === "home") { openNavIntent("discover"); return; }
+    if (ref.type === "project") { openProject(ref.slug || ref.id); return; }
+    if (ref.type === "operation" && window.InqorisOps) { window.InqorisOps.openWorkspace(ref.operation, ref.projectId || ""); return; }
+    if (ref.type === "result" && window.InqorisOps) { window.InqorisOps.openResult(ref.id); return; }
+    if (ref.type === "report" && window.InqorisOps) { window.InqorisOps.openReport(ref.id, tab.label.replace(/^Report · /, "")); return; }
+  }
+
+  function activateDocTab(id) {
+    var tab = findDocTab(id);
+    if (!tab) return;
+    docTabs.active = id;
+    saveDocTabs();
+    renderDocTabs();
+    restoreDocTab(tab);
+  }
+
+  function closeDocTab(id) {
+    if (id === "home") return;
+    var index = -1;
+    for (var i = 0; i < docTabs.tabs.length; i++) if (docTabs.tabs[i].id === id) index = i;
+    if (index < 0) return;
+    var wasActive = docTabs.active === id;
+    docTabs.tabs.splice(index, 1);
+    if (wasActive) {
+      var next = docTabs.tabs[Math.min(index, docTabs.tabs.length - 1)] || docTabs.tabs[0];
+      docTabs.active = next ? next.id : "home";
+    }
+    saveDocTabs();
+    renderDocTabs();
+    if (wasActive) restoreDocTab(findDocTab(docTabs.active));
+  }
+
+  function restoreActiveDocTab() {
+    docTabs = loadDocTabs();
+    renderDocTabs();
+    var tab = findDocTab(docTabs.active);
+    if (tab && tab.id !== "home") restoreDocTab(tab);
+  }
 
   function showView(name) {
     APP_VIEWS.forEach(function (v) {
@@ -383,6 +536,11 @@
     state.view = name;
     markActiveNav(name);
     updateBreadcrumb(name);
+    var docView = ["discover", "project", "operation", "result"].indexOf(name) >= 0;
+    if (!docView && name !== "settings") setDocTabActive(null);
+    if (name === "operations" && window.InqorisOps) window.InqorisOps.showCatalogue();
+    if (name === "results" && window.InqorisOps) window.InqorisOps.loadResults();
+    if (name === "reports" && window.InqorisOps) window.InqorisOps.loadReports();
   }
 
   function setSession(data) {
@@ -626,6 +784,7 @@
       $("mfa-recovery-panel").classList.remove("hidden");
       $("mfa-enroll-message").className = "meta";
       $("mfa-enroll-message").textContent = "Two-factor enabled. Save these recovery codes now; they are shown once and will not be shown again.";
+      renderTwoFactorState(true);
     }).catch(function (err) {
       msg.className = "error";
       msg.textContent = err.message;
@@ -644,6 +803,7 @@
     }).then(function () {
       e.target.reset();
       clearMfaSecrets();
+      renderTwoFactorState(false);
       msg.className = "meta";
       msg.textContent = "Two-factor disabled.";
     }).catch(function (err) {
@@ -701,6 +861,17 @@
         }, 450);
       }
     }
+    if (view === "operations") {
+      if (window.InqorisOps) {
+        if (extra.presetOperation) window.InqorisOps.openWorkspace(extra.presetOperation, extra.projectId || "", extra.executionId || "");
+        else {
+          if (extra.projectId && window.InqorisOps.setPendingProject) window.InqorisOps.setPendingProject(extra.projectId);
+          window.InqorisOps.showCatalogue();
+        }
+      }
+    }
+    if (view === "reports" && window.InqorisOps) window.InqorisOps.loadReports();
+    if (view === "results" && window.InqorisOps) window.InqorisOps.loadResults();
     if (view === "organizations") loadOrganizations();
     if (view === "autonomous") loadAutonomous();
     if (view === "knowledge") loadKnowledge();
@@ -726,11 +897,7 @@
   var newOperationBtn = $("new-operation-btn");
   if (newOperationBtn) {
     newOperationBtn.addEventListener("click", function () {
-      openNavIntent("executions");
-      window.setTimeout(function () {
-        var field = $("execution-create-request");
-        if (field && field.focus) field.focus();
-      }, 300);
+      openNavIntent("operations");
     });
   }
 
@@ -831,8 +998,11 @@
     });
   }
 
+  var skipProjectTabRestore = false;
+
   function activateProjectTab(projectId) {
     if (!projectId) return;
+    if (skipProjectTabRestore) { skipProjectTabRestore = false; return; }
     if (window.ChaosmindTabs && window.ChaosmindTabs.setActive) {
       tabsState = window.ChaosmindTabs.setActive(tabsState, projectId);
     }
@@ -983,7 +1153,7 @@
   }
   function eventText(ev) {
     var summary = (ev && ev.summary) ? ev.summary : capitalizeLabel(ev && ev.action ? ev.action.split(".").pop() : "activity");
-    return eventActor(ev) + " " + summary;
+    return eventActor(ev) + " " + humanizeText(summary);
   }
   function activityItem(ev) {
     return el("li", {class: "activity-item"}, [
@@ -1015,8 +1185,39 @@
       message("Copied: " + text);
     }
   }
+  var PLAIN_OPERATION_LABELS = {
+    "workflow.execution": "Workflow run",
+    "workflow.code.review": "Code review workflow",
+    "workflow.project.diagnostics": "Diagnostics workflow",
+    "code.review.static": "Static code review",
+    "code.review.report": "Code review report",
+    "project.structure.summary": "Project structure summary",
+    "project.diagnostics": "Project diagnostics",
+    "project.diagnostics.report": "Diagnostics report"
+  };
+  var PLAIN_TOKEN_LABELS = {
+    software_debugging: "Software debugging",
+    workflow_execution: "Workflow run"
+  };
+  function humanizeText(value) {
+    return String(value === null || value === undefined ? "" : value).replace(/\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b/g, function (token) {
+      if (PLAIN_TOKEN_LABELS[token]) return PLAIN_TOKEN_LABELS[token];
+      return token.split("_").filter(Boolean).map(function (part) {
+        return part.charAt(0).toUpperCase() + part.slice(1);
+      }).join(" ");
+    });
+  }
+  function plainInvestigationTitle(inv) {
+    if (inv && inv.title) return humanizeText(inv.title);
+    var domain = inv && inv.domain ? humanizeText(inv.domain) : "";
+    return domain ? domain + " investigation" : "An investigation";
+  }
   function operationLabel(name) {
-    return String(name || "").replace(/\./g, " / ").replace(/_/g, " ");
+    if (!name) return "Operation";
+    if (PLAIN_OPERATION_LABELS[name]) return PLAIN_OPERATION_LABELS[name];
+    if (window.InqorisOps && window.InqorisOps.operationLabel) return window.InqorisOps.operationLabel(name);
+    var cleaned = String(name).replace(/[._]+/g, " ").replace(/_/g, " ").trim();
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : "Operation";
   }
 
   /* ---------------- Home: new user launcher and returning dashboard ---------------- */
@@ -1179,7 +1380,7 @@
       }), "Nothing needs attention.");
       fillHomeList("home-recent-results", invs.slice(0, 5).map(function (item) {
         var inv = item.inv;
-        return homeListRow(inv.title || (capitalizeLabel(inv.domain) + " investigation"), item.project.name + " · " + capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at), "Open", function () {
+        return homeListRow(plainInvestigationTitle(inv), item.project.name + " · " + capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at), "Open", function () {
           openProject(item.project.slug);
           window.setTimeout(function () { showProjectTab("investigations", true); }, 700);
         });
@@ -1218,11 +1419,15 @@
         .then(function () { return created; });
     }).then(function (created) {
       if (button) button.disabled = false;
-      openNavIntent("executions");
-      if ($("executions-project")) $("executions-project").value = projectId;
-      if ($("execution-create-project")) $("execution-create-project").value = projectId;
-      loadExecutions();
-      openExecutionDetail(created.id);
+      if (window.InqorisOps && window.InqorisOps.openWorkspace) {
+        window.InqorisOps.openWorkspace(operation, projectId, created.id);
+      } else {
+        openNavIntent("executions");
+        if ($("executions-project")) $("executions-project").value = projectId;
+        if ($("execution-create-project")) $("execution-create-project").value = projectId;
+        loadExecutions();
+        openExecutionDetail(created.id);
+      }
       if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Operation started.", "success");
     }).catch(function (err) {
       if (button) button.disabled = false;
@@ -1564,6 +1769,7 @@
         renderProjectTabs();
       }
       renderProjectHeader(project);
+      openDocTab("project", {id: project.id, slug: project.slug}, project.name);
       loadProfile();
       loadArtifacts();
       loadOperationsTab();
@@ -1616,7 +1822,7 @@
     var actions = el("div", {class: "project-actions"});
     actions.appendChild(el("button", {
       class: "btn btn-primary btn-sm", type: "button", text: "Run operation",
-      onclick: function () { openRunFormForProject(project); }
+      onclick: function () { openNavIntent("operations", {projectId: project.id}); }
     }));
     var moreBtn = el("button", {
       class: "btn btn-secondary btn-sm", type: "button", text: "More actions",
@@ -1766,7 +1972,7 @@
         investigations.slice(0, 5).forEach(function (inv) {
           resultsList.appendChild(el("li", {class: "home-row"}, [
             el("div", {class: "home-row-main"}, [
-              el("div", {class: "home-row-title", text: inv.title || (capitalizeLabel(inv.domain) + " investigation")}),
+              el("div", {class: "home-row-title", text: plainInvestigationTitle(inv)}),
               el("div", {class: "meta", text: capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at)})
             ]),
             el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open", onclick: function () { showProjectTab("investigations", true); }})
@@ -1799,7 +2005,7 @@
       var rows = (data && data.results) || [];
       var head = el("div", {class: "row between"}, [
         el("h3", {text: "Operations"}),
-        el("button", {class: "btn btn-primary btn-sm", type: "button", text: "Run operation", onclick: function () { openRunFormForProject(project); }})
+        el("button", {class: "btn btn-primary btn-sm", type: "button", text: "Run operation", onclick: function () { openNavIntent("operations", {projectId: project.id}); }})
       ]);
       box.appendChild(head);
       if (!rows.length) {
@@ -3350,13 +3556,15 @@
   $("global-search-btn").addEventListener("click", globalSearch);
 
   /* ---------------- Reports ---------------- */
-  $("report-load-btn").addEventListener("click", function () {
+  var reportLoadBtn = $("report-load-btn");
+  if (reportLoadBtn) reportLoadBtn.addEventListener("click", function () {
     var id = $("report-investigation-id").value.trim();
     var out = $("report-output");
     clear(out);
     api("/api/autonomous-investigations/" + encodeURIComponent(id) + "/report").then(function (data) {
       var r = data.report || data;
-      out.appendChild(el("pre", {text: JSON.stringify(r, null, 2).slice(0, 30000)}));
+      if (window.InqorisOps) window.InqorisOps.renderReportData(out, {report: r});
+      else out.appendChild(el("pre", {text: JSON.stringify(r, null, 2).slice(0, 30000)}));
     }).catch(function (e) { message(e.message, true); });
   });
 
@@ -3863,7 +4071,15 @@
     showView: showView,
     openNavIntent: openNavIntent,
     showProjectTab: showProjectTab,
-    loadHome: loadHome
+    loadHome: loadHome,
+    setTwoFactorEnabled: renderTwoFactorState,
+    openDocTab: openDocTab,
+    activateDocTab: activateDocTab,
+    closeDocTab: closeDocTab,
+    refreshAfterRun: function () {
+      loadHome();
+      if (state.view === "executions") loadExecutions();
+    }
   };
 
   /* ---------------- Boot ---------------- */

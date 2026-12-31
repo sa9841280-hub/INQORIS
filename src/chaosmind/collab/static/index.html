@@ -102,10 +102,11 @@
         <div class="nav-group">
           <div class="nav-group-label">Work</div>
           <button class="nav-item" type="button" data-view="projects" title="Projects"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4.2c0-.7.5-1.2 1.2-1.2h3l1.3 1.5h5.3c.7 0 1.2.5 1.2 1.2v6.1c0 .7-.5 1.2-1.2 1.2H3.2c-.7 0-1.2-.5-1.2-1.2Z"/></svg><span class="nav-label">Projects</span></button>
-          <button class="nav-item" type="button" data-view="executions" title="Operations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5.5 3 2.5 8l3 5M10.5 3l3 5-3 5"/></svg><span class="nav-label">Operations</span></button>
-          <button class="nav-item" type="button" data-view="executions" data-preset-operation="workflow.execution" title="Workflows"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4h4v3H3zM9 9h4v3H9zM7 5.5h2v5"/></svg><span class="nav-label">Workflows</span></button>
+          <button class="nav-item" type="button" data-view="operations" title="Operations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5.5 3 2.5 8l3 5M10.5 3l3 5-3 5"/></svg><span class="nav-label">Operations</span></button>
+          <button class="nav-item" type="button" data-view="operations" data-preset-operation="workflow.execution" title="Workflows"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4h4v3H3zM9 9h4v3H9zM7 5.5h2v5"/></svg><span class="nav-label">Workflows</span></button>
           <button class="nav-item" type="button" data-view="autonomous" title="Investigations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4"/><path d="M10.2 10.2 13.5 13.5"/></svg><span class="nav-label">Investigations</span></button>
           <button class="nav-item" type="button" data-view="reports" title="Reports"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h5.5L12.5 5.5V13.5H4Z"/><path d="M6 8h4M6 10.5h4"/></svg><span class="nav-label">Reports</span></button>
+          <button class="nav-item" type="button" data-view="results" title="Results"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8.5 6.2 11.7 13 4.5"/></svg><span class="nav-label">Results</span></button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h5.5L12.5 5.5V13.5H4Z"/><path d="M6 8h4M6 10.5h4"/></svg><span class="nav-label">Reports</span></button>
         </div>
         <div class="nav-group">
           <button class="nav-item" type="button" data-view="knowledge" title="Knowledge"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3V13c0-.6-.5-1-1.1-1H3Zm10 0H8.8C8.1 3.2 7.5 3.8 7.5 4.5V13c0-.6.5-1 1.1-1H13Z"/></svg><span class="nav-label">Knowledge</span></button>
@@ -139,6 +140,7 @@
         <button id="topbar-notifications" class="icon-btn" type="button" aria-label="Notifications" data-tip="Notifications"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 11V7.2a4 4 0 0 1 8 0V11l1 1.3H3Zm3 2.2a1.2 1.2 0 0 0 2 0"/></svg><span id="topbar-unread" class="badge hidden"></span></button>
         <div id="topbar-actions" class="topbar-actions"></div>
       </header>
+      <div id="doc-tab-strip" class="doc-tabs" role="tablist" aria-label="Open tabs"></div>
       <div class="app-content">
         <main id="main-content" class="content" role="main">
           <div id="global-message" class="message hidden" role="status"></div>
@@ -426,14 +428,15 @@
       
         </section>
         <section id="view-reports" class="view hidden">
-
-        <h2>Report centre</h2>
-        <div class="row">
-          <input id="report-investigation-id" placeholder="Autonomous investigation id" aria-label="Autonomous investigation id">
-          <button id="report-load-btn">Load report</button>
-        </div>
-        <div id="report-output"></div>
-      
+          <div class="page-header">
+            <div>
+              <h1>Reports</h1>
+              <p class="meta">Investigation reports from your projects. Open a report to read it with headings and code blocks.</p>
+            </div>
+            <div class="page-actions"><button id="reports-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button></div>
+          </div>
+          <div id="reports-list" class="list"></div>
+          <div id="report-output" class="card report-output hidden"></div>
         </section>
         <section id="view-ai" class="view hidden">
 
@@ -537,6 +540,69 @@
     
         </section>
 
+        <section id="view-operations" class="view hidden">
+          <div class="page-header">
+            <div>
+              <h1>Operations</h1>
+              <p class="meta">Every registered operation, grouped by purpose. Choose one to open its run form.</p>
+            </div>
+            <div class="page-actions">
+              <div class="search-field">
+                <input id="ops-search" class="search-input" type="search" placeholder="Search operations" aria-label="Search operations" autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div id="ops-catalogue" class="ops-catalogue"></div>
+          <p id="ops-empty" class="meta hidden">No operation matches that search.</p>
+        </section>
+        <section id="view-operation" class="view hidden">
+          <div class="page-header">
+            <div>
+              <button id="operation-back-btn" class="btn btn-ghost btn-sm" type="button">&larr; All operations</button>
+              <h1 id="operation-title">Operation</h1>
+              <p id="operation-description" class="meta"></p>
+            </div>
+          </div>
+          <div class="ops-workspace-grid">
+            <section class="card" aria-labelledby="operation-form-title">
+              <h2 id="operation-form-title">Run this operation</h2>
+              <form id="operation-form" class="stack-form">
+                <label>Project <select id="operation-project" aria-label="Project"><option value="">Choose a project</option></select></label>
+                <div id="operation-fields" class="form-grid"></div>
+                <p id="operation-form-message" class="meta" role="status"></p>
+                <div class="row form-actions">
+                  <button id="operation-run" class="btn btn-primary" type="submit">Run operation</button>
+                  <button id="operation-cancel" class="btn btn-secondary hidden" type="button">Cancel run</button>
+                </div>
+                <p id="operation-cancel-note" class="meta"></p>
+              </form>
+            </section>
+            <section class="card" aria-labelledby="operation-live-title">
+              <h2 id="operation-live-title">Run status</h2>
+              <div id="operation-live" class="ops-live"><p class="meta">No run yet. Fill in the form and choose Run operation.</p></div>
+            </section>
+          </div>
+        </section>
+        <section id="view-results" class="view hidden">
+          <div class="page-header">
+            <div>
+              <h1>Results</h1>
+              <p class="meta">Finished operations with a result you can open.</p>
+            </div>
+            <div class="page-actions"><button id="results-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button></div>
+          </div>
+          <div id="results-list" class="list"></div>
+        </section>
+        <section id="view-result" class="view hidden">
+          <div class="page-header">
+            <div>
+              <button id="result-back-btn" class="btn btn-ghost btn-sm" type="button">&larr; Results</button>
+              <h1 id="result-title">Result</h1>
+              <p id="result-meta" class="meta"></p>
+            </div>
+          </div>
+          <div id="result-body" class="card result-body"></div>
+        </section>
         <section id="view-settings" class="view hidden" aria-labelledby="settings-heading">
           <div class="page-header">
             <div>
@@ -566,7 +632,7 @@
                   <label>Display name <input id="display_name" aria-label="Display name"></label>
                   <label>Email <input id="email" type="email" aria-label="Email"></label>
                 </div>
-                <div class="row"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button></div>
+                <div class="row form-actions"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button></div>
                 <p class="meta">When you save, you confirm your identity with your current password.</p>
               </div>
             </section>
@@ -581,12 +647,12 @@
                     <label>Current password <input id="sec_current" type="password" aria-label="Current password"></label>
                     <label>New password <input id="sec_new" type="password" aria-label="New password"></label>
                   </div>
-                  <div class="row"><button id="change_password" type="button">Change password</button></div>
+                  <div class="row form-actions"><button id="change_password" type="button">Change password</button></div>
                   <h3>Active sessions</h3>
                   <ul id="sessions" class="plain-list"></ul>
                 </div>
                 <div id="view-security" class="panel" aria-label="Two-factor authentication">
-<div id="mfa-security-panel" class="card inline-form">
+<div id="mfa-security-panel" class="card inline-form hidden">
           <h3>Two-factor authentication</h3>
           <p class="meta">Protect sign-in with a 6-digit code from an authenticator app.</p>
           <button id="mfa-enable-btn" type="button">Enable two-factor</button>
@@ -608,7 +674,7 @@
             <div id="mfa-recovery-codes" class="list"></div>
           </div>
         </div>
-        <form id="mfa-disable-form" class="card inline-form">
+        <form id="mfa-disable-form" class="card inline-form hidden">
           <h3>Disable two-factor</h3>
           <div class="row wrap">
             <label>Current password <input id="mfa-disable-password" name="password" type="password" required autocomplete="current-password" aria-label="mfa disable password"></label>
@@ -655,7 +721,7 @@
                 <label class="check-label"><input type="radio" name="theme" value="light"> Light</label>
                 <label class="check-label"><input type="radio" name="theme" value="dark"> Dark</label>
                 <label class="check-label"><input type="radio" name="theme" value="system"> System</label>
-                <div class="row"><button id="save_theme" type="button">Save appearance</button></div>
+                <div class="row form-actions"><button id="save_theme" type="button">Save appearance</button></div>
               </div>
             </section>
 
@@ -705,7 +771,7 @@
                   <label>New storage path <input id="storage_path" aria-label="New storage path"></label>
                   <label>Current password <input id="storage_password" type="password" aria-label="Current password"></label>
                 </div>
-                <div class="row"><button id="change_storage" type="button">Change storage location</button><button id="export_data" type="button" class="btn-secondary">Export data</button></div>
+                <div class="row form-actions"><button id="change_storage" type="button">Change storage location</button><button id="export_data" type="button" class="btn-secondary">Export data</button></div>
               </div>
             </section>
 
@@ -716,7 +782,7 @@
                   <label>Operations at once <input id="concurrency_value" type="number" min="1" max="4" aria-label="Operations at once"></label>
                   <label>Current password <input id="concurrency_password" type="password" aria-label="Current password"></label>
                 </div>
-                <div class="row"><button id="save_concurrency" type="button">Save concurrency</button></div>
+                <div class="row form-actions"><button id="save_concurrency" type="button">Save concurrency</button></div>
                 <div id="concurrency_info" class="meta"></div>
               </div>
             </section>
@@ -742,6 +808,7 @@
   <script src="/static/stateViews.js"></script>
   <script src="/static/shell.js"></script>
   <script src="/static/settingsView.js"></script>
+  <script src="/static/opsView.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

@@ -159,3 +159,49 @@ side panel, `.toast-region` toast, `.empty-state`, `.skeleton` loader, `.error-b
 Updated keyboard map additions: Enter or Space on a project tab switches panels and updates the
 hash; the operation picker is reached with Tab and closed with Escape; Project details is
 expanded from the More actions menu.
+## Cycle 4 patterns
+
+- Document tabs (`.doc-tabs`, `.doc-tab`, `.doc-tab-btn`, `.doc-tab-close`, `.doc-tab.active`):
+  a strip under the top bar with Home plus one tab per open project workspace, operation,
+  result and report. Each tab is a `role="tab"` button with a close button (Home stays open);
+  the open tabs and the active tab are stored in `localStorage` under `inqoris_document_tabs`
+  and the last active tab is restored on reload. Sidebar views are not document tabs and clear
+  the active tab mark.
+- Operations catalogue (`.ops-catalogue`, `.ops-group`, `.ops-group-title`, `.ops-grid`,
+  `.op-card`, `.op-card-name`, `.op-card-description`, `.op-card-action`, `.search-field`,
+  `.search-input`): every registered operation from `GET /api/operations`, grouped by purpose
+  (`Code review`, `Project analysis`, `Workflows`), each card with a plain-language name and a
+  one-sentence description, plus a search box. Cards carry the raw operation name only in
+  `data-operation`; the visible text never shows a raw identifier. Clicking a card opens the
+  focused operation workspace.
+- Operation workspace (`.ops-workspace-grid`, `.stack-form`, `.field-block`, `.field-label`,
+  `.field-help`, `.ops-live`, `.live-status-row`, `.live-elapsed`, `.summary-grid`,
+  `.summary-item`, `.summary-label`, `.summary-value`, `.error-box`): header with Back to
+  operations, plain name and description; a Run this operation card built from the real field
+  metadata of `GET /api/operations` (path, text, integer, number, comma-separated paths, JSON
+  object); and a Run status card with a status badge, live elapsed time, project, started and
+  finished times, a real error box on failure, a Steps table and Open result on success.
+  The status is polled from `GET /api/executions/<id>` while the run is active; Cancel is shown
+  only when the operation metadata says the backend supports it (no operation does today, so
+  the note says so instead of a dead button).
+- Results and reports (`.list`, `.result-card`, `.result-main`, `.result-title`, `.result-meta`,
+  `.result-body`, `.report-output`, `.report-body`, `.report-list`, `.code-block`): Results mixes
+  the existing `.card` with a title line, a metadata line (operation, status badge, time) and
+  one secondary Open result action; the result page renders Markdown-style report text with
+  headings, lists, inline code and fenced or indented code blocks (`.code-block` plus `.mono`,
+  `--font-mono`) and a technical block for the raw output. Reports lists autonomous
+  investigations as cards and opens the report body in the same `.report-body` renderer; the
+  old raw-id input is gone.
+- Plain names (`.humanizeText`, `humanize`, `plainInvestigationTitle`): operation names map to
+  plain labels (`workflow.execution` becomes Workflow run); underscore tokens in server text
+  such as `software_debugging` become readable labels at render time; investigation titles fall
+  back to `<domain> investigation`; raw ids and fields stay in Technical details.
+- Settings form actions (`.form-actions` inside `.settings-section` / `.settings-layout`):
+  action rows sit outside `.form-grid` on their own full-width row (`grid-column: 1 / -1`,
+  `width: 100%`, top border and spacing), aligned to the panel left edge in every section.
+- Two-factor panel state: exactly one of `#mfa-security-panel` (Enable two-factor) and
+  `#mfa-disable-form` (Disable two-factor) is visible. Both start `hidden`; `renderTwoFactorState`
+  in `app.js` sets the visible one from the real `two_factor_enabled` value returned by
+  `GET /api/settings` (which reflects an active confirmed MFA secret or the stored preference)
+  and from the state after a successful enable or disable. Visibility is set with the `.hidden`
+  class from JS state, never by a CSS-only rule.

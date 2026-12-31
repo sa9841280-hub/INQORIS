@@ -1809,9 +1809,11 @@ class PlatformAPI:
                      "count": len(steps)}
 
     def _h_list_operations(self, ctx):
-        """Return the operation names the registry exposes."""
+        """Return the operation names the registry exposes plus plain-language catalogue metadata."""
         from .operations import names as operation_names
-        return 200, {"operations": list(operation_names())}
+        from .operation_catalogue import for_names as catalogue_for_names
+        registered = list(operation_names())
+        return 200, {"operations": registered, "catalogue": catalogue_for_names(registered)}
 
     def _h_list_execution_children(self, ctx):
         params = ctx.get("params") or {}
