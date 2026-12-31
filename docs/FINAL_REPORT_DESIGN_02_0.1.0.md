@@ -98,21 +98,40 @@ Environment: `Windows-11-10.0.26300-SP0`, Python `3.12.10`, `Intel64 Family 6 Mo
 
 ## 8. Regression Commands & Exact Totals
 
-1. **Full standard suite (whole process):**
+1. **Earlier Cycle 6 in-place full standard suite (before updating 2 superseded Round 181 assertions):**
    ```powershell
    $env:CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS = '0'; $env:PYTHONPATH = 'src'
    python -m unittest discover -s tests -t .
    ```
-   Result: **`Ran 2424 tests in 1383.975s`** (`1385.5 s` elapsed), `59` skipped, `0` errors, **`2` superseded failures** in `tests/test_round181_cycle9.py`:
+   Result: exit `1`, **`Ran 2424 tests in 1383.975s`** (`1385.5 s` elapsed), `59` skipped, `0` errors, **`2` superseded failures** in `tests/test_round181_cycle9.py`:
    - `test_auth_kept_ids_and_new_shell_markup` expected `'href="/pricing"'` (removed from auth in Cycle 4 per founder brief). Updated to assert `'href="/status"'`.
    - `test_opsview_renders_created_row_immediately` expected `"Promise.all([runReq, stepsReq])"` (redundant parallel `GET /steps` removed in Cycle 4). Updated to assert `'"/steps"'`.
    - Re-run after updating those 2 assertions: `python -m unittest tests.test_round181_cycle9 tests.test_round184_design02_cycle3 -v` → exit `0`, **`Ran 10 tests in 1.629s`**, **`OK`**.
-2. **Release consistency checker:**
+2. **Round 188 clean-clone full standard suite (final commit `8feb15e`):**
+   - Clone path pattern: `%TEMP%\inqoris-r188-clean` (with fresh venv `%TEMP%\inqoris-r188-venv`, `--system-site-packages`)
+   - Commit hash: `8feb15e098dfe1d81a1e0d73160a0dab70634624` (detached checkout of `feature/professional-workspace`)
+   - Working tree before install: clean (`CLONE_STATUS_BEFORE=` empty)
+   - Install command: `python -m pip install --quiet --no-build-isolation --no-deps .` (exit `0`)
+   - CLI check: `inqoris.exe version` → `0.1.0rc9` (exit `0`)
+   - Full-suite command:
+     ```powershell
+     $env:CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS = '0'; $env:PYTHONPATH = 'src'
+     python -m unittest discover -s tests -t .
+     ```
+   - Result: exit **`0`**, **`Ran 2424 tests in 1443.082s`** (**`1446.9 s`** elapsed), **`OK (skipped=61)`**, **`0` failures**, **`0` errors**.
+   - Working tree after full suite: clean (`CLONE_STATUS_AFTER=` empty). Temp clone and venv removed afterward.
+3. **Cycle 6 clean-checkout smoke check (`8feb15e`):**
+   - Clone path pattern: `%TEMP%\inqoris-clean-c6` (fresh venv `%TEMP%\inqoris-clean-c6-venv`, `--system-site-packages`)
+   - Commit hash: `8feb15e098dfe1d81a1e0d73160a0dab70634624`
+   - Install command: `python -m pip install --quiet --no-build-isolation --no-deps .` (exit `0`)
+   - CLI check: `inqoris.exe version` → `0.1.0rc9` (exit `0`)
+   - Smoke modules: `tests.test_round185_design02_cycle4`, `tests.test_round186_design02_cycle5`, `tests.test_phase120_ui_shell`
+   - Result: exit **`0`**, **`Ran 19 tests in 22.662s`**, **`OK`**; working tree clean before and after (`CLONE_STATUS_BEFORE=` and `CLONE_STATUS_AFTER=` empty).
+4. **Release consistency checker:**
    ```powershell
    python scripts\check_release_consistency.py
    ```
    Result: exit `0`, `OK: release evidence is consistent (INQORIS-0.1.0rc9-x64-portable.zip, 17958898 bytes, 8baba30e3a2c4545fdf357bdd029a6788d01ecede052101dd85afa04b1246c89)`.
-3. **Clean checkout verification:** recorded in the final turn summary and `docs/PROJECT_STATE.md` against the exact pushed branch commit.
 
 ## 9. Desktop Delivery & Founder Testing Folder
 
@@ -147,7 +166,7 @@ Final visual acceptance belongs to Austin.
 11. Public website alignment & zero external assets: **PASS WITH DOCUMENTED LIMITATIONS** (local only, not deployed)
 12. Performance recovery: **PARTIAL** (Shell `95.9 ms` / `86.4 ms` and Home `183.6–202.9 ms` near/under targets; Start a run Playwright `78.9 ms` vs `60 ms`, in-page `13.4 ms`)
 13. Security verification (P0): **PASS** (`157/157`, `dialog_bridge` circular import fixed & verified)
-14. Regression gate & consistency checker: **PASS WITH DOCUMENTED LIMITATIONS** (`2422/2424` passing after updating 2 superseded Round 181 assertions; consistency exit `0`)
+14. Regression gate & consistency checker: **PASS** (Round 188 clean clone at `8feb15e`: `2424` tests, `1443.082s`, `OK (skipped=61)`, `0` failures, `0` errors, exit `0`; release consistency checker exit `0`)
 15. Desktop portable preview & installer: **PASS WITH DOCUMENTED LIMITATIONS** (portable preview verified; unsigned; installer **BLOCKED** — `ISCC.exe` absent)
 
 ## 11. Known Limitations & ChatGPT Handoff
