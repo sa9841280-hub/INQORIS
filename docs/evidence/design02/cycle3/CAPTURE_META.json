@@ -1,0 +1,94 @@
+{
+  "round": 184,
+  "cycle": 3,
+  "mission": "INQORIS-CRISP-DESIGN-02",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "palette_checkout_count": 1,
+    "restored_interrupted_visible": true
+  },
+  "screenshots": [
+    {
+      "file": "cycle3/home-1366x768-dark.png",
+      "name": "home-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 66123,
+      "sha256": "de7152854b33b8be633935bb89f56f2ef28b2c0c88d57366d802b4452d20647e",
+      "horizontal_overflow_px": 0,
+      "caption": "Home (inline scope note inside launcher bottom row)"
+    },
+    {
+      "file": "cycle3/folder-selected-chip-1366x768-dark.png",
+      "name": "folder-selected-chip-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 72329,
+      "sha256": "ba79381c99f8d4a8077da4e12d9b6ab0c1a80f67ba38b47e5178dbf88ea782f8",
+      "horizontal_overflow_px": 0,
+      "caption": "Operation config with folder selected chip & recent folder"
+    },
+    {
+      "file": "cycle3/split-side-by-side-1366x768-dark.png",
+      "name": "split-side-by-side-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 120930,
+      "sha256": "f2e9d2f2a8f99805bbdae30b868750ac0406e8d2cdb374cfa0cdc8a519b007a2",
+      "horizontal_overflow_px": 0,
+      "caption": "Split workspace side by side (operation + result)"
+    },
+    {
+      "file": "cycle3/split-stacked-1366x768-dark.png",
+      "name": "split-stacked-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 94466,
+      "sha256": "a9e0449b08c748d3a9f9f1387e872ebce48d9f15bfbd8c684ed6d6c494658200",
+      "horizontal_overflow_px": 0,
+      "caption": "Split workspace stacked"
+    },
+    {
+      "file": "cycle3/tabs-overflow-1366x768-dark.png",
+      "name": "tabs-overflow-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 95243,
+      "sha256": "869b0580bba51835f2aaebe33f667e02761873aa4b1fdebb66c3191065752830",
+      "horizontal_overflow_px": 0,
+      "caption": "Multiple tabs with overflow menu & recently closed restore"
+    },
+    {
+      "file": "cycle3/palette-private-results-1366x768-dark.png",
+      "name": "palette-private-results-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 80192,
+      "sha256": "ce22e1d3447e161018621c5466cf4b0bebd87610826afa68cc9e9884f00d659c",
+      "horizontal_overflow_px": 0,
+      "caption": "Command palette permission-aware server search"
+    },
+    {
+      "file": "cycle3/palette-empty-1366x768-dark.png",
+      "name": "palette-empty-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 82787,
+      "sha256": "13e008bb13077896f7845f98e1502246baccb1ee77ea13b42b2bb17729f81dff",
+      "horizontal_overflow_px": 0,
+      "caption": "Command palette empty state"
+    },
+    {
+      "file": "cycle3/restored-interrupted-1366x768-dark.png",
+      "name": "restored-interrupted-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 84620,
+      "sha256": "2d1ea4a0e56b6e82f8106906b5a9b8ed533acd72b9055146febebbd42b855173",
+      "horizontal_overflow_px": 0,
+      "caption": "Restored workspace after reload (run marked Interrupted, never auto-run)"
+    },
+    {
+      "file": "cycle3/quad-layout-1920x1080-dark.png",
+      "name": "quad-layout-1920x1080-dark",
+      "viewport": "1920x1080",
+      "bytes": 130698,
+      "sha256": "80a27a23bb082164c626609a0ddfa6f6a35edbd8115a0ac2296e6f8fc56fe603",
+      "horizontal_overflow_px": 0,
+      "caption": "Four-pane workspace layout (wide 1920x1080)"
+    }
+  ]
+}
