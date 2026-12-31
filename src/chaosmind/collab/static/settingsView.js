@@ -112,11 +112,49 @@
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
   }
 
+  function showInlineStatus(id, text, isNeutral) {
+    var node = $(id);
+    if (!node) return;
+    node.textContent = text;
+    node.classList.toggle("is-neutral", !!isNeutral);
+    node.classList.remove("hidden");
+  }
+
+  function clearInlineStatus(id) {
+    var node = $(id);
+    if (!node) return;
+    node.textContent = "";
+    node.classList.add("hidden");
+  }
+
+  function updateThemeResolvedLabel(choice) {
+    var node = $("settings-theme-resolved");
+    if (!node) return;
+    var val = choice || lastLoaded.theme || "system";
+    var resolved = (window.InqorisTheme && window.InqorisTheme.getResolved)
+      ? window.InqorisTheme.getResolved()
+      : (document.documentElement.classList.contains("theme-dark") ? "dark" : "light");
+    var osDark = false;
+    try { osDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) {}
+    if (val === "system") {
+      node.textContent = "Current setting: System (following device \u2014 " + (osDark ? "Dark" : "Light") + ")";
+    } else {
+      node.textContent = "Current setting: " + (val === "dark" ? "Dark" : "Light") + " (active: " + (resolved === "dark" ? "Dark" : "Light") + ")";
+    }
+  }
+
   function showError(message) {
     var box = $("settings-error");
     if (!box) return;
     box.classList.remove("hidden");
-    box.textContent = message;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    box.appendChild(document.createTextNode(message + " "));
+    var retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "btn btn-secondary btn-sm settings-retry-btn";
+    retryBtn.textContent = "Retry";
+    retryBtn.addEventListener("click", function () { load(); });
+    box.appendChild(retryBtn);
     toast(message, "error");
   }
   function setButtonBusy(btn, busy, busyLabel) {
@@ -141,35 +179,7 @@
     box.textContent = "";
   }
 
-  function renderKeys(keys) {
-    var list = $("key_list");
-    if (!list) return;
-    while (list.firstChild) list.removeChild(list.firstChild);
-    if (!keys || !keys.length) {
-      var empty = document.createElement("li");
-      empty.className = "meta";
-      empty.textContent = "No API keys yet.";
-      list.appendChild(empty);
-      return;
-    }
-    keys.forEach(function (k) {
-      var li = document.createElement("li");
-      li.className = "list-row";
-      var label = document.createElement("span");
-      label.className = "list-row-main";
-      label.textContent = k.name + " (" + k.prefix + ")" + (k.revoked_at ? " - revoked" : "");
-      li.appendChild(label);
-      if (!k.revoked_at) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn btn-secondary btn-sm";
-        btn.textContent = "Revoke";
-        btn.addEventListener("click", function () { revokeKey(k.prefix); });
-        li.appendChild(btn);
-      }
-      list.appendChild(li);
-    });
-  }
+  /* Dead renderKeys() removed in Cycle 4: app.js owns #api-keys-list. */
 
   function renderMembers(members) {
     var list = $("member_list");
@@ -247,7 +257,6 @@
     }
 
     renderSessions(body.sessions || []);
-    renderKeys(body.api_keys || []);
     renderMembers(body.members || []);
 
     var p = body.plan || {};
@@ -272,6 +281,7 @@
     setText("usage-operations", "Operations this month: " + (u2.operations || 0) + " / " + (p.operations_limit || 0));
     setText("subscription-state", "Subscription: none");
     setText("storage_info", "Storage: " + (body.storage_location || ""));
+    if (body.app_version) setText("settings-app-version", String(body.app_version));
 
     var theme = (body.preferences && body.preferences.theme) || "system";
     lastLoaded.theme = theme;
@@ -280,6 +290,7 @@
     if (window.InqorisTheme && body.preferences && body.preferences.theme) {
       window.InqorisTheme.set(theme, true);
     }
+    updateThemeResolvedLabel(theme);
   }
 
   var loadingPromise = null;
@@ -378,6 +389,7 @@
           if (body) {
             lastLoaded.display_name = $("display_name").value;
             lastLoaded.email = $("email").value;
+            showInlineStatus("profile-saved", "Saved", false);
             toast("Profile saved.", "success");
           }
           return body;
@@ -390,6 +402,7 @@
       if ($("display_name")) $("display_name").value = lastLoaded.display_name;
       if ($("email")) $("email").value = lastLoaded.email;
       clearError();
+      showInlineStatus("profile-saved", "Reverted", true);
       toast("Profile changes discarded.", "neutral");
     });
 
@@ -402,6 +415,7 @@
       }).then(function (body) {
         setButtonBusy(changePassword, false);
         if (body) {
+          showInlineStatus("password-saved", "Password updated", false);
           toast("Password changed.", "success");
           $("sec_current").value = "";
           $("sec_new").value = "";
@@ -414,32 +428,13 @@
       if ($("sec_current")) $("sec_current").value = "";
       if ($("sec_new")) $("sec_new").value = "";
       clearError();
+      clearInlineStatus("password-saved");
       toast("Password fields cleared.", "neutral");
     });
 
-    var saveTwoFactor = $("save_2fa");
-    if (saveTwoFactor) saveTwoFactor.addEventListener("click", function () {
-      post("/api/settings/two_factor", {
-        current_password: $("tf_password").value,
-        enable: $("two_factor").checked
-      }).then(function (body) {
-        if (body) toast("Two-factor setting saved.", "success");
-      });
-    });
-
-    var createKey = $("create_key");
-    if (createKey) createKey.addEventListener("click", function () {
-      post("/api/settings/api_keys", {
-        name: $("key_name").value,
-        current_password: $("key_password").value
-      }).then(function (body) {
-        if (!body) return;
-        setText("new_key", "New key: " + body.key + " (copy it now, it is shown once)");
-        $("key_password").value = "";
-        load();
-        toast("API key created.", "success");
-      });
-    });
+    /* Dead duplicate 2FA / API-key listeners removed in Cycle 4:
+       app.js owns #mfa-enable-btn/#mfa-confirm-form/#mfa-disable-form
+       and #create-api-key-form/#api-keys-list. */
 
     var changeStorage = $("change_storage");
     if (changeStorage) changeStorage.addEventListener("click", function () {
@@ -453,6 +448,7 @@
           lastLoaded.storage_location = body.storage_location;
           setText("storage_info", "Storage: " + body.storage_location);
           $("storage_password").value = "";
+          showInlineStatus("storage-saved", "Saved", false);
           toast("Storage location saved.", "success");
         }
       });
@@ -463,6 +459,7 @@
       if ($("storage_path")) $("storage_path").value = "";
       if ($("storage_password")) $("storage_password").value = "";
       clearError();
+      showInlineStatus("storage-saved", "Cleared", true);
       toast("Storage changes discarded.", "neutral");
     });
 
@@ -486,6 +483,24 @@
         .catch(function () { setButtonBusy(exportData, false); showError("Could not export data."); });
     });
 
+    var themeRadios = document.querySelectorAll("input[name='theme']");
+    Array.prototype.forEach.call(themeRadios, function (r) {
+      r.addEventListener("change", function () {
+        if (r.checked) updateThemeResolvedLabel(r.value);
+      });
+    });
+    if (window.matchMedia) {
+      try {
+        var mq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onMq = function () {
+          var checked = document.querySelector("input[name='theme']:checked");
+          updateThemeResolvedLabel(checked ? checked.value : lastLoaded.theme);
+        };
+        if (mq.addEventListener) mq.addEventListener("change", onMq);
+        else if (mq.addListener) mq.addListener(onMq);
+      } catch (e) {}
+    }
+
     var saveTheme = $("save_theme");
     if (saveTheme) saveTheme.addEventListener("click", function () {
       var checked = document.querySelector("input[name='theme']:checked");
@@ -496,6 +511,8 @@
         if (!body) return;
         lastLoaded.theme = value;
         if (window.InqorisTheme) window.InqorisTheme.set(value, true);
+        updateThemeResolvedLabel(value);
+        showInlineStatus("theme-saved", "Saved", false);
         toast("Appearance saved.", "success");
       });
     });
@@ -505,6 +522,8 @@
       var radios = document.querySelectorAll("input[name='theme']");
       Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === lastLoaded.theme); });
       clearError();
+      updateThemeResolvedLabel(lastLoaded.theme);
+      showInlineStatus("theme-saved", "Reverted", true);
       toast("Appearance reverted.", "neutral");
     });
 
@@ -520,6 +539,7 @@
           lastLoaded.worker_concurrency = String(body.worker_concurrency);
           setText("concurrency_info", "Saved: " + body.worker_concurrency);
           $("concurrency_password").value = "";
+          showInlineStatus("concurrency-saved", "Saved", false);
           toast("Concurrency saved.", "success");
         }
       });
@@ -530,6 +550,7 @@
       if ($("concurrency_value")) $("concurrency_value").value = lastLoaded.worker_concurrency;
       if ($("concurrency_password")) $("concurrency_password").value = "";
       clearError();
+      showInlineStatus("concurrency-saved", "Reverted", true);
       toast("Concurrency reverted.", "neutral");
     });
   }

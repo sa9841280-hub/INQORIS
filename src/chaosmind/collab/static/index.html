@@ -11,40 +11,40 @@
 <body class="is-auth">
   <div id="auth-screen" class="auth-screen">
     <header class="auth-topbar">
-      <a class="wordmark" href="/" title="INQORIS">INQORIS</a>
+      <a class="auth-brand" href="/" title="INQORIS">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M9.5 4h11l-1.6 4.6h-3.1l-3.6 10.8h3.1L13.7 24h-11l1.6-4.6h3.1l3.6-10.8H7.9L9.5 4Z" fill="currentColor"/>
+        </svg>
+        <span class="wordmark">INQORIS</span>
+      </a>
       <div id="auth-status" class="auth-status">
-        <a class="btn btn-ghost btn-sm auth-site-link" href="/pricing">Overview and plans</a>
+        <a class="btn btn-ghost btn-sm auth-site-link" href="/status">System status</a>
         <button id="theme-toggle" class="btn btn-secondary btn-sm auth-theme-toggle" type="button" aria-label="Toggle theme">Theme</button>
       </div>
     </header>
     <main class="auth-main">
-      <section id="first-run-panel" class="panel auth-first-run hidden">
-        <h2>First run setup</h2>
-        <p class="meta">Create your local owner account. The Free edition is selected automatically. No email verification is required to use this local install.</p>
-        <ol class="auth-steps">
-          <li>Create your local owner account in the form below.</li>
-          <li>Confirm the Free edition.</li>
-          <li>Open the workspace and run your first operation.</li>
-        </ol>
-        <p id="first-run-status" class="meta"></p>
-        <p id="first-run-data-folder" class="meta mono"></p>
-        <div class="auth-first-run-actions">
-          <label>Theme <select id="first-run-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-          <button type="button" id="first-run-free-choice" class="btn btn-secondary">Use the Free edition</button>
+      <div class="auth-centered">
+        <div class="auth-card-brand" aria-hidden="true">
+          <svg class="brand-mark" viewBox="0 0 28 28" fill="none">
+            <path d="M9.5 4h11l-1.6 4.6h-3.1l-3.6 10.8h3.1L13.7 24h-11l1.6-4.6h3.1l3.6-10.8H7.9L9.5 4Z" fill="currentColor"/>
+          </svg>
+          <span class="wordmark">INQORIS</span>
         </div>
-      </section>
-      <div class="auth-layout">
-        <aside class="auth-aside" aria-label="About INQORIS">
-          <p class="auth-kicker">Local collaborative workspace</p>
-          <h1 class="auth-hero-title">Structured diagnostics, reviews and investigations.</h1>
-          <p class="auth-hero-body">Run real project operations on this machine, review plain-language results and keep a clear record of every decision.</p>
-          <ul class="auth-facts">
-            <li>Local SQLite storage and audit trail</li>
-            <li>Readable reports and step-by-step run history</li>
-            <li>Optional two-factor sign-in and recovery codes</li>
-          </ul>
-          <a class="auth-aside-link" href="/pricing">Read overview, plan limits and limitations</a>
-        </aside>
+        <section id="first-run-panel" class="panel auth-first-run hidden" aria-label="First run setup">
+          <h2>First run setup</h2>
+          <p class="meta">Create your local owner account. The Free edition is selected automatically with no payment required.</p>
+          <ol class="auth-steps">
+            <li>Create your local owner account in the form below.</li>
+            <li>Confirm the Free edition.</li>
+            <li>Open the workspace and run your first operation.</li>
+          </ol>
+          <p id="first-run-status" class="meta" role="status"></p>
+          <p id="first-run-data-folder" class="meta mono"></p>
+          <div class="auth-first-run-actions">
+            <label>Theme <select id="first-run-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <button type="button" id="first-run-free-choice" class="btn btn-secondary btn-sm">Use the Free edition</button>
+          </div>
+        </section>
         <div class="auth-card-wrap">
           <section id="auth-panel" class="panel auth-card" aria-label="Account access">
             <div id="auth-mode-tabs" class="auth-tabs" role="tablist" aria-label="Account access options">
@@ -129,8 +129,12 @@
           </section>
           <footer class="auth-footer">
             <span class="meta">INQORIS 0.1.0rc9 · Local workspace</span>
-            <a class="auth-footer-link" href="/pricing">Plans and limitations</a>
+            <a class="auth-footer-link" href="/status">System status</a>
           </footer>
+          <details class="auth-help-disclosure">
+            <summary>Need help signing in?</summary>
+            <p class="meta">This is a local INQORIS workspace backed by SQLite on this machine. Create a free local account above, or ask your workspace operator for a password reset token.</p>
+          </details>
         </div>
       </div>
     </main>
@@ -285,13 +289,13 @@
                     <span id="home-launcher-files-count"></span>
                     <button id="home-launcher-files-clear" type="button" class="launcher-files-clear" aria-label="Clear attached files">&times;</button>
                   </span>
-                  <span id="home-launcher-scope" class="home-launcher-scope-inline">Searches supported registered operations only.</span>
                 </div>
                 <button id="home-launcher-run" class="home-launcher-submit" type="button" aria-label="Open operation configuration" title="Open operation configuration">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                 </button>
               </div>
             </div>
+            <p id="home-launcher-scope" class="home-launcher-scope">Searches supported registered operations only.</p>
             <p id="home-launcher-message" class="home-launcher-message hidden" role="status"></p>
             <div class="home-quick-actions" role="group" aria-label="Quick actions">
               <button type="button" class="quick-action" data-quick-op="project.diagnostics" title="Open Project diagnostics">
@@ -863,19 +867,25 @@
               <p class="meta">Account, security, plan, appearance and workspace preferences.</p>
             </div>
           </div>
-          <nav class="settings-nav" role="tablist" aria-label="Settings sections">
-            <a href="#account" data-settings-section="account" class="active">Account</a>
-            <a href="#security" data-settings-section="security" data-view="security">Security</a>
-            <a href="#plan" data-settings-section="plan">Plan and usage</a>
-            <a href="#appearance" data-settings-section="appearance">Appearance</a>
-            <a href="#api-keys" data-settings-section="apikeys">API keys</a>
-            <a href="#members" data-settings-section="members">Members and seats</a>
-            <a href="#data" data-settings-section="data">Data</a>
-            <a href="#concurrency" data-settings-section="concurrency">Worker concurrency</a>
-          </nav>
-          <div id="settings-loading" class="meta" role="status">Loading settings...</div>
-          <div id="settings-error" class="message error-box hidden" role="alert"></div>
-          <div id="settings-content" class="settings-layout">
+          <div class="settings-shell-grid">
+            <nav class="settings-nav" role="tablist" aria-label="Settings sections">
+              <a href="#account" data-settings-section="account" class="active">Account</a>
+              <a href="#security" data-settings-section="security" data-view="security">Security</a>
+              <a href="#plan" data-settings-section="plan">Plan and usage</a>
+              <a href="#appearance" data-settings-section="appearance">Appearance</a>
+              <a href="#api-keys" data-settings-section="apikeys">API keys</a>
+              <a href="#members" data-settings-section="members">Members and seats</a>
+              <a href="#data" data-settings-section="data">Data</a>
+              <a href="#concurrency" data-settings-section="concurrency">Worker concurrency</a>
+            </nav>
+            <div class="settings-main-col">
+              <div id="settings-loading" class="settings-skeleton" role="status" aria-label="Loading settings">
+                <div class="skeleton skeleton-title"></div>
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line short"></div>
+              </div>
+              <div id="settings-error" class="message error-box hidden" role="alert"></div>
+              <div id="settings-content" class="settings-layout">
 
             <section class="settings-section" id="settings-account" data-settings-key="account" role="tabpanel" aria-labelledby="settings-account-title">
               <h2 id="settings-account-title">Account</h2>
@@ -886,8 +896,12 @@
                   <label>Email <input id="email" type="email" aria-label="Email"></label>
                 </div>
                 <p class="meta">Your display name appears on projects, tasks and activity. Your email is used to sign in.</p>
-                <div class="row form-actions"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button><button id="cancel_profile" class="btn btn-secondary" type="button">Cancel</button></div>
+                <div class="row form-actions"><button id="save_profile" class="btn btn-primary" type="button">Save profile</button><button id="cancel_profile" class="btn btn-secondary" type="button">Cancel</button><span id="profile-saved" class="settings-inline-status hidden" role="status"></span></div>
                 <p class="meta">When you save, you confirm your identity with your current password.</p>
+              </div>
+              <div class="panel settings-about-panel" id="settings-version-panel" aria-label="Application version">
+                <h3>Application version</h3>
+                <p class="meta">Installed build: <strong id="settings-app-version" class="mono">0.1.0rc9</strong></p>
               </div>
             </section>
 
@@ -902,7 +916,7 @@
                     <label>New password <input id="sec_new" type="password" aria-label="New password"></label>
                   </div>
                   <p class="meta">Use at least 8 characters. You stay signed in after the change.</p>
-                  <div class="row form-actions"><button id="change_password" class="btn btn-primary" type="button">Change password</button><button id="cancel_password" class="btn btn-secondary" type="button">Cancel</button></div>
+                  <div class="row form-actions"><button id="change_password" class="btn btn-primary" type="button">Change password</button><button id="cancel_password" class="btn btn-secondary" type="button">Cancel</button><span id="password-saved" class="settings-inline-status hidden" role="status"></span></div>
                   <h3>Active sessions</h3>
                   <ul id="sessions" class="plain-list"></ul>
                 </div>
@@ -979,7 +993,8 @@
                   <label class="check-label"><input type="radio" name="theme" value="dark" aria-label="Dark theme"> Dark</label>
                   <label class="check-label"><input type="radio" name="theme" value="system" aria-label="System theme"> System</label>
                 </div>
-                <div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button></div>
+                <p id="settings-theme-resolved" class="meta" role="status"></p>
+                <div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button><span id="theme-saved" class="settings-inline-status hidden" role="status"></span></div>
               </div>
             </section>
 
@@ -1031,8 +1046,8 @@
                   <label>New storage path <input id="storage_path" aria-label="New storage path"></label>
                   <label>Current password <input id="storage_password" type="password" aria-label="Current password"></label>
                 </div>
-                <p class="meta">Storage holds project files and uploads. Export downloads a copy of your account data as JSON.</p>
-                <div class="row form-actions"><button id="change_storage" class="btn btn-primary" type="button">Change storage location</button><button id="cancel_storage" class="btn btn-secondary" type="button">Cancel</button><button id="export_data" type="button" class="btn btn-secondary">Export data</button></div>
+                <p class="meta">Saves your configured storage directory preference and does not move existing database files. Export downloads a copy of your account data as JSON.</p>
+                <div class="row form-actions"><button id="change_storage" class="btn btn-primary" type="button">Change storage location</button><button id="cancel_storage" class="btn btn-secondary" type="button">Cancel</button><button id="export_data" type="button" class="btn btn-secondary">Export data</button><span id="storage-saved" class="settings-inline-status hidden" role="status"></span></div>
               </div>
             </section>
 
@@ -1044,10 +1059,12 @@
                   <label>Current password <input id="concurrency_password" type="password" aria-label="Current password"></label>
                 </div>
                 <p class="meta">Set how many operations this worker runs at once (1 to 4).</p>
-                <div class="row form-actions"><button id="save_concurrency" class="btn btn-primary" type="button">Save concurrency</button><button id="cancel_concurrency" class="btn btn-secondary" type="button">Cancel</button></div>
+                <div class="row form-actions"><button id="save_concurrency" class="btn btn-primary" type="button">Save concurrency</button><button id="cancel_concurrency" class="btn btn-secondary" type="button">Cancel</button><span id="concurrency-saved" class="settings-inline-status hidden" role="status"></span></div>
                 <div id="concurrency_info" class="meta"></div>
               </div>
             </section>
+              </div>
+            </div>
           </div>
         </section>
         </main>

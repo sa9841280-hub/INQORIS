@@ -261,9 +261,11 @@
     return (window.location.pathname || "") === "/security" || window.location.hash === "#settings-security";
   }
 
+  var settingsSyncPromise = null;
   function loadSettingsView() {
-    if (window.InqorisSettings && window.InqorisSettings.load) window.InqorisSettings.load();
     if (window.InqorisSettings && window.InqorisSettings.load) {
+      window.InqorisSettings.load();
+    } else {
       api("/api/settings").then(function (data) {
         if (data && typeof data.two_factor_enabled !== "undefined") renderTwoFactorState(data.two_factor_enabled);
       }).catch(function () {});
@@ -286,11 +288,17 @@
   }
 
   function syncAccountTheme() {
-    api("/api/settings").then(function (data) {
+    if (settingsSyncPromise) return settingsSyncPromise;
+    settingsSyncPromise = api("/api/settings").then(function (data) {
       var prefs = (data && data.preferences) || {};
       if (prefs.theme && window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(prefs.theme, true);
       if (data && typeof data.two_factor_enabled !== "undefined") renderTwoFactorState(data.two_factor_enabled);
-    }).catch(function () {});
+      return data;
+    }).catch(function () { return null; }).then(function (d) {
+      settingsSyncPromise = null;
+      return d;
+    });
+    return settingsSyncPromise;
   }
 
   var VIEW_LABELS = {
@@ -406,26 +414,25 @@
     $("whoami").textContent = display;
     if ($("profile-avatar")) $("profile-avatar").textContent = userInitials(display);
     populateWorkspaceSwitcher();
-    loadProjectSelects();
+    var onSettings = applyInitialRoute();
     loadHome();
     updateWorkspaceStatus();
     startWorkspaceStatusPolling();
-    loadUnread();
-    loadPlan();
-    loadUsage();
-    loadOnboarding();
-    loadFirstRunSetup();
     renderProjectTabs();
     skipProjectTabRestore = !!(docTabs.active && docTabs.active !== "home");
     if (tabsState.active) activateProjectTab(tabsState.active);
-    var onSettings = applyInitialRoute();
     if (onSettings) {
       renderDocTabs();
     } else {
       showView("discover");
       restoreActiveDocTab();
     }
-    syncAccountTheme();
+    // Defer non-critical background sync so Home paints with minimal contention.
+    window.setTimeout(function () {
+      if (!state.token) return;
+      loadUnread();
+      if (!onSettings) syncAccountTheme();
+    }, 80);
   }
 
   function formatPlanPrice(plan) {
@@ -1663,8 +1670,10 @@
   var themeSelect = $("first-run-theme");
   if (themeSelect) {
     themeSelect.addEventListener("change", function () {
-      var value = themeSelect.value;
-      if (value && value !== "system") {
+      var value = themeSelect.value || "system";
+      if (window.InqorisTheme && window.InqorisTheme.set) {
+        window.InqorisTheme.set(value, true);
+      } else {
         try { localStorage.setItem("inqoris-theme", value); } catch (e) {}
         document.documentElement.setAttribute("data-theme", value);
       }
@@ -2371,26 +2380,40 @@
 
   function loadHome() {
     if (!$("home-workspace")) return;
-    Promise.all([
-      api("/api/projects?scope=accessible"),
-      api("/api/operations")
-    ]).then(function (out) {
-      state.projects = (out[0] && out[0].projects) || [];
-      var opNames = (out[1] && out[1].operations) || [];
-      var catEntries = (out[1] && out[1].catalogue) || [];
-      var byName = {};
-      catEntries.forEach(function (entry) { byName[entry.name] = entry; });
-      state.operations = opNames;
-      homeState.catalogue = opNames.map(function (name) {
-        return byName[name] || {name: name, label: operationLabel(name), group: "Operations", description: "Registered operation."};
-      });
+    var projReq = api("/api/projects?scope=accessible");
+    projReq.then(function (data) {
+      state.projects = (data && data.projects) || [];
+      populateProjectSelectsFromState(state.projects);
       fillLauncherProjects();
-      renderOperationList($("home-launcher-input") ? $("home-launcher-input").value : "", false);
       renderPinnedProjects(state.projects);
       renderRecentWork(state.projects);
     }).catch(function (err) {
-      homeMessage(err && err.message ? err.message : "Could not load home.", true);
+      var msg = (err && err.message) ? err.message : "Could not load home.";
+      var box = $("home-launcher-message");
+      if (box) {
+        clear(box);
+        box.appendChild(document.createTextNode(msg + " "));
+        box.appendChild(el("button", {type: "button", class: "btn btn-secondary btn-sm", text: "Retry", onclick: function () { homeMessage("", false); loadHome(); }}));
+        box.classList.add("is-error");
+        box.classList.remove("hidden");
+      }
     });
+    var opsReq = (homeState.catalogue && homeState.catalogue.length)
+      ? Promise.resolve({ operations: state.operations, catalogue: homeState.catalogue, cached: true })
+      : api("/api/operations");
+    opsReq.then(function (data) {
+      if (!(data && data.cached)) {
+        var opNames = (data && data.operations) || [];
+        var catEntries = (data && data.catalogue) || [];
+        var byName = {};
+        catEntries.forEach(function (entry) { byName[entry.name] = entry; });
+        state.operations = opNames;
+        homeState.catalogue = opNames.map(function (name) {
+          return byName[name] || {name: name, label: operationLabel(name), group: "Operations", description: "Registered operation."};
+        });
+      }
+      renderOperationList($("home-launcher-input") ? $("home-launcher-input").value : "", false);
+    }).catch(function () {});
   }
 
   var homeInput = $("home-launcher-input");
@@ -5181,24 +5204,28 @@
     select.appendChild(el("option", {value: value, text: label || value}));
   }
 
+  function populateProjectSelectsFromState(projects) {
+    state.projects = projects || [];
+    ["executions-project", "execution-create-project"].forEach(function (id) {
+      var select = $(id);
+      if (!select) return;
+      var current = select.value;
+      clear(select);
+      select.appendChild(el("option", {value: "", text: "Choose a project"}));
+      state.projects.forEach(function (p) {
+        select.appendChild(el("option", {value: p.id, text: p.name}));
+      });
+      if (current) ensureSelectOption(select, current, state.project && state.project.id === current ? state.project.name : current);
+      if (state.project) ensureSelectOption(select, state.project.id, state.project.name);
+      // Prefer the active project context over any stale dropdown value or first-project default.
+      select.value = (state.project && state.project.id) ? state.project.id : (current || (state.projects.length ? state.projects[0].id : ""));
+    });
+    return state.projects;
+  }
+
   function loadProjectSelects() {
     return api("/api/projects?scope=accessible").then(function (data) {
-      state.projects = (data && data.projects) || [];
-      ["executions-project", "execution-create-project"].forEach(function (id) {
-        var select = $(id);
-        if (!select) return;
-        var current = select.value;
-        clear(select);
-        select.appendChild(el("option", {value: "", text: "Choose a project"}));
-        state.projects.forEach(function (p) {
-          select.appendChild(el("option", {value: p.id, text: p.name}));
-        });
-        if (current) ensureSelectOption(select, current, state.project && state.project.id === current ? state.project.name : current);
-        if (state.project) ensureSelectOption(select, state.project.id, state.project.name);
-        // Prefer the active project context over any stale dropdown value or first-project default.
-        select.value = (state.project && state.project.id) ? state.project.id : (current || (state.projects.length ? state.projects[0].id : ""));
-      });
-      return state.projects;
+      return populateProjectSelectsFromState((data && data.projects) || []);
     }).catch(function () { return []; });
   }
 

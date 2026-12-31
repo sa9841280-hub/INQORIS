@@ -1475,30 +1475,34 @@
       body: { domain: "software_debugging", operation: currentOperation.name, request: collected.request, idempotency_key: key }
     }).then(function (row) {
       created = row;
-      if (window.InqorisApp && window.InqorisApp.openDocTab && created && created.id) {
-        window.InqorisApp.openDocTab(
-          "operation",
-          { operation: currentOperation.name, projectId: projectId, executionId: created.id },
-          currentOperation.label + " \u00b7 " + String(created.id).slice(0, 6)
-        );
-      }
-      // Render the real create response immediately, then fetch detail and steps in parallel.
+      // Render the real create response immediately before tab strip persistence/re-render.
       stopLiveTimers();
       liveExecutionId = created.id;
       renderLive(created, []);
+      if (window.InqorisApp && window.InqorisApp.openDocTab && created && created.id) {
+        var tabLabel = currentOperation.label + " \u00b7 " + String(created.id).slice(0, 6);
+        var tabOp = currentOperation.name;
+        var tabExecId = created.id;
+        window.setTimeout(function () {
+          if (window.InqorisApp && window.InqorisApp.openDocTab) {
+            window.InqorisApp.openDocTab("operation", { operation: tabOp, projectId: projectId, executionId: tabExecId }, tabLabel);
+          }
+        }, 0);
+      }
       var runReq = api("/api/executions/" + encodeURIComponent(created.id) + "/run", { method: "POST", body: {} }).catch(function (err) {
         // The run endpoint can return an error for a failed execution; show the real state instead.
         return api("/api/executions/" + encodeURIComponent(created.id)).then(function (fresh) {
           return fresh;
         }).catch(function () { throw err; });
       });
-      var stepsReq = api("/api/executions/" + encodeURIComponent(created.id) + "/steps").catch(function () { return { steps: [] }; });
-      return Promise.all([runReq, stepsReq]).then(function (out) {
-        return { row: out[0], steps: (out[1] && out[1].steps) || [] };
+      return runReq.then(function (row) {
+        return { row: row, steps: [] };
       });
     }).then(function (result) {
       if (runBtn) runBtn.disabled = false;
-      if (window.InqorisApp && window.InqorisApp.refreshAfterRun) window.InqorisApp.refreshAfterRun();
+      if (window.InqorisApp && window.InqorisApp.refreshAfterRun) {
+        window.setTimeout(function () { window.InqorisApp.refreshAfterRun(); }, 0);
+      }
       if (created && created.id && liveExecutionId === created.id) {
         var row = result && result.row;
         if (row && row.status && row.status !== "queued" && row.status !== "running" && row.status !== "pending") {

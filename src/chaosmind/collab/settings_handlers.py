@@ -1,4 +1,5 @@
 from .security import verify_password as _verify_password
+from .. import __version__ as _APP_VERSION
 import os
 def _ensure_prefs(self, conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS user_preferences (
@@ -56,7 +57,13 @@ def _h_settings_get(self, ctx):
             prefs[r["key"]] = r["value"]
         plan = {"name": "Free", "operations_limit": 50, "seats_limit": 5, "api_keys_limit": 5}
         op_used = conn.execute("SELECT COUNT(*) AS n FROM workflow_executions we JOIN projects p ON p.id = we.project_id WHERE p.owner_id = ?", (actor_id,)).fetchone()["n"]
-        storage = os.path.dirname(str(getattr(self.service.db, "path", ""))) if getattr(self.service.db, "path", None) else ""
+        default_storage = os.path.dirname(str(getattr(self.service.db, "path", ""))) if getattr(self.service.db, "path", None) else ""
+        storage = prefs.get("storage_location") or default_storage
+        raw_conc = prefs.get("worker_concurrency")
+        try:
+            worker_concurrency = max(1, min(4, int(raw_conc))) if raw_conc not in (None, "") else 1
+        except (TypeError, ValueError):
+            worker_concurrency = 1
         mfa_active = False
         try:
             mfa_row = conn.execute("SELECT secret, activated_at FROM user_mfa WHERE user_id = ?", (actor_id,)).fetchone()
@@ -72,6 +79,9 @@ def _h_settings_get(self, ctx):
             "plan": plan,
             "usage": {"operations": op_used, "api_keys": len(keys), "seats": len(members)},
             "storage_location": storage,
+            "storage_location_default": default_storage,
+            "worker_concurrency": worker_concurrency,
+            "app_version": _APP_VERSION,
             "two_factor_enabled": bool(mfa_active or prefs.get("two_factor") == "1"),
         }
 

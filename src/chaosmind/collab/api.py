@@ -1194,7 +1194,8 @@ class PlatformAPI:
             return default
 
     def _h_health(self, ctx):
-        return 200, {"status": "ok", "schema_version": self.service.db.schema_version()}
+        from .. import __version__
+        return 200, {"status": "ok", "version": __version__, "schema_version": self.service.db.schema_version()}
 
     def _h_workspace_search(self, ctx):
         from .search_service import permission_aware_search

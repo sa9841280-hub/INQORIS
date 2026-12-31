@@ -43,7 +43,11 @@
 
   function renderLoading(container, text) {
     clear(container);
-    container.appendChild(el("p", { class: "meta", role: "status", text: text || "Loading..." }));
+    container.appendChild(el("div", { class: "skeleton-stack", role: "status", "aria-label": text || "Loading..." }, [
+      el("div", { class: "skeleton skeleton-line" }),
+      el("div", { class: "skeleton skeleton-line short" }),
+      el("span", { class: "sr-only", text: text || "Loading..." })
+    ]));
     return container;
   }
 

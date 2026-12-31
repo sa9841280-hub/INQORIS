@@ -22,6 +22,25 @@ from .service import PlatformService
 ACCESS_LOGGER = logging.getLogger("chaosmind.access")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+_STATIC_CACHE: dict[str, tuple[int, int, str, bytes]] = {}
+_STATIC_CACHE_LOCK = threading.Lock()
+
+
+def _read_static_cached(file_path: Path) -> tuple[bytes, str]:
+    """Read a static asset with mtime/size-validated in-memory caching."""
+    key = str(file_path)
+    st = file_path.stat()
+    mtime_ns = st.st_mtime_ns
+    size = st.st_size
+    with _STATIC_CACHE_LOCK:
+        cached = _STATIC_CACHE.get(key)
+        if cached is not None and cached[0] == mtime_ns and cached[1] == size:
+            return cached[3], cached[2]
+    body = file_path.read_bytes()
+    etag = f'W/"{mtime_ns:x}-{size:x}"'
+    with _STATIC_CACHE_LOCK:
+        _STATIC_CACHE[key] = (mtime_ns, size, etag, body)
+    return body, etag
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
@@ -208,7 +227,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             filename, content_type = STATIC_FILES[path]
             file_path = STATIC_DIR / filename
             try:
-                body = file_path.read_bytes()
+                body, etag = _read_static_cached(file_path)
             except OSError:
                 body = b"Not found"
                 headers = dict(SECURITY_HEADERS)
@@ -219,8 +238,13 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
                 return
             headers = dict(SECURITY_HEADERS)
             headers["Content-Type"] = content_type
-            headers["Content-Length"] = str(len(body))
+            headers["ETag"] = etag
             headers["Cache-Control"] = "no-cache"
+            if self.headers.get("If-None-Match") == etag:
+                self._send(304, headers, b"")
+                self._log_access(method, self.path, 304, 0, started)
+                return
+            headers["Content-Length"] = str(len(body))
             self._send(200, headers, body)
             self._log_access(method, self.path, 200, len(body), started)
             return
