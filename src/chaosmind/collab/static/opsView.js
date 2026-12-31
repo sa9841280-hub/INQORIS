@@ -263,99 +263,569 @@
   }
 
   function technicalBlock(label, value, open) {
-    var details = el("details", { class: "details-disclosure" });
+    var details = el("details", { class: "details-disclosure result-technical" });
     if (open) details.setAttribute("open", "");
     details.appendChild(el("summary", { text: label }));
     details.appendChild(el("pre", { class: "code-block mono", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }));
     return details;
   }
 
-  function summaryGrid(data) {
-    var grid = el("div", { class: "summary-grid" });
-    Object.keys(data || {}).forEach(function (key) {
-      var value = data[key];
-      if (value === null || value === undefined) return;
-      if (key === "id" || /_id$/.test(key)) return;
-      if (typeof value === "object" && !Array.isArray(value)) return;
-      if (Array.isArray(value)) value = value.length + " item" + (value.length === 1 ? "" : "s");
-      grid.appendChild(el("div", { class: "summary-item" }, [
-        el("span", { class: "summary-label", text: humanize(key) }),
-        el("span", { class: "summary-value", text: String(value) })
-      ]));
+  /* ---------- safe copy & download helpers ---------- */
+  function copyPlain(text, label) {
+    var content = String(text === null || text === undefined ? "" : text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(content).then(function () {
+        if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast((label || "Content") + " copied.", "success");
+      }).catch(function () { fallbackCopy(content, label); });
+      return;
+    }
+    fallbackCopy(content, label);
+  }
+
+  function fallbackCopy(content, label) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = content;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast((label || "Content") + " copied.", "success");
+    } catch (e) {}
+  }
+
+  function downloadFile(filename, content, mime) {
+    try {
+      var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    } catch (e) {}
+  }
+
+  /* ---------- structured 8-section result / report model ---------- */
+  var SEVERITY_RANK = { critical: 0, high: 1, error: 2, medium: 3, warning: 4, warn: 4, low: 5, info: 6 };
+
+  function normSeverity(raw) {
+    var v = String(raw || "").toLowerCase().trim();
+    if (!v) return "info";
+    if (SEVERITY_RANK[v] !== undefined) return v;
+    if (v.indexOf("crit") >= 0) return "critical";
+    if (v.indexOf("high") >= 0) return "high";
+    if (v.indexOf("err") >= 0) return "error";
+    if (v.indexOf("med") >= 0) return "medium";
+    if (v.indexOf("warn") >= 0) return "warning";
+    if (v.indexOf("low") >= 0) return "low";
+    return "info";
+  }
+
+  function severityBadge(sev) {
+    var s = normSeverity(sev);
+    var cls = "badge";
+    if (s === "critical" || s === "high" || s === "error") cls += " badge-error";
+    else if (s === "medium" || s === "warning") cls += " badge-warning";
+    else if (s === "low" || s === "info") cls += " badge-info";
+    return el("span", { class: cls, text: s.charAt(0).toUpperCase() + s.slice(1) });
+  }
+
+  function extractFindings(rawPayload) {
+    var out = [];
+    if (!rawPayload || typeof rawPayload !== "object") return out;
+    var candidates = [];
+    if (Array.isArray(rawPayload.findings)) candidates = rawPayload.findings;
+    else if (rawPayload.review && Array.isArray(rawPayload.review.findings)) candidates = rawPayload.review.findings;
+    else if (rawPayload.diagnostics && Array.isArray(rawPayload.diagnostics.findings)) candidates = rawPayload.diagnostics.findings;
+    else if (rawPayload.result && Array.isArray(rawPayload.result.findings)) candidates = rawPayload.result.findings;
+    else if (rawPayload.output && typeof rawPayload.output === "object") {
+      if (Array.isArray(rawPayload.output.findings)) candidates = rawPayload.output.findings;
+      else if (rawPayload.output.review && Array.isArray(rawPayload.output.review.findings)) candidates = rawPayload.output.review.findings;
+      else if (rawPayload.output.diagnostics && Array.isArray(rawPayload.output.diagnostics.findings)) candidates = rawPayload.output.diagnostics.findings;
+    }
+    candidates.forEach(function (f, idx) {
+      if (typeof f === "string") {
+        out.push({ id: "f-" + idx, title: humanize(f), severity: "info", file: "", line: "", evidence: "", recommendation: "", code: "", raw: f });
+        return;
+      }
+      if (!f || typeof f !== "object") return;
+      var title = f.message || f.title || f.summary || f.description || f.code || ("Finding " + (idx + 1));
+      var file = f.file || f.path || f.filename || f.location || "";
+      var line = (f.line !== undefined && f.line !== null && f.line !== "") ? String(f.line) : "";
+      var evidence = f.evidence || f.snippet || f.context || f.detail || "";
+      var recommendation = f.recommendation || f.suggestion || f.fix || f.remediation || f.recommended_fix || "";
+      out.push({
+        id: String(f.id || ("f-" + idx)),
+        title: humanize(title),
+        severity: normSeverity(f.severity || f.level || f.kind),
+        file: String(file),
+        line: line,
+        evidence: typeof evidence === "string" ? evidence : (evidence ? JSON.stringify(evidence) : ""),
+        recommendation: typeof recommendation === "string" ? humanize(recommendation) : "",
+        code: String(f.code || f.rule || f.category || ""),
+        raw: f
+      });
     });
-    return grid.childNodes.length ? grid : null;
+    return out;
+  }
+
+  function extractAffectedFiles(findings, rawPayload) {
+    var seen = {};
+    var files = [];
+    function push(p) {
+      var text = String(p || "").trim();
+      if (!text || seen[text]) return;
+      seen[text] = true;
+      files.push(text);
+    }
+    findings.forEach(function (f) { if (f.file) push(f.file); });
+    if (rawPayload && typeof rawPayload === "object") {
+      [rawPayload.files, rawPayload.affected_files, rawPayload.scanned_files].forEach(function (arr) {
+        if (Array.isArray(arr)) arr.forEach(function (item) { if (typeof item === "string") push(item); });
+      });
+    }
+    return files;
+  }
+
+  function extractSummaryText(opts) {
+    if (opts.summaryText) return String(opts.summaryText);
+    var p = opts.payload;
+    if (p && typeof p === "object") {
+      if (typeof p.summary === "string" && p.summary.trim()) return humanize(p.summary);
+      if (p.output && typeof p.output === "object" && typeof p.output.summary === "string" && p.output.summary.trim()) return humanize(p.output.summary);
+      if (p.review && typeof p.review.summary === "string" && p.review.summary.trim()) return humanize(p.review.summary);
+      if (p.diagnostics && typeof p.diagnostics.summary === "string" && p.diagnostics.summary.trim()) return humanize(p.diagnostics.summary);
+    }
+    if (opts.findings.length) {
+      return "This run recorded " + opts.findings.length + " finding" + (opts.findings.length === 1 ? "" : "s") +
+        (opts.affectedFiles.length ? (" across " + opts.affectedFiles.length + " file" + (opts.affectedFiles.length === 1 ? "" : "s") + ".") : ".");
+    }
+    return "This run finished with zero recorded findings.";
+  }
+
+  function buildMarkdownExport(opts) {
+    var lines = ["# " + (opts.title || "INQORIS Result"), ""];
+    lines.push("## 1. Executive summary", "", opts.summaryText, "");
+    lines.push("## 2. Findings (" + opts.findings.length + ")", "");
+    if (!opts.findings.length) lines.push("No findings were recorded. Zero findings does not guarantee defect-free or secure code.");
+    else opts.findings.forEach(function (f) {
+      lines.push("- **[" + f.severity.toUpperCase() + "]** " + f.title + (f.file ? (" (`" + f.file + (f.line ? ":" + f.line : "") + "`)") : ""));
+      if (f.recommendation) lines.push("  - Recommended correction: " + f.recommendation);
+    });
+    lines.push("", "## 3. Affected files (" + opts.affectedFiles.length + ")", "");
+    if (!opts.affectedFiles.length) lines.push("None recorded.");
+    else opts.affectedFiles.forEach(function (fp) { lines.push("- `" + fp + "`"); });
+    lines.push("", "## 4. Evidence", "", opts.reportText ? opts.reportText : (opts.findings.length ? "See findings above for captured evidence snippets." : "No separate evidence items recorded."));
+    lines.push("", "## 5. Recommended corrections", "");
+    var recs = opts.findings.filter(function (f) { return !!f.recommendation; });
+    if (!recs.length) lines.push("No automated corrections were generated for this run.");
+    else recs.forEach(function (f) { lines.push("- " + f.title + ": " + f.recommendation); });
+    lines.push("", "## 6. Limitations", "", opts.limitationsText, "");
+    return lines.join("\n");
+  }
+
+  function resultSection(id, number, heading, contentNodes, rightNode) {
+    var sec = el("section", { class: "result-section", id: id, "aria-labelledby": id + "-title" });
+    var head = el("div", { class: "result-section-head" }, [
+      el("h2", { id: id + "-title", class: "result-section-title" }, [
+        el("span", { class: "result-section-num", text: String(number) }),
+        el("span", { text: heading })
+      ]),
+      rightNode || null
+    ]);
+    sec.appendChild(head);
+    var body = el("div", { class: "result-section-body" });
+    (Array.isArray(contentNodes) ? contentNodes : [contentNodes]).forEach(function (n) {
+      if (n) body.appendChild(n);
+    });
+    sec.appendChild(body);
+    return sec;
+  }
+
+  function renderStructuredResult(target, opts) {
+    clear(target);
+    target.classList.remove("hidden");
+    var payload = opts.payload || {};
+    var findings = extractFindings(payload);
+    var affectedFiles = extractAffectedFiles(findings, payload);
+    var reportText = opts.reportText || (typeof payload.report === "string" ? payload.report : "");
+    var summaryText = extractSummaryText({ payload: payload, findings: findings, affectedFiles: affectedFiles, summaryText: opts.summaryText });
+    var limitationsText = "Static and local analysis only checks the patterns implemented by this registered operation. It does not guarantee absence of defects, runtime bugs, security vulnerabilities, or secrets. Zero findings does not mean the code is defect free or secure.";
+
+    var exportModel = {
+      title: opts.title || "INQORIS Result",
+      summaryText: summaryText,
+      findings: findings,
+      affectedFiles: affectedFiles,
+      reportText: reportText,
+      limitationsText: limitationsText
+    };
+
+    /* 1. Executive summary */
+    var metrics = el("div", { class: "result-metrics" }, [
+      el("div", { class: "result-metric" }, [
+        el("span", { class: "summary-label", text: "Status" }),
+        statusBadge(opts.status || "succeeded")
+      ]),
+      el("div", { class: "result-metric" }, [
+        el("span", { class: "summary-label", text: "Findings" }),
+        el("span", { class: "result-metric-value", text: String(findings.length) })
+      ]),
+      el("div", { class: "result-metric" }, [
+        el("span", { class: "summary-label", text: "Affected files" }),
+        el("span", { class: "result-metric-value", text: String(affectedFiles.length) })
+      ]),
+      el("div", { class: "result-metric" }, [
+        el("span", { class: "summary-label", text: "Project" }),
+        el("span", { class: "summary-value", text: opts.projectName || "Workspace" })
+      ])
+    ]);
+    var summaryNodes = [
+      metrics,
+      el("p", { class: "result-summary-copy", text: summaryText })
+    ];
+    if (!findings.length) {
+      summaryNodes.push(el("p", { class: "result-caveat", text: "Note: Zero recorded findings does not mean the code is defect free or secure." }));
+    }
+    target.appendChild(resultSection("result-sec-summary", 1, "Executive summary", summaryNodes));
+
+    /* 2. Findings (search, filter, sort, expandable, copy) */
+    var findingsList = el("div", { class: "findings-list", id: "result-findings-list" });
+    var findingState = { query: "", severity: "all", sort: "severity" };
+    function renderFindings() {
+      clear(findingsList);
+      var q = findingState.query.trim().toLowerCase();
+      var rows = findings.filter(function (f) {
+        if (findingState.severity !== "all" && f.severity !== findingState.severity) return false;
+        if (!q) return true;
+        return (f.title + " " + f.file + " " + f.code + " " + f.evidence + " " + f.recommendation).toLowerCase().indexOf(q) >= 0;
+      }).slice();
+      rows.sort(function (a, b) {
+        if (findingState.sort === "file") return a.file.localeCompare(b.file);
+        if (findingState.sort === "title") return a.title.localeCompare(b.title);
+        var ra = SEVERITY_RANK[a.severity] !== undefined ? SEVERITY_RANK[a.severity] : 9;
+        var rb = SEVERITY_RANK[b.severity] !== undefined ? SEVERITY_RANK[b.severity] : 9;
+        return ra - rb || a.title.localeCompare(b.title);
+      });
+      if (!findings.length) {
+        findingsList.appendChild(el("p", { class: "meta", text: "No findings were recorded for this run. This does not confirm the code is defect free or secure." }));
+        return;
+      }
+      if (!rows.length) {
+        findingsList.appendChild(el("p", { class: "meta", text: "No findings match the current search or filter." }));
+        return;
+      }
+      rows.forEach(function (f) {
+        var det = el("details", { class: "finding-item" });
+        var sum = el("summary", { class: "finding-summary" }, [
+          severityBadge(f.severity),
+          el("span", { class: "finding-title", text: f.title }),
+          f.file ? el("span", { class: "finding-file mono", text: f.file + (f.line ? ":" + f.line : "") }) : null
+        ]);
+        var body = el("div", { class: "finding-detail" });
+        if (f.code) body.appendChild(el("p", { class: "meta" }, [el("strong", { text: "Rule: " }), el("span", { class: "mono", text: f.code })]));
+        if (f.evidence) body.appendChild(el("pre", { class: "code-block mono", text: f.evidence }));
+        if (f.recommendation) body.appendChild(el("p", { class: "finding-rec" }, [el("strong", { text: "Recommended correction: " }), document.createTextNode(f.recommendation)]));
+        body.appendChild(el("div", { class: "finding-actions" }, [
+          el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Copy finding", onclick: function () {
+            copyPlain("[" + f.severity.toUpperCase() + "] " + f.title + (f.file ? " (" + f.file + (f.line ? ":" + f.line : "") + ")" : ""), "Finding");
+          } })
+        ]));
+        det.appendChild(sum);
+        det.appendChild(body);
+        findingsList.appendChild(det);
+      });
+    }
+    var findingsTools = el("div", { class: "findings-toolbar" });
+    var fSearch = el("input", { type: "text", class: "findings-search", placeholder: "Search findings...", "aria-label": "Search findings" });
+    fSearch.addEventListener("input", function () { findingState.query = fSearch.value; renderFindings(); });
+    var fSev = el("select", { "aria-label": "Filter findings by severity" }, [
+      el("option", { value: "all", text: "All severities" }),
+      el("option", { value: "critical", text: "Critical" }),
+      el("option", { value: "high", text: "High" }),
+      el("option", { value: "error", text: "Error" }),
+      el("option", { value: "medium", text: "Medium" }),
+      el("option", { value: "warning", text: "Warning" }),
+      el("option", { value: "low", text: "Low" }),
+      el("option", { value: "info", text: "Info" })
+    ]);
+    fSev.addEventListener("change", function () { findingState.severity = fSev.value; renderFindings(); });
+    var fSort = el("select", { "aria-label": "Sort findings" }, [
+      el("option", { value: "severity", text: "Sort: Severity" }),
+      el("option", { value: "file", text: "Sort: File" }),
+      el("option", { value: "title", text: "Sort: Title" })
+    ]);
+    fSort.addEventListener("change", function () { findingState.sort = fSort.value; renderFindings(); });
+    findingsTools.appendChild(fSearch);
+    findingsTools.appendChild(fSev);
+    findingsTools.appendChild(fSort);
+    renderFindings();
+    target.appendChild(resultSection("result-sec-findings", 2, "Findings (" + findings.length + ")", [findingsTools, findingsList]));
+
+    /* 3. Affected files */
+    var filesNode;
+    if (!affectedFiles.length) {
+      filesNode = el("p", { class: "meta", text: "No individual affected file paths were recorded for this run." });
+    } else {
+      var fileUl = el("ul", { class: "affected-files-list" });
+      affectedFiles.forEach(function (fp) {
+        fileUl.appendChild(el("li", { class: "affected-file-row" }, [
+          el("span", { class: "mono affected-file-path", text: fp }),
+          el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Copy path", onclick: function () { copyPlain(fp, "Path"); } })
+        ]));
+      });
+      filesNode = fileUl;
+    }
+    target.appendChild(resultSection("result-sec-files", 3, "Affected files (" + affectedFiles.length + ")", filesNode));
+
+    /* 4. Evidence */
+    var evNodes = [];
+    if (reportText) {
+      evNodes.push(renderMarkdown(reportText));
+    } else if (findings.some(function (f) { return !!f.evidence; })) {
+      var evList = el("ul", { class: "evidence-list" });
+      findings.filter(function (f) { return !!f.evidence; }).slice(0, 30).forEach(function (f) {
+        evList.appendChild(el("li", { class: "evidence-row" }, [
+          el("span", { class: "meta", text: f.file || f.title }),
+          el("pre", { class: "code-block mono", text: f.evidence })
+        ]));
+      });
+      evNodes.push(evList);
+    } else {
+      evNodes.push(el("p", { class: "meta", text: "No separate evidence snippets were attached to this run." }));
+    }
+    if (opts.projectId) {
+      evNodes.push(el("div", { class: "result-nav-row" }, [
+        el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Open project history", onclick: function () {
+          if (window.InqorisApp && window.InqorisApp.openNavIntent) window.InqorisApp.openNavIntent("executions", { intent: "history" });
+        } })
+      ]));
+    }
+    target.appendChild(resultSection("result-sec-evidence", 4, "Evidence", evNodes));
+
+    /* 5. Recommended corrections */
+    var recs = findings.filter(function (f) { return !!f.recommendation; });
+    var recNode;
+    if (!recs.length) {
+      recNode = el("p", { class: "meta", text: "No automated corrections were generated for this run. Review any findings and affected files directly before editing." });
+    } else {
+      var recUl = el("ul", { class: "report-list" });
+      recs.forEach(function (f) {
+        recUl.appendChild(el("li", {}, [
+          el("strong", { text: f.title + ": " }),
+          document.createTextNode(f.recommendation)
+        ]));
+      });
+      recNode = recUl;
+    }
+    target.appendChild(resultSection("result-sec-recommendations", 5, "Recommended corrections", recNode));
+
+    /* 6. Limitations */
+    target.appendChild(resultSection("result-sec-limitations", 6, "Limitations", el("p", { class: "result-limitations-copy", text: limitationsText })));
+
+    /* 7. Export options */
+    var safeSlug = String(opts.title || "inqoris-result").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "inqoris-result";
+    var exportRow = el("div", { class: "result-export-row" }, [
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Copy summary", onclick: function () { copyPlain(summaryText, "Summary"); } }),
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Download Markdown", onclick: function () {
+        downloadFile(safeSlug + ".md", buildMarkdownExport(exportModel), "text/markdown;charset=utf-8");
+      } }),
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Download JSON", onclick: function () {
+        downloadFile(safeSlug + ".json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+      } })
+    ]);
+    target.appendChild(resultSection("result-sec-export", 7, "Export options", exportRow));
+
+    /* 8. Expandable technical details (raw JSON collapsed by default) */
+    var jsonStr = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+    var techDetails = el("details", { class: "details-disclosure result-technical", id: "result-technical-details" }, [
+      el("summary", { text: "Show raw JSON output (developer details)" }),
+      el("div", { class: "result-tech-actions" }, [
+        el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Copy JSON", onclick: function () { copyPlain(jsonStr, "JSON"); } })
+      ]),
+      el("pre", { class: "code-block mono", id: "result-raw-json", text: jsonStr })
+    ]);
+    target.appendChild(resultSection("result-sec-technical", 8, "Technical details", techDetails));
   }
 
   function renderReportData(target, data) {
-    clear(target);
-    target.classList.remove("hidden");
     var body = data && data.report !== undefined ? data.report : data;
-    if (typeof body === "string") {
-      target.appendChild(renderMarkdown(body));
-      return;
-    }
-    if (body && typeof body === "object") {
-      var textParts = [];
-      var scalar = {};
-      Object.keys(body).forEach(function (key) {
-        var value = body[key];
-        if (value === null || value === undefined) return;
-        if (key === "id" || /_id$/.test(key)) return;
-        if (typeof value === "string" && (value.indexOf("\n") >= 0 || value.length > 48)) textParts.push("## " + humanize(key) + "\n\n" + value);
-        else if (typeof value !== "object") scalar[key] = value;
-      });
-      var grid = summaryGrid(scalar);
-      if (grid) target.appendChild(grid);
-      if (textParts.length) target.appendChild(renderMarkdown(textParts.join("\n\n")));
-      if (!grid && !textParts.length) target.appendChild(el("p", { class: "meta", text: "This report has no readable sections yet." }));
-      target.appendChild(technicalBlock("Technical details", body));
-      return;
-    }
-    target.appendChild(el("p", { class: "meta", text: "No report content is available." }));
+    var payload = (body && typeof body === "object") ? body : { report: body };
+    var reportText = typeof body === "string" ? body : (typeof payload.report === "string" ? payload.report : "");
+    renderStructuredResult(target, {
+      title: (payload && payload.title) ? humanize(payload.title) : "Investigation report",
+      status: (payload && payload.status) || "succeeded",
+      payload: payload,
+      reportText: reportText
+    });
   }
 
-  /* ---------- operations catalogue ---------- */
+  /* ---------- operations catalogue (search, categories, favourites, recent, sort, list/grid) ---------- */
+  var OP_FAV_KEY = "inqoris-op-favourites";
+  var OP_RECENT_KEY = "inqoris-op-recent";
+  var catState = { category: "all", sort: "recommended", layout: "list" };
+
+  function readJsonStore(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJsonStore(key, val) {
+    try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function isOpFavourite(name) { return readJsonStore(OP_FAV_KEY, []).indexOf(name) >= 0; }
+  function toggleOpFavourite(name) {
+    var list = readJsonStore(OP_FAV_KEY, []);
+    var idx = list.indexOf(name);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(name);
+    writeJsonStore(OP_FAV_KEY, list);
+  }
+  function recordOpRecent(name) {
+    var list = readJsonStore(OP_RECENT_KEY, []).filter(function (x) { return x !== name; });
+    list.unshift(name);
+    writeJsonStore(OP_RECENT_KEY, list.slice(0, 12));
+  }
+
+  function opRequirementsText(op) {
+    var fields = op.fields || [];
+    var req = fields.filter(function (f) { return f.required; }).map(function (f) { return f.label; });
+    var opt = fields.filter(function (f) { return !f.required; });
+    if (req.length) return "Requires: " + req.join(", ") + (opt.length ? (" (+" + opt.length + " optional)") : "");
+    if (opt.length) return "Optional: " + opt.length + " configuration field" + (opt.length === 1 ? "" : "s");
+    return "No required inputs";
+  }
+
+  function opOutputText(op) {
+    var desc = String(op.description || "").toLowerCase();
+    if (desc.indexOf("markdown") >= 0 && desc.indexOf("report") >= 0) return "Markdown report";
+    if (desc.indexOf("findings") >= 0 || desc.indexOf("problems") >= 0) return "Structured findings";
+    if (desc.indexOf("summaris") >= 0) return "Structure summary";
+    return "Run result";
+  }
+
+  function opAvailability(op) {
+    if (op.available === false) return { label: "Unavailable", cls: "badge-error" };
+    if (op.needs_settings) return { label: "Needs settings", cls: "badge-warning" };
+    return { label: "Available", cls: "badge-success" };
+  }
+
+  function renderCategoryChips() {
+    var bar = $("ops-category-filters");
+    if (!bar) return;
+    clear(bar);
+    var groups = ["all"];
+    (catalogue || []).forEach(function (op) {
+      if (op.group && groups.indexOf(op.group) < 0) groups.push(op.group);
+    });
+    groups.forEach(function (g) {
+      var active = catState.category === g;
+      bar.appendChild(el("button", {
+        type: "button",
+        class: "ops-chip" + (active ? " active" : ""),
+        "aria-pressed": active ? "true" : "false",
+        text: g === "all" ? "All" : g,
+        onclick: function () {
+          catState.category = g;
+          renderCategoryChips();
+          renderCatalogue($("ops-search") ? $("ops-search").value : "");
+        }
+      }));
+    });
+  }
+
   function renderCatalogue(filterText) {
     var box = $("ops-catalogue");
     if (!box) return;
     clear(box);
     var query = String(filterText || "").trim().toLowerCase();
-    var groups = [];
-    var groupIndex = {};
-    (catalogue || []).forEach(function (op) {
-      var haystack = (op.label + " " + op.description + " " + op.group).toLowerCase();
-      if (query && haystack.indexOf(query) < 0) return;
-      if (groupIndex[op.group] === undefined) {
-        groupIndex[op.group] = groups.length;
-        groups.push({ name: op.group, items: [] });
+    var recent = readJsonStore(OP_RECENT_KEY, []);
+    var items = (catalogue || []).filter(function (op) {
+      if (catState.category !== "all" && op.group !== catState.category) return false;
+      if (!query) return true;
+      var haystack = (op.label + " " + op.description + " " + op.group + " " + op.name).toLowerCase();
+      return haystack.indexOf(query) >= 0;
+    });
+    items.sort(function (a, b) {
+      if (catState.sort === "name") return a.label.localeCompare(b.label);
+      if (catState.sort === "favourites") {
+        var fa = isOpFavourite(a.name) ? 0 : 1;
+        var fb = isOpFavourite(b.name) ? 0 : 1;
+        return fa - fb || a.label.localeCompare(b.label);
       }
-      groups[groupIndex[op.group]].items.push(op);
+      if (catState.sort === "recent") {
+        var ra = recent.indexOf(a.name);
+        var rb = recent.indexOf(b.name);
+        ra = ra < 0 ? 999 : ra;
+        rb = rb < 0 ? 999 : rb;
+        return ra - rb || a.label.localeCompare(b.label);
+      }
+      return 0;
     });
     var empty = $("ops-empty");
-    if (empty) empty.classList.toggle("hidden", groups.length > 0);
-    groups.forEach(function (group) {
-      var section = el("section", { class: "ops-group", "aria-label": group.name });
-      section.appendChild(el("h2", { class: "ops-group-title", text: group.name }));
-      var grid = el("div", { class: "ops-grid" });
-      group.items.forEach(function (op) {
-        var card = el("button", {
-          class: "card op-card", type: "button", "data-operation": op.name,
-          onclick: function () { openWorkspace(op.name); }
-        }, [
+    if (empty) empty.classList.toggle("hidden", items.length > 0);
+    if (!items.length) return;
+
+    var wrap = el("div", { class: catState.layout === "grid" ? "ops-grid" : "ops-list" });
+    items.forEach(function (op) {
+      var fav = isOpFavourite(op.name);
+      var avail = opAvailability(op);
+      var row = el("div", { class: catState.layout === "grid" ? "card op-card ops-item" : "ops-row ops-item", "data-operation": op.name });
+      var openBtn = el("button", {
+        type: "button",
+        class: "ops-row-main",
+        "data-operation": op.name,
+        onclick: function () { openWorkspace(op.name); }
+      }, [
+        el("div", { class: "ops-row-title-line" }, [
           el("span", { class: "op-card-name", text: op.label }),
-          el("span", { class: "op-card-description", text: op.description }),
-          el("span", { class: "op-card-action", text: "Open \u2192" })
-        ]);
-        card.dataset.operation = op.name;
-        grid.appendChild(card);
-      });
-      section.appendChild(grid);
-      box.appendChild(section);
+          el("span", { class: "badge badge-neutral", text: op.group }),
+          el("span", { class: "badge " + avail.cls, text: avail.label })
+        ]),
+        el("span", { class: "op-card-description", text: op.description }),
+        el("div", { class: "ops-row-meta" }, [
+          el("span", { text: opRequirementsText(op) }),
+          el("span", { text: "Output: " + opOutputText(op) })
+        ])
+      ]);
+      var actions = el("div", { class: "ops-row-actions" }, [
+        el("button", {
+          type: "button",
+          class: "btn btn-ghost btn-sm ops-fav-btn" + (fav ? " active" : ""),
+          "aria-pressed": fav ? "true" : "false",
+          "aria-label": (fav ? "Remove " : "Add ") + op.label + (fav ? " from favourites" : " to favourites"),
+          text: fav ? "Saved" : "Save",
+          onclick: function (evt) {
+            evt.stopPropagation();
+            toggleOpFavourite(op.name);
+            renderCatalogue($("ops-search") ? $("ops-search").value : "");
+          }
+        }),
+        el("button", {
+          type: "button",
+          class: "btn btn-secondary btn-sm",
+          text: "Configure",
+          onclick: function () { openWorkspace(op.name); }
+        })
+      ]);
+      row.appendChild(openBtn);
+      row.appendChild(actions);
+      wrap.appendChild(row);
     });
+    box.appendChild(wrap);
   }
 
   function showCatalogue() {
     ensureCatalogue().then(function () {
+      renderCategoryChips();
       renderCatalogue($("ops-search") ? $("ops-search").value : "");
     }).catch(function (err) {
       var box = $("ops-catalogue");
@@ -416,13 +886,36 @@
   }
 
   function renderOperationFields(op) {
-    var box = $("operation-fields");
-    clear(box);
-    if (!op.fields || !op.fields.length) {
-      box.appendChild(el("p", { class: "meta", text: "This operation needs no input fields." }));
+    var reqBox = $("operation-fields");
+    var advDetails = $("operation-advanced");
+    var advSummary = $("operation-advanced-summary");
+    var advBox = $("operation-advanced-fields");
+    clear(reqBox);
+    if (advBox) clear(advBox);
+    var fields = op.fields || [];
+    var required = fields.filter(function (f) { return !!f.required; });
+    var optional = fields.filter(function (f) { return !f.required; });
+    if (!fields.length) {
+      reqBox.appendChild(el("p", { class: "meta", text: "This operation needs no input fields." }));
+      if (advDetails) { advDetails.classList.add("hidden"); advDetails.open = false; }
       return;
     }
-    op.fields.forEach(function (field) { box.appendChild(fieldInput(op, field)); });
+    if (!required.length) {
+      reqBox.appendChild(el("p", { class: "meta", text: "No required inputs. Open Advanced options to customise this run." }));
+    } else {
+      required.forEach(function (field) { reqBox.appendChild(fieldInput(op, field)); });
+    }
+    if (advDetails && advBox) {
+      if (optional.length) {
+        optional.forEach(function (field) { advBox.appendChild(fieldInput(op, field)); });
+        if (advSummary) advSummary.textContent = "Advanced options (" + optional.length + ")";
+        advDetails.classList.remove("hidden");
+        advDetails.open = false;
+      } else {
+        advDetails.classList.add("hidden");
+        advDetails.open = false;
+      }
+    }
   }
 
   function collectRequest(op) {
@@ -514,7 +1007,15 @@
       box.appendChild(el("p", { class: "meta", text: "This run is waiting to start." }));
     }
     if (status === "running") {
-      box.appendChild(el("p", { class: "meta", text: "This run is in progress." }));
+      var activeStep = null;
+      if (Array.isArray(steps)) {
+        for (var si = 0; si < steps.length; si++) {
+          var sSt = String(steps[si].status || "").toLowerCase();
+          if (sSt === "running" || sSt === "pending") { activeStep = steps[si]; break; }
+        }
+        if (!activeStep && steps.length) activeStep = steps[steps.length - 1];
+      }
+      box.appendChild(el("p", { class: "meta live-current-step", text: activeStep ? ("Current step: " + humanize(activeStep.step_name || "processing")) : "This run is in progress." }));
     }
     if (status === "succeeded") {
       var openBtn = el("button", {
@@ -591,6 +1092,7 @@
     ensureCatalogue().then(function () {
       var op = findOperation(name) || { name: name, label: operationLabel(name), group: "Other", description: "", fields: [], supports_cancel: false };
       currentOperation = op;
+      recordOpRecent(op.name);
       var activeProj = (window.InqorisApp && window.InqorisApp.getActiveProjectId) ? window.InqorisApp.getActiveProjectId() : "";
       currentProjectId = projectId || pendingProjectId || activeProj || "";
       if (projectId) pendingProjectId = "";
@@ -705,39 +1207,22 @@
         meta.appendChild(document.createTextNode(projectName(row.project_id) + " \u00b7 "));
         meta.appendChild(statusBadge(row.status));
         meta.appendChild(document.createTextNode(" \u00b7 "));
-        meta.appendChild(timeEl(row.finished_at || row.created_at));
+        meta.appendChild(el("span", { class: "mono result-run-ref", text: "Run " + String(row.id).slice(0, 6) }));
+        meta.appendChild(document.createTextNode(" \u00b7 "));
+        meta.appendChild(timeWithSecondsEl(row.finished_at || row.created_at));
       }
-      clear(body);
-      if (row.report_text) {
-        body.appendChild(renderMarkdown(row.report_text));
-        if (row.output && typeof row.output === "object") {
-          body.appendChild(technicalBlock("Run output", row.output.summary || row.output.review || row.output, true));
-        }
-      } else if (row.result && typeof row.result === "object") {
-        var grid = summaryGrid(row.result);
-        if (grid) body.appendChild(grid);
-        if (Array.isArray(row.result.findings)) {
-          body.appendChild(el("h2", { text: "Findings (" + row.result.findings.length + ")" }));
-          if (!row.result.findings.length) {
-            body.appendChild(el("p", { class: "meta", text: "No findings were recorded." }));
-          } else {
-            var list = el("ul", { class: "report-list" });
-            row.result.findings.slice(0, 100).forEach(function (finding) {
-              var text = typeof finding === "string" ? finding : (finding && (finding.message || finding.title || finding.summary || finding.code)) || JSON.stringify(finding);
-              list.appendChild(el("li", { text: humanize(text) }));
-            });
-            body.appendChild(list);
-          }
-        }
-        var rest = {};
-        Object.keys(row.result).forEach(function (k) { if (k !== "findings") rest[k] = row.result[k]; });
-        if (Object.keys(rest).length) body.appendChild(technicalBlock("Technical details", rest));
-      } else if (row.output) {
-        if (typeof row.output === "string") body.appendChild(renderMarkdown(row.output));
-        else { var g = summaryGrid(row.output); if (g) body.appendChild(g); body.appendChild(technicalBlock("Technical details", row.output)); }
-      } else {
-        body.appendChild(el("p", { class: "meta", text: "This run finished without a result body." }));
-      }
+      var mergedPayload = (row.result && typeof row.result === "object")
+        ? row.result
+        : ((row.output && typeof row.output === "object") ? row.output : { output: row.output || null });
+      renderStructuredResult(body, {
+        title: operationLabel(row.operation) + " result",
+        status: row.status,
+        projectName: projectName(row.project_id),
+        projectId: row.project_id,
+        executionId: row.id,
+        payload: mergedPayload,
+        reportText: row.report_text || ""
+      });
       if (window.InqorisApp && window.InqorisApp.openDocTab) {
         window.InqorisApp.openDocTab("result", { id: row.id }, operationLabel(row.operation) + " result");
       }
@@ -888,14 +1373,37 @@
   function init() {
     var search = $("ops-search");
     if (search) search.addEventListener("input", function () { renderCatalogue(search.value); });
+    var sortSel = $("ops-sort");
+    if (sortSel) sortSel.addEventListener("change", function () {
+      catState.sort = sortSel.value || "recommended";
+      renderCatalogue($("ops-search") ? $("ops-search").value : "");
+    });
+    var layoutBtn = $("ops-view-toggle");
+    if (layoutBtn) layoutBtn.addEventListener("click", function () {
+      catState.layout = catState.layout === "list" ? "grid" : "list";
+      layoutBtn.textContent = catState.layout === "list" ? "Grid view" : "List view";
+      renderCatalogue($("ops-search") ? $("ops-search").value : "");
+    });
     var back = $("operation-back-btn");
     if (back) back.addEventListener("click", function () { if (window.InqorisApp) window.InqorisApp.openNavIntent("operations"); });
+    var histBtn = $("operation-history-btn");
+    if (histBtn) histBtn.addEventListener("click", function () {
+      if (window.InqorisApp) window.InqorisApp.openNavIntent("executions", { intent: "history" });
+    });
     var form = $("operation-form");
     if (form) form.addEventListener("submit", submitOperation);
     var refreshResults = $("results-refresh-btn");
     if (refreshResults) refreshResults.addEventListener("click", loadResults);
     var resultBack = $("result-back-btn");
     if (resultBack) resultBack.addEventListener("click", function () { if (window.InqorisApp) window.InqorisApp.openNavIntent("results"); });
+    var expandAll = $("result-expand-all");
+    if (expandAll) expandAll.addEventListener("click", function () {
+      document.querySelectorAll("#result-body details").forEach(function (d) { d.open = true; });
+    });
+    var collapseAll = $("result-collapse-all");
+    if (collapseAll) collapseAll.addEventListener("click", function () {
+      document.querySelectorAll("#result-body details").forEach(function (d) { d.open = false; });
+    });
     var refreshReports = $("reports-refresh-btn");
     if (refreshReports) refreshReports.addEventListener("click", loadReports);
     var projectSel = $("operation-project");

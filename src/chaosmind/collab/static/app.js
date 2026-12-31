@@ -2379,18 +2379,139 @@
   }
   $("project-org-select").addEventListener("change", loadTeamsForProjectForm);
 
+  var projectsCacheList = [];
+
+  function renderProjectListRow(project) {
+    var pinned = isProjectPinned(project.id);
+    var row = el("div", {class: "project-list-row"});
+    var main = el("div", {class: "project-list-main"});
+    var titleLine = el("div", {class: "project-list-title-line"});
+    var nameBtn = el("button", {
+      type: "button",
+      class: "project-list-name",
+      "data-project-slug": project.slug,
+      text: project.name,
+      onclick: function () { openProject(project.slug); }
+    });
+    titleLine.appendChild(nameBtn);
+    titleLine.appendChild(el("span", {
+      class: "badge " + (project.visibility === "public" ? "badge-info" : "badge-neutral"),
+      text: visibilityLabel(project.visibility)
+    }));
+    if (project.status && project.status !== "active") {
+      titleLine.appendChild(statusBadge(project.status));
+    }
+    main.appendChild(titleLine);
+    if (project.description) {
+      main.appendChild(el("p", {class: "project-list-desc", text: project.description}));
+    }
+    var metaParts = [
+      project.owner ? ("by " + (project.owner.display_name || project.owner.username)) : "local",
+      "updated " + plainTime(project.updated_at || project.created_at)
+    ];
+    if (project.category) metaParts.push(humanizeText(project.category));
+    if (project.org && project.org.name) metaParts.push(project.org.name);
+    if (project.team && project.team.name) metaParts.push(project.team.name);
+    main.appendChild(el("div", {class: "project-list-meta"}, [
+      el("span", {text: metaParts.join(" · ")})
+    ]));
+    row.appendChild(main);
+    var actions = el("div", {class: "project-list-actions"});
+    var pinBtn = el("button", {
+      type: "button",
+      class: "btn btn-ghost btn-sm",
+      "aria-pressed": pinned ? "true" : "false",
+      text: pinned ? "Unpin" : "Pin",
+      onclick: function () {
+        togglePinProject(project.id);
+        renderProjectsFiltered();
+      }
+    });
+    var openBtn = el("button", {
+      type: "button",
+      class: "btn btn-secondary btn-sm",
+      "data-project-slug": project.slug,
+      text: "Open",
+      onclick: function () { openProject(project.slug); }
+    });
+    actions.appendChild(pinBtn);
+    actions.appendChild(openBtn);
+    row.appendChild(actions);
+    return row;
+  }
+
+  function renderProjectsPinnedStrip(all) {
+    var strip = $("projects-pinned-strip");
+    if (!strip) return;
+    clear(strip);
+    if (!all.length) { strip.classList.add("hidden"); return; }
+    var pinned = all.filter(function (p) { return isProjectPinned(p.id); });
+    var recent = all.slice().sort(function (a, b) {
+      return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""));
+    }).slice(0, 4);
+    var list = pinned.length ? pinned : recent;
+    strip.appendChild(el("span", {class: "projects-strip-label", text: pinned.length ? "Pinned" : "Recent"}));
+    list.forEach(function (p) {
+      strip.appendChild(el("button", {
+        type: "button",
+        class: "projects-strip-chip",
+        text: p.name,
+        onclick: function () { openProject(p.slug); }
+      }));
+    });
+    strip.classList.remove("hidden");
+  }
+
+  function renderProjectsFiltered() {
+    var box = $("projects-list");
+    if (!box) return;
+    clear(box);
+    var filterInput = $("projects-filter-input");
+    var q = filterInput ? filterInput.value.trim().toLowerCase() : "";
+    var matches = projectsCacheList.filter(function (p) {
+      if (!q) return true;
+      var hay = (p.name + " " + (p.description || "") + " " + (p.category || "") + " " + (p.slug || "")).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+    renderProjectsPinnedStrip(projectsCacheList);
+    if (!projectsCacheList.length) {
+      StateViews.renderEmpty(box, "No accessible projects yet. Select New project to create one.");
+      return;
+    }
+    if (!matches.length) {
+      StateViews.renderEmpty(box, "No project matches that filter.");
+      return;
+    }
+    matches.forEach(function (p) { box.appendChild(renderProjectListRow(p)); });
+  }
+
   function loadProjects() {
     var box = $("projects-list");
     StateViews.renderLoading(box, "Loading projects...");
     api("/api/projects?scope=accessible").then(function (data) {
-      clear(box);
-      if (!data.projects.length) {
-        StateViews.renderEmpty(box, "No accessible projects yet. Create one above.");
-      }
-      data.projects.forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
+      projectsCacheList = (data && data.projects) || [];
+      state.projects = projectsCacheList;
+      renderPinnedProjects(projectsCacheList);
+      renderProjectsFiltered();
     }).catch(function (err) {
       clear(box);
       StateViews.renderError(box, err && err.message ? err.message : "Could not load projects.", loadProjects);
+    });
+  }
+
+  var projectsFilterInput = $("projects-filter-input");
+  if (projectsFilterInput) projectsFilterInput.addEventListener("input", renderProjectsFiltered);
+  var projectsNewToggle = $("projects-new-toggle");
+  var createProjectDetails = $("create-project-details");
+  if (projectsNewToggle && createProjectDetails) {
+    projectsNewToggle.addEventListener("click", function () {
+      var nextOpen = !createProjectDetails.open;
+      createProjectDetails.open = nextOpen;
+      projectsNewToggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      if (nextOpen) {
+        var nameInput = createProjectDetails.querySelector('input[name="name"]');
+        if (nameInput && nameInput.focus) nameInput.focus();
+      }
     });
   }
 
@@ -2408,6 +2529,8 @@
     if (fd.get("team_id")) body.team_id = fd.get("team_id");
     api("/api/projects", {method: "POST", body: body}).then(function (project) {
       e.target.reset();
+      if (createProjectDetails) createProjectDetails.open = false;
+      if (projectsNewToggle) projectsNewToggle.setAttribute("aria-expanded", "false");
       message("Project created: " + project.name);
       loadProjects();
       openProject(project.slug);
@@ -2470,6 +2593,7 @@
     var canManage = !!(project.permissions && project.permissions.can_manage);
 
     var row = el("div", {class: "project-header-row"});
+    var titleWrap = el("div", {class: "project-header-main"});
     var title = el("div", {class: "project-title-row"});
     title.appendChild(el("h2", {text: project.name}));
     title.appendChild(el("span", {
@@ -2477,11 +2601,15 @@
       class: "badge " + (project.visibility === "public" ? "badge-info" : "badge-neutral"),
       text: visibilityLabel(project.visibility) + " · " + statusLabel(project.status)
     }));
-    row.appendChild(title);
+    titleWrap.appendChild(title);
+    if (project.description) {
+      titleWrap.appendChild(el("p", {class: "project-header-desc", text: project.description}));
+    }
+    row.appendChild(titleWrap);
 
     var actions = el("div", {class: "project-actions"});
     actions.appendChild(el("button", {
-      class: "btn btn-primary btn-sm", type: "button", text: "Run operation",
+      class: "btn btn-primary btn-sm", type: "button", text: "Run an operation",
       onclick: function () { openNavIntent("operations", {projectId: project.id}); }
     }));
     var moreBtn = el("button", {
@@ -2489,6 +2617,19 @@
       "aria-haspopup": "menu", "aria-expanded": "false"
     });
     var menu = el("div", {class: "overflow-menu hidden", role: "menu", "aria-label": "Project actions"});
+    function closeMenu() {
+      menu.classList.add("hidden");
+      moreBtn.setAttribute("aria-expanded", "false");
+    }
+    menu.appendChild(el("button", {
+      class: "overflow-item", type: "button", role: "menuitem",
+      text: isProjectPinned(project.id) ? "Unpin from sidebar" : "Pin to sidebar",
+      onclick: function () {
+        togglePinProject(project.id);
+        renderProjectHeader(project);
+        closeMenu();
+      }
+    }));
     menu.appendChild(el("button", {
       class: "overflow-item", type: "button", role: "menuitem", text: "Project details",
       onclick: function () { details.classList.toggle("hidden"); closeMenu(); }
@@ -2641,13 +2782,62 @@
         resultsBox.appendChild(resultsList);
       }
 
-      var grid = el("div", {class: "overview-grid"});
-      grid.appendChild(overviewSection("About", about));
-      grid.appendChild(overviewSection("Active work", activeBox));
-      grid.appendChild(overviewSection("Open tasks", tasksBox));
-      grid.appendChild(overviewSection("Recent results", resultsBox));
-      box.appendChild(grid);
-      box.appendChild(overviewSection("Recent activity", activityFeed(data.activity || [], 6)));
+      var layout = el("div", {class: "project-overview-layout"});
+      var mainCol = el("div", {class: "project-overview-main"});
+      var sideCol = el("div", {class: "project-overview-side"});
+
+      var runsSection = el("section", {class: "overview-section"}, [
+        el("div", {class: "overview-section-head"}, [
+          el("h3", {text: active.length ? "Active operations" : "Recent operations"}),
+          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "View all", onclick: function () { showProjectTab("operations", true); }})
+        ]),
+        (function () {
+          var showRows = active.length ? active.slice(0, 5) : executions.slice(0, 5);
+          if (!showRows.length) return el("p", {class: "meta", text: "No operations have run in this project yet."});
+          var ul = el("ul", {class: "home-list"});
+          showRows.forEach(function (r) {
+            ul.appendChild(el("li", {class: "home-row"}, [
+              el("div", {class: "home-row-main"}, [
+                el("div", {class: "home-row-title", text: operationLabel(r.operation)}),
+                el("div", {class: "meta"}, [document.createTextNode("Started "), timeEl(r.created_at)])
+              ]),
+              statusBadge(r.status),
+              el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Open", onclick: function () {
+                if (window.InqorisOps && window.InqorisOps.openWorkspace) window.InqorisOps.openWorkspace(r.operation, project.id, r.id);
+              }})
+            ]));
+          });
+          return ul;
+        })()
+      ]);
+      mainCol.appendChild(runsSection);
+      mainCol.appendChild(el("section", {class: "overview-section"}, [
+        el("div", {class: "overview-section-head"}, [
+          el("h3", {text: "Activity"}),
+          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Full activity", onclick: function () { showProjectTab("activity", true); }})
+        ]),
+        activityFeed(data.activity || [], 8)
+      ]));
+
+      sideCol.appendChild(el("section", {class: "overview-section"}, [el("h3", {text: "About"}), about]));
+      sideCol.appendChild(el("section", {class: "overview-section"}, [
+        el("div", {class: "overview-section-head"}, [
+          el("h3", {text: "Open tasks"}),
+          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Tasks", onclick: function () { showProjectTab("tasks", true); }})
+        ]),
+        tasksBox
+      ]));
+      sideCol.appendChild(el("section", {class: "overview-section"}, [
+        el("div", {class: "overview-section-head"}, [
+          el("h3", {text: "Investigations & reports"}),
+          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Open", onclick: function () { showProjectTab("investigations", true); }})
+        ]),
+        resultsBox
+      ]));
+
+      layout.appendChild(mainCol);
+      layout.appendChild(sideCol);
+      box.appendChild(layout);
     }).catch(function (err) {
       clear(box);
       StateViews.renderError(box, err && err.message ? err.message : "Could not load the overview.", loadProfile);

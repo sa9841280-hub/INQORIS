@@ -188,6 +188,7 @@
             <button class="nav-item" type="button" data-view="federation" title="Federation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/><path d="M10 7h4a3 3 0 0 1 3 3v4M14 17h-4a3 3 0 0 1-3-3v-4"/></svg><span class="nav-label">Federation</span></button>
             <button class="nav-item" type="button" data-view="ai" title="AI Assist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg><span class="nav-label">AI Assist</span></button>
             <button class="nav-item" type="button" data-view="search" title="Workspace search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-label">Workspace search</span></button>
+            <a class="nav-item" href="/settings#security" data-route="settings" title="Security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 8 7 9 4-1 7-4.5 7-9V6l-7-3Z"/><path d="m9.5 12 2 2 3.5-3.5"/></svg><span class="nav-label">Security</span></a>
           </div>
         </details>
       </nav>
@@ -282,6 +283,7 @@
                 </button>
               </div>
             </div>
+            <p id="home-launcher-scope" class="home-launcher-scope">Searches supported registered operations only.</p>
             <p id="home-launcher-message" class="home-launcher-message hidden" role="status"></p>
             <div class="home-quick-actions" role="group" aria-label="Quick actions">
               <button type="button" class="quick-action" data-quick-op="project.diagnostics" title="Open Project diagnostics">
@@ -320,34 +322,45 @@
         <section id="view-projects" class="view hidden">
           <div class="page-header">
             <div>
-              <h1>Your projects</h1>
-              <p class="meta">Create a project, open a workspace, or search public projects shared by others.</p>
+              <h1>Projects</h1>
+              <p class="meta">Open a project workspace, pin favourites to the sidebar, or create a new project.</p>
             </div>
             <div class="page-actions">
               <button id="refresh-projects-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+              <button id="projects-new-toggle" type="button" class="btn btn-primary btn-sm" aria-expanded="false" aria-controls="create-project-details">New project</button>
             </div>
           </div>
-          <form id="create-project-form" class="card inline-form">
-            <h3>Create project</h3>
-            <div class="form-grid">
-              <label>Name <input name="name" required aria-label="Project name"></label>
-              <label>Visibility
-                <select name="visibility" aria-label="Project visibility">
-                  <option value="private">Private</option>
-                  <option value="public">Public</option>
-                  <option value="organization">Organization</option>
-                  <option value="team">Team</option>
-                </select>
-              </label>
-              <label>Organization <select name="org_id" id="project-org-select" aria-label="Organization"><option value="">None</option></select></label>
-              <label>Team <select name="team_id" id="project-team-select" aria-label="Team"><option value="">None</option></select></label>
-              <label>Category <input name="category" aria-label="Category"></label>
-              <label>Tags (comma separated) <input name="tags" aria-label="Tags"></label>
+          <details id="create-project-details" class="create-project-details">
+            <summary class="sr-only">Create project</summary>
+            <form id="create-project-form" class="card inline-form">
+              <h3>Create project</h3>
+              <div class="form-grid">
+                <label>Name <input name="name" required aria-label="Project name"></label>
+                <label>Visibility
+                  <select name="visibility" aria-label="Project visibility">
+                    <option value="private">Private</option>
+                    <option value="public">Public</option>
+                    <option value="organization">Organization</option>
+                    <option value="team">Team</option>
+                  </select>
+                </label>
+                <label>Organization <select name="org_id" id="project-org-select" aria-label="Organization"><option value="">None</option></select></label>
+                <label>Team <select name="team_id" id="project-team-select" aria-label="Team"><option value="">None</option></select></label>
+                <label>Category <input name="category" aria-label="Category"></label>
+                <label>Tags (comma separated) <input name="tags" aria-label="Tags"></label>
+              </div>
+              <label class="field-block">Description <textarea name="description" rows="2"></textarea></label>
+              <div class="row form-actions"><button type="submit" class="btn btn-primary">Create project</button></div>
+            </form>
+          </details>
+          <div class="projects-toolbar">
+            <div class="search-field projects-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="projects-filter-input" class="search-input" type="text" placeholder="Find a project..." aria-label="Find a project" autocomplete="off">
             </div>
-            <label class="field-block">Description <textarea name="description" rows="2"></textarea></label>
-            <div class="row form-actions"><button type="submit" class="btn btn-primary">Create project</button></div>
-          </form>
-          <div id="projects-list" class="list"></div>
+          </div>
+          <div id="projects-pinned-strip" class="projects-pinned-strip hidden" aria-label="Pinned and recent projects"></div>
+          <div id="projects-list" class="projects-rows"></div>
           <section class="card" id="public-discovery" aria-labelledby="public-discovery-title">
             <h2 id="public-discovery-title">Public projects</h2>
             <p class="meta">Search projects that other people shared publicly.</p>
@@ -750,12 +763,25 @@
           <div class="page-header">
             <div>
               <h1>Operations</h1>
-              <p class="meta">Every registered operation, grouped by purpose. Choose one to open its run form.</p>
+              <p class="meta">Registered operations loaded from the workspace catalogue. Select one to configure and run.</p>
             </div>
-            <div class="page-actions">
-              <div class="search-field">
-                <input id="ops-search" class="search-input" type="search" placeholder="Search operations" aria-label="Search operations" autocomplete="off">
-              </div>
+          </div>
+          <div class="ops-toolbar">
+            <div class="search-field ops-search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="ops-search" class="search-input" type="text" placeholder="Search operations" aria-label="Search operations" autocomplete="off">
+            </div>
+            <div id="ops-category-filters" class="ops-filter-chips" role="group" aria-label="Filter by category"></div>
+            <div class="ops-toolbar-right">
+              <label class="ops-sort-label"><span class="sr-only">Sort operations</span>
+                <select id="ops-sort" aria-label="Sort operations">
+                  <option value="recommended">Sort: Recommended</option>
+                  <option value="name">Sort: Name (A-Z)</option>
+                  <option value="recent">Sort: Recently used</option>
+                  <option value="favourites">Sort: Favourites first</option>
+                </select>
+              </label>
+              <button id="ops-view-toggle" class="btn btn-secondary btn-sm" type="button" aria-label="Switch catalogue layout">Grid view</button>
             </div>
           </div>
           <div id="ops-catalogue" class="ops-catalogue"></div>
@@ -768,13 +794,22 @@
               <h1 id="operation-title">Operation</h1>
               <p id="operation-description" class="meta"></p>
             </div>
+            <div class="page-actions">
+              <button id="operation-history-btn" class="btn btn-secondary btn-sm" type="button">View history</button>
+            </div>
           </div>
           <div class="ops-workspace-grid">
-            <section class="card" aria-labelledby="operation-form-title">
-              <h2 id="operation-form-title">Run this operation</h2>
+            <section class="op-panel" aria-labelledby="operation-form-title">
+              <h2 id="operation-form-title">Configuration</h2>
               <form id="operation-form" class="stack-form">
-                <label>Project <select id="operation-project" aria-label="Project"><option value="">Choose a project</option></select></label>
-                <div id="operation-fields" class="form-grid"></div>
+                <label class="field-block"><span class="field-label">Project *</span>
+                  <select id="operation-project" aria-label="Project"><option value="">Choose a project</option></select>
+                </label>
+                <div id="operation-fields" class="stack-fields"></div>
+                <details id="operation-advanced" class="op-advanced hidden">
+                  <summary id="operation-advanced-summary">Advanced options</summary>
+                  <div id="operation-advanced-fields" class="stack-fields op-advanced-body"></div>
+                </details>
                 <p id="operation-form-message" class="meta" role="status"></p>
                 <div class="row form-actions">
                   <button id="operation-run" class="btn btn-primary" type="submit">Run operation</button>
@@ -783,9 +818,9 @@
                 <p id="operation-cancel-note" class="meta"></p>
               </form>
             </section>
-            <section class="card" aria-labelledby="operation-live-title">
-              <h2 id="operation-live-title">Run status</h2>
-              <div id="operation-live" class="ops-live"><p class="meta">No run yet. Fill in the form and choose Run operation.</p></div>
+            <section class="op-panel" aria-labelledby="operation-live-title">
+              <h2 id="operation-live-title">Progress &amp; status</h2>
+              <div id="operation-live" class="ops-live"><p class="meta">No run yet. Configure required inputs and select Run operation.</p></div>
             </section>
           </div>
         </section>
@@ -793,7 +828,7 @@
           <div class="page-header">
             <div>
               <h1>Results</h1>
-              <p class="meta">Finished operations with a result you can open.</p>
+              <p class="meta">Structured summaries and findings from finished runs.</p>
             </div>
             <div class="page-actions"><button id="results-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button></div>
           </div>
@@ -806,8 +841,12 @@
               <h1 id="result-title">Result</h1>
               <p id="result-meta" class="meta"></p>
             </div>
+            <div class="page-actions">
+              <button id="result-expand-all" class="btn btn-secondary btn-sm" type="button">Expand all</button>
+              <button id="result-collapse-all" class="btn btn-secondary btn-sm" type="button">Collapse all</button>
+            </div>
           </div>
-          <div id="result-body" class="card result-body"></div>
+          <div id="result-body" class="result-structured"></div>
         </section>
         <section id="view-settings" class="view hidden" aria-labelledby="settings-heading">
           <div class="page-header">
