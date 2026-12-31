@@ -225,44 +225,47 @@
           </div>
         </section>
         <section id="view-projects" class="view hidden">
-
-        <h2>Your projects</h2>
-        <form id="create-project-form" class="card inline-form">
-          <h3>Create project</h3>
-          <div class="row wrap">
-            <label>Name <input name="name" required aria-label="name"></label>
-            <label>Visibility
-              <select name="visibility">
-                <option value="private">Private</option>
-                <option value="public">Public</option>
-                <option value="organization">Organization</option>
-                <option value="team">Team</option>
-              </select>
-            </label>
-            <label>Organization <select name="org_id" id="project-org-select"><option value="">None</option></select></label>
-            <label>Team <select name="team_id" id="project-team-select"><option value="">None</option></select></label>
-            <label>Category <input name="category" aria-label="category"></label>
-            <label>Tags (comma separated) <input name="tags" aria-label="tags"></label>
+          <div class="page-header">
+            <div>
+              <h1>Your projects</h1>
+              <p class="meta">Create a project, open a workspace, or search public projects shared by others.</p>
+            </div>
+            <div class="page-actions">
+              <button id="refresh-projects-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
           </div>
-          <label>Description <textarea name="description" rows="2"></textarea></label>
-          <button type="submit">Create project</button>
-        </form>
-        <div class="row">
-          <button id="refresh-projects-btn" class="secondary">Refresh</button>
-        </div>
-                <div id="projects-list" class="list"></div>
-        <section class="card" id="public-discovery" aria-labelledby="public-discovery-title">
-          <h2 id="public-discovery-title">Public projects</h2>
-          <p class="meta">Search projects that other people shared publicly.</p>
-          <div class="row">
-            <input id="discover-q" placeholder="Search public projects" aria-label="Search public projects">
-            <input id="discover-category" placeholder="Category" aria-label="Category">
-            <input id="discover-tag" placeholder="Tag" aria-label="Tag">
-            <button id="discover-btn" type="button">Search</button>
-          </div>
-          <div id="discover-results" class="list"></div>
-        </section>
-      
+          <form id="create-project-form" class="card inline-form">
+            <h3>Create project</h3>
+            <div class="form-grid">
+              <label>Name <input name="name" required aria-label="Project name"></label>
+              <label>Visibility
+                <select name="visibility" aria-label="Project visibility">
+                  <option value="private">Private</option>
+                  <option value="public">Public</option>
+                  <option value="organization">Organization</option>
+                  <option value="team">Team</option>
+                </select>
+              </label>
+              <label>Organization <select name="org_id" id="project-org-select" aria-label="Organization"><option value="">None</option></select></label>
+              <label>Team <select name="team_id" id="project-team-select" aria-label="Team"><option value="">None</option></select></label>
+              <label>Category <input name="category" aria-label="Category"></label>
+              <label>Tags (comma separated) <input name="tags" aria-label="Tags"></label>
+            </div>
+            <label class="field-block">Description <textarea name="description" rows="2"></textarea></label>
+            <div class="row form-actions"><button type="submit" class="btn btn-primary">Create project</button></div>
+          </form>
+          <div id="projects-list" class="list"></div>
+          <section class="card" id="public-discovery" aria-labelledby="public-discovery-title">
+            <h2 id="public-discovery-title">Public projects</h2>
+            <p class="meta">Search projects that other people shared publicly.</p>
+            <div class="form-grid">
+              <label>Search <input id="discover-q" placeholder="Search public projects" aria-label="Search public projects"></label>
+              <label>Category <input id="discover-category" placeholder="Category" aria-label="Category"></label>
+              <label>Tag <input id="discover-tag" placeholder="Tag" aria-label="Tag"></label>
+            </div>
+            <div class="row form-actions"><button id="discover-btn" type="button" class="btn btn-secondary">Search</button></div>
+            <div id="discover-results" class="list"></div>
+          </section>
         </section>
         <section id="view-organizations" class="view hidden">
           <div class="page-header">
@@ -314,24 +317,30 @@
           <div id="notifications-list" class="list"></div>
         </section>
         <section id="view-autonomous" class="view hidden">
-
-        <h2>Autonomous investigation control centre</h2>
-        <div class="card inline-form">
-          <h3>Create autonomous investigation</h3>
-          <div class="row wrap">
-            <label>Project <select id="auto-project-select"></select></label>
-            <label>Title <input id="auto-title" placeholder="Investigation title" aria-label="Investigation title"></label>
-            <label>Domain <select id="auto-domain"></select></label>
-            <label>Max steps <input id="auto-max-steps" type="number" value="5" min="1" aria-label="auto max steps"></label>
-            <label>Budget <input id="auto-budget" type="number" value="10" min="0" step="0.5" aria-label="auto budget"></label>
+          <div class="page-header">
+            <div>
+              <h1>Investigations</h1>
+              <p class="meta">Create, formalize, plan and review autonomous investigations across your projects.</p>
+            </div>
+            <div class="page-actions">
+              <button id="auto-refresh-btn" type="button" class="btn btn-secondary btn-sm">Refresh list</button>
+            </div>
           </div>
-          <label>Problem statement <textarea id="auto-problem" rows="2" placeholder="Describe the problem to investigate"></textarea></label>
-          <div class="row"><button id="auto-create-btn">Create investigation</button><button id="auto-refresh-btn" class="secondary">Refresh list</button></div>
-          <p id="auto-create-error" class="error"></p>
-        </div>
-        <div id="auto-list" class="list"></div>
-        <div id="auto-detail" class="card hidden"></div>
-      
+          <div class="card inline-form">
+            <h3>Create investigation</h3>
+            <div class="form-grid">
+              <label>Project <select id="auto-project-select" aria-label="Investigation project"></select></label>
+              <label>Title <input id="auto-title" placeholder="Investigation title" aria-label="Investigation title"></label>
+              <label>Domain <select id="auto-domain" aria-label="Investigation domain"></select></label>
+              <label>Max steps <input id="auto-max-steps" type="number" value="5" min="1" aria-label="Max steps"></label>
+              <label>Budget <input id="auto-budget" type="number" value="10" min="0" step="0.5" aria-label="Budget"></label>
+            </div>
+            <label class="field-block">Problem statement <textarea id="auto-problem" rows="2" placeholder="Describe the problem to investigate"></textarea></label>
+            <div class="row form-actions"><button id="auto-create-btn" type="button" class="btn btn-primary">Create investigation</button></div>
+            <p id="auto-create-error" class="error"></p>
+          </div>
+          <div id="auto-list" class="list"></div>
+          <div id="auto-detail" class="card hidden"></div>
         </section>
         <section id="view-knowledge" class="view hidden">
           <div class="page-header">
@@ -568,13 +577,13 @@
         <div class="card">
           <form id="execution-create-form" class="inline-form">
             <h3>Start a run</h3>
-            <div class="row wrap">
+            <div class="form-grid">
               <label>Project <select id="execution-create-project" name="project" aria-label="Project"><option value="">Choose a project</option></select></label>
               <label>Operation <select id="execution-create-operation" name="operation"></select></label>
-              <label>Request (JSON) <textarea id="execution-create-request" name="request" rows="2" placeholder='{"root": "/path", "out_dir": "/out"}'>{}</textarea></label>
-              <label class="hidden">Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id" aria-label="Parent execution id"></label>
-              <button type="submit">Start run</button>
             </div>
+            <label class="field-block">Request (JSON) <textarea id="execution-create-request" name="request" class="mono" rows="2" placeholder='{"root": "/path", "out_dir": "/out"}'>{}</textarea></label>
+            <label class="hidden">Parent execution id (optional) <input id="execution-create-parent" name="parent" placeholder="Parent execution id" aria-label="Parent execution id"></label>
+            <div class="row form-actions"><button type="submit" class="btn btn-primary">Start run</button></div>
           </form>
           <p id="execution-create-message" class="meta"></p>
         </div>

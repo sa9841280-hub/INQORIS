@@ -542,10 +542,11 @@
     if (!active) return;
     var left = active.offsetLeft;
     var right = left + active.offsetWidth;
-    if (left < scroll.scrollLeft) {
+    var fadeClear = 48;
+    if (left < scroll.scrollLeft + 4) {
       scroll.scrollLeft = Math.max(0, left - 8);
-    } else if (right > scroll.scrollLeft + scroll.clientWidth) {
-      scroll.scrollLeft = Math.max(0, right - scroll.clientWidth + 8);
+    } else if (right > scroll.scrollLeft + scroll.clientWidth - fadeClear) {
+      scroll.scrollLeft = Math.max(0, right - scroll.clientWidth + fadeClear + 8);
     }
   }
 
@@ -3179,13 +3180,13 @@
       var sel = $("auto-project-select");
       clear(sel);
       projects.forEach(function (p) {
-        sel.appendChild(el("option", {value: p.id, text: p.name + " (" + p.visibility + ")"}));
+        sel.appendChild(el("option", {value: p.id, text: p.name + " (" + humanizeText(p.visibility) + ")"}));
       });
     }).catch(function () {});
     loadDomainsForAuto().then(function (domains) {
       var sel = $("auto-domain");
       if (sel && !sel.options.length) {
-        domains.forEach(function (d) { sel.appendChild(el("option", {value: d.name, text: d.name})); });
+        domains.forEach(function (d) { sel.appendChild(el("option", {value: d.name, text: humanizeText(d.name)})); });
       }
     }).catch(function () {});
     // list autonomous investigations across accessible projects: fetch per project
@@ -3198,16 +3199,26 @@
       });
       Promise.all(promises).then(function () {
         clear(box);
-        if (!all.length) { box.appendChild(el("p", {class: "meta", text: "No autonomous investigations yet."})); return; }
+        if (!all.length) {
+          box.appendChild(el("div", {class: "card empty-state"}, [
+            el("p", {class: "empty-state-title", text: "No investigations yet"}),
+            el("p", {class: "meta", text: "Create an investigation above to track hypotheses, gaps and plans."})
+          ]));
+          return;
+        }
         all.forEach(function (inv) {
-          var row = el("div", {class: "item"}, [
-            el("h4", {text: inv.title || ("Investigation " + inv.id)}),
-            el("div", {class: "meta", text: "Status: " + inv.status + " · Domain: " + inv.domain +
-              " · Steps: " + (inv.steps_executed || 0) + " · Budget: " + (inv.budget_consumed || 0) + "/" + (inv.budget_total || 0) +
-              " · Project: " + (inv._project ? inv._project.name : "")}),
-            el("div", {class: "row"}, [
-              el("button", {class: "small", text: "Open", onclick: function () { openAutonomous(inv.id, inv._project ? inv._project.id : null); }})
-            ])
+          var row = el("div", {class: "card list-card"}, [
+            el("div", {class: "list-card-main"}, [
+              el("h4", {text: plainInvestigationTitle(inv)}),
+              el("div", {class: "meta"}, [
+                statusBadge(inv.status),
+                document.createTextNode(" · " + humanizeText(inv.domain) +
+                  " · Steps: " + (inv.steps_executed || 0) +
+                  " · Budget: " + (inv.budget_consumed || 0) + "/" + (inv.budget_total || 0) +
+                  " · " + (inv._project ? inv._project.name : "Project"))
+              ])
+            ]),
+            el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open", onclick: function () { openAutonomous(inv.id, inv._project ? inv._project.id : null); }})
           ]);
           box.appendChild(row);
         });
@@ -3227,35 +3238,30 @@
 
   function renderAutonomousDetail(host, inv) {
     clear(host);
-    host.appendChild(el("h3", {text: inv.title || "Autonomous investigation"}));
-    host.appendChild(el("div", {class: "meta", text: "ID: " + inv.id + " · Status: " + inv.status + " · Domain: " + inv.domain}));
+    host.appendChild(el("h3", {text: plainInvestigationTitle(inv)}));
+    host.appendChild(el("div", {class: "meta"}, [
+      statusBadge(inv.status),
+      document.createTextNode(" · " + humanizeText(inv.domain) + " · "),
+      el("span", {class: "mono", text: "Ref " + shortId(inv.id)})
+    ]));
+    host.appendChild(technicalBlock(["investigation id: " + inv.id, "domain: " + (inv.domain || ""), "status: " + (inv.status || "")]));
     host.appendChild(el("p", {text: inv.problem_statement || ""}));
     // state transitions
-    var actions = el("div", {class: "row"});
-    function btn(label, endpoint, body) {
-      var b = el("button", {class: "small", text: label, onclick: function () {
-        api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/" + endpoint, {method: "POST", body: body || {}})
-          .then(function (updated) { message(label + " done."); renderAutonomousDetail(host, updated); })
-          .catch(function (err) { message(err.message, true); });
-      }});
-      actions.appendChild(b);
-      return b;
-    }
-    if (inv.status === "draft" || inv.status === "formalized" === false) {}
+    var actions = el("div", {class: "row wrap"});
     // Formalize
-    actions.appendChild(el("button", {class: "small", text: "Formalize", onclick: function () {
+    actions.appendChild(el("button", {class: "btn btn-primary btn-sm", type: "button", text: "Formalize", onclick: function () {
       api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/formalize", {method: "POST", body: {}})
         .then(function (u) { message("Formalized."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
     }}));
-    actions.appendChild(el("button", {class: "small", text: "Generate hypotheses", onclick: function () {
+    actions.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Generate hypotheses", onclick: function () {
       api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/hypotheses", {method: "POST", body: {}})
         .then(function (u) { message("Hypotheses generated."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
     }}));
-    actions.appendChild(el("button", {class: "small", text: "Analyze gaps", onclick: function () {
+    actions.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Analyze gaps", onclick: function () {
       api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/gaps", {method: "POST", body: {}})
         .then(function (u) { message("Gaps analyzed."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
     }}));
-    actions.appendChild(el("button", {class: "small", text: "Plan", onclick: function () {
+    actions.appendChild(el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Plan", onclick: function () {
       api("/api/autonomous-investigations/" + encodeURIComponent(inv.id) + "/plan", {method: "POST", body: {}})
         .then(function (u) { message("Plan created."); renderAutonomousDetail(host, u); }).catch(function (e) { message(e.message, true); });
     }}));
@@ -3821,13 +3827,13 @@
       ]));
       return;
     }
-    // projects
+    // projects (public discovery index)
     api("/api/discover/projects?q=" + encodeURIComponent(q)).then(function (data) {
-      box.appendChild(el("h3", {text: "Projects"}));
+      box.appendChild(el("h3", {text: "Public projects"}));
       (data.projects || []).forEach(function (p) { box.appendChild(renderProjectCard(p, true)); });
       if (!(data.projects || []).length) box.appendChild(el("div", {class: "card empty-state"}, [
-        el("p", {class: "empty-state-title", text: "No matching projects"}),
-        el("p", {class: "meta", text: "Try a different keyword or open Projects to browse all projects."})
+        el("p", {class: "empty-state-title", text: "No matching public projects"}),
+        el("p", {class: "meta", text: "Global search includes public projects only. Open Projects to view your private projects."})
       ]));
     }).catch(function () {});
     // knowledge
@@ -4162,7 +4168,7 @@
       var names = (data && data.operations) || [];
       clear(select);
       names.forEach(function (name) {
-        select.appendChild(el("option", {value: name, text: name}));
+        select.appendChild(el("option", {value: name, text: operationLabel(name)}));
       });
       if (names.indexOf("workflow.execution") >= 0) select.value = "workflow.execution";
       return names;

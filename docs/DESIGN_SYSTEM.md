@@ -271,3 +271,9 @@ expanded from the More actions menu.
   not enabled in this release. No payment is taken."
 - JSON operation inputs: `textarea.mono` uses `--font-mono` for pasted JSON with a
   plain-language placeholder instead of raw JSON syntax.
+
+## Cycle 7 refinements
+
+- Mobile website header (`<= 640px`): brand wordmark and spaced header actions (`gap: var(--space-2)`, bordered ghost toggle button) share the first row; `.site-nav` sits on its own single horizontally scrollable row with a top border divider so no nav link wraps onto an orphan line and no horizontal page overflow occurs at 390 px.
+- Document tab fade clearance: `.doc-tab-scroll` reserves `padding-right: 48px` (`scroll-padding-right: 52px`) and `scrollActiveDocTabIntoView` clears `48px` on the right so the active tab is never overlapped by `.doc-tab-fade`.
+- Consistent secondary/primary views: Projects, Autonomous investigations, and Executions create forms use `.page-header`, `.form-grid`, `.field-block`, and `.form-actions`; Investigations domain and status labels use `humanizeText` and `statusBadge` with the raw ID inside `Technical details`; Execution history operation dropdown displays plain labels via `operationLabel(name)`.

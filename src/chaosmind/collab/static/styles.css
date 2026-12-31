@@ -894,7 +894,8 @@ body.is-resizing { cursor: col-resize; user-select: none; }
   gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--space-3);
+  padding: 0 48px 0 var(--space-3);
+  scroll-padding-right: 52px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1172,6 +1173,9 @@ body.is-resizing { cursor: col-resize; user-select: none; }
 .inline-form .form-actions { margin-top: var(--space-3); }
 .inline-form .list { margin: var(--space-3) 0; }
 .inline-form .field-block { margin-top: var(--space-3); }
+#projects-list .item .row, .project-card .row, #auto-detail > .row { margin-top: var(--space-3); }
+#projects-list .item .meta { margin-bottom: var(--space-2); }
+#auto-detail > p { margin-top: var(--space-3); }
 
 /* ---------------- Security spacing, secondary view cards & Cycle 5 patterns ---------------- */
 #security h3:not(:first-child) {
