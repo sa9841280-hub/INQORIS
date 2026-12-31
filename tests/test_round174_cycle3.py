@@ -86,17 +86,16 @@ class Round174Cycle3Tests(unittest.TestCase):
         self.assertNotIn("profile_password", js)
         self.assertIn("Enter your current password to save this profile change.", js)
 
-    # ---------------- Home launcher ----------------
+    # ---------------- Home launcher (updated for Design-02 Cycle 1 approved Home) ----------------
     def test_home_new_user_launcher_offers_only_real_commands(self):
         status, html = self._get("/")
         self.assertEqual(status, 200)
-        self.assertIn("What would you like to work on?", html)
-        for ident in ("home-empty", "home-returning", "home-launcher", "home-launcher-project",
-                      "home-launcher-operation-btn", "home-op-picker", "home-op-search",
-                      "home-op-list", "home-launcher-files", "home-launcher-file",
-                      "home-launcher-run", "home-launcher-sample", "home-launcher-note"):
+        self.assertIn("What would you like to run?", html)
+        for ident in ("home-workspace", "home-launcher", "home-launcher-input",
+                      "home-launcher-project", "home-op-picker", "home-op-list",
+                      "home-launcher-attach-btn", "home-launcher-file",
+                      "home-launcher-run", "home-launcher-sample", "home-recent-empty"):
             self.assertIn('id="%s"' % ident, html)
-        self.assertIn("There is no free-text AI execution in this build. Each run uses a registered operation.", html)
         # Public discovery form is reachable from Projects, not on the home screen.
         projects_at = html.index('id="view-projects"')
         discover_at = html.index('id="discover-q"')
@@ -106,23 +105,19 @@ class Round174Cycle3Tests(unittest.TestCase):
         js = self._static("app.js")
         for needle in ("function loadHome()", "function renderOperationList", "function runFromHome",
                        "function openSampleProject", 'api("/api/operations")',
-                       "pickList", 'home-launcher-operation-btn'):
-            if needle == "pickList":
-                continue
+                       'home-launcher-input'):
             self.assertIn(needle, js)
-        self.assertIn("No operation matches that search.", html)
+        self.assertIn("No supported operation matches that search.", html)
         self.assertIn("No projects yet", html)
         self.assertNotIn("innerHTML", js)
 
     def test_home_returning_lists_use_real_endpoints(self):
         js = self._static("app.js")
-        for needle in ("function renderReturningHome", "home-continue", "home-active", "home-attention",
-                       "home-recent-projects", "home-recent-results", "/executions?limit=10",
-                       "/api/investigations?project=", "Continue your last work", "Needs attention"):
-            if needle in ("Continue your last work", "Needs attention"):
-                self.assertIn(needle, self._static("index.html"))
-            else:
-                self.assertIn(needle, js)
+        html = self._static("index.html")
+        self.assertIn("Recent work", html)
+        for needle in ("function renderRecentWork", "home-recent-list", "/executions?limit=10",
+                       'api("/api/projects?scope=accessible")', 'api("/api/operations")'):
+            self.assertIn(needle, js)
 
     # ---------------- Project workspace and tab routing ----------------
     def test_project_workspace_single_header_single_tab_strip(self):

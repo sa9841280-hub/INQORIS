@@ -1,0 +1,100 @@
+{
+  "round": 182,
+  "cycle": 1,
+  "mission": "INQORIS-CRISP-DESIGN-02",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "workspace_status_text": "Local workspace",
+    "heading_text": "What would you like to run?",
+    "sidebar_width_px": 264,
+    "topbar_height_px": 52,
+    "avatar_initials": "JL",
+    "recent_row_count": 3,
+    "theme_system_dark_label": "Theme: System (Dark)",
+    "sidebar_collapsed_width_px": 60
+  },
+  "screenshots": [
+    {
+      "file": "cycle1/home-1366x768-dark.png",
+      "name": "home-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 70174,
+      "sha256": "f927adda0078f24f5b95a7d9d585c1faf4f13e1ad380250935bb19f82bb538d4",
+      "horizontal_overflow_px": 0,
+      "caption": "Home (returning workspace, dark)"
+    },
+    {
+      "file": "cycle1/home-1920x1080-dark.png",
+      "name": "home-1920x1080-dark",
+      "viewport": "1920x1080",
+      "bytes": 75487,
+      "sha256": "48a1792466e300a3381b4a5d9e6791114ed39242ba4a09c27cee6550f8518515",
+      "horizontal_overflow_px": 0,
+      "caption": "Home (desktop widescreen, dark)"
+    },
+    {
+      "file": "cycle1/home-2560x1440-dark.png",
+      "name": "home-2560x1440-dark",
+      "viewport": "2560x1440",
+      "bytes": 81334,
+      "sha256": "0fec2b9c07d9a9a69bf84e8b291cc6b0e95ff263e23eb319720f5bc554f6b53b",
+      "horizontal_overflow_px": 0,
+      "caption": "Home (ultrawide, dark)"
+    },
+    {
+      "file": "cycle1/home-1366x768-light.png",
+      "name": "home-1366x768-light",
+      "viewport": "1366x768",
+      "bytes": 71734,
+      "sha256": "f87e1b6042d157eca241ab228cd6061ae5f75828b8562db94461aa6aa33e92b1",
+      "horizontal_overflow_px": 0,
+      "caption": "Home (returning workspace, light)"
+    },
+    {
+      "file": "cycle1/sidebar-collapsed-1366x768-dark.png",
+      "name": "sidebar-collapsed-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 53966,
+      "sha256": "122c7b61b678f0771f27d56b24c000562d64b2d62fad969dbd37f4e6a2ca01b7",
+      "horizontal_overflow_px": 0,
+      "caption": "Sidebar collapsed (60px, dark)"
+    },
+    {
+      "file": "cycle1/home-launcher-selected-1366x768-dark.png",
+      "name": "home-launcher-selected-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 82608,
+      "sha256": "d6eb4821fe4db993e8444172831360a266929ca604a8a460828883d963d847f5",
+      "horizontal_overflow_px": 0,
+      "caption": "Launcher search & live registry suggestions"
+    },
+    {
+      "file": "cycle1/home-390x844-dark.png",
+      "name": "home-390x844-dark",
+      "viewport": "390x844",
+      "bytes": 42329,
+      "sha256": "4842920156c38b0c0605b13fa5adb52db77d69cd65637e879524a3290ea8593f",
+      "horizontal_overflow_px": 0,
+      "caption": "Mobile narrow layout (390px, dark)"
+    },
+    {
+      "file": "cycle1/home-390x844-drawer-dark.png",
+      "name": "home-390x844-drawer-dark",
+      "viewport": "390x844",
+      "bytes": 33711,
+      "sha256": "db8f9c867fc5b655dd9fedc2f9711565d0244eb7f7b52644094091c5af10bf41",
+      "horizontal_overflow_px": 0,
+      "caption": "Mobile navigation drawer open (390px)"
+    },
+    {
+      "file": "cycle1/home-first-run-1366x768-dark.png",
+      "name": "home-first-run-1366x768-dark",
+      "viewport": "1366x768",
+      "bytes": 58267,
+      "sha256": "cf720e2471af2db5977f2b4cbbfd29c7c2fd8a60bd0f19f706b339ced76134cb",
+      "horizontal_overflow_px": 0,
+      "caption": "First-run empty state (no projects yet)"
+    }
+  ]
+}
