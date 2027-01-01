@@ -192,7 +192,7 @@ console.log(JSON.stringify(out));
         self.assertEqual(labels, ["Home", "Projects", "Operations", "Workflows", "Reports", "History"])
         self.assertIn('id="sidebar-search-btn"', sidebar)
         self.assertIn("Ctrl K", sidebar)
-        self.assertIn("Pinned projects", sidebar)
+        self.assertIn("Pinned", sidebar)
         self.assertIn('id="sidebar-pinned-list"', sidebar)
         self.assertIn('id="sidebar-more"', sidebar)
         self.assertIn('id="profile-avatar"', sidebar)
@@ -211,7 +211,7 @@ console.log(JSON.stringify(out));
         html = _read("index.html")
         app_js = _read("app.js")
         home = html[html.index('id="view-discover"') : html.index('id="view-projects"')]
-        self.assertIn("What would you like to run?", home)
+        self.assertIn("Workspace", home)
         self.assertIn('placeholder="Find an operation..."', home)
         self.assertIn('id="home-launcher-project"', home)
         self.assertIn('id="home-launcher-attach-btn"', home)

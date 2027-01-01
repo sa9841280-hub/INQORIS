@@ -1,0 +1,95 @@
+{
+  "round": 187,
+  "cycle": "DESIGN-03 Cycle 2",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "home_geometry": {
+      "sidebar": {
+        "x": 0,
+        "y": 0,
+        "w": 264,
+        "h": 768
+      },
+      "heading": {
+        "x": 372,
+        "y": 109,
+        "w": 137,
+        "h": 34
+      },
+      "headingText": "Workspace",
+      "launcher": {
+        "x": 332,
+        "y": 172,
+        "w": 965,
+        "h": 54
+      },
+      "recentRowCount": 3,
+      "recentRowHeight": 56,
+      "theme": "theme-light",
+      "themePreference": "light",
+      "houseBg": "rgb(247, 247, 247)",
+      "sidebarBg": "rgb(240, 240, 240)",
+      "breadcrumb": "Workspace\n/\nHome"
+    },
+    "operation_options": 8,
+    "project_menu_visible": true,
+    "collapsed_width": 60,
+    "project_breadcrumb": "Projects\n/\nPayments API",
+    "home_1920_geometry": {
+      "mainX": 264,
+      "headingX": 400,
+      "launcherLeft": 360,
+      "launcherWidth": 1080,
+      "contentGutter": 136
+    },
+    "reduce_motion_initial": false,
+    "reduce_motion_on": true,
+    "reduce_motion_stored": "1",
+    "reduce_motion_after_reload": true,
+    "settings_breadcrumb": "Settings\n/\nAppearance"
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle2/home-1366.png",
+      "caption": "Home workspace at 1366x768 (light default)",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "f9822830a19e"
+    },
+    {
+      "file": "docs/evidence/design03/cycle2/home-command-open.png",
+      "caption": "Command bar open with real operation suggestions (1366x768)",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "6034def24567"
+    },
+    {
+      "file": "docs/evidence/design03/cycle2/sidebar-collapsed.png",
+      "caption": "Collapsed sidebar rail at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "cd020e22ed47"
+    },
+    {
+      "file": "docs/evidence/design03/cycle2/breadcrumb-projects.png",
+      "caption": "Project workspace with Projects / project breadcrumb (1366x768)",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "9fc74dcd673b"
+    },
+    {
+      "file": "docs/evidence/design03/cycle2/home-1920.png",
+      "caption": "Home workspace at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "36fa0fc15cde"
+    }
+  ]
+}

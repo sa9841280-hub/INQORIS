@@ -170,7 +170,7 @@
           <button class="nav-item" type="button" data-view="executions" data-intent="history" title="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span class="nav-label">History</span></button>
         </div>
         <div id="sidebar-pinned-section" class="nav-group nav-group-pinned">
-          <div class="nav-group-label">Pinned projects</div>
+          <div class="nav-group-label">Pinned</div>
           <div id="sidebar-pinned-list" class="pinned-list" role="list" aria-label="Pinned projects"></div>
         </div>
         <details id="sidebar-more" class="sidebar-more">
@@ -233,11 +233,19 @@
         <div class="topbar-right">
           <span id="active-operation-indicator" class="badge badge-info hidden" role="status"></span>
           <div id="workspace-status" class="workspace-status status-checking" role="status" aria-live="polite" title="Checking local backend connection">
-            <span class="status-dot" aria-hidden="true"></span>
+            <svg class="status-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 18h20"/></svg>
             <span id="workspace-status-label" class="status-label">Checking...</span>
+            <span class="status-dot" aria-hidden="true"></span>
           </div>
-          <span class="topbar-vdiv" aria-hidden="true"></span>
-          <button id="topbar-notifications" class="icon-btn" type="button" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg><span id="topbar-unread" class="badge hidden"></span></button>
+          <div class="topbar-overflow-wrap">
+            <button id="topbar-overflow-btn" class="icon-btn" type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" title="More actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+            <div id="topbar-overflow-menu" class="topbar-overflow-menu hidden" role="menu" aria-label="Workspace actions">
+              <button type="button" class="overflow-menu-item" role="menuitem" id="topbar-refresh-btn">Refresh workspace</button>
+              <button type="button" class="overflow-menu-item" role="menuitem" id="topbar-diagnostics-btn">Open diagnostics</button>
+              <button type="button" class="overflow-menu-item" role="menuitem" id="topbar-notifications">Notifications<span id="topbar-unread" class="badge hidden"></span></button>
+              <a href="/settings" class="overflow-menu-item" role="menuitem" data-route="settings">Settings</a>
+            </div>
+          </div>
           <div id="topbar-actions" class="topbar-actions"></div>
         </div>
       </header>
@@ -263,51 +271,61 @@
           <div id="global-message" class="message hidden" role="status"></div>
         <section id="view-discover" class="view">
           <div id="home-workspace" class="home-workspace">
-            <h1 id="home-heading" class="home-heading">What would you like to run?</h1>
+            <div class="home-head-row">
+              <div class="home-title-wrap">
+                <svg class="home-mark" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="13" height="13" rx="1.5" transform="rotate(-45 11 11)"/><rect x="10.5" y="10.5" width="13" height="13" rx="1.5" transform="rotate(-45 17 17)"/></svg>
+                <h1 id="home-heading" class="home-heading">Workspace</h1>
+              </div>
+              <div class="home-project-picker">
+                <button id="home-project-btn" class="home-project-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="home-project-menu" title="Choose project">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+                  <span id="home-project-name" class="home-project-name">No projects yet</span>
+                  <svg class="home-project-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="home-project-menu" class="home-project-menu hidden" role="dialog" aria-label="Choose project">
+                  <input id="home-project-search" class="home-project-search" type="text" placeholder="Search projects" aria-label="Search projects" autocomplete="off">
+                  <div id="home-project-list" class="home-project-list" role="listbox" aria-label="Projects"></div>
+                  <button id="home-project-new" class="home-project-new" type="button">New project</button>
+                </div>
+                <select id="home-launcher-project" class="sr-only" tabindex="-1" aria-hidden="true"><option value="">No projects yet</option></select>
+              </div>
+            </div>
             <div id="home-launcher" class="home-launcher" role="region" aria-label="Operation launcher">
               <div class="home-launcher-top">
-                <svg class="launcher-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input id="home-launcher-input" class="home-launcher-input" type="text" placeholder="Find an operation..." aria-label="Find an operation" aria-describedby="home-launcher-scope" title="Searches supported registered operations only." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-op-list">
+                <svg class="launcher-search-icon launcher-terminal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 17h7"/></svg>
+                <input id="home-launcher-input" class="home-launcher-input" type="text" placeholder="Find an operation..." aria-label="Find an operation" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-op-list">
+                <button id="home-launcher-run" class="home-launcher-enter" type="button" aria-label="Open operation configuration" title="Open operation configuration">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H5"/><path d="m9 10-4 4 4 4"/></svg>
+                </button>
                 <div id="home-op-picker" class="home-op-picker hidden" role="region" aria-label="Supported operations">
                   <div id="home-op-list" class="home-op-list" role="listbox" aria-label="Operations"></div>
                   <p id="home-op-empty" class="home-op-empty hidden">No supported operation matches that search.</p>
+                  <div class="home-op-picker-foot">
+                    <button id="home-launcher-attach-btn" class="launcher-attach-btn" type="button" aria-label="Attach files" title="Attach files">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                      <span>Attach files</span>
+                    </button>
+                    <input id="home-launcher-file" class="sr-only" type="file" multiple aria-label="Attach files">
+                    <span id="home-launcher-files-pill" class="launcher-files-pill hidden">
+                      <span id="home-launcher-files-count"></span>
+                      <button id="home-launcher-files-clear" type="button" class="launcher-files-clear" aria-label="Clear attached files">&times;</button>
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div class="home-launcher-divider" aria-hidden="true"></div>
-              <div class="home-launcher-bottom">
-                <div class="home-launcher-controls">
-                  <label class="home-project-wrap">
-                    <svg class="launcher-ctl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-                    <select id="home-launcher-project" class="home-project-select" aria-label="Project"><option value="">No projects yet</option></select>
-                  </label>
-                  <span class="launcher-vdiv" aria-hidden="true"></span>
-                  <button id="home-launcher-attach-btn" class="launcher-attach-btn" type="button" aria-label="Attach files" title="Attach files">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  </button>
-                  <input id="home-launcher-file" class="sr-only" type="file" multiple aria-label="Attach files">
-                  <span id="home-launcher-files-pill" class="launcher-files-pill hidden">
-                    <span id="home-launcher-files-count"></span>
-                    <button id="home-launcher-files-clear" type="button" class="launcher-files-clear" aria-label="Clear attached files">&times;</button>
-                  </span>
-                </div>
-                <button id="home-launcher-run" class="home-launcher-submit" type="button" aria-label="Open operation configuration" title="Open operation configuration">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-                </button>
               </div>
             </div>
-            <p id="home-launcher-scope" class="home-launcher-scope">Searches supported registered operations only.</p>
             <p id="home-launcher-message" class="home-launcher-message hidden" role="status"></p>
             <div class="home-quick-actions" role="group" aria-label="Quick actions">
               <button type="button" class="quick-action" data-quick-op="project.diagnostics" title="Open Project diagnostics">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v6a4.5 4.5 0 0 0 9 0V3"/><path d="M9 13.5v2a4.5 4.5 0 0 0 9 0V12"/><circle cx="18" cy="10" r="2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v6a4.5 4.5 0 0 0 9 0V3"/><path d="M9 13.5v2a4.5 4.5 0 0 0 9 0V12"/><circle cx="18" cy="10" r="2"/></svg>
                 <span>Project diagnostics</span>
               </button>
               <button type="button" class="quick-action" data-quick-op="code.review.static" title="Open Static code review">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 5-4 14"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 5-4 14"/></svg>
                 <span>Review code</span>
               </button>
               <button type="button" class="quick-action" data-quick-op="project.diagnostics" data-quick-focus="log_file" title="Opens Project diagnostics (supports an optional build log file)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h6"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h6"/></svg>
                 <span>Analyze logs</span>
               </button>
             </div>
@@ -316,13 +334,13 @@
                 <h2 id="home-recent-heading">Recent work</h2>
                 <button id="home-view-all" type="button" class="home-view-all">
                   <span>View all</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                 </button>
               </div>
               <ul id="home-recent-list" class="recent-list"></ul>
               <div id="home-recent-empty" class="recent-empty hidden">
                 <p id="home-recent-empty-title" class="recent-empty-title">No recent work yet</p>
-                <p id="home-recent-empty-copy" class="recent-empty-copy">Choose an operation above or create a project to get started.</p>
+                <p id="home-recent-empty-copy" class="recent-empty-copy">Run an operation on a project to see recent work here.</p>
                 <div class="recent-empty-actions">
                   <button id="home-create-project" type="button" class="btn btn-secondary btn-sm">Create project</button>
                   <button id="home-launcher-sample" type="button" class="btn btn-ghost btn-sm">Open sample project</button>
@@ -994,6 +1012,13 @@
                   <label class="check-label"><input type="radio" name="theme" value="system" aria-label="System theme"> System</label>
                 </div>
                 <p id="settings-theme-resolved" class="meta" role="status"></p>
+                <div class="appearance-row">
+                  <span class="appearance-label">Reduce motion</span>
+                  <label class="switch">
+                    <input type="checkbox" id="reduce_motion" aria-label="Reduce motion">
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
                 <div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button><span id="theme-saved" class="settings-inline-status hidden" role="status"></span></div>
               </div>
             </section>

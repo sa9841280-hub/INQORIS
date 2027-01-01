@@ -65,16 +65,15 @@ class TestRound185Design02Cycle4(unittest.TestCase):
             raw = resp.read()
             return resp.status, dict(resp.headers), (json.loads(raw.decode("utf-8")) if raw else None)
 
-    def test_home_scope_note_moved_below_launcher_box(self):
+    def test_home_scope_note_replaced_by_command_bar(self):
+        # DESIGN-03 Cycle 2 removes the DESIGN-02 helper note and chat-composer launcher.
         html = _read("index.html")
-        launcher_start = html.index('id="home-launcher"')
-        launcher_bottom = html.index('class="home-launcher-bottom"', launcher_start)
-        quick_start = html.index('class="home-quick-actions"', launcher_start)
-        bottom_block = html[launcher_bottom:quick_start]
-        scope_pos = bottom_block.index('id="home-launcher-scope"')
-        close_launcher_pos = bottom_block.index("</div>\n            </div>")
-        self.assertGreater(scope_pos, close_launcher_pos, "scope note must sit under #home-launcher, outside its bottom row")
-        self.assertIn('aria-describedby="home-launcher-scope"', html)
+        home = html[html.index('id="view-discover"') : html.index('id="view-projects"')]
+        self.assertNotIn('id="home-launcher-scope"', html)
+        self.assertNotIn("Searches supported registered operations only.", html)
+        self.assertIn('id="home-project-btn"', home)
+        self.assertIn('id="home-project-menu"', home)
+        self.assertIn('class="home-head-row"', home)
 
     def test_theme_labels_cover_light_dark_system_and_first_run(self):
         theme_js = _read("theme.js")

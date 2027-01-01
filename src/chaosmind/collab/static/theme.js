@@ -93,6 +93,11 @@
   /* Initial apply before first paint. */
   apply(stored());
 
+  /* Reduced motion preference saved by Settings > Appearance. */
+  try {
+    if (localStorage.getItem("inqoris-reduce-motion") === "1") root.classList.add("reduce-motion");
+  } catch (e) {}
+
   if (window.matchMedia) {
     media = window.matchMedia("(prefers-color-scheme: dark)");
     var onMediaChange = function () {

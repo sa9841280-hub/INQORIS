@@ -311,24 +311,55 @@
     settings: "Settings"
   };
 
+  var SETTINGS_SECTION_LABELS = {
+    account: "Account", security: "Security", plan: "Plan and usage", appearance: "Appearance",
+    apikeys: "API keys", members: "Members and seats", data: "Data", concurrency: "Worker concurrency"
+  };
+
   function updateBreadcrumb(name) {
     var crumb = $("breadcrumb");
     if (!crumb) return;
     clear(crumb);
-    var root = el("a", {class: "crumb-root", href: "/", text: "Workspace"});
-    root.addEventListener("click", function (event) {
-      if (event) event.preventDefault();
-      openNavIntent("discover");
-    });
-    crumb.appendChild(root);
-    crumb.appendChild(el("span", {class: "crumb-sep", "aria-hidden": "true", text: "/"}));
-    if (name === "project" && state.project) {
-      crumb.appendChild(el("span", {class: "crumb-parent", text: "Projects"}));
-      crumb.appendChild(el("span", {class: "crumb-sep", "aria-hidden": "true", text: "/"}));
-      crumb.appendChild(el("span", {class: "crumb-current", text: state.project.name || "Project"}));
-    } else {
-      crumb.appendChild(el("span", {class: "crumb-current", text: VIEW_LABELS[name] || name}));
+    function addLink(text, href, view, extra) {
+      var link = el("a", {class: "crumb-link", href: href, text: text});
+      link.addEventListener("click", function (event) {
+        if (event) event.preventDefault();
+        openNavIntent(view, extra || {});
+      });
+      crumb.appendChild(link);
     }
+    function addSep() { crumb.appendChild(el("span", {class: "crumb-sep", "aria-hidden": "true", text: "/"})); }
+    function addCurrent(text) { crumb.appendChild(el("span", {class: "crumb-current", text: text})); }
+    if (name === "settings") {
+      var hash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (hash === "api-keys") hash = "apikeys";
+      addLink("Settings", "/settings", "settings");
+      addSep();
+      addCurrent(SETTINGS_SECTION_LABELS[hash] || "Account");
+      return;
+    }
+    if (name === "project" && state.project) {
+      addLink("Projects", "/", "projects");
+      addSep();
+      crumb.appendChild(el("span", {class: "crumb-current", text: state.project.name || "Project"}));
+      return;
+    }
+    if (name === "operations") {
+      addCurrent("Operations");
+      return;
+    }
+    if (name === "reports") {
+      addLink("Reports", "/", "reports");
+      var ctx = $("topbar-context") ? $("topbar-context").textContent : "";
+      if (ctx) {
+        addSep();
+        addCurrent(ctx);
+      }
+      return;
+    }
+    addLink("Workspace", "/", "discover");
+    addSep();
+    addCurrent(VIEW_LABELS[name] || name);
   }
 
   function setTopbarContext(text) {
@@ -1408,7 +1439,8 @@
       : document.querySelector('.sidebar .nav-item[data-view="' + view + '"]');
     if (extra.presetOperation) btn = document.querySelector('.sidebar .nav-item[data-preset-operation="' + extra.presetOperation + '"]');
     if (btn) markActiveNav(view, btn);
-    if (view !== "project") setTopbarContext(state.project ? state.project.name : "");
+    if (view !== "project" && view !== "reports") setTopbarContext(state.project ? state.project.name : "");
+    if (view === "reports") setTopbarContext("");
     if (view === "discover") loadHome();
     if (view === "projects") { loadOrgsForProjectForm(); loadProjects(); loadDiscover(); }
     if (view === "executions") {
@@ -1520,9 +1552,52 @@
     });
   }
 
+  var topbarOverflowBtn = $("topbar-overflow-btn");
+  var topbarOverflowMenu = $("topbar-overflow-menu");
+  function closeTopbarMenu() {
+    if (topbarOverflowMenu) topbarOverflowMenu.classList.add("hidden");
+    if (topbarOverflowBtn) topbarOverflowBtn.setAttribute("aria-expanded", "false");
+  }
+  if (topbarOverflowBtn && topbarOverflowMenu) {
+    topbarOverflowBtn.addEventListener("click", function (event) {
+      if (event) event.stopPropagation();
+      var open = topbarOverflowMenu.classList.contains("hidden");
+      topbarOverflowMenu.classList.toggle("hidden", !open);
+      topbarOverflowBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", function (event) {
+      var target = event && event.target;
+      if (target && target.closest && !target.closest(".topbar-overflow-wrap")) closeTopbarMenu();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeTopbarMenu();
+    });
+  }
+  var topbarRefreshBtn = $("topbar-refresh-btn");
+  if (topbarRefreshBtn) {
+    topbarRefreshBtn.addEventListener("click", function () {
+      closeTopbarMenu();
+      updateWorkspaceStatus();
+      loadHome();
+      if (state.view === "projects") loadProjects();
+      if (state.view === "reports" && window.InqorisOps) window.InqorisOps.loadReports();
+      if (state.view === "operations" && window.InqorisOps) window.InqorisOps.showCatalogue();
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Workspace refreshed.", "success");
+    });
+  }
+  var topbarDiagnosticsBtn = $("topbar-diagnostics-btn");
+  if (topbarDiagnosticsBtn) {
+    topbarDiagnosticsBtn.addEventListener("click", function () {
+      closeTopbarMenu();
+      openNavIntent("diagnostics");
+    });
+  }
   var topbarNotifications = $("topbar-notifications");
   if (topbarNotifications) {
-    topbarNotifications.addEventListener("click", function () { openNavIntent("notifications"); });
+    topbarNotifications.addEventListener("click", function () {
+      closeTopbarMenu();
+      openNavIntent("notifications");
+    });
   }
 
   document.querySelectorAll(".settings-nav a[href^='#']").forEach(function (link) {
@@ -1573,6 +1648,9 @@
     }
     if (!target.closest("#home-launcher") && !target.closest("#home-op-picker") && !target.closest("#home-launcher-input")) {
       closeHomePicker();
+    }
+    if (!target.closest(".home-project-picker")) {
+      closeHomeProjectMenu();
     }
   });
 
@@ -2063,6 +2141,24 @@
     box.textContent = text;
   }
 
+  var homeProjectState = { activeIndex: -1 };
+
+  function homeProjectNameById(id) {
+    var list = state.projects || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i].name;
+    }
+    return "";
+  }
+
+  function syncHomeProjectLabel() {
+    var select = $("home-launcher-project");
+    var label = $("home-project-name");
+    if (!select || !label) return;
+    var name = select.value ? homeProjectNameById(select.value) : "";
+    label.textContent = name || (state.projects && state.projects.length ? "Choose project" : "No projects yet");
+  }
+
   function fillLauncherProjects() {
     var select = $("home-launcher-project");
     if (!select) return;
@@ -2070,6 +2166,7 @@
     clear(select);
     if (!state.projects.length) {
       select.appendChild(el("option", {value: "", text: "No projects yet"}));
+      syncHomeProjectLabel();
       return;
     }
     state.projects.forEach(function (p) {
@@ -2077,6 +2174,73 @@
     });
     if (current) select.value = current;
     if (!select.value && state.projects.length) select.value = state.projects[0].id;
+    syncHomeProjectLabel();
+  }
+
+  function filteredHomeProjects(query) {
+    var q = String(query || "").trim().toLowerCase();
+    return (state.projects || []).filter(function (p) {
+      return !q || String(p.name || "").toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function closeHomeProjectMenu() {
+    var menu = $("home-project-menu");
+    var btn = $("home-project-btn");
+    if (menu) menu.classList.add("hidden");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    homeProjectState.activeIndex = -1;
+  }
+
+  function selectHomeProject(id) {
+    var select = $("home-launcher-project");
+    if (!select) return;
+    select.value = id;
+    syncHomeProjectLabel();
+    closeHomeProjectMenu();
+  }
+
+  function renderHomeProjectList(filter) {
+    var list = $("home-project-list");
+    if (!list) return [];
+    clear(list);
+    var items = filteredHomeProjects(filter);
+    var select = $("home-launcher-project");
+    if (!items.length) {
+      list.appendChild(el("p", {class: "home-project-empty", text: (state.projects && state.projects.length) ? "No project matches that search." : "No projects yet."}));
+      return items;
+    }
+    items.forEach(function (p, idx) {
+      var active = idx === homeProjectState.activeIndex;
+      var btn = el("button", {
+        type: "button",
+        class: "home-project-option" + (active ? " active" : ""),
+        role: "option",
+        "aria-selected": select && select.value === p.id ? "true" : "false",
+        title: p.name
+      }, [
+        svgIcon(ICON_DEFS.folder, 18),
+        el("span", {class: "home-project-option-name", text: p.name})
+      ]);
+      btn.addEventListener("mousedown", function (evt) {
+        evt.preventDefault();
+        selectHomeProject(p.id);
+      });
+      list.appendChild(btn);
+    });
+    return items;
+  }
+
+  function openHomeProjectMenu() {
+    var menu = $("home-project-menu");
+    var btn = $("home-project-btn");
+    var search = $("home-project-search");
+    if (!menu || !btn) return;
+    menu.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+    homeProjectState.activeIndex = 0;
+    renderHomeProjectList(search ? search.value : "");
+    if (search) search.focus();
   }
 
   function filteredHomeOperations(query) {
@@ -2304,7 +2468,7 @@
     })).then(function (groups) {
       var rows = [].concat.apply([], groups).sort(function (a, b) {
         return String(b.row.started_at || b.row.created_at || "").localeCompare(String(a.row.started_at || a.row.created_at || ""));
-      }).slice(0, 6);
+      }).slice(0, 5);
       clear(list);
       if (!rows.length) {
         list.classList.add("hidden");
@@ -2342,18 +2506,16 @@
           timeNode.setAttribute("data-running-start", exact.toISOString());
         }
 
-        var chev = svgIcon(ICON_DEFS.chevronRight, 16);
-        chev.setAttribute("class", "recent-row-chevron");
-
-        var btn = el("button", {type: "button", class: "recent-row"}, [
-          el("span", {class: "recent-row-icon"}, [svgIcon(ICON_DEFS[operationIconKey(r.operation)], 22)]),
-          el("span", {class: "recent-row-main"}, [
-            el("span", {class: "recent-row-title", text: operationLabel(r.operation)}),
-            el("span", {class: "recent-row-project", text: item.project.name})
-          ]),
+        var btn = el("button", {
+          type: "button",
+          class: "recent-row",
+          title: operationLabel(r.operation) + " on " + item.project.name
+        }, [
+          el("span", {class: "recent-row-icon"}, [svgIcon(ICON_DEFS[operationIconKey(r.operation)], 20)]),
+          el("span", {class: "recent-row-title", text: operationLabel(r.operation)}),
+          el("span", {class: "recent-row-project", text: item.project.name}),
           statusNode,
-          timeNode,
-          chev
+          timeNode
         ]);
         btn.addEventListener("click", function () {
           if (window.InqorisOps && window.InqorisOps.openWorkspace) {
@@ -2412,8 +2574,19 @@
           return byName[name] || {name: name, label: operationLabel(name), group: "Operations", description: "Registered operation."};
         });
       }
+      applyQuickActionPermissions(state.operations || []);
       renderOperationList($("home-launcher-input") ? $("home-launcher-input").value : "", false);
     }).catch(function () {});
+  }
+
+  /* Hide quick actions for operations the signed-in role cannot run. */
+  function applyQuickActionPermissions(ops) {
+    var allowed = {};
+    (ops || []).forEach(function (name) { allowed[name] = true; });
+    document.querySelectorAll(".home-quick-actions [data-quick-op]").forEach(function (btn) {
+      var op = btn.getAttribute("data-quick-op");
+      btn.classList.toggle("hidden", !allowed[op]);
+    });
   }
 
   var homeInput = $("home-launcher-input");
@@ -2480,6 +2653,57 @@
   }
   var homeRunBtn = $("home-launcher-run");
   if (homeRunBtn) homeRunBtn.addEventListener("click", runFromHome);
+  var homeProjectBtn = $("home-project-btn");
+  if (homeProjectBtn) {
+    homeProjectBtn.addEventListener("click", function () {
+      var menu = $("home-project-menu");
+      if (menu && !menu.classList.contains("hidden")) closeHomeProjectMenu();
+      else openHomeProjectMenu();
+    });
+  }
+  var homeProjectSearch = $("home-project-search");
+  if (homeProjectSearch) {
+    homeProjectSearch.addEventListener("input", function () {
+      homeProjectState.activeIndex = 0;
+      renderHomeProjectList(homeProjectSearch.value);
+    });
+    homeProjectSearch.addEventListener("keydown", function (evt) {
+      var items = filteredHomeProjects(homeProjectSearch.value);
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        if (!items.length) return;
+        homeProjectState.activeIndex = Math.min(items.length - 1, homeProjectState.activeIndex + 1);
+        renderHomeProjectList(homeProjectSearch.value);
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        if (!items.length) return;
+        homeProjectState.activeIndex = Math.max(0, homeProjectState.activeIndex - 1);
+        renderHomeProjectList(homeProjectSearch.value);
+      } else if (evt.key === "Enter") {
+        evt.preventDefault();
+        if (items.length && homeProjectState.activeIndex >= 0 && homeProjectState.activeIndex < items.length) {
+          selectHomeProject(items[homeProjectState.activeIndex].id);
+        }
+      } else if (evt.key === "Escape") {
+        evt.preventDefault();
+        closeHomeProjectMenu();
+        if (homeProjectBtn) homeProjectBtn.focus();
+      }
+    });
+  }
+  var homeProjectNew = $("home-project-new");
+  if (homeProjectNew) {
+    homeProjectNew.addEventListener("click", function () {
+      closeHomeProjectMenu();
+      openNavIntent("projects");
+      window.setTimeout(function () {
+        var details = $("create-project-details");
+        if (details) details.open = true;
+        var nameInput = document.querySelector('#create-project-form input[name="name"]');
+        if (nameInput) nameInput.focus();
+      }, 60);
+    });
+  }
   var homeSampleBtn = $("home-launcher-sample");
   if (homeSampleBtn) homeSampleBtn.addEventListener("click", openSampleProject);
   var homeCreateProjectBtn = $("home-create-project");
@@ -5500,6 +5724,7 @@
     toggleQuad: toggleQuad,
     toggleFocusMode: toggleFocusMode,
     setSplitPaneTab: setSplitPaneTab,
+    refreshBreadcrumb: updateBreadcrumb,
     openProjectFromPalette: function (slug) {
       if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
         window.history.replaceState(null, "", "/");

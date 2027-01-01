@@ -28,7 +28,7 @@ class TestRound183Design02Cycle2(unittest.TestCase):
         # Home layout fidelity: 67.4% of padded content == ~61.5% of main area at 1366
         self.assertIn("width: 67.4%;", css)
         self.assertIn("font-size: 34px;", css)
-        self.assertIn("Searches supported registered operations only.", home)
+        self.assertIn("Find an operation...", home)
         # Guard against implying free-text AI or natural-language execution on Home
         lower_home = home.lower()
         for forbidden in ("ask anything", "natural language", "ai assistant", "ai chat", "free-text ai"):

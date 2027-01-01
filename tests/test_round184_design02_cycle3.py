@@ -230,10 +230,12 @@ class TestRound184Design02Cycle3(unittest.TestCase):
         ops_js = _read("opsView.js")
         pal_js = _read("palette.js")
 
-        # Cycle 4 (Round 185) moved #home-launcher-scope to sit cleanly below #home-launcher.
+        # DESIGN-03 Cycle 2 replaces the DESIGN-02 launcher note with the reference-01 command bar.
         launcher_block = html[html.index('id="home-launcher"') : html.index('class="home-quick-actions"')]
-        self.assertIn('id="home-launcher-scope"', launcher_block)
-        self.assertIn("Searches supported registered operations only.", launcher_block)
+        self.assertIn('id="home-launcher-input"', launcher_block)
+        self.assertIn('id="home-launcher-run"', launcher_block)
+        self.assertIn('placeholder="Find an operation..."', launcher_block)
+        self.assertNotIn('id="home-launcher-scope"', html)
         home = html[html.index('id="view-discover"') : html.index('id="view-projects"')]
         self.assertIsNone(re.search(r"\bai\b", home.lower()))
 

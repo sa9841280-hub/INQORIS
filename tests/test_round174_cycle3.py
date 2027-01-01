@@ -90,7 +90,7 @@ class Round174Cycle3Tests(unittest.TestCase):
     def test_home_new_user_launcher_offers_only_real_commands(self):
         status, html = self._get("/")
         self.assertEqual(status, 200)
-        self.assertIn("What would you like to run?", html)
+        self.assertIn("Workspace", html)
         for ident in ("home-workspace", "home-launcher", "home-launcher-input",
                       "home-launcher-project", "home-op-picker", "home-op-list",
                       "home-launcher-attach-btn", "home-launcher-file",

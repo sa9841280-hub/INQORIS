@@ -87,31 +87,69 @@ Contrast check (computed, WCAG AA >= 4.5:1): `#252525` on `#F7F7F7` 14.31, on `#
 
 Check (exact command): `PYTHONPATH=src python -m pytest tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_round177_cycle6.py tests/test_phase120_ui_shell.py tests/test_round174_cycle3.py -q` -> **44 passed**.
 
+## Cycle 2 - shell, sidebar and Home workspace (reference 01)
+
+### What changed
+
+- Sidebar: `#F0F0F0` panel, 264px at 1366x768, 1px right border, no shadow. Header has the original INQORIS mark (inline SVG, dark), wordmark and `«` collapse control. Rows: Search + `Ctrl K`, Home, Projects, Operations, Workflows, Reports, History, `Pinned` group with real pinned projects (folder icon, ellipsis + full-name tooltip), existing `More` disclosure for specialised views, then Settings and the real account row. Rows are 40px, 14px text, 6px radius, hover `#EAEAEA`, selected `#E2E2E2`, accent focus ring. Collapse animates over 200ms ease-out and persists in `localStorage` as before.
+- Top bar: 56px, `#F7F7F7`, 1px bottom border. Left: route breadcrumb built from real state: `Workspace / Home`, `Projects / <project>`, `Operations`, `Reports`, `Settings / Appearance`, with clickable parent segments. Right: laptop icon + live health-backed `Local workspace` indicator, then `...` overflow menu with real actions: Refresh workspace, Open diagnostics, Notifications, Settings.
+- Home workspace: content gutters 64px at 1366 and 96px at 1920 (measured 68px / 96px), max width 1080px, single left edge. Heading row: overlapping-diamond outline mark + `Workspace` (28px, 500) and a real project selector (folder icon + project name + chevron) that opens a searchable, keyboard-driven project list with a real `New project` action. Command bar: full width, 54px tall, white, 1px `#E3E3E3` border, 8px radius, terminal icon, `Find an operation...`, small Enter/return button. Suggestions come only from the authorised `/api/operations` catalogue, show name, description and category, with keyboard highlight. The attach-files capability now lives in the suggestion panel footer. Quick actions are left-aligned flat rows and hide when the role lacks the operation (catalogue-driven). Recent work shows the 5 most recent real runs as flat 56px rows: icon, operation, real project, real state text, relative time; the whole row opens the real run. The empty state is one honest sentence with real actions. Removed the DESIGN-02 conversational heading, helper note, chat-composer layout, skeleton shimmer and all gradients.
+- Reduce motion: the Settings > Appearance switch toggles `html.reduce-motion`, persists in `localStorage` (`inqoris-reduce-motion`) and is restored before first paint by `theme.js`. Text size and interface density were not added, because they are not wired to stored preferences yet (Cycle 6).
+- Verified from the running app (real server, real test account): 1366x768 and 1920x1080 layouts, sidebar 264px / 60px collapsed, command bar opens 8 authorised operations, project menu opens, breadcrumbs `Workspace / Home`, `Projects / Payments API`, `Settings / Appearance`, Reduce motion toggles and survives reload, 0 console errors, 0px horizontal overflow.
+
+### Test assertion changes (DESIGN-02 visual contract replaced)
+
+Only assertions that checked the removed DESIGN-02 Home visual contract were changed. No functional or security assertion was weakened.
+
+- `tests/test_round182_design02_cycle1.py`: `What would you like to run?` -> `Workspace`; `Pinned projects` -> `Pinned` (reference 01 uses a `Pinned` group label).
+- `tests/test_round174_cycle3.py`: `What would you like to run?` -> `Workspace` (same heading replacement).
+- `tests/test_round183_design02_cycle2.py`: scope note string -> `Find an operation...` (helper note removed in reference 01).
+- `tests/test_round184_design02_cycle3.py`: launcher block now checks the Cycle 2 command bar and absence of `#home-launcher-scope`.
+- `tests/test_round185_design02_cycle4.py`: scope-note placement test now checks the command bar replacement and absence of the scope note.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest tests/test_round174_cycle3.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_round177_cycle6.py tests/test_phase120_ui_shell.py tests/test_round176_cycle5.py -q` -> **57 passed**.
+
+`python scripts/sync_site_tokens.py --check` -> OK.
+
+Screenshots: `docs/evidence/design03/cycle2/home-1366.png`, `home-1920.png`, `home-command-open.png`, `sidebar-collapsed.png`, `breadcrumb-projects.png` (plus `CAPTURE_META.json`). Captured by `scripts/round187_design03_cycle2.py` from the running build.
+
 ## Changed files
 
+Cycle 1:
 - `src/chaosmind/collab/static/tokens.css`
 - `src/chaosmind/collab/static/theme.js`
 - `site/assets/tokens.css` (generated)
 - `docs/DESIGN_03_PROGRESS.md`
 - `docs/DESIGN_03_REFERENCE_SPEC.md`
 
+Cycle 2:
+- `src/chaosmind/collab/static/index.html`
+- `src/chaosmind/collab/static/styles.css`
+- `src/chaosmind/collab/static/app.js`
+- `src/chaosmind/collab/static/settingsView.js`
+- `src/chaosmind/collab/static/theme.js`
+- `src/chaosmind/collab/static/tokens.css` (`--topbar-height: 56px`)
+- `site/assets/tokens.css` (generated)
+- `tests/test_round174_cycle3.py`, `tests/test_round182_design02_cycle1.py`, `tests/test_round183_design02_cycle2.py`, `tests/test_round184_design02_cycle3.py`, `tests/test_round185_design02_cycle4.py` (replaced-visual-contract assertions only)
+- `scripts/round187_design03_cycle2.py`
+- `docs/evidence/design03/cycle2/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 2+: shell, sidebar and typography rework to the references.
-- Home workspace rework (reference 01).
-- Project workspace rework (reference 02).
-- Operations catalogue rework (reference 03).
-- Results / diagnostics rework (reference 04).
-- Split view source + diagnostic pane rework (reference 05).
-- Settings / appearance rework incl. the working Reduce motion switch wired to `html.reduce-motion` (reference 06).
-- Remove leftover DESIGN-02 visual artifacts: marquee/scroll fade gradients, skeleton shimmer gradient, blue-tinted leftover surfaces, emoji-free audit of copy.
-- Component-level token audit: radii currently keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components should use 6-8px radii.
+- Cycle 3+: project workspace (reference 02), operations catalogue (reference 03), results/diagnostics (reference 04), split view (reference 05), settings/appearance (reference 06).
+- Wire `Text size` and `Interface density` to real stored preferences in Cycle 6.
+- Replace the DESIGN-02 look of secondary views and the project workspace (already reusing new tokens).
+- Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
 - Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
 
 ## Open defects
 
-- None known at end of Cycle 1. The visual component layer still renders the DESIGN-02 dark-first layout while using the new light tokens; a pixel comparison against the six references has not been done yet.
+- None known at end of Cycle 2. The project workspace and secondary views still show the DESIGN-02 layout (later cycles); the Home workspace now matches reference 01.
+- Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 2: rebuild the shell and sidebar markup/styles to reference 01 (264px grey sidebar, INQORIS wordmark, Search + Ctrl K, Home/Projects/Operations/Workflows/Reports/History, Pinned, Settings + account row, top bar breadcrumb + Local workspace + overflow), keeping all existing capabilities and tests intact.
+Start Cycle 3: rebuild the project workspace to reference 02 (folder icon + title, Overview/Files/Activity/Members tabs with underline, overflow menu Open in split view / Pin project / Project settings, Recent runs rows, Project files table) using real project, artifact and execution data, keeping all existing tabs and capabilities reachable.

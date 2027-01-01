@@ -62,6 +62,7 @@
       var hash = "#" + (key === "apikeys" ? "api-keys" : key);
       if (window.location.hash !== hash) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
     }
+    if (window.InqorisApp && window.InqorisApp.refreshBreadcrumb) window.InqorisApp.refreshBreadcrumb("settings");
     return key;
   }
 
@@ -570,9 +571,33 @@
     showSection(window.location.pathname === "/security" ? "security" : sectionFromLocation());
   }
 
+  /* ---------------- Reduce motion switch ---------------- */
+  var REDUCE_MOTION_KEY = "inqoris-reduce-motion";
+
+  function applyReduceMotion(on) {
+    document.documentElement.classList.toggle("reduce-motion", !!on);
+  }
+
+  function wireReduceMotion() {
+    var box = $("reduce_motion");
+    var stored = false;
+    try { stored = window.localStorage.getItem(REDUCE_MOTION_KEY) === "1"; } catch (e) {}
+    if (box) box.checked = stored;
+    applyReduceMotion(stored);
+    if (box) {
+      box.addEventListener("change", function () {
+        var on = !!box.checked;
+        try { window.localStorage.setItem(REDUCE_MOTION_KEY, on ? "1" : "0"); } catch (e) {}
+        applyReduceMotion(on);
+        toast(on ? "Reduced motion is on." : "Reduced motion is off.", "neutral");
+      });
+    }
+  }
+
   function boot() {
     wire();
     wireSections();
+    wireReduceMotion();
   }
 
   if (document.readyState === "loading") {
