@@ -128,29 +128,53 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
 
     def _drain_rejected_body(self, remaining: int,
                              max_bytes: int = 64 * 1024,
-                             timeout: float = 0.5) -> None:
+                             timeout: float = 0.5,
+                             deadline: Optional[float] = None) -> bool:
+        """Drain up to max_bytes within a single monotonic deadline.
+
+        Returns True when the deadline expired before draining finished so the
+        caller can close both sides of the connection immediately.
+        """
         if remaining <= 0:
-            return
+            return False
+        if deadline is None:
+            deadline = time.monotonic() + max(0.0, timeout)
         to_drain = min(remaining, max_bytes)
+        timed_out = False
         prev_timeout = None
         try:
             prev_timeout = self.connection.gettimeout()
-            self.connection.settimeout(timeout)
         except OSError:
             pass
         try:
             while to_drain > 0:
-                chunk = self.rfile.read1(min(to_drain, 8192)) if hasattr(self.rfile, "read1") else self.rfile.read(min(to_drain, 8192))
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    timed_out = True
+                    break
+                try:
+                    self.connection.settimeout(left)
+                except OSError:
+                    break
+                chunk = (
+                    self.rfile.read1(min(to_drain, 8192))
+                    if hasattr(self.rfile, "read1")
+                    else self.rfile.read(min(to_drain, 8192))
+                )
                 if not chunk:
                     break
                 to_drain -= len(chunk)
+        except TimeoutError:
+            timed_out = True
         except OSError:
-            pass
+            if time.monotonic() >= deadline:
+                timed_out = True
         finally:
             try:
                 self.connection.settimeout(prev_timeout)
             except OSError:
                 pass
+        return timed_out
 
     def _send(self, status: int, headers: dict, body: bytes) -> None:
         try:
@@ -232,6 +256,7 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
         if max_request_bytes < 1:
             max_request_bytes = 2 * 1024 * 1024
         if length < 0 or length > max_request_bytes:
+            deadline = time.monotonic() + 0.5
             body = b'{"error":{"code":"payload_too_large","message":"request body exceeds maximum size"}}'
             headers = dict(SECURITY_HEADERS)
             headers["Content-Type"] = "application/json; charset=utf-8"
@@ -239,11 +264,18 @@ class PlatformRequestHandler(BaseHTTPRequestHandler):
             headers["Connection"] = "close"
             self.close_connection = True
             self._send(413, headers, body)
-            self._drain_rejected_body(length)
+            timed_out = self._drain_rejected_body(length, deadline=deadline)
             try:
-                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.shutdown(
+                    socket.SHUT_RDWR if timed_out else socket.SHUT_WR
+                )
             except OSError:
                 pass
+            if timed_out:
+                try:
+                    self.connection.close()
+                except OSError:
+                    pass
             self._log_access(method, self.path, 413, len(body), started)
             return
         body = self.rfile.read(length) if length else b""
