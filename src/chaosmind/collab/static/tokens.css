@@ -1,78 +1,80 @@
-/* INQORIS semantic design tokens (INQORIS-CRISP-DESIGN-02 master system).
+/* INQORIS semantic design tokens (INQORIS-CRISP-DESIGN-03 master system).
  * Light is the base in :root / html.theme-light; dark overrides the same names.
  * Theme selection is one class on <html>: theme-light, theme-dark or theme-system.
- * Components must only use these tokens; no hardcoded colours in component rules. */
+ * Light grey is the default for new installs; saved preferences are kept.
+ * Components must only use these tokens; no hardcoded colours in component rules.
+ * DESIGN-03 light palette: restrained monochrome with one restrained accent. */
 
 :root,
 html.theme-light {
   color-scheme: light;
 
-  /* Semantic colour tokens (Light) */
-  --color-bg: #F7F8FA;
-  --color-sidebar-bg: #FFFFFF;
-  --color-topbar-bg: #F7F8FA;
+  /* Semantic colour tokens (Light - DESIGN-03 professional grey) */
+  --color-bg: #F7F7F7;
+  --color-sidebar-bg: #F0F0F0;
+  --color-topbar-bg: #F7F7F7;
   --color-surface: #FFFFFF;
   --color-surface-input: #FFFFFF;
   --color-surface-elevated: #FFFFFF;
-  --color-surface-hover: #ECEEF2;
-  --color-selected-nav: #E8ECF8;
-  --color-surface-muted: #F0F2F5;
-  --color-surface-sunken: #ECEFF3;
-  --color-code-bg: #F1F3F6;
-  --color-text: #14161A;
-  --color-text-secondary: #4B5160;
-  --color-text-muted: #5E6573;
-  --color-text-subtle: #5E6573;
+  --color-surface-hover: #EAEAEA;
+  --color-selected-nav: #E2E2E2;
+  --color-surface-muted: #F0F0F0;
+  --color-surface-sunken: #EEEEEE;
+  --color-code-bg: #F2F2F2;
+  --color-text: #252525;
+  --color-text-secondary: #646464;
+  --color-text-muted: #646464;
+  --color-text-subtle: #6B6B6B;
   --color-text-inverse: #FFFFFF;
-  --color-border: #DFE2E8;
-  --color-border-strong: #C4C9D4;
-  --color-accent: #2E54CC;
-  --color-accent-hover: #2445B0;
-  --color-accent-active: #1D3891;
-  --color-accent-soft: #E8ECF8;
+  --color-border: #E3E3E3;
+  --color-border-strong: #C9C9C9;
+  --color-accent: #4263EB;
+  --color-accent-hover: #3552D4;
+  --color-accent-active: #2C45B8;
+  --color-accent-soft: #EAEDFD;
   --color-on-accent: #FFFFFF;
   --color-accent-icon-fg: #FFFFFF;
-  --color-focus: #2E54CC;
-  --color-focus-ring: rgba(46, 84, 204, 0.28);
-  --color-selection: #D6E0FA;
-  --color-success: #187942;
-  --color-success-soft: #E4F5EB;
-  --color-success-border: #A8DBBD;
+  --color-focus: #4263EB;
+  --color-focus-ring: rgba(66, 99, 235, 0.35);
+  --color-selection: #D8DFFB;
+  --color-success: #1A7F45;
+  --color-success-soft: #E6F4EB;
+  --color-success-border: #A9D5BB;
   --color-warning: #8A5A00;
-  --color-warning-soft: #FFF4D6;
-  --color-warning-border: #E2C47A;
+  --color-warning-soft: #FAF0DC;
+  --color-warning-border: #D9BF86;
   --color-error: #B42318;
-  --color-error-soft: #FDE8E6;
-  --color-error-border: #EBAEA8;
-  --color-info: #2E54CC;
-  --color-info-soft: #E8ECF8;
-  --color-info-border: #B9C8F2;
-  --color-overlay: rgba(12, 13, 15, 0.48);
-  --color-hover: rgba(20, 22, 26, 0.05);
-  --color-pressed: rgba(20, 22, 26, 0.09);
+  --color-error-soft: #FBECEA;
+  --color-error-border: #E8B4AE;
+  --color-info: #4263EB;
+  --color-info-soft: #EAEDFD;
+  --color-info-border: #C3CDF7;
+  --color-overlay: rgba(37, 37, 37, 0.42);
+  --color-hover: rgba(37, 37, 37, 0.05);
+  --color-pressed: rgba(37, 37, 37, 0.09);
 
-  /* Typography (local stack only; zero external font requests) */
-  --font-sans: "Inter", "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
+  /* Typography (local system stack, Segoe UI first on Windows; zero external font requests) */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
   --text-xs: 12px;
   --text-sm: 12px;
   --text-md: 13px;
   --text-base: 14px;
-  --text-nav: 14.5px;
+  --text-nav: 14px;
   --text-lg: 16px;
-  --text-xl: 20px;
-  --text-section: 20px;
+  --text-xl: 18px;
+  --text-section: 18px;
   --text-2xl: 24px;
   --text-page: 26px;
-  --text-3xl: 32px;
-  --text-home: clamp(28px, 2.8vw, 35px);
+  --text-3xl: 28px;
+  --text-home: 28px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --weight-bold: 700;
-  --leading-tight: 1.2;
+  --weight-bold: 600;
+  --leading-tight: 1.25;
   --leading-normal: 1.5;
-  --tracking-wordmark: 0.14em;
+  --tracking-wordmark: 0.12em;
 
   /* Spacing scale (4..64 px) */
   --space-1: 4px;
@@ -86,21 +88,21 @@ html.theme-light {
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Radii */
+  /* Radii (small, restrained corners) */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 8px;
-  --radius-md: 10px;
+  --radius-md: 8px;
   --radius-input: 10px;
   --radius-lg: 14px;
   --radius-launcher: 14px;
   --radius-full: 999px;
 
-  /* Elevation (restrained; flat workspace surfaces) */
-  --shadow: 0 1px 2px rgba(12, 13, 15, 0.05);
-  --shadow-sm: 0 1px 2px rgba(12, 13, 15, 0.05);
-  --shadow-md: 0 6px 18px rgba(12, 13, 15, 0.10);
-  --shadow-lg: 0 14px 36px rgba(12, 13, 15, 0.16);
+  /* Elevation (minimal; flat workspace surfaces) */
+  --shadow: 0 1px 2px rgba(37, 37, 37, 0.06);
+  --shadow-sm: 0 1px 2px rgba(37, 37, 37, 0.06);
+  --shadow-md: 0 4px 12px rgba(37, 37, 37, 0.10);
+  --shadow-lg: 0 10px 28px rgba(37, 37, 37, 0.14);
 
   /* Motion */
   --duration-instant: 80ms;
@@ -228,11 +230,22 @@ html[data-theme="dark"] {
   }
 }
 
+/* Reduced motion at the token level: OS setting or the in-app Reduce motion switch. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root,
+  html.theme-light,
+  html.theme-dark,
+  html.theme-system {
     --duration-instant: 0ms;
     --duration-fast: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
   }
+}
+
+html.reduce-motion {
+  --duration-instant: 0ms;
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+  --duration-slow: 0ms;
 }

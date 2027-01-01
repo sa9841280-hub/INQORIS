@@ -8,13 +8,15 @@
   var THEMES = ["light", "dark", "system"];
   var media = null;
 
+  /* DESIGN-03: new installs default to the light grey theme.
+   * A saved user preference (light, dark or system) is always kept. */
   function normalize(theme) {
-    return THEMES.indexOf(theme) >= 0 ? theme : "system";
+    return THEMES.indexOf(theme) >= 0 ? theme : "light";
   }
 
   function stored() {
-    try { return normalize(localStorage.getItem(key) || "system"); }
-    catch (e) { return "system"; }
+    try { return normalize(localStorage.getItem(key) || "light"); }
+    catch (e) { return "light"; }
   }
 
   function systemPrefersDark() {
