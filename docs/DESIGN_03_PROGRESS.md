@@ -461,6 +461,36 @@ Real-app captures (`scripts/round194_design03_cycle9.py`; 0 console errors, 0px 
 - Byte sizes vs Cycle 6 (`51f3e87`): `styles.css` `163,430 → 190,003` (`+16.3%`), `tokens.css` `7,802 → 9,781` (`+25.4%`), `app.js` `289,242 → 291,401` (`+0.7%`), `settingsView.js` `24,618 → 32,660` (`+32.7%`), `shell.js` `10,417 → 13,138` (`+26.1%`), `palette.js` `17,974 → 22,581` (`+25.6%`), `opsView.js` `103,154 → 105,413` (`+2.2%`). Total: `616,637 → 664,977` (**`+48,340 B`, `+7.8%`**).
 - Screenshots (`docs/evidence/design03/cycle10/`, 0 console errors, 0px overflow, no toasts): `account-primary-button-1366.png`, `focused-primary-button-1366.png`, `general-buttons-1366.png`, `account-primary-button-1920.png`, `home-dark-1366.png`, `settings-dark-1366.png`, `result-xss-inert-1366.png`, `CAPTURE_META.json`, `perf_design03.json`.
 
+## Cycle 11 - independent visual audit against all six references
+
+### What was built
+
+- Full independent defect table recorded in `docs/DESIGN_03_AUDIT.md` (19 items: **1 P1, 6 P2, 12 P3**).
+- Fixed every actionable P1 and P2:
+  - **D-15 (P1)**: Fixed CSS specificity bug where `#view-settings .settings-section > h2` (`1,1,1`) overrode `#settings-plan > h2` (`1,0,1`), stacking two `32px` headings on `General`. Now page headings (`General`, `Appearance`, `Account`, `Security`, `Notifications`, `Shortcuts`) are `32px/600` and section headings (`Plan and usage`, `API keys`, `Members and seats`, `Data`, `Worker concurrency`) are `20px/600`.
+  - **D-16 (P2)**: Raised dark `--color-border-strong` (and system-dark) from `#3E434F` (`1.83:1`) to `#606776` (`3.42:1` on `#0C0D0F` bg, `3.30:1` on `#111216` sidebar, `3.19:1` on `#14161B` surface) and applied it to dark sidebar, cards, panels, split panes, and unselected theme tiles. `--color-border: #2A2D34` remains intact for `test_round182`.
+  - **D-17 (P2)**: Added explicit `aria-label` matching `title` on all primary sidebar nav buttons, Settings link, and `#profile-menu-btn` in `index.html`, and added a monochrome CSS tooltip (`content: attr(title)`) on both `:hover` and `:focus-visible` in the collapsed `60px` rail.
+  - **D-12 (P2)**: Updated `opsView.js::openResult()` to load `projectsCache` in parallel with `GET /api/executions/<id>`, eliminating the `"a project"` fallback when opening a result directly.
+  - **D-11 (P2)**: Verified Raw JSON horizontal scroll with a 520-char unbroken JSON line: `.rv6-raw.scrollWidth=4176` inside `clientWidth=963`, `docScrollWidth=docClientWidth=1366`, `pageOverflowPx=0`.
+- Remaining items documented as open in `docs/DESIGN_03_AUDIT.md`: D-09 (`Workspace /` breadcrumb on Results), D-13 (honest empty source pane in Split view without uploaded artifact), and 12 P3 differences preserving real capabilities/data or prior intentional decisions.
+
+### Test assertion changes
+
+- No existing test changed, weakened, or removed.
+- New file `tests/test_round196_design03_cycle11.py` verifies `docs/DESIGN_03_AUDIT.md`, Settings heading specificity, dark `--color-border-strong: #606776` contrast `>= 3.0`, collapsed rail tooltip CSS and `aria-label` attributes, `opsView.js` `ensureProjects`, Cycle 11 CSS literal hygiene, and `CAPTURE_META.json` proof across all 16 captures.
+
+### Check (exact commands & results)
+
+- Focused pytest (25 files: `test_round196_design03_cycle11.py` + `195/194/193/192/191/190/189` + `142/153/164/167/173/174/175/176/177/179/180/182/183/184/185/186` + `test_phase120_ui_shell.py`): **`149 passed in 71.20s`** (after fixing the new `test_round196` `rail_aria` selector matching the hidden `#profile-menu` link; earlier run was `148 passed, 1 failed`).
+- `python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/opsView.js` -> OK. Cycle 11 CSS literal check -> `HEX_C11=[]`, `GRAD_C11=False`, `SHADOW_C11=False`.
+- Real-app captures (`scripts/round196_design03_cycle11.py`; 0 console errors, 0px overflow on all 16 captures):
+  - `HEADINGS={'general': '32px', 'plan': '20px', 'apikeys': '20px'}`
+  - `RESULT_CTX=Checkout serviceCompleted · 3 findings`
+  - `RAW_SCROLL={'preScrollWidth': 4176, 'preClientWidth': 963, 'scrollsInternally': True, 'docScrollWidth': 1366, 'docClientWidth': 1366, 'pageOverflowPx': 0}`
+  - `RAIL_TOOLTIP="Projects"` (all 9 rail controls have `title` + `aria-label`)
+  - `DARK_SIDEBAR_BORDER=rgb(96, 103, 118)` (`3.30:1` on sidebar, `3.19:1` on surface, `3.42:1` on bg)
+  - Screenshots (`docs/evidence/design03/cycle11/`): `home-{1366,1920}.png`, `project-{1366,1920}.png`, `operations-{1366,1920}.png`, `results-expanded-{1366,1920}.png`, `split-{1366,1920}.png`, `settings-appearance-{1366,1920}.png`, `settings-general-hierarchy-1366.png`, `settings-dark-borders-1366.png`, `raw-json-long-line-1366.png`, `rail-tooltip-1024.png`, `CAPTURE_META.json`.
+
 ## Changed files
 
 Cycle 1:
@@ -565,16 +595,26 @@ Cycle 10:
 - `docs/evidence/design03/cycle10/*` (7 captures, `CAPTURE_META.json`, `perf_design03.json`)
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 11:
+- `src/chaosmind/collab/static/tokens.css`, `site/assets/tokens.css` (dark `--color-border-strong: #606776`, regenerated)
+- `src/chaosmind/collab/static/styles.css` (D-15 heading hierarchy specificity, D-16 dark >=3:1 border contrast, D-17 collapsed rail hover/focus CSS tooltip; no hex/gradient/box-shadow)
+- `src/chaosmind/collab/static/index.html` (explicit `aria-label` on primary nav items, Settings link, and profile button)
+- `src/chaosmind/collab/static/opsView.js` (`openResult()` loads `projectsCache` in parallel to eliminate `"a project"` fallback)
+- `docs/DESIGN_03_AUDIT.md` (new full 19-item defect table and 6 audit answers)
+- `tests/test_round196_design03_cycle11.py` (new)
+- `scripts/round196_design03_cycle11.py` (new)
+- `docs/evidence/design03/cycle11/*` (16 captures, `CAPTURE_META.json`)
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- DESIGN-03 Cycles 0–10 are complete on `feature/design-03-professional`. Ready for user acceptance review (no merge, tag, or release performed).
+- DESIGN-03 Cycles 0–11 are complete on `feature/design-03-professional`. Ready for user acceptance review (no merge, tag, or release performed).
 
 ## Open defects
 
-- None known at end of Cycle 10. All three monochrome corrections (no focus halo, neutral selections/hovers/checked states, monochrome primary buttons), responsive layout (`1024–1920px`), motion/keyboard/focus-trap behavior, security/XSS checks, and performance re-measurement are complete and verified.
-- Known limitations (documented gaps): `click_to_dom_ms` methodology mismatch vs cited `13.4 ms` (not present in `perf_final.json`); legacy overridden `outline: 2px solid var(--color-accent)` lines kept for `test_round189`; semantic status colours retained intentionally (`--color-success`, `--color-warning`, `--color-error`); plus prior Cycle 6/7/8/9 gaps.
+- None known P1; 2 documented P2 items remain open by design (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view without uploaded artifact) and 12 minor/intentional P3 differences — all recorded in `docs/DESIGN_03_AUDIT.md`.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Await user review and acceptance of DESIGN-03 Cycle 10 on `feature/design-03-professional`.
+Await user review and acceptance of DESIGN-03 Cycle 11 on `feature/design-03-professional`.

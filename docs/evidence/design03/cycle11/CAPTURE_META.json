@@ -1,0 +1,203 @@
+{
+  "round": 196,
+  "cycle": "DESIGN-03 Cycle 11",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "dark_contrast": {
+      "body_on_bg": 17.67,
+      "body_on_surface": 16.45,
+      "secondary_on_bg": 8.17,
+      "muted_on_bg": 5.68,
+      "faint_on_surface": 4.56,
+      "border_strong_on_bg": 3.42,
+      "border_strong_on_sidebar": 3.3,
+      "border_strong_on_surface": 3.19
+    },
+    "result_context_text": "Checkout serviceCompleted \u00b7 3 findings",
+    "raw_json_long_line": {
+      "preScrollWidth": 4176,
+      "preClientWidth": 963,
+      "scrollsInternally": true,
+      "docScrollWidth": 1366,
+      "docClientWidth": 1366,
+      "pageOverflowPx": 0
+    },
+    "settings_headings": {
+      "general": "32px",
+      "plan": "20px",
+      "apikeys": "20px"
+    },
+    "dark_sidebar_border": "rgb(96, 103, 118)",
+    "rail_aria": [
+      {
+        "title": "Search workspace (Ctrl+K)",
+        "ariaLabel": "Search workspace (Ctrl+K)"
+      },
+      {
+        "title": "Home",
+        "ariaLabel": "Home"
+      },
+      {
+        "title": "Projects",
+        "ariaLabel": "Projects"
+      },
+      {
+        "title": "Operations",
+        "ariaLabel": "Operations"
+      },
+      {
+        "title": "Workflows",
+        "ariaLabel": "Workflows"
+      },
+      {
+        "title": "Reports",
+        "ariaLabel": "Reports"
+      },
+      {
+        "title": "History",
+        "ariaLabel": "History"
+      },
+      {
+        "title": "Settings",
+        "ariaLabel": "Settings"
+      },
+      {
+        "title": "Account menu",
+        "ariaLabel": "Account menu"
+      }
+    ],
+    "rail_tooltip_after_content": "\"Projects\""
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle11/raw-json-long-line-1366.png",
+      "caption": "Raw JSON tab scrolling a 520-char line inside the panel with 0px page overflow",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "452e05bb9b23"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/settings-general-hierarchy-1366.png",
+      "caption": "Settings / General with 32px page heading and 20px section headings, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "cce72e8bd141"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/settings-dark-borders-1366.png",
+      "caption": "Settings / Appearance in dark mode with >=3:1 #606776 borders, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "84741a061594"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/home-1366.png",
+      "caption": "Home workspace, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7d57ce4b2fae"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/project-1366.png",
+      "caption": "Project workspace, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "857d458b12c1"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/operations-1366.png",
+      "caption": "Operations catalogue, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "c427ebef2f89"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/results-expanded-1366.png",
+      "caption": "Results view with expanded finding, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "b6f2005af634"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/split-1366.png",
+      "caption": "Split view, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "583cbef27135"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/settings-appearance-1366.png",
+      "caption": "Settings / Appearance, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "048e87ab26ba"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/home-1920.png",
+      "caption": "Home workspace, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "9b520281495b"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/project-1920.png",
+      "caption": "Project workspace, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "108ad24178a1"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/operations-1920.png",
+      "caption": "Operations catalogue, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "e3cf6983934d"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/results-expanded-1920.png",
+      "caption": "Results view with expanded finding, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "cdf9fb382630"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/split-1920.png",
+      "caption": "Split view, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "0aa00673eb38"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/settings-appearance-1920.png",
+      "caption": "Settings / Appearance, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "a6b2712c5b9a"
+    },
+    {
+      "file": "docs/evidence/design03/cycle11/rail-tooltip-1024.png",
+      "caption": "Collapsed 60px sidebar rail at 1024x768 showing keyboard-focus tooltip",
+      "width": 1024,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "3c2af58ecb88"
+    }
+  ]
+}

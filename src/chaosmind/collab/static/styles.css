@@ -5823,3 +5823,86 @@ body,
   max-width: 100vw;
   overflow-x: clip;
 }
+
+/* DESIGN-03 Cycle 11: audit fixes (Settings heading hierarchy, dark border contrast, rail tooltips) */
+
+/* D-15 (P1): 32px page heading with 20px section headings under Settings General */
+#view-settings #settings-plan > h2,
+#view-settings #settings-apikeys > h2,
+#view-settings #settings-members > h2,
+#view-settings #settings-data > h2,
+#view-settings #settings-concurrency > h2 {
+  margin: 28px 0 12px;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-text);
+}
+
+/* D-16 (P2): dark-mode >= 3:1 border separation on sidebar, cards, panels, split panes and tiles */
+html.theme-dark .sidebar,
+html[data-theme="dark"] .sidebar {
+  border-right-color: var(--color-border-strong);
+}
+html.theme-dark .rv6-card,
+html[data-theme="dark"] .rv6-card,
+html.theme-dark #view-settings .panel,
+html[data-theme="dark"] #view-settings .panel,
+html.theme-dark .split-pane-v5,
+html[data-theme="dark"] .split-pane-v5,
+html.theme-dark .settings-v7-theme-tile:not(.is-selected),
+html[data-theme="dark"] .settings-v7-theme-tile:not(.is-selected) {
+  border-color: var(--color-border-strong);
+}
+html.theme-dark #view-settings .settings-v7-appearance,
+html[data-theme="dark"] #view-settings .settings-v7-appearance {
+  border: 0;
+}
+@media (prefers-color-scheme: dark) {
+  html.theme-system .sidebar {
+    border-right-color: var(--color-border-strong);
+  }
+  html.theme-system .rv6-card,
+  html.theme-system #view-settings .panel,
+  html.theme-system .split-pane-v5,
+  html.theme-system .settings-v7-theme-tile:not(.is-selected) {
+    border-color: var(--color-border-strong);
+  }
+  html.theme-system #view-settings .settings-v7-appearance {
+    border: 0;
+  }
+}
+
+/* D-17 (P2): collapsed 60px rail tooltip visible on hover AND keyboard focus */
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar {
+  overflow: visible;
+  z-index: 30;
+}
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .nav-item,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .sidebar-search-btn,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .profile-trigger {
+  position: relative;
+}
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .nav-item:hover::after,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .nav-item:focus-visible::after,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .sidebar-search-btn:hover::after,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .sidebar-search-btn:focus-visible::after,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .profile-trigger:hover::after,
+.app-shell.sidebar-collapsed:not(.sidebar-drawer-open) .sidebar .profile-trigger:focus-visible::after {
+  content: attr(title);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 60;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-fg);
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}

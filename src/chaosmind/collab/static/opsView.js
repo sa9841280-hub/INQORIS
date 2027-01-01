@@ -1962,7 +1962,9 @@
     });
     var loadingPanel = $("result-panel-findings");
     if (loadingPanel) loadingPanel.appendChild(el("p", { class: "meta", text: "Loading result\u2026" }));
-    api("/api/executions/" + encodeURIComponent(executionId)).then(function (row) {
+    var ensureProjects = (projectsCache && projectsCache.length) ? Promise.resolve(projectsCache) : loadProjects().catch(function () { return []; });
+    Promise.all([api("/api/executions/" + encodeURIComponent(executionId)), ensureProjects]).then(function (pair) {
+      var row = pair[0];
       currentResultProjectId = row.project_id || "";
       renderResultV6(row);
       if (window.InqorisApp && window.InqorisApp.openDocTab) {

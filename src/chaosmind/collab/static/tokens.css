@@ -183,7 +183,7 @@ html[data-theme="dark"] {
   --color-text-inverse: #0B1020;
   --color-border: #2A2D34;
   --color-border-subtle: #2A2D34;
-  --color-border-strong: #3E434F;
+  --color-border-strong: #606776;
   --color-accent: #6C8BFF;
   --color-accent-hover: #839EFF;
   --color-accent-active: #9AB0FF;
@@ -243,7 +243,7 @@ html[data-theme="dark"] {
     --color-text-inverse: #0B1020;
     --color-border: #2A2D34;
     --color-border-subtle: #2A2D34;
-    --color-border-strong: #3E434F;
+    --color-border-strong: #606776;
     --color-accent: #6C8BFF;
     --color-accent-hover: #839EFF;
     --color-accent-active: #9AB0FF;
