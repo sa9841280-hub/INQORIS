@@ -124,25 +124,79 @@ class PlanLimitsTests(unittest.TestCase):
         self.assertIn("current usage 2", str(ctx.exception))
 
     def test_07_operation_month_reset(self):
+        import calendar
         update_plan(self.db, max_operations_per_month=1)
         owner = self.svc.register("owner", "owner@example.com", "password123")
         owner_id = owner["user"]["id"]
         project = self.svc.create_project(owner_id, "Proj", "proj2",
                                           visibility="public")
         from chaosmind.collab.execution_lifecycle import create_execution
-        create_execution(self.svc.db, project_reference=project["id"],
-                         actor_id=owner_id, domain="engineering",
-                         request={"data": "run"}, idempotency_key="k0")
-        # move clock to next month
-        future = "2027-01-15T12:00:00Z"
-        with patch("chaosmind.collab.execution_lifecycle.time.strftime",
-                   return_value=future):
-            # time.gmtime still called; patch strftime enough for now_iso
-            row = create_execution(self.svc.db, project_reference=project["id"],
-                                  actor_id=owner_id, domain="engineering",
-                                  request={"data": "run"},
-                                  idempotency_key="k1")
+
+        def _utc_gmtime(iso_str):
+            ts = calendar.timegm(time.strptime(iso_str, "%Y-%m-%dT%H:%M:%SZ"))
+            return time.gmtime(ts)
+
+        def _run_at(iso_str, key):
+            fake_struct = _utc_gmtime(iso_str)
+            with patch("chaosmind.collab.execution_lifecycle.time.gmtime",
+                       return_value=fake_struct):
+                return create_execution(
+                    self.svc.db, project_reference=project["id"],
+                    actor_id=owner_id, domain="engineering",
+                    request={"data": "run"}, idempotency_key=key,
+                )
+
+        # Month 1 (2027-06): first operation allowed, same-month second blocked.
+        jun_row = _run_at("2027-06-15T12:00:00Z", "k0")
+        self.assertIn("id", jun_row)
+        self.assertEqual(jun_row["created_at"], "2027-06-15T12:00:00Z")
+        with self.assertRaises(ValidationError) as ctx_same:
+            _run_at("2027-06-28T23:59:59Z", "k0_same_month")
+        self.assertIn("operation limit", str(ctx_same.exception))
+        self.assertIn("current usage 1", str(ctx_same.exception))
+
+        # Following month (2027-07): quota resets and new operation is allowed.
+        row = _run_at("2027-07-01T00:00:00Z", "k1")
         self.assertIn("id", row)
+        self.assertEqual(row["created_at"], "2027-07-01T00:00:00Z")
+
+        # December -> January year boundary (2027-12 -> 2028-01).
+        dec_row = _run_at("2027-12-31T23:59:59Z", "k_dec")
+        self.assertEqual(dec_row["created_at"], "2027-12-31T23:59:59Z")
+        with self.assertRaises(ValidationError) as ctx_dec:
+            _run_at("2027-12-31T23:59:59Z", "k_dec_same_month")
+        self.assertIn("operation limit", str(ctx_dec.exception))
+        jan_row = _run_at("2028-01-01T00:00:00Z", "k_jan")
+        self.assertEqual(jan_row["created_at"], "2028-01-01T00:00:00Z")
+
+        # Leap-year February -> March boundary (2028-02-29 -> 2028-03-01).
+        leap_row = _run_at("2028-02-29T12:00:00Z", "k_leap")
+        self.assertEqual(leap_row["created_at"], "2028-02-29T12:00:00Z")
+        with self.assertRaises(ValidationError) as ctx_leap:
+            _run_at("2028-02-29T23:59:59Z", "k_leap_same_month")
+        self.assertIn("operation limit", str(ctx_leap.exception))
+        mar_row = _run_at("2028-03-01T00:00:00Z", "k_mar")
+        self.assertEqual(mar_row["created_at"], "2028-03-01T00:00:00Z")
+
+        # Existing usage history from earlier months remains intact after resets.
+        with self.svc.db.connect() as conn:
+            history = conn.execute(
+                "SELECT id, created_at FROM workflow_executions "
+                "WHERE project_id = ? ORDER BY created_at ASC",
+                (project["id"],),
+            ).fetchall()
+        self.assertEqual(len(history), 6)
+        self.assertEqual(
+            [r[1] for r in history],
+            [
+                "2027-06-15T12:00:00Z",
+                "2027-07-01T00:00:00Z",
+                "2027-12-31T23:59:59Z",
+                "2028-01-01T00:00:00Z",
+                "2028-02-29T12:00:00Z",
+                "2028-03-01T00:00:00Z",
+            ],
+        )
 
     def test_08_usage_endpoint(self):
         owner = self.svc.register("owner", "owner@example.com", "password123")
