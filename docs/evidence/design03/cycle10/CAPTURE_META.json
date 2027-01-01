@@ -1,0 +1,154 @@
+{
+  "round": 195,
+  "cycle": "DESIGN-03 Cycle 10",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "correction3": {
+      "btn_primary_light": {
+        "bg": "rgb(37, 37, 37)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(37, 37, 37)"
+      },
+      "btn_primary_dark": {
+        "bg": "rgb(243, 244, 246)",
+        "color": "rgb(20, 22, 27)"
+      },
+      "btn_primary_focus": {
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(37, 37, 37)",
+        "outlineOffset": "2px",
+        "boxShadow": "none"
+      },
+      "hue_tinted_elements": [],
+      "all_monochrome": true,
+      "box_shadow_none": true
+    },
+    "security": {
+      "csp": "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "x_content_type_options": "nosniff",
+      "unauth_get_settings": 401,
+      "unauth_post_appearance": 401,
+      "malformed_status": 400,
+      "malformed_no_partial_write": true,
+      "appearance_write_status": 200,
+      "sentinel_preserved": true,
+      "user_b_isolated_read": true,
+      "user_b_cannot_modify_a": true,
+      "no_secret_in_html": true,
+      "xss_alerts_fired": 0,
+      "xss_dom": {
+        "home": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": null,
+          "rawChildElements": null
+        },
+        "projects": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": null,
+          "rawChildElements": null
+        },
+        "operations": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": null,
+          "rawChildElements": null
+        },
+        "result_findings": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": true,
+          "rawChildElements": 0
+        },
+        "result_evidence": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": true,
+          "rawChildElements": 0
+        },
+        "result_raw_json": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": true,
+          "rawChildElements": 0
+        },
+        "split_view": {
+          "imgOnerror": 0,
+          "svgOnload": 0,
+          "rawTextHasPayload": true,
+          "rawChildElements": 0
+        }
+      },
+      "xss_all_inert": true
+    },
+    "perf_deltas_pct": {
+      "shell_load_ms_pct": -12.2,
+      "home_first_paint_ms_pct": -22.2,
+      "start_a_run_ms_pct": -17.2,
+      "click_to_dom_ms_pct": 285.8
+    },
+    "byte_sizes_total_pct": 7.8
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle10/result-xss-inert-1366.png",
+      "caption": "Result view rendering XSS payloads as inert text, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "5ff30583a052"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/account-primary-button-1366.png",
+      "caption": "Settings / Account with monochrome #252525 primary Save profile button, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "93b9492b68ef"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/focused-primary-button-1366.png",
+      "caption": "Focused monochrome primary button showing 2px #252525 ring with box-shadow none, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "c600ad07e0c1"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/general-buttons-1366.png",
+      "caption": "Settings / General showing monochrome primary and secondary buttons, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "4eeb30e727ac"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/account-primary-button-1920.png",
+      "caption": "Settings / Account with monochrome primary button, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "1be6ac6c5296"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/settings-dark-1366.png",
+      "caption": "Settings / Appearance in dark theme, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "ecec6c1963a3"
+    },
+    {
+      "file": "docs/evidence/design03/cycle10/home-dark-1366.png",
+      "caption": "Home workspace in dark theme, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7b6b577d4e7e"
+    }
+  ]
+}

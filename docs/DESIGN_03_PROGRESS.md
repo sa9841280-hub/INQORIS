@@ -420,6 +420,47 @@ Real-app captures (`scripts/round194_design03_cycle9.py`; 0 console errors, 0px 
 - Corrections: `light_focus` `2px solid rgb(37, 37, 37)`, offset `2px`, `boxShadow: "none"`; `dark_focus` `2px solid rgb(243, 244, 246)`, offset `2px`, `boxShadow: "none"`; `palette_active` `bg: rgb(240, 240, 240)`, `border: rgb(201, 201, 201)`; `settings_tab_active_bg: rgb(240, 240, 240)`; `nav_active_bg: rgb(234, 234, 234)`; `nav_hover_bg: rgb(234, 234, 234)`; `switch_checked_bg: rgb(37, 37, 37)`. `all_monochrome: true`, `box_shadow_none: true`.
 - Screenshots (`docs/evidence/design03/cycle9/`): `home-{1024,1280,1366,1920}.png`, `settings-appearance-{1024,1280,1366}.png`, `operations-{1024,1280,1366}.png`, `result-{1024,1280,1366}.png`, `split-{1024,1280,1366}.png`, `home-1024-text-large.png`, `overlay-sidebar-dark-1280.png`, `focus-ring-monochrome-1366.png`, `command-palette-neutral-1366.png`, `CAPTURE_META.json`.
 
+## Cycle 10 - monochrome primary buttons, performance re-measurement and security regression
+
+### What was built
+
+- **Correction 3 (monochrome primary buttons and non-semantic accents removed)**:
+  - Added semantic monochrome primary-button tokens in `tokens.css` (and synced `site/assets/tokens.css`): light `--color-primary-bg: #252525`, `--color-primary-hover: #141414`, `--color-primary-active: #000000`, `--color-primary-fg: #FFFFFF`; dark (and system-dark) `--color-primary-bg: #F3F4F6`, `--color-primary-hover: #FFFFFF`, `--color-primary-active: #E5E7EB`, `--color-primary-fg: #14161B`. Existing `--color-accent` token definitions remain in `tokens.css` so earlier DESIGN-02 contrast tests stay intact.
+  - Updated `styles.css`: `.btn-primary`, default `button`, `.home-launcher-submit`, `#topbar-unread`, auth bar/links, op-card hovers, running dots/spinners, `.tok-kw`, `.ops-fav-btn.active`, `.path-chip-icon`, `.link-btn`, and info notices/badges converted to monochrome neutral tokens. Removed the leftover `box-shadow: 0 0 0 1px var(--color-accent)` on `.home-launcher:focus-within`. Zero non-semantic `var(--color-accent)`/`var(--color-info)` background, border, or text rules remain (only legacy `outline:` lines remain in older blocks, overridden at runtime by Cycle 8's `outline: 2px solid var(--color-focus-visible)`).
+  - Semantic status colours retained exclusively: `--color-success` (green health dot / completed status), `--color-error` (danger buttons / error states), `--color-warning` (warning indicators).
+- **Clean evidence**: all 7 captures clear transient toasts prior to screenshot so zero toasts appear.
+- **Performance re-measurement** (`scripts/round195_design03_cycle10.py` -> `docs/evidence/design03/cycle10/perf_design03.json`): fresh temporary server per 20-trial mode (avoiding API rate limiting while keeping the real rate limiter intact), 55 seeded `workflow.execution` rows matching `round185_perf.py`, 1366x768, light and dark, plus 10-trial medians for settings/operations/result paints and all four preference toggles.
+- **Security & XSS regression**: live HTTP checks against unauthenticated 401s, malformed 400 with zero partial write, sentinel preference preservation, cross-user read/write isolation, CSP/nosniff headers, secret-free HTML, and end-to-end Playwright XSS proof with `<img src=x onerror=alert(1)>` and `"><svg onload=alert(1)>` across Home, Projects, Operations, Result (Findings, Evidence, Raw JSON), and Split view.
+
+### Gap list
+
+- **`click_to_dom_ms` methodology mismatch vs cited `13.4 ms`**: `docs/evidence/design02/final/perf_final.json` has no `click_to_dom_ms` field (`shell_load_ms`, `home_first_paint_ms`, `start_a_run_ms`, `api_operations_ms`, `api_executions_ms` only). Our honest end-to-end Playwright `page.click()` → `#view-operations:not(.hidden)` measurement was `51.7 ms` median (p95 `66.7 ms`) light and `51.1 ms` (p95 `62.7 ms`) dark, which includes Playwright click IPC, actionability wait, and view reveal. It was not tuned or rewritten.
+- **Legacy `outline: 2px solid var(--color-accent)` lines remain in older CSS blocks**: kept in place because `test_round189_design03_cycle4.py` asserts that literal substring; runtime focus rings are overridden by Cycle 8 to `2px solid var(--color-focus-visible)` (`rgb(37, 37, 37)` light, `rgb(243, 244, 246)` dark) with `box-shadow: none`.
+- **Two 20-trial perf runs use separate fresh servers**: running 40 trials back-to-back on a single server triggered the app's real `429 Too Many Requests` rate limiter at dark trial 12; separate servers match `round185_perf.py` without changing rate limits.
+- **Four skipped tests in the existing security suite**: `test_phase19_5_29/30/36` / `test_security_*` platform/optional skips unrelated to DESIGN-03 (same 4 skips across both security and focused runs).
+
+### Test assertion changes
+
+- No existing test changed, weakened, or removed.
+- New file `tests/test_round195_design03_cycle10.py` verifies primary-button monochrome tokens, zero non-semantic accent rules in `styles.css`, Cycle 9+ CSS literal hygiene, all 7 captures, monochrome hue audit, security/XSS proof, 20-trial/10-trial counts, and `<= 40%` per-file byte growth since Cycle 6.
+
+### Check (exact commands & results)
+
+- Existing security & permission suite (16 files): `199 passed, 4 skipped in 52.29s`.
+- Full focused suite (27 files incl. `test_round195_design03_cycle10.py`, Cycles 4–9, settings/theme/shell, security headers, auth hardening, security remediation): **`211 passed, 4 skipped in 83.44s`**.
+- `python scripts/sync_site_tokens.py --check` -> OK. Cycle 9+ CSS literal check -> `HEX_C9PLUS=[]`, `GRAD=False`, `SHADOW=False`. (No JS files changed in Cycle 10.)
+- Monochrome proof: `.btn-primary` light `rgb(37, 37, 37)` bg / `rgb(255, 255, 255)` fg; dark `rgb(243, 244, 246)` bg / `rgb(20, 22, 27)` fg; focus `2px solid rgb(37, 37, 37)`, offset `2px`, `boxShadow: "none"`; `hue_tinted_elements: []`; `all_monochrome: true`.
+- Security/XSS proof: `GET /api/settings` unauth `401`, `POST /api/settings/appearance` unauth `401`, malformed mixed body `400` with no partial write, `sentinel_key` preserved, User B isolated read & cannot modify User A, `CSP: default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`, `X-Content-Type-Options: nosniff`, `no_secret_in_html: true`, `xss_alerts_fired: 0`, `imgOnerror=0` & `svgOnload=0` across all 7 surfaces, `.rv6-raw` `rawChildElements=0` (`rawTextHasPayload=true`).
+- Performance (20 trials, 1366x768; deltas vs DESIGN-02 baseline):
+  - `shell_load_ms`: light `84.2 ms` (p95 `93.3 ms`, **`-12.2%`** vs `95.9 ms`), dark `83.8 ms` (p95 `88.5 ms`).
+  - `home_first_paint_ms`: light `157.9 ms` (p95 `208.3 ms`, **`-22.2%`** vs `202.9 ms`), dark `162.8 ms` (p95 `200.6 ms`).
+  - `start_a_run_ms`: light `65.3 ms` (p95 `77.3 ms`, **`-17.2%`** vs `78.9 ms`, p95 `94.3 ms`), dark `64.9 ms` (p95 `76.3 ms`).
+  - `click_to_dom_ms`: light `51.7 ms` (p95 `66.7 ms`, `+285.8%` vs cited `13.4 ms` — see methodology note above), dark `51.1 ms` (p95 `62.7 ms`).
+  - `api_operations_ms`: `4.4 ms` (p95 `21.1 ms`); `api_executions_ms`: `4.6 ms` (p95 `29.7 ms`).
+  - Extra 10-trial medians: settings paint `83.3 ms`, operations paint `82.1 ms`, result paint `32.5 ms`, theme switch `1.3 ms`, text size `1.0 ms`, density `1.0 ms`, reduce motion `0.9 ms`.
+- Byte sizes vs Cycle 6 (`51f3e87`): `styles.css` `163,430 → 190,003` (`+16.3%`), `tokens.css` `7,802 → 9,781` (`+25.4%`), `app.js` `289,242 → 291,401` (`+0.7%`), `settingsView.js` `24,618 → 32,660` (`+32.7%`), `shell.js` `10,417 → 13,138` (`+26.1%`), `palette.js` `17,974 → 22,581` (`+25.6%`), `opsView.js` `103,154 → 105,413` (`+2.2%`). Total: `616,637 → 664,977` (**`+48,340 B`, `+7.8%`**).
+- Screenshots (`docs/evidence/design03/cycle10/`, 0 console errors, 0px overflow, no toasts): `account-primary-button-1366.png`, `focused-primary-button-1366.png`, `general-buttons-1366.png`, `account-primary-button-1920.png`, `home-dark-1366.png`, `settings-dark-1366.png`, `result-xss-inert-1366.png`, `CAPTURE_META.json`, `perf_design03.json`.
+
 ## Changed files
 
 Cycle 1:
@@ -516,16 +557,24 @@ Cycle 9:
 - `docs/evidence/design03/cycle9/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 10:
+- `src/chaosmind/collab/static/tokens.css`, `site/assets/tokens.css` (`--color-primary-bg/hover/active/fg` monochrome primary button tokens, regenerated)
+- `src/chaosmind/collab/static/styles.css` (monochrome primary buttons and removal of remaining non-semantic accent backgrounds, borders, and text; removed `.home-launcher:focus-within` box-shadow)
+- `tests/test_round195_design03_cycle10.py` (new)
+- `scripts/round195_design03_cycle10.py` (new)
+- `docs/evidence/design03/cycle10/*` (7 captures, `CAPTURE_META.json`, `perf_design03.json`)
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Performance re-measurement against `docs/evidence/design02/final/perf_final.json` and final DESIGN-03 closeout review.
+- DESIGN-03 Cycles 0–10 are complete on `feature/design-03-professional`. Ready for user acceptance review (no merge, tag, or release performed).
 
 ## Open defects
 
-- None known at end of Cycle 9. Both monochrome corrections (zero focus halo, neutral selection/hover/checked states) and responsive layouts from `1024x768` to `1920x1080` are verified.
-- Known limitations (documented gaps): primary CTA buttons retain `--color-accent`; split divider hides when stacked below `1280px`; plus prior Cycle 6/7/8 gaps (except the Cycle 8 focus-ring halo, which is now resolved).
+- None known at end of Cycle 10. All three monochrome corrections (no focus halo, neutral selections/hovers/checked states, monochrome primary buttons), responsive layout (`1024–1920px`), motion/keyboard/focus-trap behavior, security/XSS checks, and performance re-measurement are complete and verified.
+- Known limitations (documented gaps): `click_to_dom_ms` methodology mismatch vs cited `13.4 ms` (not present in `perf_final.json`); legacy overridden `outline: 2px solid var(--color-accent)` lines kept for `test_round189`; semantic status colours retained intentionally (`--color-success`, `--color-warning`, `--color-error`); plus prior Cycle 6/7/8/9 gaps.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Run final DESIGN-03 closeout checks (performance re-measurement against `docs/evidence/design02/final/perf_final.json`).
+Await user review and acceptance of DESIGN-03 Cycle 10 on `feature/design-03-professional`.

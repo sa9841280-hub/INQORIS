@@ -39,6 +39,10 @@ html.theme-light {
   --color-accent-soft: #EAEDFD;
   --color-on-accent: #FFFFFF;
   --color-accent-icon-fg: #FFFFFF;
+  --color-primary-bg: #252525;
+  --color-primary-hover: #141414;
+  --color-primary-active: #000000;
+  --color-primary-fg: #FFFFFF;
   --color-focus: #4263EB;
   --color-focus-visible: #252525;
   --color-focus-ring: rgba(66, 99, 235, 0.35);
@@ -189,6 +193,10 @@ html[data-theme="dark"] {
   --color-accent-soft: #1F263B;
   --color-on-accent: #0B1020;
   --color-accent-icon-fg: #FFFFFF;
+  --color-primary-bg: #F3F4F6;
+  --color-primary-hover: #FFFFFF;
+  --color-primary-active: #E5E7EB;
+  --color-primary-fg: #14161B;
   --color-focus: #6C8BFF;
   --color-focus-visible: #F3F4F6;
   --color-focus-ring: rgba(108, 139, 255, 0.35);
@@ -245,6 +253,10 @@ html[data-theme="dark"] {
     --color-accent-soft: #1F263B;
     --color-on-accent: #0B1020;
     --color-accent-icon-fg: #FFFFFF;
+    --color-primary-bg: #F3F4F6;
+    --color-primary-hover: #FFFFFF;
+    --color-primary-active: #E5E7EB;
+    --color-primary-fg: #14161B;
     --color-focus: #6C8BFF;
     --color-focus-visible: #F3F4F6;
     --color-focus-ring: rgba(108, 139, 255, 0.35);
