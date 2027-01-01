@@ -515,6 +515,33 @@ Real-app captures (`scripts/round194_design03_cycle9.py`; 0 console errors, 0px 
 - `python scripts/sync_site_tokens.py --check` -> `OK`. `python -m compileall -q src` -> exit `0`. `node --check` on all 6 changed JS files (`app.js`, `opsView.js`, `palette.js`, `settingsView.js`, `shell.js`, `theme.js`) -> exit `0`.
 - `git ls-remote origin main` = `ad8ed358b80c8771ab5f9511ad9e85aa51b13149`; `git ls-remote origin release/0.1.0-remediation` = `2211d34fb7fb7fe2e04d1a412c7712c75162b4d3`.
 
+## Cycle 13 - closure: month-reset test, first-run theme, DPI capture, audit disposition, clean-checkout regression
+
+### What was built
+
+- **Part A (separate cherry-pickable commit `b522df3`):** Authorised test-maintenance commit editing only `tests/test_phase19_8_plan_limits.py::PlanLimitsTests.test_07_operation_month_reset` to drive `create_execution` with deterministic `time.gmtime` clock control across same-month quota enforcement, next-month reset (`2027-06` -> `2027-07`), Dec->Jan transition (`2027-12-31` -> `2028-01-01`), leap-year Feb->Mar transition (`2028-02-29` -> `2028-03-01`), and intact 6-row usage history.
+- **Part B (`d4cd505`, `#first-run-theme`):** Changed `src/chaosmind/collab/static/index.html` line 44 to `<option value="light" selected>Light</option>` first and updated `src/chaosmind/collab/static/app.js` line 1837 to initialize `themeSelect.value` from `window.InqorisTheme.get()` (defaulting to `"light"` while preserving saved `dark`/`system` preferences).
+- **Part C (DPI capture clipping root cause):** Repro proved Cycle 12 clipping came from a DPI-unaware capture script (`96` DPI virtualized `1200x800` rect) while the real PyWebView window rendered at `120` DPI (`125%` scaling, `1500x1000` physical pixels). Recaptured cleanly using `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` + `PrintWindow(PW_RENDERFULLCONTENT=2)` (`desktop-125pct-dpiaware.png`, full unclipped `1500x1000`). Discarded/deleted accidental `CopyFromScreen` capture (`desktop-125pct-client.png`). Added Chromium DPR layout checks at `100%` (`1200x800`), `125%` (`1500x1000`), and `150%` (`1800x1200`), all `0px` overflow.
+- **Part D (`docs/DESIGN_03_AUDIT.md`):** Added individual disposition table for all 14 remaining findings (`D-01`..`D-08`, `D-09`, `D-10`, `D-13`, `D-14`, `D-18`, `D-19`) plus two Cycle 13 fixed P2 items (`D-20` first-run theme, `D-21` DPI-aware capture).
+- **Part E (Rebuilt founder preview + real built-app E2E):** Rebuilt unsigned portable preview into `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03-Founder\`:
+  - `INQORIS-0.1.0rc9-design03-preview-x64-portable.zip`: `18135904` bytes, SHA-256 `4d1fb5ef8629751ee9ba7e97cd50187d6dab47f4f94496d2305473a765f36366`.
+  - `app\INQORIS.exe`: `6331502` bytes, SHA-256 `188d4b91aef42e3f14f4ce195e443c9d615d937af170c3e1048e0a82f445324d`.
+  - `scripts/round197_design03_cycle13.py` proved fresh `#first-run-theme = "light"`, reloaded `dark`/`system`, real sign-in, project creation (`Founder Sample`), `project.diagnostics` run (`2` findings), expanded results view, real `Export` download (`project-diagnostics.json`, `2332` bytes, `2` findings), restart persistence (`project_survived=true`, `execution_survived=true`, `theme_survived=true` `dark`), and graceful GUI `WM_CLOSE` shutdown (`SHUTDOWN_1 rc=0 orphans=0`, `SHUTDOWN_2 rc=0 orphans=0`).
+
+### Check (clean checkout of `d4cd5054f74cf1ba27ac54d2f65a68c906b9ba6f`)
+
+- Static checks: `sync_site_tokens.py --check` exit `0`, `compileall -q src` exit `0`, all 6 changed JS files `node --check` exit `0`, `check_release_consistency.py --allow-missing-local-artifacts` exit `0`.
+- Standalone `tests.test_phase19_8_plan_limits -v`: `Ran 9 tests in 7.767s` -> **`OK`** (exit `0`).
+- Standalone `tests.test_round197_design03_cycle13 -v`: `Ran 3 tests in 0.097s` -> **`OK`** (exit `0`).
+- Standalone security/permission/Cycle 13 batch (15 modules): `Ran 171 tests in 79.436s` -> **`OK (skipped=5)`** (exit `0`).
+- Non-unittest pytest file `tests/test_round163_real_input_harness.py`: **`4 passed in 0.12s`** (exit `0`).
+- Clean-checkout full regression (all `241` `unittest`-discovered modules, `2,470` total cases, 4 round-robin groups `61/60/60/60`):
+  - Group 1/4 (`61` modules): `Ran 665 tests in 542.654s` -> **`OK (skipped=28)`** (exit `0`).
+  - Group 2/4 (`60` modules): `Ran 611 tests in 587.910s` -> **`OK`** (exit `0`).
+  - Group 3/4 (`60` modules): `Ran 579 tests in 573.118s` -> **`OK (skipped=18)`** (exit `0`).
+  - Group 4/4 (`60` modules): `Ran 615 tests in 585.304s` -> **`OK (skipped=15)`** (exit `0`).
+  - **Total:** `241` modules, **`2,470` tests** (`2,409` passed, `61` skipped, **`0` failures, `0` errors**).
+
 ## Changed files
 
 Cycle 1:
@@ -636,17 +663,24 @@ Cycle 12:
 - `docs/FINAL_REPORT_DESIGN_03.md` (new final DESIGN-03 report)
 - `docs/DESIGN_03_PROGRESS.md` (reworded `Starting commit:` + Cycle 12 final entry)
 
+Cycle 13:
+- `tests/test_phase19_8_plan_limits.py` (separate commit `b522df3`: deterministic `time.gmtime` clock in `test_07_operation_month_reset`, authorised 2027-01-01)
+- `src/chaosmind/collab/static/index.html`, `src/chaosmind/collab/static/app.js` (`#first-run-theme` defaults to `light` and syncs from `InqorisTheme.get()`)
+- `docs/DESIGN_03_AUDIT.md` (individual disposition of all 14 remaining findings + Cycle 13 `D-20`/`D-21`)
+- `scripts/round197_design03_cycle13.py`, `tests/test_round197_design03_cycle13.py` (new)
+- `docs/evidence/design03/cycle13/*` (10 PNGs, `CAPTURE_META.json`, `E2E_META.json`)
+- `docs/FINAL_REPORT_DESIGN_03.md`, `docs/DESIGN_03_PROGRESS.md` (Cycle 13 closure results)
+
 ## Remaining work
 
-- DESIGN-03 Cycles 0–12 are complete on `feature/design-03-professional`. Ready for Austin's desktop review using `INQORIS-Design-03-Founder\` (no merge, tag, or release performed).
+- DESIGN-03 Cycles 0–13 are complete on `feature/design-03-professional` with clean-checkout regression **0 failures, 0 errors**. Founder visual review is pending; merge and release remain on hold.
 
 ## Open defects
 
-- None known P1; 2 documented P2 items remain open by design (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view without uploaded artifact) and 12 minor/intentional P3 differences — all recorded in `docs/DESIGN_03_AUDIT.md`.
-- Minor observed detail in Cycle 12 desktop capture: `#first-run-theme` `<select>` displays `System` on First run setup while `theme.js` defaults new installs to `light`.
-- Pre-existing test issue (not modified): `tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset` hardcodes `future = "2027-01-15T12:00:00Z"`, failing on `2027-01-01`.
+- None known P1; 2 documented P2 items remain open by design (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view without uploaded artifact) and 12 minor/intentional P3 differences — all individually disposed in `docs/DESIGN_03_AUDIT.md`.
+- Note: Native OS display scaling at `100%` and `150%` was not altered globally on the host; layout was tested at `DPR 1.0`, `1.25`, and `1.5` in Chromium, and native Windows capture was verified at the host's live `125%` (`120` DPI) setting.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Austin reviews the unsigned local portable preview in `INQORIS-Design-03-Founder\` and decides on acceptance and any merge of `feature/design-03-professional`.
+Await Austin's desktop visual review of the rebuilt Cycle 13 preview in `INQORIS-Design-03-Founder\` before any merge or release decision.

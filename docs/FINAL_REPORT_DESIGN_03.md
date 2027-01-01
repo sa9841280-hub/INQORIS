@@ -44,7 +44,8 @@ All work used existing backend APIs and zero hardcoded reference sample data (`P
 | 9 | `a914396` | Removed focus-ring glow (`box-shadow: none`) and accent-tinted selections; responsive layout down to `1024px` with overlay drawer and stacked split view |
 | 10 | `1ce0425` | Monochrome primary buttons (`#252525` light / `#F3F4F6` dark), 20-trial light/dark perf benchmark, security and XSS regression across 7 surfaces |
 | 11 | `cc77ae3` | Independent visual audit (`docs/DESIGN_03_AUDIT.md`, 19 items); fixed Settings `32px`/`20px` headings (D-15), dark `>=3:1` borders (D-16), rail tooltips + `aria-label` (D-17), result project name load (D-12); verified Raw JSON scroll (D-11) |
-| 12 | (this commit) | Full regression (240 `unittest` modules + 1 pytest file), two branch-regression fixes, unsigned portable founder preview built and launched with desktop screenshot, final report |
+| 12 | `ce6b041` | Full regression (240 `unittest` modules + 1 pytest file), two branch-regression fixes, initial unsigned portable founder preview with desktop capture, final report |
+| 13 | `b522df3`, `d4cd505` (+ docs) | Separate authorised month-reset test maintenance commit (`b522df3`), `#first-run-theme` default `light` fix, DPI-aware capture fix (`1500x1000` unclipped at 125%), individual audit disposition (`D-01`..`D-21`), rebuilt preview + real E2E workflow + clean-checkout full regression (`2,470` tests, `0` failures, `0` errors) |
 
 ## 4. What is real and verified per surface
 
@@ -96,7 +97,7 @@ Source of truth for visual audit IDs: `docs/DESIGN_03_AUDIT.md` (19 items: 1 P1 
   - `D-02` (P3): Breadcrumb appends active project context (`Workspace / Home  Checkout service`).
   - `D-03` (P3): Semantic green check + `Completed` instead of dotless text (real status).
   - `D-04` (P3): `More +` disclosure row kept below `Pinned` so all 15 existing views remain reachable.
-  - First-run setup `#first-run-theme` `<select>` visually displays `System` in the initial Cycle 12 desktop capture even though `theme.js` defaults new installs to `light` (minor observed mismatch, not changed in Cycle 12).
+  - First-run setup `#first-run-theme` `<select>`: **Fixed in Cycle 13 (`D-20`)** — now defaults to `light` while preserving saved `dark` and `system` preferences.
 - **Project workspace:**
   - `D-05` (P3): 7 tabs (`Overview`, `Files`, `Activity`, `Members`, `Operations`, `Tasks`, `Investigations`) instead of 4 so no capability is removed.
   - `D-06` (P3): Real semantic green status dot and relative timestamp (`Just now`).
@@ -125,43 +126,43 @@ Source of truth for visual audit IDs: `docs/DESIGN_03_AUDIT.md` (19 items: 1 P1 
   - Legacy `outline: 2px solid var(--color-accent)` lines remain in earlier CSS blocks for `test_round189`; runtime focus rings are overridden by Cycle 8 to monochrome `2px solid var(--color-focus-visible)` with `box-shadow: none`.
   - `click_to_dom_ms` (`51.7 ms` light / `51.1 ms` dark) reflects full Playwright click IPC + actionability + view reveal; the cited `13.4 ms` baseline value is not present in `docs/evidence/design02/final/perf_final.json`.
 - **Pre-existing test limitation:**
-  - `tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset` hardcodes `future = "2027-01-15T12:00:00Z"`, which falls in the same month on `2027-01-01`. Not modified (no-test-edit rule).
+  - **Resolved in Cycle 13 (`b522df3`):** `tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset` was updated in its own cherry-pickable commit (authorised 2027-01-01) to use deterministic `time.gmtime` clock control across same-month, next-month, Dec->Jan, and leap-year Feb->Mar boundaries while preserving usage history.
 
-## 6. Full regression and static checks (Cycle 12)
+## 6. Clean-checkout full regression and static checks (Cycle 13, `d4cd505`)
 
-Command pattern: `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest <group>` split across 4 round-robin groups of 60 modules each, covering **all 240 `unittest`-discovered modules** (`2,467` total discovered cases, zero overlap, zero omission):
+Clean checkout cloned to `%TEMP%\inqoris-c13-clean` at `d4cd5054f74cf1ba27ac54d2f65a68c906b9ba6f` (removed after run). Command pattern: `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=0 PYTHONPATH=src python -m unittest <group>` split into 4 round-robin groups (`61/60/60/60` modules) covering **all 241 `unittest`-discovered modules** (`2,470` total discovered cases, zero overlap, zero omission):
 
-- **Group 1/4** (60 modules; rerun after fixes): `Ran 578 tests in 296.153s` — **`OK (skipped=3)`**
-- **Group 2/4** (60 modules; rerun after fix): `Ran 592 tests in 310.834s` — **`OK`** (`0` skipped)
-- **Group 3/4** (60 modules): `Ran 652 tests in 554.555s` — **`OK (skipped=22)`**
-- **Group 4/4** (60 modules): `Ran 645 tests in 584.133s` — **`FAILED (errors=1, skipped=36)`**
-- **Combined 4-group total (240 modules):** `2,467` discovered cases — `2,405` passed, `61` skipped, `0` failures, **`1` pre-existing error** (`tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset`, hardcoded `future = "2027-01-15T12:00:00Z"` on `2027-01-01`).
-- **Non-unittest pytest-only file:** `python -m pytest -q tests/test_round163_real_input_harness.py` — **`4 passed in 0.15s`**.
+- **Group 1/4** (61 modules): `Ran 665 tests in 542.654s` — **`OK (skipped=28)`** (exit `0`)
+- **Group 2/4** (60 modules): `Ran 611 tests in 587.910s` — **`OK`** (`0` skipped, exit `0`)
+- **Group 3/4** (60 modules): `Ran 579 tests in 573.118s` — **`OK (skipped=18)`** (exit `0`)
+- **Group 4/4** (60 modules): `Ran 615 tests in 585.304s` — **`OK (skipped=15)`** (exit `0`)
+- **Combined 4-group total (241 modules):** **`2,470` discovered cases** — **`2,409` passed, `61` skipped, `0` failures, `0` errors**.
+- **Non-unittest pytest-only file:** `python -m pytest -q tests/test_round163_real_input_harness.py` — **`4 passed in 0.12s`** (exit `0`).
+- **Standalone security/permission/Cycle 13 batch (15 modules):** `Ran 171 tests in 79.436s` — **`OK (skipped=5)`** (exit `0`).
+- **Standalone `tests.test_phase19_8_plan_limits -v`:** `Ran 9 tests in 7.767s` — **`OK`** (exit `0`).
+- **Standalone `tests.test_round197_design03_cycle13 -v`:** `Ran 3 tests in 0.097s` — **`OK`** (exit `0`).
 
-**Cycle 12 fixes made for the two branch regressions found during Group 1/2 initial runs:**
-1. `tests.test_release_consistency` & `tests.test_release_consistency_checker`: `docs/DESIGN_03_PROGRESS.md` line 8 (`- Base commit: f2f4eed`) matched `check_release_consistency.py`'s stale candidate-commit regex. Reworded to `- Starting commit: f2f4eed`.
-2. `tests.test_round181_cycle9.TestRound181Cycle9.test_opsview_renders_created_row_immediately`: Cycle 6 renamed the comment marker `/* ---------- results ---------- */` in `src/chaosmind/collab/static/opsView.js`. Restored that exact comment line (moving the Cycle 6 note to the line immediately below it).
-
-**Static checks (exit `0`):**
+**Static checks in clean checkout (all exit `0`):**
 - `python scripts/sync_site_tokens.py --check` -> `OK`
 - `python -m compileall -q src` -> exit `0`
-- `node --check` on all 6 changed JS files (`app.js`, `opsView.js`, `palette.js`, `settingsView.js`, `shell.js`, `theme.js`) -> exit `0` (and `opsView.js` rechecked after Cycle 12 edit)
+- `node --check` on all 6 changed JS files (`app.js`, `opsView.js`, `palette.js`, `settingsView.js`, `shell.js`, `theme.js`) -> exit `0`
+- `python scripts/check_release_consistency.py --allow-missing-local-artifacts` -> `OK`
 - `git ls-remote origin main` -> `ad8ed358b80c8771ab5f9511ad9e85aa51b13149`
 - `git ls-remote origin release/0.1.0-remediation` -> `2211d34fb7fb7fe2e04d1a412c7712c75162b4d3`
 
-## 7. Local unsigned portable founder preview
+## 7. Local unsigned portable founder preview (Cycle 13 rebuild)
 
-Built from `feature/design-03-professional` using `packaging/inqoris.spec` with PyInstaller `6.22.3` (Python `3.12.10`, Windows 11). **Unsigned, local, portable only — not an installer, not signed, not uploaded, not released.**
+Built from `feature/design-03-professional` (`d4cd505` code) using `packaging/inqoris.spec` with PyInstaller `6.22.3` (Python `3.12.10`, Windows 11). **Unsigned, local, portable only — not an installer, not signed, not uploaded, not released.**
 
 - **Folder:** `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03-Founder\`
 - **Portable zip:** `INQORIS-0.1.0rc9-design03-preview-x64-portable.zip`
-  - Size: **`18136296`** bytes
-  - SHA-256: **`63a5a2bb07d6620d8a0a923883324d36019e652d576fc8cf6a545357c9838fb1`**
+  - Size: **`18135904`** bytes
+  - SHA-256: **`4d1fb5ef8629751ee9ba7e97cd50187d6dab47f4f94496d2305473a765f36366`**
 - **Executable:** `app\INQORIS.exe`
   - Size: **`6331502`** bytes
-  - SHA-256: **`0aa5d02fd68e832ef015dfe7d84bc5c28b27b6c0e9ec9e5e3e79be8fe5033ced`**
-- **Contents:** `app\` (`INQORIS.exe`, `_internal\`, `README-FIRST.txt`), `INQORIS-0.1.0rc9-design03-preview-x64-portable.zip`, `sample_project\` (`checkout.py`, `README.md`), clean empty `localappdata\INQORIS\`, `launch-isolated.cmd`, `SHA256SUMS.txt`, `KNOWN_LIMITATIONS.md`, `TESTING_GUIDE_5_MIN.md`.
-- **Desktop window launch proof:** Launched `app\INQORIS.exe` once with an isolated temporary `LOCALAPPDATA` (leaving the founder `localappdata\INQORIS\` empty). Window appeared (`HWND=6294468`, `TITLE=INQORIS`, `SIZE=1200x800`), captured via Win32 `PrintWindow` (`PRINTWINDOW_OK=True`) to `docs/evidence/design03/cycle12/desktop-window.png` (`52095` bytes), visually confirmed the light monochrome First run setup / Sign in shell, and exited gracefully via `WM_CLOSE` (`GRACEFUL_EXIT=True`, `RC=0`, `ORPHANS=0`). Note: on Windows display scaling, the `PrintWindow` capture clips slightly at the right edge of the `1200x800` frame; the window itself opened and rendered normally.
+  - SHA-256: **`188d4b91aef42e3f14f4ce195e443c9d615d937af170c3e1048e0a82f445324d`**
+- **DPI capture proof (`docs/evidence/design03/cycle13/CAPTURE_META.json`):** Repro showed Cycle 12 clipping came from a DPI-unaware capture (`96` DPI -> `1200x800` rect) against a `120` DPI (`125%` scaling) `1500x1000` physical window. Recapturing with `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` + `PrintWindow(PW_RENDERFULLCONTENT=2)` captured the full unclipped window (`desktop-125pct-dpiaware.png`, `1500x1000`, `Light` selected in `#first-run-theme`). Chromium DPR checks (`100%` `1200x800`, `125%` `1500x1000`, `150%` `1800x1200`) all had `overflow_px = 0`.
+- **Real built-app E2E proof (`docs/evidence/design03/cycle13/E2E_META.json`):** Fresh `#first-run-theme = "light"`, reloaded `dark`/`system`, real sign-in, project creation (`Founder Sample`), `project.diagnostics` run (`2` findings), expanded results, real `Export` (`project-diagnostics.json`, `2332` bytes, `2` findings), restart persistence (`project_survived=true`, `execution_survived=true`, `theme_survived=true` `dark`), graceful GUI `WM_CLOSE` shutdown (`first_rc=0`, `second_rc=0`, `orphans=0`).
 
 ## 8. What is deliberately not done
 
@@ -176,8 +177,8 @@ Built from `feature/design-03-professional` using `packaging/inqoris.spec` with 
 
 ## 9. What Austin must review
 
-1. Run `launch-isolated.cmd` inside `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03-Founder\` and walk through `TESTING_GUIDE_5_MIN.md` (First run setup, Home `Workspace`, Project workspace, Operations, Results + Raw JSON + Export, Split view, Settings 6 tabs & Appearance persistence across restart, narrow `1024px` rail tooltips, and Dark mode).
-2. Decide on the minor `#first-run-theme` visual default (`System` shown in the dropdown on First run setup while `theme.js` defaults to `light`).
-3. Confirm acceptance of the two open-by-design P2 items (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view) and the 12 P3 items in `docs/DESIGN_03_AUDIT.md`.
-4. Decide whether to update `tests/test_phase19_8_plan_limits.py::test_07_operation_month_reset` in a separate maintenance commit so it uses a relative future month rather than hardcoded `2027-01-15`.
-5. Decide whether and when to merge `feature/design-03-professional` into `main` (not performed here).
+1. Run `launch-isolated.cmd` inside `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03-Founder\` and walk through `TESTING_GUIDE_5_MIN.md`.
+2. Inspect `docs/evidence/design03/cycle13/desktop-125pct-dpiaware.png` (unclipped `1500x1000` capture showing `Light` default in `#first-run-theme`) and the Cycle 13 E2E captures (`e2e-01`..`e2e-05`).
+3. Confirm acceptance of the two open-by-design P2 items (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view) and the 12 kept P3 items in `docs/DESIGN_03_AUDIT.md`.
+4. Note commit `b522df3` (`tests/test_phase19_8_plan_limits.py`) is standalone and ready to cherry-pick onto the release candidate branch when approved.
+5. Decide whether and when to merge `feature/design-03-professional` into `main` (merge and release remain on hold).
