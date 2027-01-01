@@ -93,8 +93,9 @@ Items not executed directly in Round 169 or Round 170 are marked `REPORTED`.
 
 ## 6. Explicit limitations and NOT VERIFIED items
 
+- **Start-a-run performance (accepted limitation):** measured at **78.9 ms median, p95 94.3 ms** (DESIGN-02 Cycle 6 run on Windows 11, 20 trials). Accepted and documented as a 0.1.0 release limitation. The original **60 ms** engineering target is NOT met and remains the target for future optimisation.
 - **Payments / billing:** test-mode only; live payments are NOT authorized and `BLOCKED` by owner authorization.
-- **Code signing and Windows artifact publication:** `BLOCKED` (no code-signing certificate; owner decision pending).
+- **Installer publication and code signing:** deferred (no code-signing certificate). Unsigned portable desktop preview stays local for now; no installer build, no signing, and no publishing occur for 0.1.0.
 - **Website hosting:** `site/` is local only (not hosted, no domain, no deploy). Freebuff Sites commercial-use terms and bandwidth limits remain open questions (`docs/HOSTING_TERMS_FREEBUFF_SITES.md`).
 - **External integrations (`NOT VERIFIED`):** live SMTP delivery, S3/object storage, PostgreSQL, live Groq/LLM backend, public TLS reverse proxy, Docker/Compose, KMS/Vault, multi-host rate limiter.
 - **Dynamic fixture tests:** `CHAOSMIND_RUN_DYNAMIC_FIXTURE_TESTS=1` not run (`59` tests skipped in standard suite).
