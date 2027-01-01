@@ -1686,7 +1686,8 @@
     });
   }
 
-  /* ---------- results (DESIGN-03 Cycle 6: reference 04 result view) ---------- */
+  /* ---------- results ---------- */
+  /* DESIGN-03 Cycle 6: reference 04 result view */
   function savedResultTab() {
     try {
       var raw = null;

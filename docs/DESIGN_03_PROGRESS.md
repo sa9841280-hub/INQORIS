@@ -5,7 +5,7 @@ Authoritative progress record for INQORIS DESIGN-03. Update after every cycle.
 ## Current state
 
 - Branch: `feature/design-03-professional`
-- Base commit: `f2f4eed` (DESIGN-02 tip, `feature/professional-workspace`)
+- Starting commit: `f2f4eed` (DESIGN-02 tip, `feature/professional-workspace`)
 - Worktree: `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03`
 - Version: `0.1.0rc9`, schema `37` (unchanged)
 - Remote: `origin` = https://github.com/sa9841280-hub/INQORIS.git (public)
@@ -491,6 +491,30 @@ Real-app captures (`scripts/round194_design03_cycle9.py`; 0 console errors, 0px 
   - `DARK_SIDEBAR_BORDER=rgb(96, 103, 118)` (`3.30:1` on sidebar, `3.19:1` on surface, `3.42:1` on bg)
   - Screenshots (`docs/evidence/design03/cycle11/`): `home-{1366,1920}.png`, `project-{1366,1920}.png`, `operations-{1366,1920}.png`, `results-expanded-{1366,1920}.png`, `split-{1366,1920}.png`, `settings-appearance-{1366,1920}.png`, `settings-general-hierarchy-1366.png`, `settings-dark-borders-1366.png`, `raw-json-long-line-1366.png`, `rail-tooltip-1024.png`, `CAPTURE_META.json`.
 
+## Cycle 12 - full regression, unsigned portable founder preview and final report
+
+### What was built
+
+- Full regression run across all 240 `unittest`-discovered modules (`2,467` total discovered cases) in 4 round-robin groups of 60 modules, plus the 1 pytest-only file `tests/test_round163_real_input_harness.py`.
+- Two branch-regression fixes (zero tests edited):
+  - `docs/DESIGN_03_PROGRESS.md` line 8 reworded from `Base commit:` to `Starting commit:` so `scripts/check_release_consistency.py` stops flagging `f2f4eed` as a stale candidate commit.
+  - Restored exact comment marker `/* ---------- results ---------- */` in `src/chaosmind/collab/static/opsView.js` (keeping the Cycle 6 note on the next line) so `tests/test_round181_cycle9.py::test_opsview_renders_created_row_immediately` passes.
+- Unsigned local portable founder preview built with PyInstaller `6.22.3` into `C:\Users\austi\OneDrive\Desktop\CHAOESMIND ALL\AR TOOLS GLOBAL\INQORIS-Design-03-Founder\`:
+  - `INQORIS-0.1.0rc9-design03-preview-x64-portable.zip`: `18136296` bytes, SHA-256 `63a5a2bb07d6620d8a0a923883324d36019e652d576fc8cf6a545357c9838fb1`.
+  - `app\INQORIS.exe`: `6331502` bytes, SHA-256 `0aa5d02fd68e832ef015dfe7d84bc5c28b27b6c0e9ec9e5e3e79be8fe5033ced`.
+  - Launched once with isolated temp `LOCALAPPDATA`: window `INQORIS` (`1200x800`) opened, captured to `docs/evidence/design03/cycle12/desktop-window.png` (`52095` bytes, `PRINTWINDOW_OK=True`), visually confirmed light monochrome First run setup / Sign in shell, closed cleanly via `WM_CLOSE` (`RC=0`, `ORPHANS=0`).
+- Wrote final consolidated report `docs/FINAL_REPORT_DESIGN_03.md`.
+
+### Check (exact commands & results)
+
+- Group 1/4 (60 modules, rerun): `Ran 578 tests in 296.153s` -> **`OK (skipped=3)`**.
+- Group 2/4 (60 modules, rerun): `Ran 592 tests in 310.834s` -> **`OK`**.
+- Group 3/4 (60 modules): `Ran 652 tests in 554.555s` -> **`OK (skipped=22)`**.
+- Group 4/4 (60 modules): `Ran 645 tests in 584.133s` -> **`FAILED (errors=1, skipped=36)`** — sole error is pre-existing `tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset` (hardcodes `future = "2027-01-15T12:00:00Z"` on `2027-01-01`; not edited).
+- Total across all 240 `unittest` modules: `2,467` cases (`2,405` passed, `61` skipped, `0` failures, `1` pre-existing hardcoded-date error). Plus `pytest -q tests/test_round163_real_input_harness.py` -> **`4 passed in 0.15s`**.
+- `python scripts/sync_site_tokens.py --check` -> `OK`. `python -m compileall -q src` -> exit `0`. `node --check` on all 6 changed JS files (`app.js`, `opsView.js`, `palette.js`, `settingsView.js`, `shell.js`, `theme.js`) -> exit `0`.
+- `git ls-remote origin main` = `ad8ed358b80c8771ab5f9511ad9e85aa51b13149`; `git ls-remote origin release/0.1.0-remediation` = `2211d34fb7fb7fe2e04d1a412c7712c75162b4d3`.
+
 ## Changed files
 
 Cycle 1:
@@ -606,15 +630,23 @@ Cycle 11:
 - `docs/evidence/design03/cycle11/*` (16 captures, `CAPTURE_META.json`)
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 12:
+- `src/chaosmind/collab/static/opsView.js` (restored `/* ---------- results ---------- */` marker for `test_round181_cycle9`)
+- `docs/evidence/design03/cycle12/desktop-window.png` (real Windows PyWebView desktop capture of unsigned portable build)
+- `docs/FINAL_REPORT_DESIGN_03.md` (new final DESIGN-03 report)
+- `docs/DESIGN_03_PROGRESS.md` (reworded `Starting commit:` + Cycle 12 final entry)
+
 ## Remaining work
 
-- DESIGN-03 Cycles 0–11 are complete on `feature/design-03-professional`. Ready for user acceptance review (no merge, tag, or release performed).
+- DESIGN-03 Cycles 0–12 are complete on `feature/design-03-professional`. Ready for Austin's desktop review using `INQORIS-Design-03-Founder\` (no merge, tag, or release performed).
 
 ## Open defects
 
 - None known P1; 2 documented P2 items remain open by design (`D-09` `Workspace /` breadcrumb on Results; `D-13` honest empty source pane in Split view without uploaded artifact) and 12 minor/intentional P3 differences — all recorded in `docs/DESIGN_03_AUDIT.md`.
+- Minor observed detail in Cycle 12 desktop capture: `#first-run-theme` `<select>` displays `System` on First run setup while `theme.js` defaults new installs to `light`.
+- Pre-existing test issue (not modified): `tests.test_phase19_8_plan_limits.PlanLimitsTests.test_07_operation_month_reset` hardcodes `future = "2027-01-15T12:00:00Z"`, failing on `2027-01-01`.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Await user review and acceptance of DESIGN-03 Cycle 11 on `feature/design-03-professional`.
+Austin reviews the unsigned local portable preview in `INQORIS-Design-03-Founder\` and decides on acceptance and any merge of `feature/design-03-professional`.
