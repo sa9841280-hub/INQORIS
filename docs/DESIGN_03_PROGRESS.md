@@ -152,6 +152,43 @@ Screenshots: `docs/evidence/design03/cycle2/home-1366.png`, `home-1920.png`, `ho
 
 Real-app captures (0 console errors, 0px overflow, verified geometry: title 28px/500, menu button 40x40, menu 300px wide with three 44px rows, rows 56px): `docs/evidence/design03/cycle3/project-overview-1366.png`, `project-overflow-1366.png`, `project-files-1366.png`, `project-overview-1920.png`, `project-overflow-1920.png`, `project-files-1920.png`, `CAPTURE_META.json`. Script: `scripts/round188_design03_cycle3.py`.
 
+## Cycle 4 - operations catalogue (reference 03)
+
+### What changed
+
+- Breadcrumb is `Workspace / Operations` (the Cycle 2 top bar only showed `Operations` on this view; fixed to the reference).
+- Page heading `Operations` at 32px weight 600, left aligned on the shared content gutter. The old DESIGN-02 subtitle and toolbar are gone.
+- Search field: full content width, 54px tall, white surface, 1px border, 8px radius, 18px magnifier at 16px inset, placeholder `Find an operation...` at 15px. Typing filters live against real operation label, name and description. A clear button shows when text is present; Escape clears. Keyboard typing works without a mouse.
+- Filter tabs: `All`, `Diagnostics`, `Code`, `Logs`, 15px, `#646464` inactive, `#252525` active, 2px dark underline, 1px full-width separator. Selected filter is kept in view state and `sessionStorage` (`inqoris-op-filter`), so going back to Operations restores it.
+- Flat 72px rows, 1px separators, no cards: 32px icon slot with the diagnostics / code / workflow / log icon language from Cycle 2; name 17px weight 500 `#252525`; description 15px `#646464`; right side `Run` + 16px arrow. Row hover is `#F0F0F0`. The whole row and the name button open the real operation configuration; `Run` opens the real run configuration. Visible focus rings on all row controls.
+- Empty states: honest message plus a real action for an empty catalogue (`Reload catalogue`), a filter with no match (`Show all operations`), `Logs` with no log category, and a search with no match (`Clear search`).
+- Existing capabilities kept: favourites (star on each row), sort select and grid/list layout toggle moved into a small options control at the right of the tab row so the default view matches the reference. Operation configuration, form validation, live progress and result views are unchanged.
+
+### Real data and permission behaviour
+
+- Only `GET /api/operations` (`operations` + `catalogue` from real registry metadata: `name`, `label`, `group`, `description`, `fields`). No operation name, description or count is hardcoded.
+- The signed-in role sees only the operations `/api/operations` returns; operations the role cannot use are not in the list and stay hidden (same model as Home quick actions).
+- `Run` is disabled (`disabled`, `aria-disabled="true"`) with a tooltip reason when the catalogue marks an operation `available: false` (`This operation is unavailable and cannot run now.`) or `needs_settings: true` (`This operation needs settings before it can run.`). A disabled list never fires the run flow. Verified in the real app with a patched `/api/operations` response: 2 disabled runs, 6 enabled, tooltips and disabled state correct.
+
+### Gap list (category metadata)
+
+- The catalogue has a real `group` field, not the reference's category names. Mapping uses only that field: `Project analysis` -> `Diagnostics`, `Code review` -> `Code`, `Logs`/`Log analysis` -> `Logs`.
+- **Logs has no real group**: no registered operation carries a log group or log category, so `Logs` shows an honest empty state (`No operation in this catalogue is categorised as Logs. The catalogue has no log category in its metadata.`). No category is guessed from names and no fake field was added to the API.
+- `Workflows` group operations (`Workflow run`, `Code review workflow`, `Diagnostics workflow`) have no matching reference tab, so they appear only under `All`.
+- Per-operation role metadata: `/api/operations` returns the allowed catalogue only; it has no per-operation role or permission field beyond the existing `available` / `needs_settings` flags.
+
+### Test assertion changes
+
+- None changed or removed. New file `tests/test_round189_design03_cycle4.py` adds assertions for page structure, tabs, real group mapping, search, row and run behaviour, permission-disabled `Run`, the breadcrumb and the light visual contract.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest tests/test_round189_design03_cycle4.py tests/test_round174_cycle3.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_round177_cycle6.py tests/test_phase120_ui_shell.py tests/test_round176_cycle5.py tests/test_round175_cycle4.py -q` -> **77 passed**.
+
+`python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/app.js` -> OK. `node --check src/chaosmind/collab/static/opsView.js` -> OK.
+
+Real-app captures (0 console errors, 0px overflow; measured: heading 32px/600, search 54px tall with 18px icon at 16px, tabs 15px, rows 72px, hover `rgb(240,240,240)`, name 17px/500, description 15px `#646464`, Run 15px + 16px arrow, Escape clears, filter persists, Run and row click open the real config): `docs/evidence/design03/cycle4/operations-all-1366.png`, `operations-filter-1366.png`, `operations-search-1366.png`, `operations-run-1366.png`, `operations-all-1920.png`, `operations-filter-1920.png`, `operations-search-1920.png`, `operations-run-1920.png`, `CAPTURE_META.json`. Script: `scripts/round189_design03_cycle4.py`.
+
 ## Changed files
 
 Cycle 1:
@@ -183,19 +220,29 @@ Cycle 3:
 - `docs/evidence/design03/cycle3/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 4:
+- `src/chaosmind/collab/static/index.html` (operations page: heading, search with clear, filter tabs, options control)
+- `src/chaosmind/collab/static/opsView.js` (category tabs from real group metadata, flat rows, Run button with permission state, empty states, search clear, filter persistence, icons)
+- `src/chaosmind/collab/static/app.js` (`Workspace / Operations` breadcrumb)
+- `src/chaosmind/collab/static/styles.css` (operations catalogue layer)
+- `tests/test_round189_design03_cycle4.py` (new)
+- `scripts/round189_design03_cycle4.py`
+- `docs/evidence/design03/cycle4/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 4+: operations catalogue (reference 03), results/diagnostics (reference 04), split view (reference 05), settings/appearance (reference 06).
+- Cycle 5+: split view (reference 05), including moving the workspace tab strip (`Home | <doc> | Split | Focus`) out of the single-pane view into split view only, results/diagnostics (reference 04), settings/appearance (reference 06).
 - Wire `Text size` and `Interface density` to real stored preferences in Cycle 6.
-- Replace the DESIGN-02 look of secondary views and the project workspace (already reusing new tokens).
 - Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
 - Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
 
 ## Open defects
 
-- None known at end of Cycle 3. Secondary views (operations catalogue, results, split view, settings) still show the DESIGN-02 layout (later cycles); Home and the project workspace now match references 01 and 02.
+- None known at end of Cycle 4. Results views, split view and settings still show the DESIGN-02 layout (later cycles); Home, the project workspace and the operations catalogue now match references 01, 02 and 03.
+- Deferred to Cycle 5 (not a defect now): the DESIGN-02 workspace tab strip still shows above tool views once a document tab is open; it belongs to the split view only.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 4: rebuild the operations catalogue to reference 03 (Operations heading, full-width search, All/Diagnostics/Code/Logs tabs, flat rows with icon, name, one-line description and right-aligned Run ->) using the real `/api/operations` catalogue, keeping existing filters, favourites and availability behaviour reachable.
+Start Cycle 5: rebuild the split view to reference 05 (including the workspace tab strip only in split view, not in the single-pane view) using real documents and results.

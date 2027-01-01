@@ -1,0 +1,321 @@
+{
+  "round": 189,
+  "cycle": "DESIGN-03 Cycle 4",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "all_1366": {
+      "breadcrumb": "Workspace / Operations",
+      "heading": {
+        "text": "Operations",
+        "font": "32px / 600",
+        "rect": {
+          "x": 332,
+          "y": 104,
+          "w": 965,
+          "h": 38
+        }
+      },
+      "search": {
+        "rect": {
+          "x": 332,
+          "y": 162,
+          "w": 965,
+          "h": 54
+        },
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)"
+      },
+      "searchPlaceholder": "Find an operation...",
+      "searchFont": "15px",
+      "icon": {
+        "rect": {
+          "x": 349,
+          "y": 180,
+          "w": 18,
+          "h": 18
+        },
+        "size": "18px"
+      },
+      "tabs": [
+        {
+          "label": "All",
+          "active": true,
+          "selected": "true",
+          "font": "15px",
+          "color": "rgb(37, 37, 37)"
+        },
+        {
+          "label": "Diagnostics",
+          "active": false,
+          "selected": "false",
+          "font": "15px",
+          "color": "rgb(100, 100, 100)"
+        },
+        {
+          "label": "Code",
+          "active": false,
+          "selected": "false",
+          "font": "15px",
+          "color": "rgb(100, 100, 100)"
+        },
+        {
+          "label": "Logs",
+          "active": false,
+          "selected": "false",
+          "font": "15px",
+          "color": "rgb(100, 100, 100)"
+        }
+      ],
+      "tabRow": {
+        "x": 332,
+        "y": 234,
+        "w": 965,
+        "h": 50
+      },
+      "rowCount": 8,
+      "rowHeight": 72,
+      "rows": [
+        {
+          "icon": true,
+          "name": "Code review report",
+          "desc": "Turn a finished review result into a Markdown report file.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Static code review",
+          "desc": "Review a Python source folder for code problems and list the findings.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Project diagnostics",
+          "desc": "Find problems in a project folder, such as syntax errors, missing files and broken references.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Diagnostics report",
+          "desc": "Turn a finished diagnostics result into a Markdown report file.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Project structure summary",
+          "desc": "Summarise the files and folders of a project folder.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Code review workflow",
+          "desc": "Review a Python folder and write a Markdown code review report.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Workflow run",
+          "desc": "Run the standard analysis workflow for a project and record the result.",
+          "run": "Run",
+          "runDisabled": false
+        },
+        {
+          "icon": true,
+          "name": "Diagnostics workflow",
+          "desc": "Find project problems and write a Markdown diagnostics report.",
+          "run": "Run",
+          "runDisabled": false
+        }
+      ],
+      "nameFont": "17px / 500 / rgb(37, 37, 37)",
+      "descFont": "15px / rgb(100, 100, 100)",
+      "runFont": "15px / 500",
+      "runArrow": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "row_hover_bg": "rgb(240, 240, 240)",
+    "filter_code_1366": {
+      "activeTab": "Code",
+      "selected": "true",
+      "names": [
+        "Code review report",
+        "Static code review"
+      ],
+      "underline": "2px rgb(37, 37, 37)"
+    },
+    "search_1366": {
+      "value": "review",
+      "clearVisible": true,
+      "names": [
+        "Code review report",
+        "Static code review",
+        "Code review workflow"
+      ]
+    },
+    "escape_clears": {
+      "value": "",
+      "clearHidden": true,
+      "rows": 8
+    },
+    "clear_button": {
+      "value": "",
+      "focused": "ops-search"
+    },
+    "filter_persist": {
+      "activeTab": "Diagnostics",
+      "names": [
+        "Project diagnostics",
+        "Diagnostics report",
+        "Project structure summary"
+      ]
+    },
+    "run_flow": {
+      "view": true,
+      "title": "Code review report",
+      "description": "Turn a finished review result into a Markdown report file.",
+      "fieldCount": 3,
+      "breadcrumb": "Workspace / Operation",
+      "clickedOperation": "code.review.report"
+    },
+    "row_click_opens": {
+      "view": true,
+      "title": "Code review report"
+    },
+    "permission_disabled_run": [
+      {
+        "operation": "code.review.report",
+        "name": "Code review report",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Code review report"
+      },
+      {
+        "operation": "code.review.static",
+        "name": "Static code review",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Static code review"
+      },
+      {
+        "operation": "project.diagnostics",
+        "name": "Project diagnostics",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Project diagnostics"
+      },
+      {
+        "operation": "project.diagnostics.report",
+        "name": "Diagnostics report",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Diagnostics report"
+      },
+      {
+        "operation": "project.structure.summary",
+        "name": "Project structure summary",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Project structure summary"
+      },
+      {
+        "operation": "workflow.code.review",
+        "name": "Code review workflow",
+        "disabled": true,
+        "ariaDisabled": "true",
+        "tooltip": "This operation needs settings before it can run."
+      },
+      {
+        "operation": "workflow.execution",
+        "name": "Workflow run",
+        "disabled": true,
+        "ariaDisabled": "true",
+        "tooltip": "This operation is unavailable and cannot run now."
+      },
+      {
+        "operation": "workflow.project.diagnostics",
+        "name": "Diagnostics workflow",
+        "disabled": false,
+        "ariaDisabled": "false",
+        "tooltip": "Open the run form for Diagnostics workflow"
+      }
+    ],
+    "permission_disabled_count": 2,
+    "permission_enabled_count": 6
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle4/operations-all-1366.png",
+      "caption": "Operations catalogue, All filter, at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "d875b1b618a3"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-filter-1366.png",
+      "caption": "Operations catalogue, Code filter active, at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "f5dcdfd176c9"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-search-1366.png",
+      "caption": "Operations catalogue, live search 'review', at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "7217a0195d21"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-run-1366.png",
+      "caption": "Real operation run configuration opened from Run, at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "559a0fa4980c"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-all-1920.png",
+      "caption": "Operations catalogue, All filter, at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "f59694656f4c"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-filter-1920.png",
+      "caption": "Operations catalogue, Code filter active, at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "adfd8beb21f0"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-search-1920.png",
+      "caption": "Operations catalogue, live search 'review', at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "ce10f324266a"
+    },
+    {
+      "file": "docs/evidence/design03/cycle4/operations-run-1920.png",
+      "caption": "Real operation run configuration opened from Run, at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "628df86b830d"
+    }
+  ]
+}

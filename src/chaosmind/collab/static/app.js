@@ -345,6 +345,8 @@
       return;
     }
     if (name === "operations") {
+      addLink("Workspace", "/", "discover");
+      addSep();
       addCurrent("Operations");
       return;
     }

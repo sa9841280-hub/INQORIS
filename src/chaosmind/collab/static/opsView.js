@@ -668,7 +668,81 @@
   /* ---------- operations catalogue (search, categories, favourites, recent, sort, list/grid) ---------- */
   var OP_FAV_KEY = "inqoris-op-favourites";
   var OP_RECENT_KEY = "inqoris-op-recent";
-  var catState = { category: "all", sort: "recommended", layout: "list" };
+  var OP_FILTER_KEY = "inqoris-op-filter";
+  var OP_FILTERS = [
+    { key: "all", label: "All" },
+    { key: "diagnostics", label: "Diagnostics" },
+    { key: "code", label: "Code" },
+    { key: "logs", label: "Logs" }
+  ];
+  function savedCategory() {
+    try {
+      var raw = window.sessionStorage.getItem(OP_FILTER_KEY) || "all";
+      for (var i = 0; i < OP_FILTERS.length; i++) if (OP_FILTERS[i].key === raw) return raw;
+    } catch (e) {}
+    return "all";
+  }
+  var catState = { category: savedCategory(), sort: "recommended", layout: "list" };
+
+  function saveCategory() {
+    try { window.sessionStorage.setItem(OP_FILTER_KEY, catState.category); } catch (e) {}
+  }
+
+  /* Category tabs map only from the real catalogue `group` field; no name guessing. */
+  function opCategoryOf(op) {
+    var group = String((op && op.group) || "").toLowerCase();
+    if (group === "project analysis" || group === "diagnostics") return "diagnostics";
+    if (group === "code review" || group === "code") return "code";
+    if (group === "logs" || group === "log analysis") return "logs";
+    return "";
+  }
+
+  function opRunBlocked(op) {
+    if (op.available === false) return "This operation is unavailable and cannot run now.";
+    if (op.needs_settings) return "This operation needs settings before it can run.";
+    return "";
+  }
+
+  var OPS_ICONS = {
+    diagnostics: [["rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }], ["path", { d: "M6 12h3l2-4 2 8 2-4h3" }]],
+    code: [["path", { d: "m8 7-5 5 5 5" }], ["path", { d: "m16 7 5 5-5 5" }], ["path", { d: "m14 5-4 14" }]],
+    log: [["path", { d: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" }], ["path", { d: "M14 3v6h6" }], ["path", { d: "M8 13h8M8 17h6" }]],
+    workflow: [["circle", { cx: "6", cy: "6", r: "2.5" }], ["circle", { cx: "18", cy: "6", r: "2.5" }], ["circle", { cx: "12", cy: "18", r: "2.5" }], ["path", { d: "M8.5 6h7M7.2 8.2l3.6 7.5M16.8 8.2l-3.6 7.5" }]],
+    star: [["path", { d: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z" }]],
+    arrow: [["path", { d: "M5 12h14" }], ["path", { d: "m13 6 6 6-6 6" }]]
+  };
+
+  function opsSvg(key, size) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.65");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    (OPS_ICONS[key] || OPS_ICONS.log).forEach(function (spec) {
+      var node = document.createElementNS(ns, spec[0]);
+      Object.keys(spec[1]).forEach(function (k) { node.setAttribute(k, spec[1][k]); });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  function opIconKey(op) {
+    var group = String((op && op.group) || "").toLowerCase();
+    if (group.indexOf("project analysis") >= 0 || group.indexOf("diagnostic") >= 0) return "diagnostics";
+    if (group.indexOf("code review") >= 0) return "code";
+    if (group.indexOf("workflow") >= 0) return "workflow";
+    var name = String((op && op.name) || "").toLowerCase();
+    if (name.indexOf("diagnostic") >= 0) return "diagnostics";
+    if (name.indexOf("code.review") >= 0) return "code";
+    if (name.indexOf("workflow") >= 0) return "workflow";
+    return "log";
+  }
 
   function readJsonStore(key, fallback) {
     try {
@@ -722,19 +796,19 @@
     var bar = $("ops-category-filters");
     if (!bar) return;
     clear(bar);
-    var groups = ["all"];
-    (catalogue || []).forEach(function (op) {
-      if (op.group && groups.indexOf(op.group) < 0) groups.push(op.group);
-    });
-    groups.forEach(function (g) {
-      var active = catState.category === g;
+    OP_FILTERS.forEach(function (f) {
+      var active = catState.category === f.key;
       bar.appendChild(el("button", {
         type: "button",
-        class: "ops-chip" + (active ? " active" : ""),
-        "aria-pressed": active ? "true" : "false",
-        text: g === "all" ? "All" : g,
+        class: "ops-tab" + (active ? " active" : ""),
+        role: "tab",
+        "aria-selected": active ? "true" : "false",
+        "data-category": f.key,
+        id: "ops-tab-" + f.key,
+        text: f.label,
         onclick: function () {
-          catState.category = g;
+          catState.category = f.key;
+          saveCategory();
           renderCategoryChips();
           renderCatalogue($("ops-search") ? $("ops-search").value : "");
         }
@@ -742,16 +816,85 @@
     });
   }
 
+  function syncSearchClear() {
+    var input = $("ops-search");
+    var btn = $("ops-search-clear");
+    if (btn) btn.classList.toggle("hidden", !(input && input.value));
+  }
+
+  function clearOpsSearch(focus) {
+    var input = $("ops-search");
+    if (input) {
+      input.value = "";
+      if (focus) input.focus();
+    }
+    syncSearchClear();
+    renderCatalogue("");
+  }
+
+  function setOpsFilter(key) {
+    catState.category = key;
+    saveCategory();
+    renderCategoryChips();
+    renderCatalogue($("ops-search") ? $("ops-search").value : "");
+  }
+
+  function renderCatalogueEmpty(kind, query) {
+    var empty = $("ops-empty");
+    if (!empty) return;
+    clear(empty);
+    empty.classList.remove("hidden");
+    var text = "";
+    var actions = [];
+    var filterLabel = "";
+    OP_FILTERS.forEach(function (f) { if (f.key === catState.category) filterLabel = f.label; });
+    if (kind === "catalogue") {
+      text = "The workspace catalogue returned no operations.";
+      actions.push({ text: "Reload catalogue", onclick: function () { reloadCatalogue(); } });
+    } else if (query) {
+      text = "No operation matches \"" + query + "\"" + (catState.category !== "all" ? " in " + filterLabel : "") + ".";
+      actions.push({ text: "Clear search", onclick: function () { clearOpsSearch(true); } });
+      if (catState.category !== "all") actions.push({ text: "Show all operations", onclick: function () { clearOpsSearch(false); setOpsFilter("all"); } });
+    } else if (catState.category === "logs") {
+      text = "No operation in this catalogue is categorised as Logs. The catalogue has no log category in its metadata.";
+      actions.push({ text: "Show all operations", onclick: function () { setOpsFilter("all"); } });
+    } else {
+      text = "No operation in this catalogue is categorised as " + filterLabel + ".";
+      actions.push({ text: "Show all operations", onclick: function () { setOpsFilter("all"); } });
+    }
+    empty.appendChild(el("p", { class: "ops-empty-text", text: text }));
+    if (actions.length) {
+      var bar = el("div", { class: "ops-empty-actions" });
+      actions.forEach(function (a) {
+        bar.appendChild(el("button", { type: "button", class: "btn btn-secondary btn-sm", text: a.text, onclick: a.onclick }));
+      });
+      empty.appendChild(bar);
+    }
+  }
+
+  function reloadCatalogue() {
+    catalogue = null;
+    showCatalogue();
+  }
+
   function renderCatalogue(filterText) {
     var box = $("ops-catalogue");
     if (!box) return;
     clear(box);
-    var query = String(filterText || "").trim().toLowerCase();
+    syncSearchClear();
+    var rawQuery = String(filterText || "").trim();
+    var query = rawQuery.toLowerCase();
+    var empty = $("ops-empty");
+    if (empty) empty.classList.add("hidden");
+    if (!(catalogue || []).length) {
+      renderCatalogueEmpty("catalogue", "");
+      return;
+    }
     var recent = readJsonStore(OP_RECENT_KEY, []);
     var items = (catalogue || []).filter(function (op) {
-      if (catState.category !== "all" && op.group !== catState.category) return false;
+      if (catState.category !== "all" && opCategoryOf(op) !== catState.category) return false;
       if (!query) return true;
-      var haystack = (op.label + " " + op.description + " " + op.group + " " + op.name).toLowerCase();
+      var haystack = (op.label + " " + op.description + " " + op.name).toLowerCase();
       return haystack.indexOf(query) >= 0;
     });
     items.sort(function (a, b) {
@@ -770,54 +913,59 @@
       }
       return 0;
     });
-    var empty = $("ops-empty");
-    if (empty) empty.classList.toggle("hidden", items.length > 0);
-    if (!items.length) return;
+    if (!items.length) {
+      renderCatalogueEmpty("no-match", rawQuery);
+      return;
+    }
 
-    var wrap = el("div", { class: catState.layout === "grid" ? "ops-grid" : "ops-list" });
+    var wrap = el("div", { class: catState.layout === "grid" ? "ops-grid-v3" : "ops-list" });
     items.forEach(function (op) {
       var fav = isOpFavourite(op.name);
-      var avail = opAvailability(op);
-      var row = el("div", { class: catState.layout === "grid" ? "card op-card ops-item" : "ops-row ops-item", "data-operation": op.name });
-      var openBtn = el("button", {
+      var blocked = opRunBlocked(op);
+      var row = el("div", { class: "ops-row-v3 ops-item", "data-operation": op.name });
+      row.addEventListener("click", function (evt) {
+        if (evt.target && evt.target.closest && evt.target.closest("button")) return;
+        openWorkspace(op.name);
+      });
+      row.appendChild(el("span", { class: "ops-row-icon" }, [opsSvg(opIconKey(op), 20)]));
+      row.appendChild(el("button", {
         type: "button",
-        class: "ops-row-main",
+        class: "ops-row-name",
         "data-operation": op.name,
-        onclick: function () { openWorkspace(op.name); }
-      }, [
-        el("div", { class: "ops-row-title-line" }, [
-          el("span", { class: "op-card-name", text: op.label }),
-          el("span", { class: "badge badge-neutral", text: op.group }),
-          el("span", { class: "badge " + avail.cls, text: avail.label })
-        ]),
-        el("span", { class: "op-card-description", text: op.description }),
-        el("div", { class: "ops-row-meta" }, [
-          el("span", { text: opRequirementsText(op) }),
-          el("span", { text: "Output: " + opOutputText(op) })
-        ])
-      ]);
-      var actions = el("div", { class: "ops-row-actions" }, [
-        el("button", {
-          type: "button",
-          class: "btn btn-ghost btn-sm ops-fav-btn" + (fav ? " active" : ""),
-          "aria-pressed": fav ? "true" : "false",
-          "aria-label": (fav ? "Remove " : "Add ") + op.label + (fav ? " from favourites" : " to favourites"),
-          text: fav ? "Saved" : "Save",
-          onclick: function (evt) {
-            evt.stopPropagation();
-            toggleOpFavourite(op.name);
-            renderCatalogue($("ops-search") ? $("ops-search").value : "");
-          }
-        }),
-        el("button", {
-          type: "button",
-          class: "btn btn-secondary btn-sm",
-          text: "Configure",
-          onclick: function () { openWorkspace(op.name); }
-        })
-      ]);
-      row.appendChild(openBtn);
-      row.appendChild(actions);
+        text: op.label,
+        onclick: function (evt) { evt.stopPropagation(); openWorkspace(op.name); }
+      }));
+      row.appendChild(el("span", { class: "ops-row-desc", text: op.description || "" }));
+      row.appendChild(el("button", {
+        type: "button",
+        class: "ops-fav-btn ops-fav-icon" + (fav ? " active" : ""),
+        "aria-pressed": fav ? "true" : "false",
+        "aria-label": (fav ? "Remove " : "Add ") + op.label + (fav ? " from favourites" : " to favourites"),
+        title: fav ? "Remove from favourites" : "Add to favourites",
+        onclick: function (evt) {
+          evt.stopPropagation();
+          toggleOpFavourite(op.name);
+          renderCatalogue($("ops-search") ? $("ops-search").value : "");
+        }
+      }, [opsSvg("star", 17)]));
+      var runBtn = el("button", {
+        type: "button",
+        class: "ops-run-btn" + (blocked ? " is-disabled" : ""),
+        "data-run-operation": op.name,
+        "aria-label": blocked ? ("Run " + op.label + " (not available)") : ("Run " + op.label),
+        "aria-disabled": blocked ? "true" : "false",
+        disabled: blocked ? true : null,
+        onclick: function (evt) {
+          evt.stopPropagation();
+          if (blocked) return;
+          openWorkspace(op.name);
+        }
+      }, [el("span", { text: "Run" }), opsSvg("arrow", 16)]);
+      var runWrap = el("span", {
+        class: "ops-run-wrap",
+        title: blocked || ("Open the run form for " + op.label)
+      }, [runBtn]);
+      row.appendChild(runWrap);
       wrap.appendChild(row);
     });
     box.appendChild(wrap);
@@ -1702,7 +1850,31 @@
 
   function init() {
     var search = $("ops-search");
-    if (search) search.addEventListener("input", function () { renderCatalogue(search.value); });
+    if (search) {
+      search.addEventListener("input", function () { renderCatalogue(search.value); });
+      search.addEventListener("keydown", function (evt) {
+        if (evt.key === "Escape" && search.value) {
+          evt.preventDefault();
+          evt.stopPropagation();
+          clearOpsSearch(true);
+        }
+      });
+    }
+    var searchClear = $("ops-search-clear");
+    if (searchClear) searchClear.addEventListener("click", function () { clearOpsSearch(true); });
+    var options = $("ops-options");
+    if (options) {
+      document.addEventListener("click", function (evt) {
+        if (options.open && evt.target && !options.contains(evt.target)) options.open = false;
+      });
+      document.addEventListener("keydown", function (evt) {
+        if (evt.key === "Escape" && options.open) {
+          options.open = false;
+          var summary = options.querySelector("summary");
+          if (summary) summary.focus();
+        }
+      });
+    }
     var sortSel = $("ops-sort");
     if (sortSel) sortSel.addEventListener("change", function () {
       catState.sort = sortSel.value || "recommended";

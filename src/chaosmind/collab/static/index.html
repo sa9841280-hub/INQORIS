@@ -790,32 +790,33 @@
         </section>
 
         <section id="view-operations" class="view hidden">
-          <div class="page-header">
-            <div>
-              <h1>Operations</h1>
-              <p class="meta">Registered operations loaded from the workspace catalogue. Select one to configure and run.</p>
+          <div class="ops-page">
+            <h1 class="ops-heading">Operations</h1>
+            <div class="ops-search-field">
+              <svg class="ops-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="ops-search" class="ops-search-input" type="text" placeholder="Find an operation..." aria-label="Find an operation" autocomplete="off">
+              <button id="ops-search-clear" class="ops-search-clear hidden" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
             </div>
+            <div class="ops-filter-row">
+              <div id="ops-category-filters" class="ops-filter-tabs" role="tablist" aria-label="Filter operations"></div>
+              <details id="ops-options" class="ops-options">
+                <summary class="ops-options-btn" aria-label="Catalogue options" title="Catalogue options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></summary>
+                <div class="ops-options-panel">
+                  <label class="ops-sort-label"><span>Sort</span>
+                    <select id="ops-sort" aria-label="Sort operations">
+                      <option value="recommended">Recommended</option>
+                      <option value="name">Name (A-Z)</option>
+                      <option value="recent">Recently used</option>
+                      <option value="favourites">Favourites first</option>
+                    </select>
+                  </label>
+                  <button id="ops-view-toggle" class="btn btn-secondary btn-sm" type="button" aria-label="Switch catalogue layout">Grid view</button>
+                </div>
+              </details>
+            </div>
+            <div id="ops-catalogue" class="ops-catalogue" role="tabpanel" aria-label="Operations"></div>
+            <div id="ops-empty" class="ops-empty hidden"></div>
           </div>
-          <div class="ops-toolbar">
-            <div class="search-field ops-search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="ops-search" class="search-input" type="text" placeholder="Search operations" aria-label="Search operations" autocomplete="off">
-            </div>
-            <div id="ops-category-filters" class="ops-filter-chips" role="group" aria-label="Filter by category"></div>
-            <div class="ops-toolbar-right">
-              <label class="ops-sort-label"><span class="sr-only">Sort operations</span>
-                <select id="ops-sort" aria-label="Sort operations">
-                  <option value="recommended">Sort: Recommended</option>
-                  <option value="name">Sort: Name (A-Z)</option>
-                  <option value="recent">Sort: Recently used</option>
-                  <option value="favourites">Sort: Favourites first</option>
-                </select>
-              </label>
-              <button id="ops-view-toggle" class="btn btn-secondary btn-sm" type="button" aria-label="Switch catalogue layout">Grid view</button>
-            </div>
-          </div>
-          <div id="ops-catalogue" class="ops-catalogue"></div>
-          <p id="ops-empty" class="meta hidden">No operation matches that search.</p>
         </section>
         <section id="view-operation" class="view hidden">
           <div class="page-header">
