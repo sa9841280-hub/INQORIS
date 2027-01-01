@@ -1,0 +1,1158 @@
+{
+  "round": 191,
+  "cycle": "DESIGN-03 Cycle 6",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "real_run": {
+      "execution_id": "63f7d95e-8404-48b9-a61c-922eadb088ad",
+      "operation": "project.diagnostics",
+      "status": "succeeded",
+      "findings_count": 3,
+      "finding_sample": [
+        {
+          "category": "syntax_error",
+          "severity": "error",
+          "file": "checkout.py",
+          "line": 4,
+          "message": "Python syntax error: expected ':'",
+          "evidence": "if amount <= 0",
+          "remediation": "Fix the syntax error before running or importing this file."
+        },
+        {
+          "category": "documentation_completeness",
+          "severity": "info",
+          "file": "project",
+          "line": null,
+          "message": "No README file found in the project root.",
+          "evidence": "Expected one of README.md, README.rst, README.txt.",
+          "remediation": "Add a README describing the project and how to run it."
+        },
+        {
+          "category": "missing_required_file",
+          "severity": "error",
+          "file": "project",
+          "line": null,
+          "message": "No dependency or project manifest found.",
+          "evidence": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+          "remediation": "Add a project manifest (for example pyproject.toml) declaring dependencies and metadata."
+        }
+      ]
+    },
+    "results_1366_default": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1193,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 1,
+        "firstOpen": true,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 8,
+        "width": 965,
+        "headHeight": 64,
+        "headHoverBg": "#F0F0F0",
+        "chevTransform": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)",
+        "chevTransition": "0.12s",
+        "cardTitle": "Python syntax error: expected ':'",
+        "cardTitleFont": "17px / 500 / rgb(37, 37, 37)",
+        "warnShape": "50% 22",
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 3,
+        "gridCols": "210px 673.406px",
+        "borderTop": "1px rgb(234, 234, 234)",
+        "labelWidth": 210,
+        "labelFont": "15px / rgb(100, 100, 100)",
+        "valueFont": "17px / rgb(37, 37, 37)",
+        "labels": [
+          "Path",
+          "Evidence",
+          "Suggested correction"
+        ],
+        "values": [
+          "checkout.py:4",
+          "if amount <= 0",
+          "Fix the syntax error before running or importing this file."
+        ],
+        "bodyPad": "20px 20px"
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Findings"
+    },
+    "results_1366_collapsed": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1193,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 0,
+        "firstOpen": false,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 8,
+        "width": 965,
+        "headHeight": null,
+        "headHoverBg": null,
+        "chevTransform": null,
+        "chevTransition": null,
+        "cardTitle": null,
+        "cardTitleFont": null,
+        "warnShape": null,
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 0,
+        "gridCols": null,
+        "borderTop": null,
+        "labelWidth": null,
+        "labelFont": null,
+        "valueFont": null,
+        "labels": [],
+        "values": [],
+        "bodyPad": null
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Findings"
+    },
+    "results_1366_evidence": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1193,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Evidence",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 1,
+        "firstOpen": true,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 0,
+        "width": 0,
+        "headHeight": 0,
+        "headHoverBg": "#F0F0F0",
+        "chevTransform": "none",
+        "chevTransition": "0.12s",
+        "cardTitle": "Python syntax error: expected ':'",
+        "cardTitleFont": "17px / 500 / rgb(37, 37, 37)",
+        "warnShape": "50% 0",
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 3,
+        "gridCols": "210px minmax(0px, 1fr)",
+        "borderTop": "1px rgb(234, 234, 234)",
+        "labelWidth": 0,
+        "labelFont": "15px / rgb(100, 100, 100)",
+        "valueFont": "17px / rgb(37, 37, 37)",
+        "labels": [
+          "Path",
+          "Evidence",
+          "Suggested correction"
+        ],
+        "values": [
+          "checkout.py:4",
+          "if amount <= 0",
+          "Fix the syntax error before running or importing this file."
+        ],
+        "bodyPad": "20px 20px"
+      },
+      "evidence": {
+        "panelHidden": false,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Evidence"
+    },
+    "results_1366_raw": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1193,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 1,
+        "firstOpen": true,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 0,
+        "width": 0,
+        "headHeight": 0,
+        "headHoverBg": "#F0F0F0",
+        "chevTransform": "none",
+        "chevTransition": "0.12s",
+        "cardTitle": "Python syntax error: expected ':'",
+        "cardTitleFont": "17px / 500 / rgb(37, 37, 37)",
+        "warnShape": "50% 0",
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 3,
+        "gridCols": "210px minmax(0px, 1fr)",
+        "borderTop": "1px rgb(234, 234, 234)",
+        "labelWidth": 0,
+        "labelFont": "15px / rgb(100, 100, 100)",
+        "valueFont": "17px / rgb(37, 37, 37)",
+        "labels": [
+          "Path",
+          "Evidence",
+          "Suggested correction"
+        ],
+        "values": [
+          "checkout.py:4",
+          "if amount <= 0",
+          "Fix the syntax error before running or importing this file."
+        ],
+        "bodyPad": "20px 20px"
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": false,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Raw JSON"
+    },
+    "card_state_after_tab_switch": {
+      "openCount": 1
+    },
+    "expand_collapse_all": {
+      "expanded": 3,
+      "collapsed": 0,
+      "total": 3
+    },
+    "export": {
+      "filename": "project-diagnostics.json",
+      "bytes": 2655,
+      "findings_count": 3,
+      "api_findings_count": 3,
+      "matches_api_output": true
+    },
+    "tab_restored_on_return": "Evidence",
+    "results_1920_default": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1720,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 1,
+        "firstOpen": true,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 8,
+        "width": 1464,
+        "headHeight": 64,
+        "headHoverBg": "#F0F0F0",
+        "chevTransform": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)",
+        "chevTransition": "0.12s",
+        "cardTitle": "Python syntax error: expected ':'",
+        "cardTitleFont": "17px / 500 / rgb(37, 37, 37)",
+        "warnShape": "50% 22",
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 3,
+        "gridCols": "210px 1172px",
+        "borderTop": "1px rgb(234, 234, 234)",
+        "labelWidth": 210,
+        "labelFont": "15px / rgb(100, 100, 100)",
+        "valueFont": "17px / rgb(37, 37, 37)",
+        "labels": [
+          "Path",
+          "Evidence",
+          "Suggested correction"
+        ],
+        "values": [
+          "checkout.py:4",
+          "if amount <= 0",
+          "Fix the syntax error before running or importing this file."
+        ],
+        "bodyPad": "20px 20px"
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Findings"
+    },
+    "results_1920_collapsed": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1720,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 0,
+        "firstOpen": false,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 8,
+        "width": 1464,
+        "headHeight": null,
+        "headHoverBg": null,
+        "chevTransform": null,
+        "chevTransition": null,
+        "cardTitle": null,
+        "cardTitleFont": null,
+        "warnShape": null,
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 0,
+        "gridCols": null,
+        "borderTop": null,
+        "labelWidth": null,
+        "labelFont": null,
+        "valueFont": null,
+        "labels": [],
+        "values": [],
+        "bodyPad": null
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Findings"
+    },
+    "results_1920_evidence": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1720,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Evidence",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 0,
+        "firstOpen": false,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 0,
+        "width": 0,
+        "headHeight": null,
+        "headHoverBg": null,
+        "chevTransform": null,
+        "chevTransition": null,
+        "cardTitle": null,
+        "cardTitleFont": null,
+        "warnShape": null,
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 0,
+        "gridCols": null,
+        "borderTop": null,
+        "labelWidth": null,
+        "labelFont": null,
+        "valueFont": null,
+        "labels": [],
+        "values": [],
+        "bodyPad": null
+      },
+      "evidence": {
+        "panelHidden": false,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": true,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Evidence"
+    },
+    "results_1920_raw": {
+      "view": true,
+      "breadcrumb": "Workspace / Project diagnostics",
+      "title": "Project diagnostics",
+      "titleFont": "32px / 600",
+      "contextText": "Checkout service Completed \u00b7 3 findings",
+      "contextProject": "Checkout service",
+      "contextFolderSvg": true,
+      "contextSep": "1px rgb(227, 227, 227)",
+      "contextStatus": "Completed \u00b7 3 findings",
+      "dot": "rgb(26, 127, 69) 8",
+      "exportBtn": {
+        "text": "Export",
+        "rect": {
+          "x": 1720,
+          "y": 84,
+          "w": 104,
+          "h": 40
+        },
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "hasSvg": true
+      },
+      "tabs": [
+        {
+          "label": "Findings",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Evidence",
+          "active": false,
+          "color": "rgb(100, 100, 100)",
+          "weight": "400",
+          "font": "15px",
+          "borderBottom": "2px rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Raw JSON",
+          "active": true,
+          "color": "rgb(37, 37, 37)",
+          "weight": "600",
+          "font": "15px",
+          "borderBottom": "2px rgb(37, 37, 37)"
+        }
+      ],
+      "tabsRowBorder": "1px rgb(227, 227, 227)",
+      "cards": {
+        "count": 3,
+        "openCount": 0,
+        "firstOpen": false,
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px",
+        "bg": "rgb(255, 255, 255)",
+        "gap": 0,
+        "width": 0,
+        "headHeight": null,
+        "headHoverBg": null,
+        "chevTransform": null,
+        "chevTransition": null,
+        "cardTitle": null,
+        "cardTitleFont": null,
+        "warnShape": null,
+        "titleList": [
+          "Python syntax error: expected ':'",
+          "No README file found in the project root.",
+          "No dependency or project manifest found."
+        ]
+      },
+      "row": {
+        "count": 0,
+        "gridCols": null,
+        "borderTop": null,
+        "labelWidth": null,
+        "labelFont": null,
+        "valueFont": null,
+        "labels": [],
+        "values": [],
+        "bodyPad": null
+      },
+      "evidence": {
+        "panelHidden": true,
+        "rows": [
+          {
+            "title": "Python syntax error: expected ':'",
+            "text": "if amount <= 0",
+            "source": "checkout.py:4"
+          },
+          {
+            "title": "No README file found in the project root.",
+            "text": "Expected one of README.md, README.rst, README.txt.",
+            "source": "project"
+          },
+          {
+            "title": "No dependency or project manifest found.",
+            "text": "Expected one of: Pipfile, poetry.lock, pyproject.toml, requirements.txt, setup.cfg, setup.py.",
+            "source": "project"
+          }
+        ],
+        "empty": null
+      },
+      "raw": {
+        "panelHidden": false,
+        "exists": true,
+        "font": "13px \"Cascadia Mono\"",
+        "overflowX": "auto",
+        "whiteSpace": "pre",
+        "startsWithBrace": true,
+        "length": 2655,
+        "ownScroll": false,
+        "exportButtons": [
+          "Copy summary",
+          "Download Markdown",
+          "Download JSON",
+          "Copy JSON"
+        ]
+      },
+      "stripVisible": false,
+      "activeTab": "Raw JSON"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle6/results-findings-expanded-1366.png",
+      "caption": "Result view, Findings tab with the first real finding expanded, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "1338645d4202"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-findings-collapsed-1366.png",
+      "caption": "Result view, all findings collapsed, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "49176f5572f9"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-evidence-1366.png",
+      "caption": "Result view, Evidence tab with real evidence rows, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "e11eb3a927d5"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-raw-json-1366.png",
+      "caption": "Result view, Raw JSON tab with the real result JSON, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "e1dc373c15c8"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-findings-expanded-1920.png",
+      "caption": "Result view, Findings tab with the first real finding expanded, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "a493866e74d0"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-findings-collapsed-1920.png",
+      "caption": "Result view, all findings collapsed, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "83a829f95bf5"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-evidence-1920.png",
+      "caption": "Result view, Evidence tab with real evidence rows, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "3ce98d151d68"
+    },
+    {
+      "file": "docs/evidence/design03/cycle6/results-raw-json-1920.png",
+      "caption": "Result view, Raw JSON tab with the real result JSON, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "e6b3fb07abb3"
+    }
+  ]
+}

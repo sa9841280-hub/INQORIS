@@ -236,6 +236,48 @@ Real-app captures (0 console errors, 0px overflow; measured: heading 32px/600, s
 
 Real-app captures (0 console errors, 0px overflow; measured: breadcrumb `Projects / Checkout service / Split view`, panes 475/475 at 1366 and 952/496 after drag at 1920, 16px gap, 1px border `#E3E3E3`, 10px radius, active tab 38px white with 8px top radius, `#F0F0F0` strip, 16px close, divider 16px hit column with `col-resize`, drag 475 -> 629/320, extreme drag clamped to 320px, ArrowLeft 66 -> 63, ArrowRight 63 -> 66, Home -> 50/50, stored in `inqoris_split_ratio`; source 8 rows of 24px, gutter `rgb(160,160,160)` 13px, error line 4 soft red `rgb(251,236,234)`; finding title 19px/600, message 15px, evidence `#646464`, fix gutter 4, padding 20px; single-pane strip hidden with breadcrumb `Workspace / Operation`; Escape, Close and browser Back all return to Operations): `docs/evidence/design03/cycle5/split-default-1366.png`, `split-divider-1366.png`, `split-detail-1366.png`, `single-pane-no-strip-1366.png`, `split-default-1920.png`, `split-divider-1920.png`, `split-detail-1920.png`, `single-pane-no-strip-1920.png`, `CAPTURE_META.json`. Script: `scripts/round190_design03_cycle5.py`.
 
+## Cycle 6 - result and diagnostics view (reference 04)
+
+### What was built
+
+- Breadcrumb `Workspace / <result name>` (real operation label, for example `Workspace / Project diagnostics`). Results open from the Results view (sidebar `More` > Results), from the project/operation result list, or from a finished run; the top-level `Reports` sidebar item is a separate view for autonomous investigation reports, so a `Reports / ...` parent would not match how a run result is reached today.
+- Title block: real operation label at 32px/600 on the shared gutter, with one context line under it: folder icon + real project name, 1px vertical separator, status dot and real status words (`Completed · 3 findings`, or `Failed`, `Running`, `No findings`). The count comes from the real findings array; non-terminal runs show the status word only and no count.
+- `Export` button at the right of the title block: white, 1px border, 8px radius, 40px tall, download icon and `Export` at 15px/500. It downloads the same real result JSON (`output` payload) that the page shows, through the existing client-side download capability. The same action is also kept as `Download JSON` in the Raw JSON tab.
+- Tabs `Findings`, `Evidence`, `Raw JSON`: 15px, `#646464` inactive, `#252525` 600 active with a 2px dark underline and a 1px full-width separator under the row. The selected tab is kept in view state and in `sessionStorage` (`inqoris_result_tab`), so returning to the result restores it.
+- `Findings` tab: expandable cards (`<details>`), not tables: white, 1px `#E3E3E3` border, 10px radius, full content width, 8px gap. Header row 64px with a chevron (right collapsed, down expanded, short transform transition that respects `html.reduce-motion`), circled `!` warning icon and finding title at 17px/500 `#252525`. The whole header toggles the card and hovers to `#F0F0F0`. The first card starts expanded and the others collapsed; each card keeps its open state while the view stays on screen and across tab switches.
+- Expanded card details: three label/value rows separated by 1px `--color-border-subtle` (`#EAEAEA` light) lines inside 20px horizontal padding. Labels are 15px `#646464` in a 210px column: `Path`, `Evidence`, `Suggested correction`; values are 17px `#252525`, wrapping, top aligned. `Path` = real `file` (with `:line` when the finding has a real line); `Evidence` = real `evidence`; `Suggested correction` = real `remediation` (fallback order `remediation`, `recommendation`, `suggested_fix`, `suggestion`, `fix`, `recommended_fix`). An empty field shows `—` and is never filled from another field. `Copy finding` and `Open in split view` stay on every card.
+- `Evidence` tab: flat rows from the findings' real `evidence` text, each with the finding title, the evidence text and its source (real path or the real `file` value such as `project`, else the finding category or run reference). If the execution returns `report_text`, it is shown as an extra report row. Honest empty state: `This result carries no evidence items.` The `Open project history` button is kept.
+- `Raw JSON` tab: the real result JSON pretty printed (2-space indent), read-only monospace 13px, `white-space: pre`, horizontal scroll on the `<pre>` inside the content area, with a real run line (`Run <id> · status · created_at`). Existing export controls are kept here: `Copy summary`, `Download Markdown`, `Download JSON`, `Copy JSON`.
+- Existing controls kept: `← Results`, `Expand all`, `Collapse all`, `Split`, `Focus`, `Close` in a compact toolbar beside the tabs; run details, history link, per-finding split link and all export/download controls. No workspace tab strip in this single-pane view (Cycle 5 invariant). The legacy 8-section renderer stays in `opsView.js` for autonomous reports and comparison panes, so no old assertion was removed.
+
+### Real data sources and permissions
+
+- `GET /api/executions/<id>` returns the real run (`status`, `operation`, `project_id`, `created_at`, `output`, `report_text`) after the existing project view permission check. Nothing is hardcoded: no sample titles, paths, evidence or counts live in the app.
+- A private result still returns an error to a user who cannot view the project; owner visibility is unchanged. A new live test checks owner 200 and other user 403/404.
+- `operationLabel(row.operation)` gives the real title; `projectName(row.project_id)` gives the real project name; `output.findings` gives the real cards, evidence and raw JSON.
+
+### Gap list
+
+- **No server-side result export endpoint**: the existing export capability is the client-side download helper (`downloadFile`), so `Export` downloads the real result JSON from the loaded execution. No placeholder or sample file is created. Existing `/api/settings/export` and federation exports are unrelated account/peer data exports.
+- **No corrected code field**: findings carry real `remediation` text and a real `line`, not a corrected code snippet. `Suggested correction` shows the real remediation text; `Path` adds the real line when present.
+- **Project-level findings have no line**: findings such as the missing manifest or missing README have `file: "project"` and `line: null`, so the Path row shows `project` and no line is invented.
+- **Evidence source**: for findings without an individual file path, the source shows the real `file` value (`project`) or the category/run reference; this is what the API really gives.
+- **Raw JSON horizontal scroll**: the `<pre>` has its own `overflow-x: auto`, but the real result JSON in this cycle's captures fits the content width at 1366 and 1920, so no horizontal scrollbar was visible; no page overflow occurred (0px).
+- **Run time details**: the old meta line showed the short run reference and time; this now lives in the Raw JSON tab as a full run line, and the header context line follows reference 04 (project, status, findings count).
+
+### Test assertion changes
+
+- No existing test changed, weakened or removed. New file `tests/test_round191_design03_cycle6.py` adds assertions for the result markup (including no workspace strip), real-name breadcrumb, tab structure and persistence, expand/collapse and chevron transition (with reduce-motion), real field mapping with honest dash, no hardcoded sample content, real status words and counts, evidence rows, raw JSON 13px monospace with own horizontal scroll, Export JSON download, the light visual contract, the capture meta, and the private-result permission check.
+- Added one semantic token `--color-border-subtle` (`#EAEAEA` light, `#2A2D34` dark and system dark) for the card row separators; `site/assets/tokens.css` regenerated with `python scripts/sync_site_tokens.py`.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest tests/test_round191_design03_cycle6.py tests/test_round190_design03_cycle5.py tests/test_round189_design03_cycle4.py tests/test_round174_cycle3.py tests/test_round175_cycle4.py tests/test_round176_cycle5.py tests/test_round177_cycle6.py tests/test_round179_cycle8.py tests/test_round180_cycle8_part2.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_phase120_ui_shell.py -q` -> **105 passed**.
+
+`python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/app.js` -> OK. `node --check src/chaosmind/collab/static/opsView.js` -> OK.
+
+Real-app captures (`scripts/round191_design03_cycle6.py`; 0 console errors, 0px horizontal overflow): breadcrumb `Workspace / Project diagnostics`, title 32px/600, context `Checkout service` | `Completed · 3 findings` with 8px dot, Export 40px white 1px border 8px radius 15px/500 with icon; tabs 15px active 600 `rgb(37,37,37)` 2px underline, inactive `rgb(100,100,100)`, 1px row border; 3 cards 1464px wide at 1920, 8px gap, 1px `rgb(227,227,227)` border, 10px radius, 64px header, chevron rotation matrix with 0.12s transition, title 17px/500; rows grid `210px ...`, 1px `rgb(234,234,234)` separator, label 15px `rgb(100,100,100)`, value 17px `rgb(37,37,37)`, 20px body padding; values `checkout.py:4`, `if amount <= 0`, `Fix the syntax error before running or importing this file.` (real); default open count 1, collapsed 0, Expand all 3, Collapse all 0, open state kept after tab switch, Evidence restored on return; Export downloaded `project-diagnostics.json` 2655 bytes with 3 findings and matched the real API output; Evidence tab 3 real rows; Raw JSON 13px `Cascadia Mono`, `overflow-x: auto`, `white-space: pre`, starts with `{`, 2655 chars, 4 existing export buttons kept; workspace strip hidden. Screenshots: `docs/evidence/design03/cycle6/results-findings-expanded-1366.png`, `results-findings-collapsed-1366.png`, `results-evidence-1366.png`, `results-raw-json-1366.png`, `results-findings-expanded-1920.png`, `results-findings-collapsed-1920.png`, `results-evidence-1920.png`, `results-raw-json-1920.png`, `CAPTURE_META.json`.
+
 ## Changed files
 
 Cycle 1:
@@ -288,19 +330,29 @@ Cycle 5:
 - `docs/evidence/design03/cycle5/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 6:
+- `src/chaosmind/collab/static/index.html` (result view header: title, context line, Export button; Findings/Evidence/Raw JSON tabs; panels; compact toolbar keeping Back/Expand all/Collapse all/Split/Focus/Close)
+- `src/chaosmind/collab/static/opsView.js` (result view model from real execution data, status words and context line, tab state and session persistence, expandable finding cards with 210px label/value rows and honest dash, evidence rows with history link, Raw JSON tab with run line and kept export buttons, Export handler; legacy renderer kept for reports and comparison panes)
+- `src/chaosmind/collab/static/app.js` (`Workspace / <result name>` breadcrumb and `setResultName`)
+- `src/chaosmind/collab/static/styles.css` (Cycle 6 result view layer)
+- `src/chaosmind/collab/static/tokens.css`, `site/assets/tokens.css` (`--color-border-subtle` token, regenerated)
+- `tests/test_round191_design03_cycle6.py` (new)
+- `scripts/round191_design03_cycle6.py`
+- `docs/evidence/design03/cycle6/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 6+: results/diagnostics view (reference 04) and settings/appearance (reference 06).
-- Wire `Text size` and `Interface density` to real stored preferences in Cycle 6.
+- Cycle 7: settings/appearance view (reference 06), including wiring `Text size` and `Interface density` to real stored preferences.
 - Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
 - Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
 
 ## Open defects
 
-- None known at end of Cycle 5. Results/diagnostics and settings still show the DESIGN-02 layout (later cycles); Home, project workspace, operations catalogue and split view now match references 01, 02, 03 and 05.
-- Known limitation (documented gap): the split detail shows the real remediation text and real line, not a corrected code snippet, because the diagnostics result gives no corrected code.
+- None known at end of Cycle 6. Settings/appearance still shows the DESIGN-02 layout (Cycle 7); Home, project workspace, operations catalogue, split view and result view now match references 01, 02, 03, 05 and 04.
+- Known limitation (documented gap): the result view shows the real remediation text and real line, not a corrected code snippet, because the diagnostics result gives no corrected code; project-level findings have no line and show the real `file` value (`project`).
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 6: rebuild results/diagnostics to reference 04 and settings/appearance to reference 06, using real result data and real stored preferences.
+Start Cycle 7: rebuild settings/appearance to reference 06 using real stored preferences, including Text size and Interface density.

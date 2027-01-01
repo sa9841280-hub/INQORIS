@@ -854,21 +854,35 @@
           <div id="results-list" class="list"></div>
         </section>
         <section id="view-result" class="view hidden">
-          <div class="page-header">
-            <div>
-              <button id="result-back-btn" class="btn btn-ghost btn-sm" type="button">&larr; Results</button>
-              <h1 id="result-title">Result</h1>
-              <p id="result-meta" class="meta"></p>
+          <div class="rv6-head">
+            <div class="rv6-titleblock">
+              <h1 id="result-title" class="rv6-title">Result</h1>
+              <div id="result-meta" class="rv6-context"></div>
             </div>
-            <div class="page-actions">
-              <button id="result-split-btn" class="btn btn-secondary btn-sm" type="button" title="Open in split view">Split</button>
-              <button id="result-focus-btn" class="btn btn-secondary btn-sm" type="button" title="Focus mode">Focus</button>
-              <button id="result-expand-all" class="btn btn-secondary btn-sm" type="button">Expand all</button>
-              <button id="result-collapse-all" class="btn btn-secondary btn-sm" type="button">Collapse all</button>
-              <button id="result-close-btn" class="btn btn-ghost btn-sm" type="button" title="Close this document and go back">Close</button>
+            <div class="rv6-head-actions">
+              <button id="result-export-btn" class="rv6-export" type="button" title="Download the result JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg><span>Export</span></button>
             </div>
           </div>
-          <div id="result-body" class="result-structured"></div>
+          <div class="rv6-tabsrow">
+            <div class="rv6-tabs" role="tablist" aria-label="Result sections">
+              <button id="result-tab-findings" class="rv6-tab active" type="button" role="tab" aria-selected="true" aria-controls="result-panel-findings" tabindex="0" data-result-tab="findings">Findings</button>
+              <button id="result-tab-evidence" class="rv6-tab" type="button" role="tab" aria-selected="false" aria-controls="result-panel-evidence" tabindex="-1" data-result-tab="evidence">Evidence</button>
+              <button id="result-tab-raw" class="rv6-tab" type="button" role="tab" aria-selected="false" aria-controls="result-panel-raw" tabindex="-1" data-result-tab="raw">Raw JSON</button>
+            </div>
+            <div class="rv6-tools">
+              <button id="result-back-btn" class="rv6-tool" type="button" title="Back to Results">&larr; Results</button>
+              <button id="result-expand-all" class="rv6-tool" type="button" title="Expand all findings">Expand all</button>
+              <button id="result-collapse-all" class="rv6-tool" type="button" title="Collapse all findings">Collapse all</button>
+              <button id="result-split-btn" class="rv6-tool" type="button" title="Open in split view">Split</button>
+              <button id="result-focus-btn" class="rv6-tool" type="button" title="Focus mode">Focus</button>
+              <button id="result-close-btn" class="rv6-tool" type="button" title="Close this document and go back">Close</button>
+            </div>
+          </div>
+          <div id="result-body" class="rv6-body">
+            <div id="result-panel-findings" class="rv6-panel" role="tabpanel" aria-labelledby="result-tab-findings"></div>
+            <div id="result-panel-evidence" class="rv6-panel" role="tabpanel" aria-labelledby="result-tab-evidence" hidden></div>
+            <div id="result-panel-raw" class="rv6-panel" role="tabpanel" aria-labelledby="result-tab-raw" hidden></div>
+          </div>
         </section>
         <section id="view-split" class="view hidden" aria-label="Split view">
           <div id="split-legacy" class="split-legacy hidden" aria-hidden="true" hidden>

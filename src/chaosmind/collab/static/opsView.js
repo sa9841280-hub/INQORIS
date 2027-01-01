@@ -17,6 +17,9 @@
   var pendingProjectId = "";
   var currentResultExecutionId = "";
   var currentResultProjectId = "";
+  var currentResultModel = null;
+  var RESULT_TAB_KEY = "inqoris_result_tab";
+  var resultTabState = savedResultTab();
 
   function $(id) { return document.getElementById(id); }
   function token() {
@@ -721,7 +724,9 @@
     log: [["path", { d: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" }], ["path", { d: "M14 3v6h6" }], ["path", { d: "M8 13h8M8 17h6" }]],
     workflow: [["circle", { cx: "6", cy: "6", r: "2.5" }], ["circle", { cx: "18", cy: "6", r: "2.5" }], ["circle", { cx: "12", cy: "18", r: "2.5" }], ["path", { d: "M8.5 6h7M7.2 8.2l3.6 7.5M16.8 8.2l-3.6 7.5" }]],
     star: [["path", { d: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z" }]],
-    arrow: [["path", { d: "M5 12h14" }], ["path", { d: "m13 6 6 6-6 6" }]]
+    arrow: [["path", { d: "M5 12h14" }], ["path", { d: "m13 6 6 6-6 6" }]],
+    folder: [["path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" }]],
+    download: [["path", { d: "M12 4v11" }], ["path", { d: "m7.5 10.5 4.5 4.5 4.5-4.5" }], ["path", { d: "M4.5 19.5h15" }]]
   };
 
   function opsSvg(key, size) {
@@ -1681,46 +1686,291 @@
     });
   }
 
-  /* ---------- results ---------- */
+  /* ---------- results (DESIGN-03 Cycle 6: reference 04 result view) ---------- */
+  function savedResultTab() {
+    try {
+      var raw = null;
+      try { raw = window.sessionStorage.getItem(RESULT_TAB_KEY); } catch (e) { raw = null; }
+      if (raw === "findings" || raw === "evidence" || raw === "raw") return raw;
+    } catch (e) {}
+    return "findings";
+  }
+
+  function setResultTab(tab, persist) {
+    if (tab !== "findings" && tab !== "evidence" && tab !== "raw") tab = "findings";
+    resultTabState = tab;
+    if (persist) { try { window.sessionStorage.setItem(RESULT_TAB_KEY, tab); } catch (e) {} }
+    var panels = { findings: "result-panel-findings", evidence: "result-panel-evidence", raw: "result-panel-raw" };
+    Object.keys(panels).forEach(function (key) {
+      var panel = $(panels[key]);
+      if (!panel) return;
+      if (key === tab) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "");
+    });
+    ["findings", "evidence", "raw"].forEach(function (key) {
+      var btn = $("result-tab-" + key);
+      if (!btn) return;
+      var active = key === tab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("tabindex", active ? "0" : "-1");
+    });
+  }
+
+  function resultStatusLabel(status) {
+    var s = String(status || "").toLowerCase();
+    if (s === "succeeded" || s === "completed" || s === "success") return "Completed";
+    if (s === "failed" || s === "error") return "Failed";
+    if (s === "running" || s === "in_progress") return "Running";
+    if (s === "pending" || s === "queued") return "Queued";
+    if (s === "cancelled" || s === "canceled") return "Cancelled";
+    if (s === "timed_out" || s === "timeout") return "Timed out";
+    if (s === "unknown") return "Unknown";
+    return s ? (s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ")) : "Unknown";
+  }
+
+  function resultStatusTone(status) {
+    var s = String(status || "").toLowerCase();
+    if (s === "succeeded" || s === "completed" || s === "success") return "is-success";
+    if (s === "failed" || s === "error" || s === "timed_out" || s === "timeout") return "is-error";
+    if (s === "running" || s === "in_progress" || s === "pending" || s === "queued") return "is-running";
+    return "";
+  }
+
+  function rawResultFindings(payload) {
+    var out = [];
+    if (!payload || typeof payload !== "object") return out;
+    var candidates = [];
+    if (Array.isArray(payload.findings)) candidates = payload.findings;
+    else if (payload.review && Array.isArray(payload.review.findings)) candidates = payload.review.findings;
+    else if (payload.diagnostics && Array.isArray(payload.diagnostics.findings)) candidates = payload.diagnostics.findings;
+    else if (payload.result && Array.isArray(payload.result.findings)) candidates = payload.result.findings;
+    candidates.forEach(function (f) {
+      if (typeof f === "string") out.push({ message: f });
+      else if (f && typeof f === "object") out.push(f);
+    });
+    return out;
+  }
+
+  function resultFindingModel(f, idx) {
+    var title = f.message || f.title || f.summary || f.description || f.code || ("Finding " + (idx + 1));
+    var file = f.file || f.path || f.filename || f.location || "";
+    var line = (f.line !== undefined && f.line !== null && f.line !== "") ? String(f.line) : "";
+    var evidenceRaw = f.evidence;
+    var evidence = "";
+    if (typeof evidenceRaw === "string") evidence = evidenceRaw;
+    else if (evidenceRaw !== undefined && evidenceRaw !== null && evidenceRaw !== "") evidence = JSON.stringify(evidenceRaw);
+    else if (typeof f.snippet === "string") evidence = f.snippet;
+    var fixRaw = f.remediation || f.recommendation || f.suggested_fix || f.suggestion || f.fix || f.recommended_fix || "";
+    var remediation = typeof fixRaw === "string" ? fixRaw : (fixRaw ? JSON.stringify(fixRaw) : "");
+    return {
+      title: String(title),
+      file: String(file),
+      line: line,
+      path: file ? (line ? String(file) + ":" + line : String(file)) : "",
+      evidence: evidence,
+      remediation: remediation,
+      category: String(f.category || f.kind || ""),
+      severity: normSeverity(f.severity || f.level || f.kind),
+      raw: f
+    };
+  }
+
+  function resultSlug(text) {
+    return String(text || "inqoris-result").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "inqoris-result";
+  }
+
+  function resultExportParts(model) {
+    var findings = extractFindings(model.payload);
+    var affectedFiles = extractAffectedFiles(findings, model.payload);
+    var summaryText = extractSummaryText({ payload: model.payload, findings: findings, affectedFiles: affectedFiles });
+    var limitationsText = "Static and local analysis only checks the patterns implemented by this registered operation. It does not guarantee absence of defects, runtime bugs, security vulnerabilities, or secrets. Zero findings does not mean the code is defect free or secure.";
+    return { findings: findings, affectedFiles: affectedFiles, summaryText: summaryText, limitationsText: limitationsText };
+  }
+
+  function renderResultFindingsPanel(container, model) {
+    if (!container) return;
+    clear(container);
+    if (!model.findings.length) {
+      container.appendChild(el("p", { class: "rv6-empty", text: "No findings were recorded for this run." }));
+      container.appendChild(el("p", { class: "rv6-caveat", text: "Zero recorded findings does not mean the code is defect free or secure." }));
+      return;
+    }
+    var cards = el("div", { class: "rv6-cards" });
+    model.findings.forEach(function (f, idx) {
+      var det = el("details", { class: "rv6-card finding-item", open: idx === 0 ? true : null });
+      var sum = el("summary", { class: "rv6-card-head finding-summary" }, [
+        el("span", { class: "rv6-card-chev", "aria-hidden": "true" }),
+        el("span", { class: "rv6-warn", "aria-hidden": "true", text: "!" }),
+        el("span", { class: "rv6-card-title finding-title", text: f.title })
+      ]);
+      var actions = el("div", { class: "rv6-card-actions" }, [
+        el("button", { type: "button", class: "rv6-card-action", text: "Copy finding", onclick: function () {
+          copyPlain("[" + f.severity.toUpperCase() + "] " + f.title + (f.path ? " (" + f.path + ")" : ""), "Finding");
+        } }),
+        el("button", { type: "button", class: "rv6-card-action finding-split-btn", text: "Open in split view", onclick: function () {
+          if (window.InqorisApp && window.InqorisApp.openSplitView) {
+            window.InqorisApp.openSplitView({
+              projectId: model.projectId || "",
+              executionId: model.executionId || "",
+              finding: (f.raw && typeof f.raw === "object") ? f.raw : null,
+              file: f.file || ""
+            });
+          }
+        } })
+      ]);
+      var body = el("div", { class: "rv6-card-body finding-detail" }, [
+        el("div", { class: "rv6-row" }, [
+          el("div", { class: "rv6-row-label", text: "Path" }),
+          el("div", { class: "rv6-row-value", text: f.path || "\u2014" })
+        ]),
+        el("div", { class: "rv6-row" }, [
+          el("div", { class: "rv6-row-label", text: "Evidence" }),
+          el("div", { class: "rv6-row-value", text: f.evidence || "\u2014" })
+        ]),
+        el("div", { class: "rv6-row" }, [
+          el("div", { class: "rv6-row-label", text: "Suggested correction" }),
+          el("div", { class: "rv6-row-value", text: f.remediation || "\u2014" })
+        ]),
+        actions
+      ]);
+      det.appendChild(sum);
+      det.appendChild(body);
+      cards.appendChild(det);
+    });
+    container.appendChild(cards);
+  }
+
+  function renderResultEvidencePanel(container, model) {
+    if (!container) return;
+    clear(container);
+    var rows = model.findings.filter(function (f) { return !!f.evidence; });
+    if (!rows.length && !model.reportText) {
+      container.appendChild(el("p", { class: "rv6-empty", text: "This result carries no evidence items." }));
+    } else {
+      var list = el("div", { class: "rv6-evidence-list" });
+      rows.forEach(function (f) {
+        var source = f.path || f.category || ("Run " + String(model.executionId || "").slice(0, 6));
+        list.appendChild(el("article", { class: "rv6-evidence-row" }, [
+          el("div", { class: "rv6-evidence-title", text: f.title }),
+          el("pre", { class: "rv6-evidence-text mono", text: f.evidence }),
+          el("div", { class: "rv6-evidence-source", text: source })
+        ]));
+      });
+      if (model.reportText) {
+        list.appendChild(el("article", { class: "rv6-evidence-row" }, [
+          el("div", { class: "rv6-evidence-title", text: model.title }),
+          el("pre", { class: "rv6-evidence-text mono", text: model.reportText }),
+          el("div", { class: "rv6-evidence-source", text: "Report text" })
+        ]));
+      }
+      container.appendChild(list);
+    }
+    if (model.projectId) {
+      container.appendChild(el("div", { class: "rv6-evidence-actions" }, [
+        el("button", { type: "button", class: "btn btn-secondary btn-sm", id: "result-history-btn", text: "Open project history", onclick: function () {
+          if (window.InqorisApp && window.InqorisApp.openNavIntent) window.InqorisApp.openNavIntent("executions", { intent: "history" });
+        } })
+      ]));
+    }
+  }
+
+  function renderResultRawPanel(container, model) {
+    if (!container) return;
+    clear(container);
+    var parts = resultExportParts(model);
+    var opts = el("div", { class: "rv6-export-options" }, [
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Copy summary", onclick: function () { copyPlain(parts.summaryText, "Summary"); } }),
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Download Markdown", onclick: function () {
+        downloadFile(model.slug + ".md", buildMarkdownExport({ title: model.title, summaryText: parts.summaryText, findings: parts.findings, affectedFiles: parts.affectedFiles, reportText: model.reportText, limitationsText: parts.limitationsText }), "text/markdown;charset=utf-8");
+      } }),
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Download JSON", onclick: function () {
+        downloadFile(model.slug + ".json", model.json, "application/json;charset=utf-8");
+      } }),
+      el("button", { type: "button", class: "btn btn-secondary btn-sm", text: "Copy JSON", onclick: function () { copyPlain(model.json, "JSON"); } })
+    ]);
+    var runMeta = el("p", { class: "rv6-run-meta", text: "Run " + String(model.executionId || "") + " \u00b7 " + resultStatusLabel(model.status) + (model.createdAt ? (" \u00b7 " + String(model.createdAt)) : "") });
+    container.appendChild(runMeta);
+    container.appendChild(opts);
+    var wrap = el("div", { class: "rv6-raw-wrap" });
+    wrap.appendChild(el("pre", { class: "rv6-raw mono", id: "result-raw-json", text: model.json }));
+    container.appendChild(wrap);
+  }
+
+  function renderResultV6(row) {
+    var payload = (row.result && typeof row.result === "object")
+      ? row.result
+      : ((row.output && typeof row.output === "object") ? row.output : { output: (row.output !== undefined ? row.output : null) });
+    var rawFindings = rawResultFindings(payload);
+    var findings = rawFindings.map(resultFindingModel);
+    var titleText = operationLabel(row.operation);
+    var statusWord = resultStatusLabel(row.status);
+    var statusKey = String(row.status || "").toLowerCase();
+    var terminal = ["succeeded", "completed", "success", "failed", "error", "cancelled", "canceled", "timed_out"].indexOf(statusKey) >= 0;
+    var countText = findings.length ? (findings.length + " finding" + (findings.length === 1 ? "" : "s")) : "No findings";
+    var contextText = terminal ? (statusWord + " \u00b7 " + countText) : statusWord;
+    var model = {
+      executionId: row.id || "",
+      projectId: row.project_id || "",
+      projectName: projectName(row.project_id),
+      title: titleText,
+      status: row.status,
+      createdAt: row.created_at || "",
+      payload: payload,
+      findings: findings,
+      rawFindings: rawFindings,
+      reportText: row.report_text || "",
+      json: JSON.stringify(payload, null, 2),
+      slug: resultSlug(titleText)
+    };
+    currentResultModel = model;
+    var titleEl = $("result-title");
+    if (titleEl) titleEl.textContent = titleText;
+    if (window.InqorisApp && window.InqorisApp.setResultName) window.InqorisApp.setResultName(titleText);
+    var meta = $("result-meta");
+    if (meta) {
+      clear(meta);
+      meta.className = "rv6-context";
+      meta.appendChild(el("span", { class: "rv6-context-project" }, [
+        opsSvg("folder", 18),
+        el("span", { text: model.projectName })
+      ]));
+      meta.appendChild(el("span", { class: "rv6-context-sep", "aria-hidden": "true" }));
+      var tone = resultStatusTone(row.status);
+      meta.appendChild(el("span", { class: "rv6-context-status" }, [
+        el("span", { class: "rv6-status-dot" + (tone ? " " + tone : ""), "aria-hidden": "true" }),
+        el("span", { class: "rv6-context-text", text: contextText })
+      ]));
+    }
+    renderResultFindingsPanel($("result-panel-findings"), model);
+    renderResultEvidencePanel($("result-panel-evidence"), model);
+    renderResultRawPanel($("result-panel-raw"), model);
+    setResultTab(resultTabState, false);
+  }
+
   function openResult(executionId) {
     currentResultExecutionId = executionId || "";
     currentResultProjectId = "";
     if (window.InqorisApp && window.InqorisApp.showView) window.InqorisApp.showView("result");
     var title = $("result-title");
     var meta = $("result-meta");
-    var body = $("result-body");
     if (title) title.textContent = "Result";
-    if (meta) { clear(meta); meta.appendChild(document.createTextNode("Loading result\u2026")); }
-    if (body) { clear(body); body.appendChild(el("p", { class: "meta", text: "Loading result\u2026" })); }
+    if (meta) { clear(meta); meta.className = "rv6-context"; meta.appendChild(document.createTextNode("Loading result\u2026")); }
+    ["result-panel-findings", "result-panel-evidence", "result-panel-raw"].forEach(function (id) {
+      var panel = $(id);
+      if (panel) clear(panel);
+    });
+    var loadingPanel = $("result-panel-findings");
+    if (loadingPanel) loadingPanel.appendChild(el("p", { class: "meta", text: "Loading result\u2026" }));
     api("/api/executions/" + encodeURIComponent(executionId)).then(function (row) {
       currentResultProjectId = row.project_id || "";
-      if (title) title.textContent = operationLabel(row.operation) + " result";
-      if (meta) {
-        clear(meta);
-        meta.appendChild(document.createTextNode(projectName(row.project_id) + " \u00b7 "));
-        meta.appendChild(statusBadge(row.status));
-        meta.appendChild(document.createTextNode(" \u00b7 "));
-        meta.appendChild(el("span", { class: "mono result-run-ref", text: "Run " + String(row.id).slice(0, 6) }));
-        meta.appendChild(document.createTextNode(" \u00b7 "));
-        meta.appendChild(timeWithSecondsEl(row.finished_at || row.created_at));
-      }
-      var mergedPayload = (row.result && typeof row.result === "object")
-        ? row.result
-        : ((row.output && typeof row.output === "object") ? row.output : { output: row.output || null });
-      renderStructuredResult(body, {
-        title: operationLabel(row.operation) + " result",
-        status: row.status,
-        projectName: projectName(row.project_id),
-        projectId: row.project_id,
-        executionId: row.id,
-        payload: mergedPayload,
-        reportText: row.report_text || ""
-      });
+      renderResultV6(row);
       if (window.InqorisApp && window.InqorisApp.openDocTab) {
         window.InqorisApp.openDocTab("result", { id: row.id }, operationLabel(row.operation) + " result");
       }
     }).catch(function (err) {
-      if (body) { clear(body); body.appendChild(el("p", { class: "error", text: err.message })); }
+      var panel = $("result-panel-findings");
+      if (panel) { clear(panel); panel.appendChild(el("p", { class: "error", text: err.message })); }
     });
   }
 
@@ -1913,6 +2163,14 @@
     if (refreshResults) refreshResults.addEventListener("click", loadResults);
     var resultBack = $("result-back-btn");
     if (resultBack) resultBack.addEventListener("click", function () { if (window.InqorisApp) window.InqorisApp.openNavIntent("results"); });
+    var resultExport = $("result-export-btn");
+    if (resultExport) resultExport.addEventListener("click", function () {
+      if (currentResultModel) downloadFile(currentResultModel.slug + ".json", currentResultModel.json, "application/json;charset=utf-8");
+    });
+    document.querySelectorAll("[data-result-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () { setResultTab(btn.getAttribute("data-result-tab"), true); });
+    });
+    setResultTab(resultTabState, false);
     var expandAll = $("result-expand-all");
     if (expandAll) expandAll.addEventListener("click", function () {
       document.querySelectorAll("#result-body details").forEach(function (d) { d.open = true; });

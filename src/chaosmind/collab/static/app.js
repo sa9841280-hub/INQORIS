@@ -16,7 +16,8 @@
     domains: [],
     artifactVersions: {},
     mfaChallenge: null,
-    pendingAuthSession: null
+    pendingAuthSession: null,
+    resultName: ""
   };
   var RESEND_VERIFY_MESSAGE = "If that account exists, a new verification link has been sent.";
   var tabsState = (window.ChaosmindTabs && window.ChaosmindTabs.load) ? window.ChaosmindTabs.load() : { tabs: [], active: null };
@@ -363,6 +364,12 @@
       addLink("Workspace", "/", "discover");
       addSep();
       addCurrent("Operations");
+      return;
+    }
+    if (name === "result") {
+      addLink("Workspace", "/", "discover");
+      addSep();
+      addCurrent(state.resultName || "Result");
       return;
     }
     if (name === "reports") {
@@ -1107,6 +1114,7 @@
     var target = $("view-" + name);
     if (target) target.classList.remove("hidden");
     state.view = name;
+    if (name !== "result") state.resultName = "";
     var enteringDoc = name === "operation" || name === "result";
     if (enteringDoc && prevView && prevView !== name && prevView !== "operation" && prevView !== "result" && prevView !== "split") {
       state.docReturnView = prevView;
@@ -1122,6 +1130,11 @@
     if (name === "split") { setTopbarContext(""); applySplitRatio(); }
     if (name === "results" && window.InqorisOps) window.InqorisOps.loadResults();
     if (name === "reports" && window.InqorisOps) window.InqorisOps.loadReports();
+  }
+
+  function setResultName(text) {
+    state.resultName = text || "";
+    if (state.view === "result") updateBreadcrumb("result");
   }
 
   function setSession(data) {
@@ -6378,6 +6391,7 @@
   window.InqorisApp = {
     closeDetails: closeExecutionDetail,
     openDetails: openExecutionDetail,
+    setResultName: setResultName,
     showView: showView,
     openNavIntent: openNavIntent,
     showProjectTab: showProjectTab,
