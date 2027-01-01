@@ -1939,7 +1939,11 @@
     slashCircle: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "m8.5 15.5 7-7"}]],
     clock: [["circle", {cx: "12", cy: "12", r: "9"}], ["path", {d: "M12 7v5l3.5 2"}]],
     chevronRight: [["path", {d: "m9 6 6 6-6 6"}]],
-    x: [["path", {d: "m18 6-12 12M6 6l12 12"}]]
+    x: [["path", {d: "m18 6-12 12M6 6l12 12"}]],
+    more: [["circle", {cx: "5", cy: "12", r: "1.5", fill: "currentColor", stroke: "none"}], ["circle", {cx: "12", cy: "12", r: "1.5", fill: "currentColor", stroke: "none"}], ["circle", {cx: "19", cy: "12", r: "1.5", fill: "currentColor", stroke: "none"}]],
+    split: [["rect", {x: "3", y: "4", width: "18", height: "16", rx: "2"}], ["path", {d: "M12 4v16"}]],
+    pin: [["path", {d: "M12 17v4"}], ["path", {d: "M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"}]],
+    gear: [["circle", {cx: "12", cy: "12", r: "3"}], ["path", {d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"}]]
   };
 
   function operationIconKey(opName) {
@@ -3176,8 +3180,69 @@
     });
   }
 
+  /* DESIGN-03 project file helpers: real artifact metadata only. */
+  function projectFileSizeText(artifact) {
+    if (!artifact || !artifact.file) return "\u2014";
+    var bytes = Number(artifact.size_bytes);
+    if (!isFinite(bytes) || bytes <= 0) return "\u2014";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function projectFileTimeText(value) {
+    var d = parseTimestamp(value);
+    if (!d) return "\u2014";
+    var now = new Date();
+    var time = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    if (d.toDateString() === now.toDateString()) return "Today, " + time;
+    var yesterday = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === yesterday.toDateString()) return "Yesterday, " + time;
+    return d.toLocaleDateString(undefined, {month: "short", day: "numeric"}) + ", " + time;
+  }
+
+  function artifactIconKey(artifact) {
+    var type = String(artifact && artifact.artifact_type || "").toLowerCase();
+    var name = String((artifact && artifact.file && artifact.file.filename) || (artifact && artifact.title) || "").toLowerCase();
+    if (type === "source_ref" || /\.(py|js|ts|tsx|jsx|go|rs|java|c|cpp|h|rb|php|sh|json|yml|yaml)$/.test(name)) return "code";
+    return "doc";
+  }
+
+  function renderProjectFilesTable(host, artifacts) {
+    if (!host) return;
+    clear(host);
+    var list = Array.isArray(artifacts) ? artifacts : [];
+    if (!list.length) {
+      host.appendChild(el("p", {class: "project-empty", text: "No files in this project yet."}));
+      return;
+    }
+    var table = el("table", {class: "project-files-table"});
+    var thead = el("thead", {}, [el("tr", {}, [
+      el("th", {text: "Name"}),
+      el("th", {text: "Last updated"}),
+      el("th", {class: "project-file-size-col", text: "Size"})
+    ])]);
+    var tbody = el("tbody");
+    list.forEach(function (a) {
+      var displayName = (a.file && a.file.filename) ? a.file.filename : a.title;
+      var iconKey = artifactIconKey(a);
+      tbody.appendChild(el("tr", {class: "project-file-row"}, [
+        el("td", {class: "project-file-name-cell"}, [
+          el("span", {class: "project-file-icon"}, [svgIcon(ICON_DEFS[iconKey], 18)]),
+          el("span", {class: "project-file-name", text: displayName, title: displayName})
+        ]),
+        el("td", {class: "project-file-updated", text: projectFileTimeText(a.updated_at)}),
+        el("td", {class: "project-file-size", text: projectFileSizeText(a)})
+      ]));
+    });
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    host.appendChild(table);
+  }
+
   function renderProjectHeader(project) {
     var box = $("project-header");
+    if (!box) return;
     clear(box);
     var role = (project.permissions && project.permissions.role) ? capitalizeLabel(project.permissions.role) : "Public viewer";
     var owner = project.owner ? (project.owner.display_name || project.owner.username) : "Unknown";
@@ -3186,48 +3251,115 @@
     var row = el("div", {class: "project-header-row"});
     var titleWrap = el("div", {class: "project-header-main"});
     var title = el("div", {class: "project-title-row"});
-    title.appendChild(el("h2", {text: project.name}));
-    title.appendChild(el("span", {
-      id: "project-visibility-badge",
-      class: "badge " + (project.visibility === "public" ? "badge-info" : "badge-neutral"),
-      text: visibilityLabel(project.visibility) + " · " + statusLabel(project.status)
-    }));
+    title.appendChild(el("span", {class: "project-title-icon"}, [svgIcon(ICON_DEFS.folder, 24)]));
+    title.appendChild(el("h2", {class: "project-title", text: project.name}));
     titleWrap.appendChild(title);
-    if (project.description) {
-      titleWrap.appendChild(el("p", {class: "project-header-desc", text: project.description}));
-    }
     row.appendChild(titleWrap);
 
     var actions = el("div", {class: "project-actions"});
-    actions.appendChild(el("button", {
-      class: "btn btn-primary btn-sm", type: "button", text: "Run an operation",
-      onclick: function () { openNavIntent("operations", {projectId: project.id}); }
-    }));
     var moreBtn = el("button", {
-      class: "btn btn-secondary btn-sm", type: "button", text: "More actions",
-      "aria-haspopup": "menu", "aria-expanded": "false"
-    });
-    var menu = el("div", {class: "overflow-menu hidden", role: "menu", "aria-label": "Project actions"});
+      class: "icon-btn project-more-btn", type: "button",
+      "aria-label": "Project actions", "aria-haspopup": "menu", "aria-expanded": "false", title: "Project actions"
+    }, [svgIcon(ICON_DEFS.more, 20)]);
+    var menu = el("div", {class: "overflow-menu project-overflow-menu hidden", role: "menu", "aria-label": "Project actions"});
+    var settingsPanel = null;
     function closeMenu() {
       menu.classList.add("hidden");
       moreBtn.setAttribute("aria-expanded", "false");
     }
+    function menuItems() {
+      return Array.prototype.slice.call(menu.querySelectorAll("[role='menuitem']"));
+    }
+    function openMenu() {
+      menu.classList.remove("hidden");
+      moreBtn.setAttribute("aria-expanded", "true");
+      var items = menuItems();
+      if (items.length && items[0].focus) items[0].focus();
+    }
     menu.appendChild(el("button", {
       class: "overflow-item", type: "button", role: "menuitem",
-      text: isProjectPinned(project.id) ? "Unpin from sidebar" : "Pin to sidebar",
+      onclick: function () {
+        closeMenu();
+        if (window.InqorisApp && window.InqorisApp.toggleSplit) {
+          window.InqorisApp.toggleSplit();
+          if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Split view toggled.", "neutral");
+        }
+      }
+    }, [el("span", {class: "overflow-item-icon"}, [svgIcon(ICON_DEFS.split, 16)]), el("span", {text: "Open in split view"})]));
+    menu.appendChild(el("div", {class: "overflow-sep", role: "separator"}));
+    menu.appendChild(el("button", {
+      class: "overflow-item", type: "button", role: "menuitem",
       onclick: function () {
         togglePinProject(project.id);
-        renderProjectHeader(project);
         closeMenu();
+        renderProjectHeader(project);
       }
-    }));
+    }, [el("span", {class: "overflow-item-icon"}, [svgIcon(ICON_DEFS.pin, 16)]), el("span", {text: isProjectPinned(project.id) ? "Unpin project" : "Pin project"})]));
+    menu.appendChild(el("div", {class: "overflow-sep", role: "separator"}));
     menu.appendChild(el("button", {
-      class: "overflow-item", type: "button", role: "menuitem", text: "Project details",
-      onclick: function () { details.classList.toggle("hidden"); closeMenu(); }
+      class: "overflow-item", type: "button", role: "menuitem",
+      onclick: function () {
+        closeMenu();
+        if (settingsPanel) {
+          var show = settingsPanel.classList.contains("hidden");
+          settingsPanel.classList.toggle("hidden", !show);
+          if (show && settingsPanel.scrollIntoView) settingsPanel.scrollIntoView({block: "nearest"});
+        }
+      }
+    }, [el("span", {class: "overflow-item-icon"}, [svgIcon(ICON_DEFS.gear, 16)]), el("span", {text: "Project settings"})]));
+
+    menu.addEventListener("keydown", function (evt) {
+      var items = menuItems();
+      var idx = items.indexOf(document.activeElement);
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        if (items.length) items[(idx + 1 + items.length) % items.length].focus();
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        if (items.length) items[(idx - 1 + items.length) % items.length].focus();
+      } else if (evt.key === "Home") {
+        evt.preventDefault();
+        if (items.length) items[0].focus();
+      } else if (evt.key === "End") {
+        evt.preventDefault();
+        if (items.length) items[items.length - 1].focus();
+      } else if (evt.key === "Escape") {
+        evt.preventDefault();
+        closeMenu();
+        moreBtn.focus();
+      }
+    });
+    moreBtn.addEventListener("click", function () {
+      if (menu.classList.contains("hidden")) openMenu();
+      else closeMenu();
+    });
+    moreBtn.addEventListener("keydown", function (evt) {
+      if (evt.key === "ArrowDown") { evt.preventDefault(); openMenu(); }
+    });
+    actions.appendChild(moreBtn);
+    actions.appendChild(menu);
+    row.appendChild(actions);
+    box.appendChild(row);
+
+    /* Project settings panel: real details and management actions. */
+    settingsPanel = el("div", {class: "project-settings-panel hidden", id: "project-settings-panel"});
+    var dl = el("dl", {class: "details-list"});
+    [["Slug", project.slug || "-", true], ["Owner", owner, false], ["Your role", role, false],
+     ["Visibility", visibilityLabel(project.visibility), false], ["Status", statusLabel(project.status), false],
+     ["Project ID", project.id, true], ["Created", exactTime(project.created_at), false]].forEach(function (pair) {
+      dl.appendChild(el("dt", {text: pair[0]}));
+      dl.appendChild(el("dd", {class: pair[2] ? "mono" : "", text: pair[1]}));
+    });
+    settingsPanel.appendChild(dl);
+    if (project.description) settingsPanel.appendChild(el("p", {class: "project-settings-desc", text: project.description}));
+    var panelActions = el("div", {class: "project-settings-actions"});
+    panelActions.appendChild(el("button", {
+      class: "btn btn-primary btn-sm", type: "button", text: "Run an operation",
+      onclick: function () { openNavIntent("operations", {projectId: project.id}); }
     }));
-    menu.appendChild(el("button", {
-      class: "overflow-item", type: "button", role: "menuitem", text: "Copy project ID",
-      onclick: function () { copyText(project.id); closeMenu(); }
+    panelActions.appendChild(el("button", {
+      class: "btn btn-secondary btn-sm", type: "button", text: "Copy project ID",
+      onclick: function () { copyText(project.id); }
     }));
     if (canManage) {
       var visSelect = el("select", {"aria-label": "Visibility"});
@@ -3236,24 +3368,22 @@
         if (v === project.visibility) opt.selected = true;
         visSelect.appendChild(opt);
       });
-      menu.appendChild(el("div", {class: "overflow-form"}, [
-        visSelect,
-        el("button", {
-          class: "btn btn-secondary btn-sm", type: "button", text: "Save visibility",
-          onclick: function () {
-            api("/api/projects/" + encodeURIComponent(project.id), {method: "PATCH", body: {visibility: visSelect.value}})
-              .then(function (updated) {
-                state.project = updated;
-                renderProjectHeader(updated);
-                message("Visibility updated.");
-              }).catch(function (err) { message(err && err.message ? err.message : "Could not update visibility.", true); });
-          }
-        })
-      ]));
+      panelActions.appendChild(visSelect);
+      panelActions.appendChild(el("button", {
+        class: "btn btn-secondary btn-sm", type: "button", text: "Save visibility",
+        onclick: function () {
+          api("/api/projects/" + encodeURIComponent(project.id), {method: "PATCH", body: {visibility: visSelect.value}})
+            .then(function (updated) {
+              state.project = updated;
+              renderProjectHeader(updated);
+              message("Visibility updated.");
+            }).catch(function (err) { message(err && err.message ? err.message : "Could not update visibility.", true); });
+        }
+      }));
       var lifecycleLabel = project.status === "active" ? "Archive project" : "Restore project";
       var lifecyclePath = project.status === "active" ? "/archive" : "/restore";
-      menu.appendChild(el("button", {
-        class: "overflow-item", type: "button", role: "menuitem", text: lifecycleLabel,
+      panelActions.appendChild(el("button", {
+        class: "btn btn-secondary btn-sm", type: "button", text: lifecycleLabel,
         onclick: function () {
           api("/api/projects/" + encodeURIComponent(project.id) + lifecyclePath, {method: "POST", body: {}})
             .then(function (updated) {
@@ -3264,25 +3394,12 @@
         }
       }));
     }
-    moreBtn.addEventListener("click", function () {
-      var open = menu.classList.contains("hidden");
-      menu.classList.toggle("hidden", !open);
-      moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    actions.appendChild(moreBtn);
-    actions.appendChild(menu);
-    row.appendChild(actions);
-    box.appendChild(row);
-
-    var details = el("div", {class: "project-details hidden", id: "project-details"});
-    var dl = el("dl", {class: "details-list"});
-    [["Slug", project.slug || "-", true], ["Owner", owner, false], ["Your role", role, false],
-     ["Project ID", project.id, true], ["Created", exactTime(project.created_at), false]].forEach(function (pair) {
-      dl.appendChild(el("dt", {text: pair[0]}));
-      dl.appendChild(el("dd", {class: pair[2] ? "mono" : "", text: pair[1]}));
-    });
-    details.appendChild(dl);
-    box.appendChild(details);
+    panelActions.appendChild(el("button", {
+      class: "btn btn-ghost btn-sm", type: "button", text: "Close",
+      onclick: function () { settingsPanel.classList.add("hidden"); }
+    }));
+    settingsPanel.appendChild(panelActions);
+    box.appendChild(settingsPanel);
   }
 
   /* ---------------- Project profile ---------------- */
@@ -3290,6 +3407,7 @@
     return el("section", {class: "overview-card card"}, [el("h3", {text: title}), contentNode]);
   }
 
+  /* DESIGN-03 Cycle 3: Overview tab = Recent runs + Project files (reference 02). */
   function loadProfile() {
     var project = state.project;
     if (!project) return;
@@ -3299,136 +3417,69 @@
     StateViews.renderLoading(box, "Loading overview...");
     var base = "/api/projects/" + encodeURIComponent(project.id);
     Promise.all([
-      api(base + "/profile"),
-      api(base + "/tasks").catch(function () { return {tasks: []}; }),
-      api("/api/investigations?project=" + encodeURIComponent(project.id)).catch(function () { return {investigations: []}; }),
-      api(base + "/executions?limit=50").catch(function () { return {results: []}; })
+      api(base + "/executions?limit=50").catch(function () { return {results: []}; }),
+      api(base + "/artifacts").catch(function () { return {artifacts: []}; })
     ]).then(function (out) {
       clear(box);
-      var data = out[0] || {};
-      var p = data.project || project;
-      var tasks = (out[1] && out[1].tasks) || [];
-      var investigations = (out[2] && out[2].investigations) || [];
-      var executions = (out[3] && out[3].results) || [];
+      var executions = (out[0] && out[0].results) || [];
+      var artifacts = (out[1] && out[1].artifacts) || [];
 
-      var about = el("div", {class: "overview-about"});
-      about.appendChild(el("p", {class: "overview-description", text: p.description || "No description yet."}));
-      var aboutMeta = el("p", {class: "meta"});
-      aboutMeta.appendChild(document.createTextNode("Status "));
-      aboutMeta.appendChild(statusBadge(p.status));
-      aboutMeta.appendChild(document.createTextNode(" · Visibility " + visibilityLabel(p.visibility) + " · Last updated "));
-      aboutMeta.appendChild(timeEl(p.updated_at || p.created_at));
-      about.appendChild(aboutMeta);
+      var runs = executions.slice().sort(function (a, b) {
+        return String(b.started_at || b.created_at || "").localeCompare(String(a.started_at || a.created_at || ""));
+      }).slice(0, 5);
 
-      var active = executions.filter(function (r) { return r.status === "queued" || r.status === "running"; });
-      var activeBox = el("div");
-      if (!active.length) activeBox.appendChild(el("p", {class: "meta", text: "No active operations right now."}));
-      else {
-        var activeList = el("ul", {class: "home-list"});
-        active.forEach(function (r) {
-          activeList.appendChild(el("li", {class: "home-row"}, [
-            el("div", {class: "home-row-main"}, [
-              el("div", {class: "home-row-title", text: operationLabel(r.operation)}),
-              el("div", {class: "meta"}, [document.createTextNode("Started "), timeEl(r.created_at)])
-            ]),
-            statusBadge(r.status)
-          ]));
-        });
-        activeBox.appendChild(activeList);
-      }
-
-      var openTasks = tasks.filter(function (t) {
-        var s2 = String(t.status || "open").toLowerCase();
-        return s2 !== "done" && s2 !== "closed" && s2 !== "completed" && s2 !== "cancelled";
-      });
-      var tasksBox = el("div");
-      if (!openTasks.length) tasksBox.appendChild(el("p", {class: "meta", text: "No open tasks."}));
-      else {
-        var taskList = el("ul", {class: "home-list"});
-        openTasks.slice(0, 5).forEach(function (t) {
-          var assignee = t.assignee ? (t.assignee.display_name || t.assignee.username) : "Unassigned";
-          taskList.appendChild(el("li", {class: "home-row"}, [
-            el("div", {class: "home-row-main"}, [
-              el("div", {class: "home-row-title", text: t.title || "Task"}),
-              el("div", {class: "meta", text: capitalizeLabel(t.status || "open") + " · " + assignee})
-            ])
-          ]));
-        });
-        tasksBox.appendChild(taskList);
-      }
-
-      var resultsBox = el("div");
-      if (!investigations.length) resultsBox.appendChild(el("p", {class: "meta", text: "No results yet."}));
-      else {
-        var resultsList = el("ul", {class: "home-list"});
-        investigations.slice(0, 5).forEach(function (inv) {
-          resultsList.appendChild(el("li", {class: "home-row"}, [
-            el("div", {class: "home-row-main"}, [
-              el("div", {class: "home-row-title", text: plainInvestigationTitle(inv)}),
-              el("div", {class: "meta", text: capitalizeLabel(inv.validation_status || inv.status || "result") + " · " + plainTime(inv.created_at)})
-            ]),
-            el("button", {class: "btn btn-secondary btn-sm", type: "button", text: "Open", onclick: function () { showProjectTab("investigations", true); }})
-          ]));
-        });
-        resultsBox.appendChild(resultsList);
-      }
-
-      var layout = el("div", {class: "project-overview-layout"});
-      var mainCol = el("div", {class: "project-overview-main"});
-      var sideCol = el("div", {class: "project-overview-side"});
-
-      var runsSection = el("section", {class: "overview-section"}, [
-        el("div", {class: "overview-section-head"}, [
-          el("h3", {text: active.length ? "Active operations" : "Recent operations"}),
-          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "View all", onclick: function () { showProjectTab("operations", true); }})
-        ]),
-        (function () {
-          var showRows = active.length ? active.slice(0, 5) : executions.slice(0, 5);
-          if (!showRows.length) return el("p", {class: "meta", text: "No operations have run in this project yet."});
-          var ul = el("ul", {class: "home-list"});
-          showRows.forEach(function (r) {
-            ul.appendChild(el("li", {class: "home-row"}, [
-              el("div", {class: "home-row-main"}, [
-                el("div", {class: "home-row-title", text: operationLabel(r.operation)}),
-                el("div", {class: "meta"}, [document.createTextNode("Started "), timeEl(r.created_at)])
-              ]),
-              statusBadge(r.status),
-              el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Open", onclick: function () {
-                if (window.InqorisOps && window.InqorisOps.openWorkspace) window.InqorisOps.openWorkspace(r.operation, project.id, r.id);
-              }})
-            ]));
+      var runsBody;
+      if (!runs.length) {
+        runsBody = el("p", {class: "project-empty", text: "No runs in this project yet."});
+      } else {
+        var ul = el("ul", {class: "project-runs-list", id: "project-runs-list"});
+        runs.forEach(function (r) {
+          var st = recentStatusMeta(r.status);
+          var ts = r.finished_at || r.started_at || r.created_at;
+          var exact = parseTimestamp(ts);
+          var timeNode = el("time", {
+            class: "project-run-time",
+            datetime: exact ? exact.toISOString() : "",
+            title: exact ? exact.toLocaleString() : "",
+            text: formatRecentTime(ts, r.status)
           });
-          return ul;
-        })()
-      ]);
-      mainCol.appendChild(runsSection);
-      mainCol.appendChild(el("section", {class: "overview-section"}, [
-        el("div", {class: "overview-section-head"}, [
-          el("h3", {text: "Activity"}),
-          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Full activity", onclick: function () { showProjectTab("activity", true); }})
-        ]),
-        activityFeed(data.activity || [], 8)
+          var dotClass = st.cls.replace("recent-status-", "project-run-dot-");
+          var btn = el("button", {
+            type: "button",
+            class: "project-run-row",
+            title: operationLabel(r.operation) + " on " + project.name
+          }, [
+            el("span", {class: "project-run-icon"}, [svgIcon(ICON_DEFS[operationIconKey(r.operation)], 20)]),
+            el("span", {class: "project-run-name", text: operationLabel(r.operation)}),
+            el("span", {class: "project-run-project", text: project.name}),
+            el("span", {class: "project-run-status"}, [
+              el("span", {class: "project-run-dot " + dotClass, "aria-hidden": "true"}),
+              el("span", {text: st.label})
+            ]),
+            timeNode
+          ]);
+          btn.addEventListener("click", function () {
+            if (window.InqorisOps && window.InqorisOps.openWorkspace) {
+              window.InqorisOps.openWorkspace(r.operation, project.id, r.id);
+            } else if (window.InqorisOps && window.InqorisOps.openResult) {
+              window.InqorisOps.openResult(r.id);
+            }
+          });
+          ul.appendChild(el("li", {class: "project-run-item"}, [btn]));
+        });
+        runsBody = ul;
+      }
+      box.appendChild(el("section", {class: "project-section", id: "project-recent-runs"}, [
+        el("h3", {class: "project-section-title", text: "Recent runs"}),
+        runsBody
       ]));
 
-      sideCol.appendChild(el("section", {class: "overview-section"}, [el("h3", {text: "About"}), about]));
-      sideCol.appendChild(el("section", {class: "overview-section"}, [
-        el("div", {class: "overview-section-head"}, [
-          el("h3", {text: "Open tasks"}),
-          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Tasks", onclick: function () { showProjectTab("tasks", true); }})
-        ]),
-        tasksBox
+      var filesHost = el("div", {class: "project-files-host", id: "project-files-host"});
+      renderProjectFilesTable(filesHost, artifacts);
+      box.appendChild(el("section", {class: "project-section", id: "project-files-section"}, [
+        el("h3", {class: "project-section-title", text: "Project files"}),
+        filesHost
       ]));
-      sideCol.appendChild(el("section", {class: "overview-section"}, [
-        el("div", {class: "overview-section-head"}, [
-          el("h3", {text: "Investigations & reports"}),
-          el("button", {class: "btn btn-ghost btn-sm", type: "button", text: "Open", onclick: function () { showProjectTab("investigations", true); }})
-        ]),
-        resultsBox
-      ]));
-
-      layout.appendChild(mainCol);
-      layout.appendChild(sideCol);
-      box.appendChild(layout);
     }).catch(function (err) {
       clear(box);
       StateViews.renderError(box, err && err.message ? err.message : "Could not load the overview.", loadProfile);
@@ -3582,6 +3633,7 @@
       });
       box.appendChild(el("h3", {text: "Artifacts"}));
       box.appendChild(list);
+      renderProjectFilesTable($("project-files-host"), data.artifacts);
     }).catch(function (err) { message(err.message, true); });
   }
 

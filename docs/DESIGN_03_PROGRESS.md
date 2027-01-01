@@ -115,6 +115,43 @@ Only assertions that checked the removed DESIGN-02 Home visual contract were cha
 
 Screenshots: `docs/evidence/design03/cycle2/home-1366.png`, `home-1920.png`, `home-command-open.png`, `sidebar-collapsed.png`, `breadcrumb-projects.png` (plus `CAPTURE_META.json`). Captured by `scripts/round187_design03_cycle2.py` from the running build.
 
+## Cycle 3 - project workspace (reference 02)
+
+### What changed
+
+- Project header: 24px folder outline icon + real project name at 28px weight 500; right edge has a 40x40 `...` button (1px border, 8px radius).
+- Tabs under the header: `Overview`, `Files`, `Activity`, `Members`, then the existing extra tabs `Operations`, `Tasks`, `Investigations` in the same style. 15px text, inactive `#646464`, active `#252525` weight 500, 2px dark underline, 1px full-width separator. No tab or capability was removed.
+- Overflow menu behind `...`: white card, 1px border, soft shadow, 8px radius, 300px wide, right aligned, 44px rows, 16px icons, 15px labels, thin separators. Rows: `Open in split view` (real split workspace toggle), `Pin project` / `Unpin project` (real pin action), `Project settings` (opens an inline panel with real details and management actions: Run an operation, Copy project ID, visibility change, Archive/Restore, Close). Keyboard: ArrowUp/Down/Home/End move focus, Escape closes and returns focus, click outside closes.
+- Overview tab: `Recent runs` (20px, 500) with flat 56px rows: operation icon, operation name, real project name, state dot + state word, right-aligned real time; newest first, max 5, whole row opens the real run. `Project files` (20px, 500) table with `Name`, `Last updated`, `Size` columns, 13px secondary header, 1px separator, 56px rows, code/doc icons, em dash for missing size. Built from the real `GET /api/projects/<id>/artifacts` list and `GET /api/projects/<id>/executions` list.
+- Files tab kept every existing capability: create artifact, versions/history, download, new version, comments. Its cards were flattened to the Cycle 1 light list style (1px separators, no card shadows).
+
+### Real data sources
+
+- `GET /api/projects/<slug>` (name, slug, owner, role, status, visibility, created_at).
+- `GET /api/projects/<id>/executions?limit=50` (runs, newest first, max 5 shown).
+- `GET /api/projects/<id>/artifacts` (title, artifact_type, file filename, size_bytes, updated_at).
+- No sample values from the reference are hardcoded.
+
+### Gap list (real API cannot supply the field)
+
+- **Directory tree / folder rows**: the project API exposes a flat artifact list, not a filesystem tree. No folder rows are shown; every row is a real artifact. A directory view needs a future real endpoint and is not faked.
+- **Artifact modification time**: shown from the real `updated_at` timestamp. There is no per-file filesystem mtime in the API.
+- **Size for text-only artifacts**: shown as an em dash (`—`) when the artifact has no uploaded file (`file` is null / `size_bytes` 0). No size is invented.
+- **Group/state colour**: the state dot uses the real execution status (green Completed, accent Running, error Failed/Interrupted/Unknown, grey Queued/Cancelled). The reference uses a grey dot only.
+
+### Test assertion changes (visual contract replaced)
+
+- `tests/test_round174_cycle3.py`: project tab order assertion changed to `overview, artifacts, activity, members, operations, tasks, investigations` (reference 02 order; all seven tabs kept). Tab label `Artifacts` is now `Files`; the `data-ptab` id stays `artifacts` so capability and routing are unchanged.
+- `tests/test_round183_design02_cycle2.py`: `Pin to sidebar`/`Unpin from sidebar` menu labels -> `Pin project`/`Unpin project`; `project-overview-layout` class check -> `Recent runs` + `Project files` (the overview is now the reference 02 two-section layout). `Run an operation` and `closeMenu()` checks remain.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest tests/test_round174_cycle3.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_round177_cycle6.py tests/test_phase120_ui_shell.py tests/test_round176_cycle5.py tests/test_round175_cycle4.py -q` -> **71 passed**.
+
+`python scripts/sync_site_tokens.py --check` -> OK.
+
+Real-app captures (0 console errors, 0px overflow, verified geometry: title 28px/500, menu button 40x40, menu 300px wide with three 44px rows, rows 56px): `docs/evidence/design03/cycle3/project-overview-1366.png`, `project-overflow-1366.png`, `project-files-1366.png`, `project-overview-1920.png`, `project-overflow-1920.png`, `project-files-1920.png`, `CAPTURE_META.json`. Script: `scripts/round188_design03_cycle3.py`.
+
 ## Changed files
 
 Cycle 1:
@@ -137,9 +174,18 @@ Cycle 2:
 - `docs/evidence/design03/cycle2/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 3:
+- `src/chaosmind/collab/static/index.html` (project tabs order/labels)
+- `src/chaosmind/collab/static/app.js` (project header, overflow menu, settings panel, overview runs + files table, Files tab refresh)
+- `src/chaosmind/collab/static/styles.css` (project workspace layer)
+- `tests/test_round174_cycle3.py`, `tests/test_round183_design02_cycle2.py` (replaced visual-contract assertions only)
+- `scripts/round188_design03_cycle3.py`
+- `docs/evidence/design03/cycle3/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 3+: project workspace (reference 02), operations catalogue (reference 03), results/diagnostics (reference 04), split view (reference 05), settings/appearance (reference 06).
+- Cycle 4+: operations catalogue (reference 03), results/diagnostics (reference 04), split view (reference 05), settings/appearance (reference 06).
 - Wire `Text size` and `Interface density` to real stored preferences in Cycle 6.
 - Replace the DESIGN-02 look of secondary views and the project workspace (already reusing new tokens).
 - Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
@@ -147,9 +193,9 @@ Cycle 2:
 
 ## Open defects
 
-- None known at end of Cycle 2. The project workspace and secondary views still show the DESIGN-02 layout (later cycles); the Home workspace now matches reference 01.
+- None known at end of Cycle 3. Secondary views (operations catalogue, results, split view, settings) still show the DESIGN-02 layout (later cycles); Home and the project workspace now match references 01 and 02.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 3: rebuild the project workspace to reference 02 (folder icon + title, Overview/Files/Activity/Members tabs with underline, overflow menu Open in split view / Pin project / Project settings, Recent runs rows, Project files table) using real project, artifact and execution data, keeping all existing tabs and capabilities reachable.
+Start Cycle 4: rebuild the operations catalogue to reference 03 (Operations heading, full-width search, All/Diagnostics/Code/Logs tabs, flat rows with icon, name, one-line description and right-aligned Run ->) using the real `/api/operations` catalogue, keeping existing filters, favourites and availability behaviour reachable.

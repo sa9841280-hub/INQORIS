@@ -55,9 +55,10 @@ class TestRound183Design02Cycle2(unittest.TestCase):
         header_fn = app_js[app_js.index("function renderProjectHeader") : app_js.index("function overviewSection")]
         self.assertIn("Run an operation", header_fn)
         self.assertIn("function closeMenu()", header_fn)
-        self.assertIn("Pin to sidebar", header_fn)
-        self.assertIn("Unpin from sidebar", header_fn)
-        self.assertIn("project-overview-layout", app_js)
+        self.assertIn("Pin project", header_fn)
+        self.assertIn("Unpin project", header_fn)
+        self.assertIn("Recent runs", app_js)
+        self.assertIn("Project files", app_js)
 
     def test_operations_catalogue_filters_sort_favourites_and_availability(self) -> None:
         html = _read("index.html")

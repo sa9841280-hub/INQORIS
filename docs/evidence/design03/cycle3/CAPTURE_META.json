@@ -1,0 +1,155 @@
+{
+  "round": 188,
+  "cycle": "DESIGN-03 Cycle 3",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "overview_1366": {
+      "title": "Checkout service",
+      "titleFont": "28px / 500",
+      "titleIcon": {
+        "x": 332,
+        "y": 134,
+        "w": 24,
+        "h": 24
+      },
+      "moreBtn": {
+        "x": 1258,
+        "y": 126,
+        "w": 40,
+        "h": 40
+      },
+      "tabs": [
+        {
+          "label": "Overview",
+          "active": true
+        },
+        {
+          "label": "Files",
+          "active": false
+        },
+        {
+          "label": "Activity",
+          "active": false
+        },
+        {
+          "label": "Members",
+          "active": false
+        },
+        {
+          "label": "Operations",
+          "active": false
+        },
+        {
+          "label": "Tasks",
+          "active": false
+        },
+        {
+          "label": "Investigations",
+          "active": false
+        }
+      ],
+      "header": {
+        "x": 332,
+        "y": 126,
+        "w": 965,
+        "h": 40
+      },
+      "projectTabs": {
+        "x": 332,
+        "y": 186,
+        "w": 965,
+        "h": 41
+      },
+      "runCount": 2,
+      "runRowHeight": 56,
+      "runTexts": [
+        "Project diagnostics | Checkout service | Completed | Just now",
+        "Static code review | Checkout service | Completed | Just now"
+      ],
+      "fileCount": 3,
+      "fileRowHeight": 56,
+      "fileTexts": [
+        "Architecture notes\tToday, 12:06 PM\t\u2014",
+        "release-notes.md\tToday, 12:06 PM\t36 B",
+        "checkout.py\tToday, 12:06 PM\t168 B"
+      ],
+      "breadcrumb": "Projects / Checkout service"
+    },
+    "overflow_menu": {
+      "width": 300,
+      "right": 1298,
+      "items": [
+        {
+          "label": "Open in split view",
+          "height": 44,
+          "icon": true
+        },
+        {
+          "label": "Pin project",
+          "height": 44,
+          "icon": true
+        },
+        {
+          "label": "Project settings",
+          "height": 44,
+          "icon": true
+        }
+      ],
+      "focused": "overflow-item"
+    },
+    "overflow_escape_closed": true,
+    "files_tab_visible": true
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle3/project-overview-1366.png",
+      "caption": "Project workspace Overview at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "96514140995b"
+    },
+    {
+      "file": "docs/evidence/design03/cycle3/project-overflow-1366.png",
+      "caption": "Project overflow menu open at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "843b79ecc2e5"
+    },
+    {
+      "file": "docs/evidence/design03/cycle3/project-files-1366.png",
+      "caption": "Project Files tab at 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "3c22b129305e"
+    },
+    {
+      "file": "docs/evidence/design03/cycle3/project-overview-1920.png",
+      "caption": "Project workspace Overview at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "d98280d1e9e0"
+    },
+    {
+      "file": "docs/evidence/design03/cycle3/project-overflow-1920.png",
+      "caption": "Project overflow menu open at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "bbaa85cc4623"
+    },
+    {
+      "file": "docs/evidence/design03/cycle3/project-files-1920.png",
+      "caption": "Project Files tab at 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "4afe8863d38b"
+    }
+  ]
+}

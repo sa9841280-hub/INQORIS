@@ -127,7 +127,7 @@ class Round174Cycle3Tests(unittest.TestCase):
         self.assertEqual(html.count('id="project-visibility-badge"'), 0,
                          "visibility badge is rendered inside the single project header")
         tabs = re.findall(r'data-ptab="([a-z]+)"', html)
-        self.assertEqual(tabs, ["overview", "artifacts", "operations", "tasks", "investigations", "members", "activity"])
+        self.assertEqual(tabs, ["overview", "artifacts", "activity", "members", "operations", "tasks", "investigations"])
         for old in ("data-ptab=\"profile\"", "data-ptab=\"discussions\"", "data-ptab=\"contributions\"",
                     "data-ptab=\"lineage\"", "data-ptab=\"research\""):
             self.assertNotIn(old, html)
