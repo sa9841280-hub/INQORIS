@@ -935,24 +935,26 @@
           </div>
         </section>
         <section id="view-settings" class="view hidden" aria-labelledby="settings-heading">
-          <div class="page-header">
-            <div>
-              <h1 id="settings-heading">Settings</h1>
-              <p class="meta">Account, security, plan, appearance and workspace preferences.</p>
-            </div>
+          <h1 id="settings-heading" class="settings-v7-sr">Settings</h1>
+          <div class="settings-v7-tabs" role="tablist" aria-label="Settings sections">
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-general" data-settings-tab="general" aria-controls="settings-general-head" aria-selected="false" tabindex="-1">General</button>
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-appearance" data-settings-tab="appearance" aria-controls="settings-appearance" aria-selected="false" tabindex="-1">Appearance</button>
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-account" data-settings-tab="account" aria-controls="settings-account" aria-selected="false" tabindex="-1">Account</button>
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-security" data-settings-tab="security" aria-controls="settings-security" aria-selected="false" tabindex="-1">Security</button>
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-notifications" data-settings-tab="notifications" aria-controls="settings-notifications-panel" aria-selected="false" tabindex="-1">Notifications</button>
+            <button type="button" class="settings-v7-tab" role="tab" id="settings-tab-shortcuts" data-settings-tab="shortcuts" aria-controls="settings-shortcuts-panel" aria-selected="false" tabindex="-1">Shortcuts</button>
           </div>
-          <div class="settings-shell-grid">
-            <nav class="settings-nav" role="tablist" aria-label="Settings sections">
-              <a href="#account" data-settings-section="account" class="active">Account</a>
-              <a href="#security" data-settings-section="security" data-view="security">Security</a>
-              <a href="#plan" data-settings-section="plan">Plan and usage</a>
-              <a href="#appearance" data-settings-section="appearance">Appearance</a>
-              <a href="#api-keys" data-settings-section="apikeys">API keys</a>
-              <a href="#members" data-settings-section="members">Members and seats</a>
-              <a href="#data" data-settings-section="data">Data</a>
-              <a href="#concurrency" data-settings-section="concurrency">Worker concurrency</a>
-            </nav>
-            <div class="settings-main-col">
+          <nav class="settings-nav settings-v7-legacy" hidden aria-hidden="true">
+            <a href="#account" data-settings-section="account">Account</a>
+            <a href="#security" data-settings-section="security" data-view="security">Security</a>
+            <a href="#plan" data-settings-section="plan">Plan and usage</a>
+            <a href="#appearance" data-settings-section="appearance">Appearance</a>
+            <a href="#api-keys" data-settings-section="apikeys">API keys</a>
+            <a href="#members" data-settings-section="members">Members and seats</a>
+            <a href="#data" data-settings-section="data">Data</a>
+            <a href="#concurrency" data-settings-section="concurrency">Worker concurrency</a>
+          </nav>
+          <div class="settings-main-col">
               <div id="settings-loading" class="settings-skeleton" role="status" aria-label="Loading settings">
                 <div class="skeleton skeleton-title"></div>
                 <div class="skeleton skeleton-line"></div>
@@ -960,6 +962,27 @@
               </div>
               <div id="settings-error" class="message error-box hidden" role="alert"></div>
               <div id="settings-content" class="settings-layout">
+            <div class="settings-v7-general-head hidden" id="settings-general-head" role="tabpanel" aria-labelledby="settings-tab-general">
+              <h2 id="settings-general-title">General</h2>
+              <p class="meta">Plan, API keys, members, data and worker settings.</p>
+            </div>
+            <div class="settings-v7-info hidden" id="settings-notifications-panel" role="tabpanel" aria-labelledby="settings-tab-notifications">
+              <h2>Notifications</h2>
+              <p class="settings-v7-info-text">INQORIS shows in-app notifications in the bell menu and the Notifications view. Email, push and per-event notification preferences do not exist in this release.</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="settings-open-notifications">Open notifications</button>
+            </div>
+            <div class="settings-v7-info hidden" id="settings-shortcuts-panel" role="tabpanel" aria-labelledby="settings-tab-shortcuts">
+              <h2>Shortcuts</h2>
+              <p class="settings-v7-info-text">Keyboard shortcuts are fixed in this release. They cannot be changed or remapped here.</p>
+              <ul class="settings-v7-shortcut-list">
+                <li><span>Open the command palette</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>K</kbd></span></li>
+                <li><span>Close the active tab</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>W</kbd></span></li>
+                <li><span>Start a new operation</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></span></li>
+                <li><span>Open settings</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>,</kbd></span></li>
+                <li><span>Toggle the sidebar</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>B</kbd></span></li>
+                <li><span>Toggle focus mode</span><span class="settings-v7-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span></li>
+              </ul>
+            </div>
 
             <section class="settings-section" id="settings-account" data-settings-key="account" role="tabpanel" aria-labelledby="settings-account-title">
               <h2 id="settings-account-title">Account</h2>
@@ -1060,22 +1083,54 @@
 
             <section class="settings-section hidden" id="settings-appearance" data-settings-key="appearance" role="tabpanel" aria-labelledby="settings-appearance-title">
               <h2 id="settings-appearance-title">Appearance</h2>
-              <div class="panel" id="appearance" aria-label="Appearance">
-                <p class="meta">Choose how the workspace looks. System follows your device setting. Your choice is saved to your account.</p>
-                <div class="row wrap theme-options">
-                  <label class="check-label"><input type="radio" name="theme" value="light" aria-label="Light theme"> Light</label>
-                  <label class="check-label"><input type="radio" name="theme" value="dark" aria-label="Dark theme"> Dark</label>
-                  <label class="check-label"><input type="radio" name="theme" value="system" aria-label="System theme"> System</label>
+              <div class="panel settings-v7-appearance" id="appearance" aria-label="Appearance">
+                <div class="settings-v7-row settings-v7-theme-row">
+                  <div class="settings-v7-row-label">Theme</div>
+                  <div class="settings-v7-theme-tiles" role="radiogroup" aria-label="Theme">
+                    <label class="settings-v7-theme-tile" data-theme-tile="light">
+                      <input class="settings-v7-theme-input" type="radio" name="theme" value="light" aria-label="Light theme">
+                      <span class="settings-v7-preview settings-v7-preview-light" aria-hidden="true"><span class="pv-side"></span><span class="pv-main"><i></i><i></i><i></i></span></span>
+                      <span class="settings-v7-theme-meta"><span class="settings-v7-radio" aria-hidden="true"></span><span class="settings-v7-theme-name">Light</span></span>
+                    </label>
+                    <label class="settings-v7-theme-tile" data-theme-tile="dark">
+                      <input class="settings-v7-theme-input" type="radio" name="theme" value="dark" aria-label="Dark theme">
+                      <span class="settings-v7-preview settings-v7-preview-dark" aria-hidden="true"><span class="pv-side"></span><span class="pv-main"><i></i><i></i><i></i></span></span>
+                      <span class="settings-v7-theme-meta"><span class="settings-v7-radio" aria-hidden="true"></span><span class="settings-v7-theme-name">Dark</span></span>
+                    </label>
+                    <label class="settings-v7-theme-tile" data-theme-tile="system">
+                      <input class="settings-v7-theme-input" type="radio" name="theme" value="system" aria-label="System theme">
+                      <span class="settings-v7-preview settings-v7-preview-system" aria-hidden="true"><span class="pv-half pv-light"><span class="pv-side"></span><span class="pv-main"><i></i><i></i></span></span><span class="pv-half pv-dark"><span class="pv-main"><i></i><i></i></span></span></span>
+                      <span class="settings-v7-theme-meta"><span class="settings-v7-radio" aria-hidden="true"></span><span class="settings-v7-theme-name">System</span></span>
+                    </label>
+                  </div>
                 </div>
-                <p id="settings-theme-resolved" class="meta" role="status"></p>
-                <div class="appearance-row">
-                  <span class="appearance-label">Reduce motion</span>
+                <p id="settings-theme-resolved" class="meta settings-v7-sr" role="status"></p>
+                <div class="settings-v7-row">
+                  <div class="settings-v7-row-label" id="settings-text-size-label">Text size</div>
+                  <div class="settings-v7-segmented" role="radiogroup" aria-labelledby="settings-text-size-label" aria-label="Text size">
+                    <button type="button" class="settings-v7-seg" role="radio" aria-checked="false" data-text-size-choice="small">Small</button>
+                    <button type="button" class="settings-v7-seg" role="radio" aria-checked="true" data-text-size-choice="standard">Standard</button>
+                    <button type="button" class="settings-v7-seg" role="radio" aria-checked="false" data-text-size-choice="large">Large</button>
+                  </div>
+                </div>
+                <div class="settings-v7-row">
+                  <div class="settings-v7-row-label" id="settings-density-label">Interface density</div>
+                  <div class="settings-v7-segmented" role="radiogroup" aria-labelledby="settings-density-label" aria-label="Interface density">
+                    <button type="button" class="settings-v7-seg" role="radio" aria-checked="true" data-density-choice="comfortable">Comfortable</button>
+                    <button type="button" class="settings-v7-seg" role="radio" aria-checked="false" data-density-choice="compact">Compact</button>
+                  </div>
+                </div>
+                <div class="settings-v7-row settings-v7-row-motion">
+                  <div>
+                    <div class="settings-v7-row-label">Reduce motion</div>
+                    <div class="settings-v7-row-desc">Turn off transitions and animations.</div>
+                  </div>
                   <label class="switch">
                     <input type="checkbox" id="reduce_motion" aria-label="Reduce motion">
                     <span class="switch-track" aria-hidden="true"></span>
                   </label>
                 </div>
-                <div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button><span id="theme-saved" class="settings-inline-status hidden" role="status"></span></div>
+                <div class="settings-v7-legacy" hidden aria-hidden="true"><div class="row form-actions"><button id="save_theme" class="btn btn-primary" type="button">Save appearance</button><button id="cancel_theme" class="btn btn-secondary" type="button">Cancel</button><span id="theme-saved" class="settings-inline-status hidden" role="status"></span></div></div>
               </div>
             </section>
 
@@ -1146,7 +1201,6 @@
             </section>
               </div>
             </div>
-          </div>
         </section>
         </main>
         </div>

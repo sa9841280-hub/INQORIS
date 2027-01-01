@@ -36,22 +36,46 @@
     "settings-appearance": "appearance", "settings-apikeys": "apikeys", "api-keys": "apikeys",
     "settings-members": "members", "settings-data": "data", "settings-concurrency": "concurrency"
   };
+  /* DESIGN-03 Cycle 7: six top tabs (General, Appearance, Account, Security,
+   * Notifications, Shortcuts). Existing settings sections are grouped under them. */
+  var TAB_KEYS = ["general", "appearance", "account", "security", "notifications", "shortcuts"];
+  var TAB_FOR_SECTION = {
+    account: "account", security: "security", appearance: "appearance",
+    plan: "general", apikeys: "general", members: "general", data: "general", concurrency: "general"
+  };
 
   function normalizeSectionKey(value) {
     var raw = String(value || "").replace(/^#/, "").trim().toLowerCase();
     if (!raw) return "account";
-    if (SECTION_IDS[raw]) return raw;
-    if (SECTION_ALIASES[raw]) return SECTION_ALIASES[raw];
+    if (TAB_KEYS.indexOf(raw) >= 0) return raw;
+    if (raw === "plan" || raw === "apikeys" || raw === "api-keys" || raw === "members" || raw === "data" || raw === "concurrency") return "general";
+    if (SECTION_IDS[raw]) return TAB_FOR_SECTION[raw] || "account";
+    if (SECTION_ALIASES[raw]) return TAB_FOR_SECTION[SECTION_ALIASES[raw]] || "account";
     return "account";
   }
 
   function showSection(value, options) {
     options = options || {};
     var key = normalizeSectionKey(value);
-    Object.keys(SECTION_IDS).forEach(function (k) {
-      var node = $(SECTION_IDS[k]);
-      if (node) node.classList.toggle("hidden", k !== key);
+    TAB_KEYS.forEach(function (tab) {
+      var btn = document.querySelector('[data-settings-tab="' + tab + '"]');
+      if (!btn) return;
+      var active = tab === key;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("tabindex", active ? "0" : "-1");
     });
+    Object.keys(SECTION_IDS).forEach(function (sectionKey) {
+      var node = $(SECTION_IDS[sectionKey]);
+      if (!node) return;
+      node.classList.toggle("hidden", TAB_FOR_SECTION[sectionKey] !== key);
+    });
+    var generalHead = $("settings-general-head");
+    if (generalHead) generalHead.classList.toggle("hidden", key !== "general");
+    var notificationsPanel = $("settings-notifications-panel");
+    if (notificationsPanel) notificationsPanel.classList.toggle("hidden", key !== "notifications");
+    var shortcutsPanel = $("settings-shortcuts-panel");
+    if (shortcutsPanel) shortcutsPanel.classList.toggle("hidden", key !== "shortcuts");
     document.querySelectorAll(".settings-nav [data-settings-section]").forEach(function (link) {
       var active = link.getAttribute("data-settings-section") === key;
       link.classList.toggle("active", active);
@@ -59,7 +83,7 @@
       else link.removeAttribute("aria-current");
     });
     if (options.updateHash && window.history && window.history.replaceState) {
-      var hash = "#" + (key === "apikeys" ? "api-keys" : key);
+      var hash = "#" + key;
       if (window.location.hash !== hash) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
     }
     if (window.InqorisApp && window.InqorisApp.refreshBreadcrumb) window.InqorisApp.refreshBreadcrumb("settings");
@@ -241,7 +265,60 @@
     if (node) node.textContent = value;
   }
 
-  var lastLoaded = { display_name: "", email: "", theme: "system", storage_location: "", worker_concurrency: "" };
+  var lastLoaded = { display_name: "", email: "", theme: "light", text_size: "standard", density: "comfortable", reduce_motion: false, storage_location: "", worker_concurrency: "" };
+
+  function applyTextSizeChoice(value) {
+    value = (value === "small" || value === "large") ? value : "standard";
+    lastLoaded.text_size = value;
+    if (window.InqorisTheme && window.InqorisTheme.setTextSize) window.InqorisTheme.setTextSize(value, true);
+    else document.documentElement.setAttribute("data-text-size", value);
+    document.querySelectorAll("[data-text-size-choice]").forEach(function (btn) {
+      var on = btn.getAttribute("data-text-size-choice") === value;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+
+  function applyDensityChoice(value) {
+    value = value === "compact" ? "compact" : "comfortable";
+    lastLoaded.density = value;
+    if (window.InqorisTheme && window.InqorisTheme.setDensity) window.InqorisTheme.setDensity(value, true);
+    else document.documentElement.setAttribute("data-density", value);
+    document.querySelectorAll("[data-density-choice]").forEach(function (btn) {
+      var on = btn.getAttribute("data-density-choice") === value;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+
+  function applyThemeChoice(value) {
+    value = (value === "dark" || value === "system") ? value : "light";
+    lastLoaded.theme = value;
+    if (window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(value, true);
+    document.querySelectorAll("[data-theme-tile]").forEach(function (tile) {
+      var on = tile.getAttribute("data-theme-tile") === value;
+      tile.classList.toggle("is-selected", on);
+    });
+    var radios = document.querySelectorAll("input[name='theme']");
+    Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === value); });
+    updateThemeResolvedLabel(value);
+  }
+
+  function applyReduceMotionChoice(on) {
+    lastLoaded.reduce_motion = !!on;
+    if (window.InqorisTheme && window.InqorisTheme.setReduceMotion) window.InqorisTheme.setReduceMotion(!!on, true);
+    else {
+      if (on) document.documentElement.classList.add("reduce-motion");
+      else document.documentElement.classList.remove("reduce-motion");
+      try { window.localStorage.setItem("inqoris-reduce-motion", on ? "1" : "0"); } catch (e) {}
+    }
+    var box = $("reduce_motion");
+    if (box) box.checked = !!on;
+  }
+
+  function saveAppearance(payload) {
+    return post("/api/settings/appearance", payload);
+  }
 
   function applyPayload(body) {
     var u = body.user || {};
@@ -284,14 +361,15 @@
     setText("storage_info", "Storage: " + (body.storage_location || ""));
     if (body.app_version) setText("settings-app-version", String(body.app_version));
 
-    var theme = (body.preferences && body.preferences.theme) || "system";
-    lastLoaded.theme = theme;
-    var radios = document.querySelectorAll("input[name='theme']");
-    Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === theme); });
-    if (window.InqorisTheme && body.preferences && body.preferences.theme) {
-      window.InqorisTheme.set(theme, true);
-    }
-    updateThemeResolvedLabel(theme);
+    var prefs = body.preferences || {};
+    var theme = prefs.theme || "light";
+    var textSize = prefs.text_size || "standard";
+    var density = prefs.density || "comfortable";
+    var reduceMotion = prefs.reduce_motion === "1" || prefs.reduce_motion === true || prefs.reduce_motion === 1;
+    applyThemeChoice(theme);
+    applyTextSizeChoice(textSize);
+    applyDensityChoice(density);
+    applyReduceMotionChoice(reduceMotion);
   }
 
   var loadingPromise = null;
@@ -487,8 +565,34 @@
     var themeRadios = document.querySelectorAll("input[name='theme']");
     Array.prototype.forEach.call(themeRadios, function (r) {
       r.addEventListener("change", function () {
-        if (r.checked) updateThemeResolvedLabel(r.value);
+        if (!r.checked) return;
+        applyThemeChoice(r.value);
+        saveAppearance({ theme: r.value }).then(function (body) {
+          if (body) toast("Theme saved.", "success");
+        });
       });
+    });
+    document.querySelectorAll("[data-text-size-choice]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var value = btn.getAttribute("data-text-size-choice");
+        applyTextSizeChoice(value);
+        saveAppearance({ text_size: lastLoaded.text_size }).then(function (body) {
+          if (body) toast("Text size saved.", "success");
+        });
+      });
+    });
+    document.querySelectorAll("[data-density-choice]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var value = btn.getAttribute("data-density-choice");
+        applyDensityChoice(value);
+        saveAppearance({ density: lastLoaded.density }).then(function (body) {
+          if (body) toast("Interface density saved.", "success");
+        });
+      });
+    });
+    var openNotifications = $("settings-open-notifications");
+    if (openNotifications) openNotifications.addEventListener("click", function () {
+      if (window.InqorisApp && window.InqorisApp.openNavIntent) window.InqorisApp.openNavIntent("notifications");
     });
     if (window.matchMedia) {
       try {
@@ -505,7 +609,7 @@
     var saveTheme = $("save_theme");
     if (saveTheme) saveTheme.addEventListener("click", function () {
       var checked = document.querySelector("input[name='theme']:checked");
-      var value = checked ? checked.value : "system";
+      var value = checked ? checked.value : "light";
       setButtonBusy(saveTheme, true, "Saving...");
       post("/api/settings/appearance", { theme: value }).then(function (body) {
         setButtonBusy(saveTheme, false);
@@ -520,10 +624,8 @@
 
     var cancelTheme = $("cancel_theme");
     if (cancelTheme) cancelTheme.addEventListener("click", function () {
-      var radios = document.querySelectorAll("input[name='theme']");
-      Array.prototype.forEach.call(radios, function (r) { r.checked = (r.value === lastLoaded.theme); });
+      applyThemeChoice(lastLoaded.theme);
       clearError();
-      updateThemeResolvedLabel(lastLoaded.theme);
       showInlineStatus("theme-saved", "Reverted", true);
       toast("Appearance reverted.", "neutral");
     });
@@ -557,6 +659,22 @@
   }
 
   function wireSections() {
+    document.querySelectorAll("[data-settings-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () { showSection(btn.getAttribute("data-settings-tab"), { updateHash: true }); });
+      btn.addEventListener("keydown", function (event) {
+        var idx = TAB_KEYS.indexOf(btn.getAttribute("data-settings-tab"));
+        if (idx < 0) return;
+        var next = -1;
+        if (event.key === "ArrowRight") next = (idx + 1) % TAB_KEYS.length;
+        else if (event.key === "ArrowLeft") next = (idx - 1 + TAB_KEYS.length) % TAB_KEYS.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = TAB_KEYS.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        var target = document.querySelector('[data-settings-tab="' + TAB_KEYS[next] + '"]');
+        if (target) { showSection(TAB_KEYS[next], { updateHash: true }); target.focus(); }
+      });
+    });
     document.querySelectorAll(".settings-nav [data-settings-section]").forEach(function (link) {
       link.addEventListener("click", function (event) {
         if (event) event.preventDefault();
@@ -575,7 +693,8 @@
   var REDUCE_MOTION_KEY = "inqoris-reduce-motion";
 
   function applyReduceMotion(on) {
-    document.documentElement.classList.toggle("reduce-motion", !!on);
+    if (on) document.documentElement.classList.add("reduce-motion");
+    else document.documentElement.classList.remove("reduce-motion");
   }
 
   function wireReduceMotion() {
@@ -587,9 +706,10 @@
     if (box) {
       box.addEventListener("change", function () {
         var on = !!box.checked;
-        try { window.localStorage.setItem(REDUCE_MOTION_KEY, on ? "1" : "0"); } catch (e) {}
-        applyReduceMotion(on);
-        toast(on ? "Reduced motion is on." : "Reduced motion is off.", "neutral");
+        applyReduceMotionChoice(on);
+        saveAppearance({ reduce_motion: on }).then(function (body) {
+          if (body) toast(on ? "Reduced motion is on." : "Reduced motion is off.", "neutral");
+        });
       });
     }
   }

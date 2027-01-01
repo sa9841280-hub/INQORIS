@@ -259,7 +259,7 @@
   }
 
   function routeWantsSecurity() {
-    return (window.location.pathname || "") === "/security" || window.location.hash === "#settings-security";
+    return (window.location.pathname || "") === "/security" || window.location.hash === "#settings-security" || window.location.hash === "#security";
   }
 
   var settingsSyncPromise = null;
@@ -292,7 +292,12 @@
     if (settingsSyncPromise) return settingsSyncPromise;
     settingsSyncPromise = api("/api/settings").then(function (data) {
       var prefs = (data && data.preferences) || {};
-      if (prefs.theme && window.InqorisTheme && window.InqorisTheme.set) window.InqorisTheme.set(prefs.theme, true);
+      if (window.InqorisTheme) {
+        if (prefs.theme && window.InqorisTheme.set) window.InqorisTheme.set(prefs.theme, true);
+        if (window.InqorisTheme.setTextSize) window.InqorisTheme.setTextSize(prefs.text_size || "standard", true);
+        if (window.InqorisTheme.setDensity) window.InqorisTheme.setDensity(prefs.density || "comfortable", true);
+        if (window.InqorisTheme.setReduceMotion) window.InqorisTheme.setReduceMotion(prefs.reduce_motion === "1" || prefs.reduce_motion === true, true);
+      }
       if (data && typeof data.two_factor_enabled !== "undefined") renderTwoFactorState(data.two_factor_enabled);
       return data;
     }).catch(function () { return null; }).then(function (d) {
@@ -313,8 +318,9 @@
   };
 
   var SETTINGS_SECTION_LABELS = {
-    account: "Account", security: "Security", plan: "Plan and usage", appearance: "Appearance",
-    apikeys: "API keys", members: "Members and seats", data: "Data", concurrency: "Worker concurrency"
+    general: "General", appearance: "Appearance", account: "Account", security: "Security",
+    notifications: "Notifications", shortcuts: "Shortcuts",
+    plan: "General", apikeys: "General", members: "General", data: "General", concurrency: "General"
   };
 
   function updateBreadcrumb(name) {
@@ -334,6 +340,7 @@
     if (name === "settings") {
       var hash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
       if (hash === "api-keys") hash = "apikeys";
+      if (hash.indexOf("settings-") === 0) hash = hash.slice("settings-".length);
       addLink("Settings", "/settings", "settings");
       addSep();
       addCurrent(SETTINGS_SECTION_LABELS[hash] || "Account");

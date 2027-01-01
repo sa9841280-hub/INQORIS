@@ -233,13 +233,49 @@ def _h_settings_data_location(self, ctx):
 def _h_settings_appearance(self, ctx):
     body = ctx.get("data") or ctx.get("body") or {}
     actor_id = ctx["actor_id"]
-    theme = body.get("theme")
-    if theme not in ("light", "dark", "system"):
-        return 400, {"error": {"code": "validation_error", "message": "theme must be light, dark or system"}}
+    updates = {}
+    if "theme" in body:
+        theme = body.get("theme")
+        if theme not in ("light", "dark", "system"):
+            return 400, {"error": {"code": "validation_error", "message": "theme must be light, dark or system"}}
+        updates["theme"] = theme
+    if "text_size" in body:
+        text_size = body.get("text_size")
+        if text_size not in ("small", "standard", "large"):
+            return 400, {"error": {"code": "validation_error", "message": "text_size must be small, standard or large"}}
+        updates["text_size"] = text_size
+    if "density" in body:
+        density = body.get("density")
+        if density not in ("comfortable", "compact"):
+            return 400, {"error": {"code": "validation_error", "message": "density must be comfortable or compact"}}
+        updates["density"] = density
+    if "reduce_motion" in body:
+        raw = body.get("reduce_motion")
+        if isinstance(raw, bool):
+            reduce_motion = "1" if raw else "0"
+        elif raw in (1, "1", "true", "on"):
+            reduce_motion = "1"
+        elif raw in (0, "0", "false", "off"):
+            reduce_motion = "0"
+        else:
+            return 400, {"error": {"code": "validation_error", "message": "reduce_motion must be on or off"}}
+        updates["reduce_motion"] = reduce_motion
+    if not updates:
+        return 400, {"error": {"code": "validation_error", "message": "theme, text_size, density or reduce_motion is required"}}
     with self.service.db.transaction() as conn:
-        _prefs_set(self, conn, actor_id, "theme", theme)
-        self.service._activity(conn, actor_id, "appearance.theme_changed", target_type="user", target_id=actor_id, summary="changed theme to " + theme)
-    return 200, {"theme": theme}
+        for key in ("theme", "text_size", "density", "reduce_motion"):
+            if key in updates:
+                _prefs_set(self, conn, actor_id, key, updates[key])
+        if "theme" in updates:
+            self.service._activity(conn, actor_id, "appearance.theme_changed", target_type="user", target_id=actor_id, summary="changed theme to " + updates["theme"])
+        else:
+            self.service._activity(conn, actor_id, "appearance.preferences_changed", target_type="user", target_id=actor_id, summary="updated appearance preferences")
+    return 200, {
+        "theme": updates.get("theme"),
+        "text_size": updates.get("text_size"),
+        "density": updates.get("density"),
+        "reduce_motion": (updates.get("reduce_motion") == "1") if "reduce_motion" in updates else None,
+    }
 
 
 def _h_settings_export(self, ctx):

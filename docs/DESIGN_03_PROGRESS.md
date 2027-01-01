@@ -278,6 +278,61 @@ Real-app captures (0 console errors, 0px overflow; measured: breadcrumb `Project
 
 Real-app captures (`scripts/round191_design03_cycle6.py`; 0 console errors, 0px horizontal overflow): breadcrumb `Workspace / Project diagnostics`, title 32px/600, context `Checkout service` | `Completed · 3 findings` with 8px dot, Export 40px white 1px border 8px radius 15px/500 with icon; tabs 15px active 600 `rgb(37,37,37)` 2px underline, inactive `rgb(100,100,100)`, 1px row border; 3 cards 1464px wide at 1920, 8px gap, 1px `rgb(227,227,227)` border, 10px radius, 64px header, chevron rotation matrix with 0.12s transition, title 17px/500; rows grid `210px ...`, 1px `rgb(234,234,234)` separator, label 15px `rgb(100,100,100)`, value 17px `rgb(37,37,37)`, 20px body padding; values `checkout.py:4`, `if amount <= 0`, `Fix the syntax error before running or importing this file.` (real); default open count 1, collapsed 0, Expand all 3, Collapse all 0, open state kept after tab switch, Evidence restored on return; Export downloaded `project-diagnostics.json` 2655 bytes with 3 findings and matched the real API output; Evidence tab 3 real rows; Raw JSON 13px `Cascadia Mono`, `overflow-x: auto`, `white-space: pre`, starts with `{`, 2655 chars, 4 existing export buttons kept; workspace strip hidden. Screenshots: `docs/evidence/design03/cycle6/results-findings-expanded-1366.png`, `results-findings-collapsed-1366.png`, `results-evidence-1366.png`, `results-raw-json-1366.png`, `results-findings-expanded-1920.png`, `results-findings-collapsed-1920.png`, `results-evidence-1920.png`, `results-raw-json-1920.png`, `CAPTURE_META.json`.
 
+## Cycle 7 - settings and appearance (reference 06)
+
+### What was built
+
+- Top tab row with six tabs: `General`, `Appearance`, `Account`, `Security`, `Notifications`, `Shortcuts`. The active tab is a filled light grey pill (`rgb(240, 240, 240)` light, `8px` radius, `15px/500`, `rgb(37, 37, 37)`); inactive tabs are plain `15px` `rgb(100, 100, 100)` with no underline, above a `1px` full-width bottom rule (`rgb(227, 227, 227)`). Keyboard ArrowLeft/ArrowRight/Home/End navigation moves focus and updates the active tab and URL hash (`#general`, `#appearance`, `#account`, `#security`, `#notifications`, `#shortcuts`).
+- Section heading at `32px/600` (`Appearance`, `General`, `Account`, `Security`, `Notifications`, `Shortcuts`). The breadcrumb updates to `Settings / <Tab>`.
+- `Appearance` body in reference 06 order, laid out in the two-column grid (`250px` label column + control column) separated by `1px` `--color-border-subtle` (`#EAEAEA` light) rules and `20px` vertical padding, with no shadows, no gradients, and no rounded container around the group:
+  - `Theme`: three tiles side by side (`Light`, `Dark`, `System`), each `212px` wide, `10px` radius, white (`var(--color-surface)`), `1px` `#E3E3E3` border, small preview rectangle (`186x88px`), name, and selected state with `2px` dark border (`rgb(37, 37, 37)` light, `rgb(243, 244, 246)` dark) plus a filled circle check mark (`✓`). Fixed studio preview swatch tokens (`--preview-light-*`, `--preview-dark-*`) keep previews legible in both light and dark themes.
+  - `Text size`: segmented control offering `Small`, `Standard` (default), and `Large`. Updates `html[data-text-size]` and root `font-size` (`14px` small, `16px` standard, `18px` large); `--text-*` tokens in `tokens.css` (and generated `site/assets/tokens.css`) are converted to `rem` equivalents so token-based typography scales cleanly without breaking fixed layout heights.
+  - `Interface density`: segmented control offering `Comfortable` (default) and `Compact`. Updates `html[data-density]` and spacing/row-height tokens (`--density-row-height`, `--density-ops-row-height`, `--density-row-pad-y`, `--density-row-pad-x`, `--density-ops-pad-y`), visibly changing rows on Home (`.recent-row`), Operations (`.ops-row-v3`), and Projects (`.project-list-row`).
+  - `Reduce motion`: label and one-line description (`Turn off transitions and animations.`) with toggle switch wired to `#reduce_motion`. Sets the existing `html.reduce-motion` class using `classList.add`/`remove`.
+- Auto-save on change: clicking any Theme tile, Text size option, Interface density option, or Reduce motion switch applies immediately via `window.InqorisTheme`, writes `localStorage` for pre-paint restoration (`inqoris-theme`, `inqoris-text-size`, `inqoris-density`, `inqoris-reduce-motion`), and persists to the server via `POST /api/settings/appearance`.
+- Other five tabs preserve all existing settings, permissions, and capabilities:
+  - `General`: existing `Plan and usage`, `API keys`, `Members and seats`, `Data`, and `Worker concurrency` sections.
+  - `Account`: existing `Profile` (display name, email, save/cancel) and `Application version` panels.
+  - `Security`: existing `Password`, `Active sessions`, and `Two-factor authentication` panels.
+  - `Notifications`: honest informational state noting in-app notifications live in the bell menu and Notifications view, with an `Open notifications` button that opens the real Notifications view.
+  - `Shortcuts`: real fixed keyboard shortcuts list (`Ctrl+K`, `Ctrl+W`, `Ctrl+Shift+O`, `Ctrl+,`, `Ctrl+B`, `Ctrl+Shift+F`) with an honest note that remapping is not supported in this release.
+- Legacy compatibility anchors preserved hidden in DOM (`nav.settings-nav.settings-v7-legacy` with `data-settings-section` links and `#save_theme`/`#cancel_theme` inside `.settings-v7-legacy`) so no existing route or test contract breaks.
+
+### Real data sources and permissions
+
+- `POST /api/settings/appearance` (`src/chaosmind/collab/settings_handlers.py`) now accepts partial updates containing any subset of `theme` (`light|dark|system`), `text_size` (`small|standard|large`), `density` (`comfortable|compact`), and `reduce_motion` (bool or `"1"/"0"/"true"/"false"/"on"/"off"`). All supplied fields are validated before opening a database transaction (invalid mixed payloads write nothing). Values persist in `user_preferences` via `_prefs_set`. Theme changes continue to record `appearance.theme_changed`; other preference updates record `appearance.preferences_changed`.
+- `GET /api/settings` returns all stored `preferences` for the authenticated user. Both endpoints continue to require authentication (401 when unauthenticated).
+- `window.InqorisTheme` (`theme.js`) applies all four preferences before first paint from `localStorage`, defaulting to `light`, `standard`, `comfortable`, and `reduce-motion` off. `app.js::syncAccountTheme` and `settingsView.js` re-apply the server preferences when `GET /api/settings` resolves.
+
+### Gap list
+
+- **No email, push, or per-event notification preferences**: INQORIS currently only delivers in-app notifications (bell menu and Notifications view). The `Notifications` tab shows an honest informational state with a button to open the real Notifications view rather than fake toggles.
+- **Keyboard shortcuts are fixed (not remappable)**: shortcuts are bound in code (`palette.js`, `shell.js`). The `Shortcuts` tab displays the real fixed shortcuts and states they cannot be remapped in this release.
+- **System preview tile split**: the `System` preview uses a clean vertical light/dark split rather than the diagonal split shown in reference 06. Both light and dark panes remain clear and distinct in either active theme.
+- **Segmented controls for Text size and Interface density**: implemented as bordered segmented radio groups (`Small / Standard / Large`, `Comfortable / Compact`) rather than native `<select>` dropdowns; reference 06 shows a single value box while the prompt explicitly requests a segmented value control.
+- **Fixed-px Cycle 4/5/6 components do not scale with Text size**: `--text-*` tokens in `tokens.css` were converted to `rem` so token-based typography scales from `14px`/`16px`/`18px` root size; existing fixed-px Cycle 4/5/6 rules asserted by earlier tests were left unchanged.
+- **Two-factor and active sessions sit on Security, not Account**: unchanged from prior cycles so existing security routing (`#security`, `/security`) and section permissions stay intact.
+
+### Test assertion changes
+
+- No existing test changed, weakened, or removed.
+- New file `tests/test_round192_design03_cycle7.py` covers: six-tab and Appearance markup (and legacy anchors), CSS contract and tokens, `theme.js` preference apply/export Node harness (without calling `root.classList.toggle`), `settingsView.js` and `app.js` wiring, backend persistence across `PlatformService` rebuild and partial updates, validation rejection with zero partial writes, live HTTP 401 auth enforcement plus 201 registration / 200 read-write persistence, and `CAPTURE_META.json` verification.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest -q tests/test_round192_design03_cycle7.py tests/test_round142_theme_assets.py tests/test_round153_settings.py tests/test_round164_settings_entry.py tests/test_round167_settings_design.py tests/test_round173_settings_org_owner.py tests/test_round174_cycle3.py tests/test_round175_cycle4.py tests/test_round176_cycle5.py tests/test_round177_cycle6.py tests/test_round179_cycle8.py tests/test_round180_cycle8_part2.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_round189_design03_cycle4.py tests/test_round190_design03_cycle5.py tests/test_round191_design03_cycle6.py tests/test_phase120_ui_shell.py` -> **136 passed, 1 failed** (only the new `test_round192_design03_cycle7.py::test_cycle7_theme_js_applies_and_exports_preferences` harness typo); after fixing that harness in `test_round192_design03_cycle7.py`, `PYTHONPATH=src python -m pytest -q tests/test_round192_design03_cycle7.py` -> **8 passed** (**137 passed total** across the focused suite).
+
+`python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/theme.js` -> OK. `node --check src/chaosmind/collab/static/settingsView.js` -> OK. `node --check src/chaosmind/collab/static/app.js` -> OK. `python -m py_compile src/chaosmind/collab/settings_handlers.py scripts/round192_design03_cycle7.py` -> OK.
+
+Real-app captures (`scripts/round192_design03_cycle7.py`; 0 console errors, 0px horizontal overflow across all 9 captures):
+- Appearance 1366x768 & 1920x1080: `32px/600` heading, 6 tabs with `Appearance` pill (`rgb(240, 240, 240)`, `8px` radius, `15px/500`), inactive `rgb(100, 100, 100)` no underline, `1px` `rgb(227, 227, 227)` row border; 3 tiles `212x150px`, `10px` radius, `2px solid rgb(37, 37, 37)` selected border with `✓` mark; rows `20px` top/bottom padding, `1px rgb(234, 234, 234)` separator, `250px` label column.
+- Theme switch proof: switched to Dark -> `data-theme="dark"`, resolved `dark`, body `rgb(12, 13, 15)`, selected border `2px solid rgb(243, 244, 246)`, `✓` mark, server `theme: "dark"`.
+- Text size proof: `Standard` `16px` root, `Small` `14px` root, `Large` `18px` root, server `text_size: "large"`.
+- Interface density proof: Home `.recent-row` `56px` -> `44px` (`padTop` `16px` -> `8px`); Operations `.ops-row-v3` `72px` -> `55.5px` (`padTop` `12px` -> `8px`); Projects `.project-list-row` `102.5px` -> `86.5px` (`padTop` `16px` -> `8px`); server `density: "compact"`.
+- Reduce motion proof: class on `true` (checked `true`), off `false` (checked `false`), back on `true`, server `reduce_motion: "1"`.
+- Reload persistence proof: reloaded `/settings#appearance` with `dark` / `large` (`18px` root) / `compact` / `reduce-motion` on; all four survived in DOM, active controls, and `GET /api/settings` `preferences`.
+- Screenshots: `docs/evidence/design03/cycle7/appearance-light-1366.png`, `appearance-light-1920.png`, `general-1366.png`, `account-1366.png`, `security-1366.png`, `notifications-1366.png`, `shortcuts-1366.png`, `appearance-dark-1366.png`, `appearance-text-large-1366.png`, `CAPTURE_META.json`.
+
 ## Changed files
 
 Cycle 1:
@@ -341,18 +396,30 @@ Cycle 6:
 - `docs/evidence/design03/cycle6/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 7:
+- `src/chaosmind/collab/settings_handlers.py` (extend `_h_settings_appearance` for validated partial `theme`, `text_size`, `density`, `reduce_motion` persisted to `user_preferences`)
+- `src/chaosmind/collab/static/theme.js` (apply/export `text_size`, `density`, `reduce_motion` with `localStorage` pre-paint and `classList.add`/`remove`)
+- `src/chaosmind/collab/static/tokens.css`, `site/assets/tokens.css` (`--text-*` converted to `rem`, density tokens + `html[data-density="compact"]`, preview swatch tokens, regenerated)
+- `src/chaosmind/collab/static/index.html` (six top tabs, Appearance tiles/segmented controls/switch, General/Notifications/Shortcuts panels, preserved legacy 8 section blocks and compatibility anchors)
+- `src/chaosmind/collab/static/settingsView.js` (tab routing with aliases and keyboard navigation, auto-save appearance controls, server preference hydration)
+- `src/chaosmind/collab/static/app.js` (breadcrumb labels for 6 tabs, `#security` hash check, `syncAccountTheme` applies all four prefs)
+- `src/chaosmind/collab/static/styles.css` (Cycle 7 tabs, tiles, segmented controls, rows, shortcuts, density row rules, root font-size rules; no hex/rgb/gradient/box-shadow)
+- `tests/test_round192_design03_cycle7.py` (new)
+- `scripts/round192_design03_cycle7.py` (new)
+- `docs/evidence/design03/cycle7/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 7: settings/appearance view (reference 06), including wiring `Text size` and `Interface density` to real stored preferences.
 - Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
 - Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
 
 ## Open defects
 
-- None known at end of Cycle 6. Settings/appearance still shows the DESIGN-02 layout (Cycle 7); Home, project workspace, operations catalogue, split view and result view now match references 01, 02, 03, 05 and 04.
-- Known limitation (documented gap): the result view shows the real remediation text and real line, not a corrected code snippet, because the diagnostics result gives no corrected code; project-level findings have no line and show the real `file` value (`project`).
+- None known at end of Cycle 7. Home, project workspace, operations catalogue, split view, result view, and settings/appearance now match references 01, 02, 03, 05, 04, and 06.
+- Known limitations (documented gaps): no email/push/per-event notification preferences (Notifications tab is informational with link to real view); keyboard shortcuts are fixed and non-remappable; System preview uses a vertical split; fixed-px rules from Cycles 4–6 do not scale with Text size; result view shows real remediation text rather than a corrected code snippet.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 7: rebuild settings/appearance to reference 06 using real stored preferences, including Text size and Interface density.
+Proceed to final DESIGN-03 closeout checks (component-level token audit and Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`).

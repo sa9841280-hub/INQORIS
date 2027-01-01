@@ -1,0 +1,1154 @@
+{
+  "round": 192,
+  "cycle": "DESIGN-03 Cycle 7",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "real_data": {
+      "project": "Checkout service",
+      "execution_id": "440ae54f-da01-499d-b7ff-478586dc04b3",
+      "operation": "project.diagnostics"
+    },
+    "appearance_1366": {
+      "hash": "#appearance",
+      "breadcrumb": "Settings / Appearance",
+      "viewVisible": true,
+      "heading": {
+        "text": "Appearance",
+        "font": "32px / 600"
+      },
+      "tabsRow": {
+        "borderBottom": "1px rgb(227, 227, 227)",
+        "rect": {
+          "x": 332,
+          "y": 84,
+          "w": 965,
+          "h": 51
+        }
+      },
+      "tabActive": {
+        "label": "Appearance",
+        "bg": "rgb(240, 240, 240)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "color": "rgb(37, 37, 37)",
+        "underline": "0px"
+      },
+      "tabInactive": {
+        "label": "General",
+        "bg": "rgba(0, 0, 0, 0)",
+        "font": "15px / 400",
+        "color": "rgb(100, 100, 100)"
+      },
+      "panel": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "0px none",
+        "radius": "0px",
+        "padding": "0px 0px"
+      },
+      "tiles": [
+        {
+          "theme": "light",
+          "selected": true,
+          "checked": true,
+          "rect": {
+            "x": 598,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "2px solid rgb(37, 37, 37)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 611,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(255, 255, 255)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "\"\u2713\"",
+          "radioBg": "rgb(37, 37, 37)"
+        },
+        {
+          "theme": "dark",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 826,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(227, 227, 227)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 839,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(61, 61, 61)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "none",
+          "radioBg": "rgb(255, 255, 255)"
+        },
+        {
+          "theme": "system",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 1054,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(227, 227, 227)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 1067,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgba(0, 0, 0, 0)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "none",
+          "radioBg": "rgb(255, 255, 255)"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Theme",
+          "rect": {
+            "x": 332,
+            "y": 209,
+            "w": 965,
+            "h": 191
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Text size",
+          "rect": {
+            "x": 332,
+            "y": 400,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Interface density",
+          "rect": {
+            "x": 332,
+            "y": 485,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Reduce motion",
+          "rect": {
+            "x": 332,
+            "y": 570,
+            "w": 965,
+            "h": 88
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 699.406px"
+        }
+      ],
+      "textSize": [
+        {
+          "value": "small",
+          "active": false,
+          "checked": "false"
+        },
+        {
+          "value": "standard",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "large",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "density": [
+        {
+          "value": "comfortable",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "compact",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "reduceMotion": {
+        "checked": false,
+        "classOn": false,
+        "switchRect": {
+          "x": 598,
+          "y": 603,
+          "w": 40,
+          "h": 22
+        },
+        "switchBg": "rgb(201, 201, 201)"
+      },
+      "root": {
+        "theme": "light",
+        "resolved": "light",
+        "textSize": "standard",
+        "density": "comfortable",
+        "fontPx": "16px",
+        "reduceMotion": false,
+        "bodyBg": "rgb(247, 247, 247)",
+        "bodyColor": "rgb(37, 37, 37)"
+      },
+      "overflowPx": 0
+    },
+    "tabs": {
+      "appearance": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "appearance",
+        "visible_sections": [
+          "settings-appearance"
+        ],
+        "panels": {
+          "general": false,
+          "appearance": true,
+          "account": false,
+          "security": false,
+          "notifications": false,
+          "shortcuts": false
+        },
+        "hash": "#appearance",
+        "breadcrumb": "Settings / Appearance"
+      },
+      "general": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "general",
+        "visible_sections": [
+          "settings-plan",
+          "settings-apikeys",
+          "settings-members",
+          "settings-data",
+          "settings-concurrency"
+        ],
+        "panels": {
+          "general": true,
+          "appearance": false,
+          "account": false,
+          "security": false,
+          "notifications": false,
+          "shortcuts": false
+        },
+        "hash": "#general",
+        "breadcrumb": "Settings / General"
+      },
+      "account": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "account",
+        "visible_sections": [
+          "settings-account"
+        ],
+        "panels": {
+          "general": false,
+          "appearance": false,
+          "account": true,
+          "security": false,
+          "notifications": false,
+          "shortcuts": false
+        },
+        "hash": "#account",
+        "breadcrumb": "Settings / Account"
+      },
+      "security": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "security",
+        "visible_sections": [
+          "settings-security"
+        ],
+        "panels": {
+          "general": false,
+          "appearance": false,
+          "account": false,
+          "security": true,
+          "notifications": false,
+          "shortcuts": false
+        },
+        "hash": "#security",
+        "breadcrumb": "Settings / Security"
+      },
+      "notifications": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "notifications",
+        "visible_sections": [],
+        "panels": {
+          "general": false,
+          "appearance": false,
+          "account": false,
+          "security": false,
+          "notifications": true,
+          "shortcuts": false
+        },
+        "hash": "#notifications",
+        "breadcrumb": "Settings / Notifications"
+      },
+      "shortcuts": {
+        "visible": true,
+        "tab_active": true,
+        "active_tab": "shortcuts",
+        "visible_sections": [],
+        "panels": {
+          "general": false,
+          "appearance": false,
+          "account": false,
+          "security": false,
+          "notifications": false,
+          "shortcuts": true
+        },
+        "hash": "#shortcuts",
+        "breadcrumb": "Settings / Shortcuts"
+      }
+    },
+    "appearance_1920": {
+      "hash": "#appearance",
+      "breadcrumb": "Settings / Appearance",
+      "viewVisible": true,
+      "heading": {
+        "text": "Appearance",
+        "font": "32px / 600"
+      },
+      "tabsRow": {
+        "borderBottom": "1px rgb(227, 227, 227)",
+        "rect": {
+          "x": 360,
+          "y": 84,
+          "w": 1464,
+          "h": 51
+        }
+      },
+      "tabActive": {
+        "label": "Appearance",
+        "bg": "rgb(240, 240, 240)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "color": "rgb(37, 37, 37)",
+        "underline": "0px"
+      },
+      "tabInactive": {
+        "label": "General",
+        "bg": "rgba(0, 0, 0, 0)",
+        "font": "15px / 400",
+        "color": "rgb(100, 100, 100)"
+      },
+      "panel": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "0px none",
+        "radius": "0px",
+        "padding": "0px 0px"
+      },
+      "tiles": [
+        {
+          "theme": "light",
+          "selected": true,
+          "checked": true,
+          "rect": {
+            "x": 626,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "2px solid rgb(37, 37, 37)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 639,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(255, 255, 255)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "\"\u2713\"",
+          "radioBg": "rgb(37, 37, 37)"
+        },
+        {
+          "theme": "dark",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 854,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(227, 227, 227)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 867,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(61, 61, 61)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "none",
+          "radioBg": "rgb(255, 255, 255)"
+        },
+        {
+          "theme": "system",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 1082,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(227, 227, 227)",
+          "radius": "10px",
+          "bg": "rgb(255, 255, 255)",
+          "preview": {
+            "rect": {
+              "x": 1095,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgba(0, 0, 0, 0)",
+            "border": "1px rgb(234, 234, 234)"
+          },
+          "check": "none",
+          "radioBg": "rgb(255, 255, 255)"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Theme",
+          "rect": {
+            "x": 360,
+            "y": 209,
+            "w": 1120,
+            "h": 191
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 854px"
+        },
+        {
+          "label": "Text size",
+          "rect": {
+            "x": 360,
+            "y": 400,
+            "w": 1120,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 854px"
+        },
+        {
+          "label": "Interface density",
+          "rect": {
+            "x": 360,
+            "y": 485,
+            "w": 1120,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 854px"
+        },
+        {
+          "label": "Reduce motion",
+          "rect": {
+            "x": 360,
+            "y": 570,
+            "w": 1120,
+            "h": 88
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(234, 234, 234)",
+          "cols": "250px 854px"
+        }
+      ],
+      "textSize": [
+        {
+          "value": "small",
+          "active": false,
+          "checked": "false"
+        },
+        {
+          "value": "standard",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "large",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "density": [
+        {
+          "value": "comfortable",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "compact",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "reduceMotion": {
+        "checked": false,
+        "classOn": false,
+        "switchRect": {
+          "x": 626,
+          "y": 603,
+          "w": 40,
+          "h": 22
+        },
+        "switchBg": "rgb(201, 201, 201)"
+      },
+      "root": {
+        "theme": "light",
+        "resolved": "light",
+        "textSize": "standard",
+        "density": "comfortable",
+        "fontPx": "16px",
+        "reduceMotion": false,
+        "bodyBg": "rgb(247, 247, 247)",
+        "bodyColor": "rgb(37, 37, 37)"
+      },
+      "overflowPx": 0
+    },
+    "theme": {
+      "applied": "dark",
+      "resolved": "dark",
+      "body_bg": "rgb(12, 13, 15)",
+      "selected_tile": "dark",
+      "selected_border": "2px solid rgb(243, 244, 246)",
+      "check_mark": "\"\u2713\"",
+      "server_theme": "dark"
+    },
+    "appearance_dark_1366": {
+      "hash": "#appearance",
+      "breadcrumb": "Settings / Appearance",
+      "viewVisible": true,
+      "heading": {
+        "text": "Appearance",
+        "font": "32px / 600"
+      },
+      "tabsRow": {
+        "borderBottom": "1px rgb(42, 45, 52)",
+        "rect": {
+          "x": 332,
+          "y": 84,
+          "w": 965,
+          "h": 51
+        }
+      },
+      "tabActive": {
+        "label": "Appearance",
+        "bg": "rgb(25, 27, 32)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "color": "rgb(243, 244, 246)",
+        "underline": "0px"
+      },
+      "tabInactive": {
+        "label": "General",
+        "bg": "rgba(0, 0, 0, 0)",
+        "font": "15px / 400",
+        "color": "rgb(164, 168, 178)"
+      },
+      "panel": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "0px none",
+        "radius": "0px",
+        "padding": "0px 0px"
+      },
+      "tiles": [
+        {
+          "theme": "light",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 598,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(42, 45, 52)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 611,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(255, 255, 255)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "none",
+          "radioBg": "rgb(20, 22, 27)"
+        },
+        {
+          "theme": "dark",
+          "selected": true,
+          "checked": true,
+          "rect": {
+            "x": 826,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "2px solid rgb(243, 244, 246)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 839,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(61, 61, 61)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "\"\u2713\"",
+          "radioBg": "rgb(243, 244, 246)"
+        },
+        {
+          "theme": "system",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 1054,
+            "y": 229,
+            "w": 212,
+            "h": 150
+          },
+          "border": "1px solid rgb(42, 45, 52)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 1067,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgba(0, 0, 0, 0)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "none",
+          "radioBg": "rgb(20, 22, 27)"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Theme",
+          "rect": {
+            "x": 332,
+            "y": 209,
+            "w": 965,
+            "h": 191
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Text size",
+          "rect": {
+            "x": 332,
+            "y": 400,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Interface density",
+          "rect": {
+            "x": 332,
+            "y": 485,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Reduce motion",
+          "rect": {
+            "x": 332,
+            "y": 570,
+            "w": 965,
+            "h": 88
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        }
+      ],
+      "textSize": [
+        {
+          "value": "small",
+          "active": false,
+          "checked": "false"
+        },
+        {
+          "value": "standard",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "large",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "density": [
+        {
+          "value": "comfortable",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "compact",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "reduceMotion": {
+        "checked": false,
+        "classOn": false,
+        "switchRect": {
+          "x": 598,
+          "y": 603,
+          "w": 40,
+          "h": 22
+        },
+        "switchBg": "rgb(62, 67, 79)"
+      },
+      "root": {
+        "theme": "dark",
+        "resolved": "dark",
+        "textSize": "standard",
+        "density": "comfortable",
+        "fontPx": "16px",
+        "reduceMotion": false,
+        "bodyBg": "rgb(12, 13, 15)",
+        "bodyColor": "rgb(243, 244, 246)"
+      },
+      "overflowPx": 0
+    },
+    "text_size": {
+      "standard_root_px": "16px",
+      "large_root_px": "18px",
+      "large_active": true,
+      "server_text_size": "large",
+      "small_root_px": "14px"
+    },
+    "appearance_text_large_1366": {
+      "hash": "#appearance",
+      "breadcrumb": "Settings / Appearance",
+      "viewVisible": true,
+      "heading": {
+        "text": "Appearance",
+        "font": "32px / 600"
+      },
+      "tabsRow": {
+        "borderBottom": "1px rgb(42, 45, 52)",
+        "rect": {
+          "x": 332,
+          "y": 84,
+          "w": 965,
+          "h": 51
+        }
+      },
+      "tabActive": {
+        "label": "Appearance",
+        "bg": "rgb(25, 27, 32)",
+        "radius": "8px",
+        "font": "15px / 500",
+        "color": "rgb(243, 244, 246)",
+        "underline": "0px"
+      },
+      "tabInactive": {
+        "label": "General",
+        "bg": "rgba(0, 0, 0, 0)",
+        "font": "15px / 400",
+        "color": "rgb(164, 168, 178)"
+      },
+      "panel": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "0px none",
+        "radius": "0px",
+        "padding": "0px 0px"
+      },
+      "tiles": [
+        {
+          "theme": "light",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 598,
+            "y": 229,
+            "w": 212,
+            "h": 153
+          },
+          "border": "1px solid rgb(42, 45, 52)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 611,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(255, 255, 255)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "none",
+          "radioBg": "rgb(20, 22, 27)"
+        },
+        {
+          "theme": "dark",
+          "selected": true,
+          "checked": true,
+          "rect": {
+            "x": 826,
+            "y": 229,
+            "w": 212,
+            "h": 153
+          },
+          "border": "2px solid rgb(243, 244, 246)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 839,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgb(61, 61, 61)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "\"\u2713\"",
+          "radioBg": "rgb(243, 244, 246)"
+        },
+        {
+          "theme": "system",
+          "selected": false,
+          "checked": false,
+          "rect": {
+            "x": 1054,
+            "y": 229,
+            "w": 212,
+            "h": 153
+          },
+          "border": "1px solid rgb(42, 45, 52)",
+          "radius": "10px",
+          "bg": "rgb(20, 22, 27)",
+          "preview": {
+            "rect": {
+              "x": 1067,
+              "y": 242,
+              "w": 186,
+              "h": 88
+            },
+            "bg": "rgba(0, 0, 0, 0)",
+            "border": "1px rgb(42, 45, 52)"
+          },
+          "check": "none",
+          "radioBg": "rgb(20, 22, 27)"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Theme",
+          "rect": {
+            "x": 332,
+            "y": 209,
+            "w": 965,
+            "h": 194
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Text size",
+          "rect": {
+            "x": 332,
+            "y": 403,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Interface density",
+          "rect": {
+            "x": 332,
+            "y": 488,
+            "w": 965,
+            "h": 85
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        },
+        {
+          "label": "Reduce motion",
+          "rect": {
+            "x": 332,
+            "y": 573,
+            "w": 965,
+            "h": 93
+          },
+          "padTop": "20px",
+          "padBottom": "20px",
+          "borderBottom": "1px rgb(42, 45, 52)",
+          "cols": "250px 699.406px"
+        }
+      ],
+      "textSize": [
+        {
+          "value": "small",
+          "active": false,
+          "checked": "false"
+        },
+        {
+          "value": "standard",
+          "active": false,
+          "checked": "false"
+        },
+        {
+          "value": "large",
+          "active": true,
+          "checked": "true"
+        }
+      ],
+      "density": [
+        {
+          "value": "comfortable",
+          "active": true,
+          "checked": "true"
+        },
+        {
+          "value": "compact",
+          "active": false,
+          "checked": "false"
+        }
+      ],
+      "reduceMotion": {
+        "checked": false,
+        "classOn": false,
+        "switchRect": {
+          "x": 598,
+          "y": 608,
+          "w": 40,
+          "h": 22
+        },
+        "switchBg": "rgb(62, 67, 79)"
+      },
+      "root": {
+        "theme": "dark",
+        "resolved": "dark",
+        "textSize": "large",
+        "density": "comfortable",
+        "fontPx": "18px",
+        "reduceMotion": false,
+        "bodyBg": "rgb(12, 13, 15)",
+        "bodyColor": "rgb(243, 244, 246)"
+      },
+      "overflowPx": 0
+    },
+    "density": {
+      "comfortable_density": "comfortable",
+      "compact_density": "compact",
+      "home_comfortable_h": 56,
+      "home_compact_h": 44,
+      "home_pad_top_comfortable": "16px",
+      "home_pad_top_compact": "8px",
+      "operations_comfortable_h": 72,
+      "operations_compact_h": 55.5,
+      "operations_pad_top_comfortable": "12px",
+      "operations_pad_top_compact": "8px",
+      "projects_comfortable_h": 102.5,
+      "projects_compact_h": 86.5,
+      "projects_pad_top_comfortable": "16px",
+      "projects_pad_top_compact": "8px",
+      "overflow_px": 0,
+      "server_density": "compact"
+    },
+    "reduce_motion": {
+      "class_on": true,
+      "checked_on": true,
+      "class_off": false,
+      "checked_off": false,
+      "on_again": true,
+      "server_reduce_motion": "1"
+    },
+    "reload_persistence": {
+      "url_before": "http://127.0.0.1:64532/settings#appearance",
+      "url_after": "http://127.0.0.1:64532/settings#appearance",
+      "theme": "dark",
+      "resolved_theme": "dark",
+      "text_size": "large",
+      "root_font_px": "18px",
+      "density": "compact",
+      "reduce_motion_class": true,
+      "reduce_motion_checked": true,
+      "selected_tile": "dark",
+      "active_text_size": "large",
+      "active_density": "compact",
+      "active_tab": "Appearance",
+      "overflow_px": 0,
+      "server_preferences": {
+        "theme": "dark",
+        "text_size": "large",
+        "density": "compact",
+        "reduce_motion": "1"
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle7/appearance-light-1366.png",
+      "caption": "Settings / Appearance, Light theme, Standard text size, Comfortable density, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "048e87ab26ba"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/general-1366.png",
+      "caption": "Settings / General: real plan, API keys, members, data and worker settings, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "f40c702dc0e9"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/account-1366.png",
+      "caption": "Settings / Account: real profile and application version, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "57dfceb82b63"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/security-1366.png",
+      "caption": "Settings / Security: real password and two-factor controls, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "3143e75e6fbd"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/notifications-1366.png",
+      "caption": "Settings / Notifications: honest informational state with link to the real Notifications view, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "fd11cbd43c88"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/shortcuts-1366.png",
+      "caption": "Settings / Shortcuts: real fixed keyboard shortcuts, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "1eaf76d55202"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/appearance-light-1920.png",
+      "caption": "Settings / Appearance, Light theme, Standard text size, Comfortable density, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "42975e766a40"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/appearance-dark-1366.png",
+      "caption": "Settings / Appearance with the real Dark theme selected, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "745fe847b2c2"
+    },
+    {
+      "file": "docs/evidence/design03/cycle7/appearance-text-large-1366.png",
+      "caption": "Settings / Appearance with Large text size applied (root 18px), 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "80a6510b45ea"
+    }
+  ]
+}

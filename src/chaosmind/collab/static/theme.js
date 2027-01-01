@@ -90,13 +90,67 @@
     return setTheme(active === "dark" ? "light" : "dark");
   }
 
+  /* DESIGN-03 Cycle 7: text size, density and reduced motion also apply before
+   * first paint from local storage; the account preference is the source of truth
+   * and is applied again when GET /api/settings returns. */
+  var TEXT_SIZE_KEY = "inqoris-text-size";
+  var DENSITY_KEY = "inqoris-density";
+  var REDUCE_MOTION_KEY = "inqoris-reduce-motion";
+
+  function normalizeTextSize(value) {
+    return (value === "small" || value === "large") ? value : "standard";
+  }
+  function normalizeDensity(value) {
+    return value === "compact" ? "compact" : "comfortable";
+  }
+  function applyTextSize(value) {
+    value = normalizeTextSize(value);
+    root.setAttribute("data-text-size", value);
+    return value;
+  }
+  function applyDensity(value) {
+    value = normalizeDensity(value);
+    root.setAttribute("data-density", value);
+    return value;
+  }
+  function applyReduceMotion(on) {
+    if (on) root.classList.add("reduce-motion");
+    else root.classList.remove("reduce-motion");
+    return !!on;
+  }
+  function storedTextSize() {
+    try { return normalizeTextSize(localStorage.getItem(TEXT_SIZE_KEY)); }
+    catch (e) { return "standard"; }
+  }
+  function storedDensity() {
+    try { return normalizeDensity(localStorage.getItem(DENSITY_KEY)); }
+    catch (e) { return "comfortable"; }
+  }
+  function storedReduceMotion() {
+    try { return localStorage.getItem(REDUCE_MOTION_KEY) === "1"; }
+    catch (e) { return false; }
+  }
+  function setTextSize(value, persistLocal) {
+    value = applyTextSize(value);
+    if (persistLocal !== false) { try { localStorage.setItem(TEXT_SIZE_KEY, value); } catch (e) {} }
+    return value;
+  }
+  function setDensity(value, persistLocal) {
+    value = applyDensity(value);
+    if (persistLocal !== false) { try { localStorage.setItem(DENSITY_KEY, value); } catch (e) {} }
+    return value;
+  }
+  function setReduceMotion(on, persistLocal) {
+    on = applyReduceMotion(!!on);
+    if (persistLocal !== false) { try { localStorage.setItem(REDUCE_MOTION_KEY, on ? "1" : "0"); } catch (e) {} }
+    return on;
+  }
+
   /* Initial apply before first paint. */
   apply(stored());
-
-  /* Reduced motion preference saved by Settings > Appearance. */
-  try {
-    if (localStorage.getItem("inqoris-reduce-motion") === "1") root.classList.add("reduce-motion");
-  } catch (e) {}
+  applyTextSize(storedTextSize());
+  applyDensity(storedDensity());
+  applyReduceMotion(storedReduceMotion());
 
   if (window.matchMedia) {
     media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -125,6 +179,15 @@
     get: function () { return stored(); },
     getResolved: function () { return resolved(stored()); },
     toggle: toggle,
-    labelFor: function (t) { return buttonLabelFor(normalize(t), resolved(t)); }
+    labelFor: function (t) { return buttonLabelFor(normalize(t), resolved(t)); },
+    setTextSize: setTextSize,
+    applyTextSize: applyTextSize,
+    getTextSize: function () { return normalizeTextSize(root.getAttribute("data-text-size") || storedTextSize()); },
+    setDensity: setDensity,
+    applyDensity: applyDensity,
+    getDensity: function () { return normalizeDensity(root.getAttribute("data-density") || storedDensity()); },
+    setReduceMotion: setReduceMotion,
+    applyReduceMotion: applyReduceMotion,
+    getReduceMotion: function () { return root.classList.contains("reduce-motion"); }
   };
 })();

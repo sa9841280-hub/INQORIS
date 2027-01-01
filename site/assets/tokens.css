@@ -61,18 +61,18 @@ html.theme-light {
   /* Typography (local system stack, Segoe UI first on Windows; zero external font requests) */
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
-  --text-xs: 12px;
-  --text-sm: 12px;
-  --text-md: 13px;
-  --text-base: 14px;
-  --text-nav: 14px;
-  --text-lg: 16px;
-  --text-xl: 18px;
-  --text-section: 18px;
-  --text-2xl: 24px;
-  --text-page: 26px;
-  --text-3xl: 28px;
-  --text-home: 28px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.75rem;
+  --text-md: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-nav: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-section: 1.125rem;
+  --text-2xl: 1.5rem;
+  --text-page: 1.625rem;
+  --text-3xl: 1.75rem;
+  --text-home: 1.75rem;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -125,6 +125,30 @@ html.theme-light {
   --details-width: 380px;
   --control-height: 36px;
   --control-height-sm: 30px;
+
+  /* Density tokens (DESIGN-03 Cycle 7: Interface density preference). */
+  --density-row-height: 56px;
+  --density-ops-row-height: 72px;
+  --density-row-pad-y: 16px;
+  --density-row-pad-x: 8px;
+  --density-ops-pad-y: 12px;
+
+  /* Theme preview swatches (fixed studio colours, independent of the active theme). */
+  --preview-light-bg: #FFFFFF;
+  --preview-light-side: #F0F0F0;
+  --preview-light-line: #D9D9D9;
+  --preview-dark-bg: #3D3D3D;
+  --preview-dark-side: #333333;
+  --preview-dark-line: #5F5F5F;
+}
+
+/* Interface density: Compact keeps the same layout with shorter rows and tighter padding. */
+html[data-density="compact"] {
+  --density-row-height: 44px;
+  --density-ops-row-height: 48px;
+  --density-row-pad-y: 8px;
+  --density-row-pad-x: 6px;
+  --density-ops-pad-y: 8px;
 }
 
 html.theme-dark,
