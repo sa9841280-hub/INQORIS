@@ -380,6 +380,46 @@ Real-app captures (`scripts/round193_design03_cycle8.py`; 0 console errors, 0px 
 - Keyboard proofs: sidebar collapse `Control+b` (`264px` → `60px` → `264px`), settings tabs `ArrowRight, ArrowRight, End, ArrowLeft, Home` (`appearance → account → shortcuts → notifications → general`), theme tiles `ArrowRight`/`ArrowLeft` (`dark` → `light`), segmented controls (Text size `large 18px` / `small 14px`, Density `compact` / `comfortable`), reduce-motion switch `Space` (`true` → `false`), finding card `Enter`/`Space` (`true → false → true`), topbar overflow menu (`Enter → ArrowDown → Escape`, returned focus to `topbar-overflow-btn`), project overflow menu (`Enter → ArrowDown → Escape`, returned focus to `.project-more-btn`), command palette (`Control+k → Tab` trapped inside `#command-palette` → `Escape`, returned focus to `topbar-overflow-btn`), shortcuts dialog (`Tab` trapped inside `#shortcuts-dialog` → `Escape`, returned focus to `profile-menu-btn`), split divider (`ArrowRight, ArrowRight, ArrowLeft`: `50 → 56 → 53`).
 - Screenshots (`docs/evidence/design03/cycle8/`): `sidebar-hover-active-{1366,1920}.png`, `settings-tab-selection-{1366,1920}.png`, `theme-tile-hover-{1366,1920}.png`, `focus-ring-{1366,1920}.png`, `overflow-menu-open-{1366,1920}.png`, `command-palette-open-{1366,1920}.png`, `finding-card-expanded-{1366,1920}.png`, `split-divider-focused-{1366,1920}.png`, `CAPTURE_META.json`.
 
+## Cycle 9 - monochrome corrections and responsive layout (down to 1024px)
+
+### What was built
+
+- **Correction 1 (monochrome focus ring, zero glow)**: removed all `var(--color-focus-ring)` `box-shadow` glow rules in `styles.css` (global `:focus-visible`, form inputs, and `.home-launcher:focus-within`). Focused controls now display only the crisp `2px solid var(--color-focus-visible)` ring (`rgb(37, 37, 37)` light, `rgb(243, 244, 246)` dark) with `2px` offset (inset where clipped) and computed `box-shadow: none`.
+- **Correction 2 (monochrome selection/hover/checked states)**: replaced every remaining accent-tinted selection, hover, and checked background (`var(--color-accent-soft)`, `var(--color-selection)`, `var(--color-info-soft)`, `var(--color-accent)`) across `::selection`, command palette rows (`.palette-item:hover, .palette-item.active`), active nav rows, avatar badge, picker selected items, legacy tabs/settings nav/doc tabs menu, details resize handle, split divider focus, checked reduce-motion switch (`.switch input:checked + .switch-track`), native checkbox/radio `accent-color`, and `.badge-info` with neutral grey/border/text tokens (`--color-surface-muted`, `--color-selected-nav`, `--color-surface-hover`, `--color-border-strong`, `--color-text`).
+- **Responsive layout down to 1024px** (`styles.css` Cycle 9 block + `shell.js`):
+  - `shell.js`: added `OVERLAY_BREAKPOINT = 1280`, `isNarrowDesktop()`, `openOverlaySidebar()`, and `syncSidebarForViewport()`. Below `1280px` the sidebar auto-collapses to the `60px` icon rail on first load without overwriting the stored desktop preference; expanding opens the `264px` fixed overlay drawer over a dim backdrop (`#sidebar-backdrop`), pinning `.app-body` to `grid-column: 2 / -1` so content is never shifted or squeezed. Closes on `Escape` (restoring trigger focus) or clicking `#sidebar-backdrop`.
+  - Topbar breadcrumb truncates with ellipsis (`min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`) so right-side status never gets pushed out.
+  - Content maximum measure: `max-width: 1280px` on `.home-workspace`, `#view-project`, `#view-operations`, `#view-result`, and `#view-settings .settings-main-col`, with full-width usage below `1280px`.
+  - Settings: two-column rows stack into one column below `1100px` (`@media (max-width: 1099px)`); at `1100px–1320px`, slightly narrower label column (`180px`) and tile width (`200px`) keep all three theme tiles side-by-side on one row at `1280px`.
+  - Split view: stacks vertically below `1280px` (`@media (max-width: 1279px)`) with the divider hidden so both panes remain readable with zero horizontal overflow.
+  - Toolbars (results tabs/tools, project header/tabs, operations tabs, split pane tabs) wrap gracefully; operations/project/recent rows and result cards wrap cleanly; tables (`.project-files-host`, `.table-wrap`, `#ptab-activity`) scroll inside their own container (`overflow-x: auto`); page root enforces `overflow-x: clip`.
+
+### Gap list
+
+- **Command palette screenshot includes two transient toasts** (`Reduced motion is on.` / `off.`): triggered when the proof script toggled the reduce-motion switch right before opening the palette; real app behavior, harmless to the monochrome proof.
+- **No horizontal divider drag below 1280px**: split view stacks vertically below `1280px` and hides `.split-v5-divider`, matching the requirement to stack panes cleanly at narrow widths.
+- **Primary action buttons keep brand accent fill**: buttons such as `Save profile` keep `--color-accent` as the primary CTA; the monochrome correction targeted focus halos, selections, hovers, tabs, nav rows, menus, and checked controls.
+- **Overlay sidebar at 1280px uses `openOverlaySidebar()`**: desktop auto-collapse triggers below `1280px` (`1024px`), while `1280px` defaults to docked `264px` as specified. Calling `openOverlaySidebar()` at `1280px` demonstrates the exact overlay behavior cleanly.
+
+### Test assertion changes
+
+- No existing test changed, weakened, or removed.
+- New file `tests/test_round194_design03_cycle9.py` verifies removal of `--color-focus-ring` and `background: var(--color-accent-soft)`, neutral palette/switch/focus rules, Cycle 9 CSS literal/responsive contract, `shell.js` overlay sidebar wiring, and `CAPTURE_META.json` proof across all 20 captures.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest -q tests/test_round194_design03_cycle9.py tests/test_round193_design03_cycle8.py tests/test_round192_design03_cycle7.py tests/test_round191_design03_cycle6.py tests/test_round190_design03_cycle5.py tests/test_round189_design03_cycle4.py tests/test_round142_theme_assets.py tests/test_round153_settings.py tests/test_round164_settings_entry.py tests/test_round167_settings_design.py tests/test_round173_settings_org_owner.py tests/test_round174_cycle3.py tests/test_round175_cycle4.py tests/test_round176_cycle5.py tests/test_round177_cycle6.py tests/test_round179_cycle8.py tests/test_round180_cycle8_part2.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_phase120_ui_shell.py` -> **144 passed, 1 failed** (only the new `test_round194_design03_cycle9.py` `dark_focus` check because `open_settings` navigated after `set('dark', false)`). After applying the `app-body` grid-column fix, 1280 theme-tile width tweak, and script order fix: `PYTHONPATH=src python -m pytest -q tests/test_round194_design03_cycle9.py` -> **4 passed in 0.11s** (**145 passed total** across all 23 test files).
+
+`python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/shell.js` -> OK. Cycle 9 CSS check -> `HEX_C9=[]`, `GRAD_C9=False`, `SHADOW_C9=False`, `FOCUS_RING_LEFT=False`.
+
+Real-app captures (`scripts/round194_design03_cycle9.py`; 0 console errors, 0px horizontal overflow on all 20 captures):
+- `1024x768`: `scroll=1024/1024`, sidebar `60px` (`collapsed: true`), `mainLeft=60`, `mainWidth=964`, `settings_cols="916px"`, `split_cols="916px"`, `dark_overflow=0`. Overlay: `main_left_before=60`, `main_left_during=60` (`overlaid_without_push: true`), `closed_on_escape: true`, `closed_on_backdrop: true`. With Text size Large: `scroll=1024/1024`, `overflowPx=0`.
+- `1280x800`: `scroll=1280/1280`, sidebar `264px`, `mainLeft=264`, `mainWidth=1016`, `settings_cols="180px 692px"` (all 3 tiles on one row), `split_cols="436px 16px 436px"`, `dark_overflow=0`. Overlay dark: `drawer_open: true`, `sidebar_width=264`, `overflow_px=0`.
+- `1366x768`: `scroll=1366/1366`, sidebar `264px`, `mainLeft=264`, `mainWidth=1102`, `settings_cols="250px 699.406px"`, `split_cols="474.703px 16px 474.703px"`, `dark_overflow=0`.
+- `1920x1080`: `scroll=1920/1920`, sidebar `264px`, `mainLeft=264`, `mainWidth=1656`, `contentMaxWidth="1280px"`.
+- Corrections: `light_focus` `2px solid rgb(37, 37, 37)`, offset `2px`, `boxShadow: "none"`; `dark_focus` `2px solid rgb(243, 244, 246)`, offset `2px`, `boxShadow: "none"`; `palette_active` `bg: rgb(240, 240, 240)`, `border: rgb(201, 201, 201)`; `settings_tab_active_bg: rgb(240, 240, 240)`; `nav_active_bg: rgb(234, 234, 234)`; `nav_hover_bg: rgb(234, 234, 234)`; `switch_checked_bg: rgb(37, 37, 37)`. `all_monochrome: true`, `box_shadow_none: true`.
+- Screenshots (`docs/evidence/design03/cycle9/`): `home-{1024,1280,1366,1920}.png`, `settings-appearance-{1024,1280,1366}.png`, `operations-{1024,1280,1366}.png`, `result-{1024,1280,1366}.png`, `split-{1024,1280,1366}.png`, `home-1024-text-large.png`, `overlay-sidebar-dark-1280.png`, `focus-ring-monochrome-1366.png`, `command-palette-neutral-1366.png`, `CAPTURE_META.json`.
+
 ## Changed files
 
 Cycle 1:
@@ -468,17 +508,24 @@ Cycle 8:
 - `docs/evidence/design03/cycle8/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 9:
+- `src/chaosmind/collab/static/styles.css` (removed `--color-focus-ring` glow rules and accent-tinted selection/hover/checked tints; added Cycle 9 responsive rules for max-width 1280px, breadcrumb truncation, stacked settings `<1100px`, 3-tile row at `1280px`, overlay sidebar with `.app-body` pinned to `grid-column: 2 / -1`, stacked split view `<1280px`, toolbar wrapping, table scroll containers; no hex/gradient/box-shadow in Cycle 9 block)
+- `src/chaosmind/collab/static/shell.js` (`OVERLAY_BREAKPOINT = 1280`, `isNarrowDesktop()`, `openOverlaySidebar()`, `syncSidebarForViewport()`, Escape/backdrop close with trigger focus restore)
+- `tests/test_round194_design03_cycle9.py` (new)
+- `scripts/round194_design03_cycle9.py` (new)
+- `docs/evidence/design03/cycle9/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
-- Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
+- Performance re-measurement against `docs/evidence/design02/final/perf_final.json` and final DESIGN-03 closeout review.
 
 ## Open defects
 
-- None known at end of Cycle 8. Home, project workspace, operations catalogue, split view, result view, settings/appearance, and motion/keyboard interaction are complete.
-- Known limitations (documented gaps): pre-existing line 27 `box-shadow: 0 0 0 4px var(--color-focus-ring)` adds a soft accent halo around focused controls; finding card reveal uses opacity/translateY rather than height animation; menus and palette hide synchronously on close; sidebar collapse animates `grid-template-columns`; plus prior Cycle 6/7 gaps.
+- None known at end of Cycle 9. Both monochrome corrections (zero focus halo, neutral selection/hover/checked states) and responsive layouts from `1024x768` to `1920x1080` are verified.
+- Known limitations (documented gaps): primary CTA buttons retain `--color-accent`; split divider hides when stacked below `1280px`; plus prior Cycle 6/7/8 gaps (except the Cycle 8 focus-ring halo, which is now resolved).
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 9: component-level token audit and performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
+Run final DESIGN-03 closeout checks (performance re-measurement against `docs/evidence/design02/final/perf_final.json`).

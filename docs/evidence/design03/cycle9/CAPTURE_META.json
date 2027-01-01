@@ -1,0 +1,377 @@
+{
+  "round": 194,
+  "cycle": "DESIGN-03 Cycle 9",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "sizes": {
+      "1024x768": {
+        "home": {
+          "innerWidth": 1024,
+          "innerHeight": 768,
+          "scrollWidth": 1024,
+          "clientWidth": 1024,
+          "overflowPx": 0,
+          "sidebarWidth": 60,
+          "sidebarCollapsed": true,
+          "drawerOpen": false,
+          "mainLeft": 60,
+          "mainWidth": 964,
+          "contentMaxWidth": "1280px"
+        },
+        "settings_cols": "916px",
+        "settings_overflow": 0,
+        "operations_overflow": 0,
+        "result_overflow": 0,
+        "split_cols": "916px",
+        "split_overflow": 0,
+        "dark_overflow": 0,
+        "max_overflow": 0
+      },
+      "1280x800": {
+        "home": {
+          "innerWidth": 1280,
+          "innerHeight": 800,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "overflowPx": 0,
+          "sidebarWidth": 264,
+          "sidebarCollapsed": false,
+          "drawerOpen": false,
+          "mainLeft": 264,
+          "mainWidth": 1016,
+          "contentMaxWidth": "1280px"
+        },
+        "settings_cols": "180px 692px",
+        "settings_overflow": 0,
+        "operations_overflow": 0,
+        "result_overflow": 0,
+        "split_cols": "436px 16px 436px",
+        "split_overflow": 0,
+        "dark_overflow": 0,
+        "max_overflow": 0
+      },
+      "1366x768": {
+        "home": {
+          "innerWidth": 1366,
+          "innerHeight": 768,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "overflowPx": 0,
+          "sidebarWidth": 264,
+          "sidebarCollapsed": false,
+          "drawerOpen": false,
+          "mainLeft": 264,
+          "mainWidth": 1102,
+          "contentMaxWidth": "1280px"
+        },
+        "settings_cols": "250px 699.406px",
+        "settings_overflow": 0,
+        "operations_overflow": 0,
+        "result_overflow": 0,
+        "split_cols": "474.703px 16px 474.703px",
+        "split_overflow": 0,
+        "dark_overflow": 0,
+        "max_overflow": 0
+      },
+      "1920x1080": {
+        "home": {
+          "innerWidth": 1920,
+          "innerHeight": 1080,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "overflowPx": 0,
+          "sidebarWidth": 264,
+          "sidebarCollapsed": false,
+          "drawerOpen": false,
+          "mainLeft": 264,
+          "mainWidth": 1656,
+          "contentMaxWidth": "1280px"
+        },
+        "max_overflow": 0
+      }
+    },
+    "corrections": {
+      "light_focus": {
+        "tag": "BUTTON",
+        "id": "settings-tab-account",
+        "cls": "settings-v7-tab active",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(37, 37, 37)",
+        "outlineOffset": "2px",
+        "boxShadow": "none"
+      },
+      "dark_focus": {
+        "tag": "BUTTON",
+        "id": "settings-tab-account",
+        "cls": "settings-v7-tab active",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(243, 244, 246)",
+        "outlineOffset": "2px",
+        "boxShadow": "none"
+      },
+      "palette_active": {
+        "bg": "rgb(240, 240, 240)",
+        "border": "rgb(201, 201, 201)"
+      },
+      "settings_tab_active_bg": "rgb(240, 240, 240)",
+      "nav_active_bg": "rgb(234, 234, 234)",
+      "nav_hover_bg": "rgb(234, 234, 234)",
+      "switch_checked_bg": "rgb(37, 37, 37)",
+      "all_monochrome": true,
+      "box_shadow_none": true
+    },
+    "overlay_1024": {
+      "main_left_before": 60,
+      "main_left_during": 60,
+      "overlaid_without_push": true,
+      "closed_on_escape": true,
+      "closed_on_backdrop": true
+    },
+    "home_1024_large": {
+      "innerWidth": 1024,
+      "innerHeight": 768,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowPx": 0,
+      "sidebarWidth": 60,
+      "sidebarCollapsed": true,
+      "drawerOpen": false,
+      "mainLeft": 60,
+      "mainWidth": 964,
+      "contentMaxWidth": "1280px"
+    },
+    "overlay_1280_dark": {
+      "drawer_open": true,
+      "sidebar_width": 264,
+      "overflow_px": 0,
+      "before_main_width": 1016,
+      "during_main_width": 1220
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle9/focus-ring-monochrome-1366.png",
+      "caption": "Focused Account tab showing 2px #252525 ring with box-shadow none, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "c48b8af94e0a"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/command-palette-neutral-1366.png",
+      "caption": "Command palette with neutral monochrome selected row, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "218372b70dac"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/home-1024.png",
+      "caption": "Home workspace, 1024x768",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "381b247eef18"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/settings-appearance-1024.png",
+      "caption": "Settings / Appearance, 1024x768",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "831ce66022ad"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/operations-1024.png",
+      "caption": "Operations catalogue, 1024x768",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "3e657fb87de0"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/result-1024.png",
+      "caption": "Result view with findings, 1024x768",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "b2b8a1cc2816"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/split-1024.png",
+      "caption": "Split view, 1024x768",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "02d89a84d07e"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/home-1280.png",
+      "caption": "Home workspace, 1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "cae773bd8e6b"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/settings-appearance-1280.png",
+      "caption": "Settings / Appearance, 1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "3d3f8ecd74e8"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/operations-1280.png",
+      "caption": "Operations catalogue, 1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "1f237fb5793b"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/result-1280.png",
+      "caption": "Result view with findings, 1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "29652f9637a8"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/split-1280.png",
+      "caption": "Split view, 1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "4ee415aeaf1e"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/home-1366.png",
+      "caption": "Home workspace, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "b0748a9acd19"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/settings-appearance-1366.png",
+      "caption": "Settings / Appearance, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "048e87ab26ba"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/operations-1366.png",
+      "caption": "Operations catalogue, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "65b06a2dd134"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/result-1366.png",
+      "caption": "Result view with findings, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "023d208d0205"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/split-1366.png",
+      "caption": "Split view, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "scroll_width": 1366,
+      "client_width": 1366,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "a84ac38503de"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/home-1920.png",
+      "caption": "Home workspace with readable max content width, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "scroll_width": 1920,
+      "client_width": 1920,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "352f3c15ada8"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/home-1024-text-large.png",
+      "caption": "Home workspace at 1024x768 with Text size Large (18px root)",
+      "width": 1024,
+      "height": 768,
+      "scroll_width": 1024,
+      "client_width": 1024,
+      "overflow_px": 0,
+      "sidebar_width": 60,
+      "sha256_12": "86b4ad49d3b6"
+    },
+    {
+      "file": "docs/evidence/design03/cycle9/overlay-sidebar-dark-1280.png",
+      "caption": "1280x800 dark theme with expanded overlay sidebar and dim backdrop",
+      "width": 1280,
+      "height": 800,
+      "scroll_width": 1280,
+      "client_width": 1280,
+      "overflow_px": 0,
+      "sidebar_width": 264,
+      "sha256_12": "6e09d743c0ee"
+    }
+  ]
+}

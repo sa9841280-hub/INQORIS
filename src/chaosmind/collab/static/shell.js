@@ -6,6 +6,8 @@
   var SIDEBAR_KEY = "inqoris-sidebar-collapsed";
   var DETAILS_WIDTH_KEY = "inqoris-details-width";
   var MOBILE_BREAKPOINT = 900;
+  var OVERLAY_BREAKPOINT = 1280;
+  var lastDrawerTrigger = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -26,15 +28,27 @@
     return window.innerWidth <= MOBILE_BREAKPOINT;
   }
 
+  function isNarrowDesktop() {
+    return window.innerWidth < OVERLAY_BREAKPOINT;
+  }
+
+  function isOverlayMode() {
+    return window.innerWidth <= OVERLAY_BREAKPOINT;
+  }
+
   function isSidebarCollapsed() {
     var shell = $("app-shell");
     return !!shell && shell.classList.contains("sidebar-collapsed");
   }
 
-  function setDrawerOpen(open) {
+  function setDrawerOpen(open, restoreFocus) {
     var shell = $("app-shell");
     var backdrop = $("sidebar-backdrop");
     if (!shell) return;
+    var wasOpen = shell.classList.contains("sidebar-drawer-open");
+    if (open && !wasOpen && document.activeElement && document.activeElement !== document.body) {
+      lastDrawerTrigger = document.activeElement;
+    }
     shell.classList.toggle("sidebar-drawer-open", !!open);
     if (backdrop) backdrop.classList.toggle("hidden", !open);
     var topToggle = $("topbar-sidebar-toggle");
@@ -42,13 +56,17 @@
       topToggle.setAttribute("aria-expanded", open ? "true" : "false");
       topToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
     }
+    if (!open && wasOpen && restoreFocus && lastDrawerTrigger && lastDrawerTrigger.focus && document.contains(lastDrawerTrigger)) {
+      try { lastDrawerTrigger.focus(); } catch (e) {}
+      lastDrawerTrigger = null;
+    }
   }
 
-  function closeMobileSidebar() {
-    setDrawerOpen(false);
+  function closeMobileSidebar(restoreFocus) {
+    setDrawerOpen(false, restoreFocus !== false);
   }
 
-  function applySidebar(collapsed) {
+  function applySidebar(collapsed, persist) {
     var shell = $("app-shell");
     if (!shell) return;
     shell.classList.toggle("sidebar-collapsed", !!collapsed);
@@ -62,17 +80,38 @@
         btn.setAttribute("title", label + " (Ctrl+B)");
       }
     });
-    writeStore(SIDEBAR_KEY, collapsed ? "1" : "0");
+    if (persist !== false) writeStore(SIDEBAR_KEY, collapsed ? "1" : "0");
   }
 
   function toggleSidebar() {
     var shell = $("app-shell");
     if (!shell) return;
-    if (isMobile()) {
-      setDrawerOpen(!shell.classList.contains("sidebar-drawer-open"));
+    if (isMobile() || isNarrowDesktop()) {
+      setDrawerOpen(!shell.classList.contains("sidebar-drawer-open"), true);
       return;
     }
-    applySidebar(!isSidebarCollapsed());
+    applySidebar(!isSidebarCollapsed(), true);
+  }
+
+  function openOverlaySidebar() {
+    var shell = $("app-shell");
+    if (!shell) return;
+    if (isOverlayMode()) {
+      applySidebar(true, false);
+      setDrawerOpen(true, true);
+    } else {
+      applySidebar(false, false);
+    }
+  }
+
+  function syncSidebarForViewport() {
+    var stored = readStore(SIDEBAR_KEY) === "1";
+    if (isNarrowDesktop()) {
+      applySidebar(true, false);
+    } else {
+      closeMobileSidebar(false);
+      applySidebar(stored, false);
+    }
   }
 
   /* ---------------- Right details panel ---------------- */
@@ -296,9 +335,9 @@
       else closeDetails();
     });
     wireDetailsResize();
-    applySidebar(readStore(SIDEBAR_KEY) === "1");
+    syncSidebarForViewport();
     window.addEventListener("resize", function () {
-      if (!isMobile()) closeMobileSidebar();
+      syncSidebarForViewport();
     });
     document.addEventListener("keydown", function (evt) {
       if (!appVisible()) return;
@@ -323,6 +362,7 @@
 
   window.InqorisShell = {
     toggleSidebar: toggleSidebar,
+    openOverlaySidebar: openOverlaySidebar,
     closeMobileSidebar: closeMobileSidebar,
     isSidebarCollapsed: isSidebarCollapsed,
     openDetails: openDetails,
