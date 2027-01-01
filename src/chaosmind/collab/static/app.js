@@ -1836,8 +1836,11 @@
   }
   var themeSelect = $("first-run-theme");
   if (themeSelect) {
+    var initialTheme = (window.InqorisTheme && window.InqorisTheme.get) ? window.InqorisTheme.get() : "light";
+    if (initialTheme !== "light" && initialTheme !== "dark" && initialTheme !== "system") initialTheme = "light";
+    themeSelect.value = initialTheme;
     themeSelect.addEventListener("change", function () {
-      var value = themeSelect.value || "system";
+      var value = themeSelect.value || "light";
       if (window.InqorisTheme && window.InqorisTheme.set) {
         window.InqorisTheme.set(value, true);
       } else {

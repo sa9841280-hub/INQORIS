@@ -26,6 +26,29 @@ Audit of the real running app (after Cycle 10 `1ce0425`) against all six private
 | D-18 | 06 Appearance | Diagonal light/dark System preview; native select dropdowns | Vertical split System preview; bordered segmented controls | P3 | Open | Intentional prior design decisions (segmented controls requested in Cycle 7). |
 | D-19 | 06 Appearance | Three tiny window dots in preview rectangles | Preview rectangles omit decorative window dots | P3 | Open | Decorative detail; previews remain clear in light and dark themes. |
 
+## Cycle 13 individual disposition of remaining P2 and P3 findings
+
+Every remaining finding from Cycle 11 (`D-01`..`D-08`, `D-09`, `D-10`, `D-13`, `D-14`, `D-18`, `D-19`) plus two Cycle 13 additions (`D-20`, `D-21`):
+
+| ID | Severity | Finding | Decision | Reason | File / Evidence pointer |
+| --- | --- | --- | --- | --- | --- |
+| D-01 | P3 | Dual-diamond vs stacked-diamond icon beside `Workspace` | Kept | Minor glyph difference; existing monochrome icon matches Cycle 2 without redesign. | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/home-1366.png` |
+| D-02 | P3 | Breadcrumb appends active project (`Workspace / Home  Checkout service`) | Kept | Displays real active project context selected on Home. | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle11/home-1366.png` |
+| D-03 | P3 | Semantic green check + `Completed` instead of dotless text | Kept | Reflects real execution outcome with semantic status colour. | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle11/home-1366.png` |
+| D-04 | P3 | Sidebar includes `More +` row below `Pinned` | Kept | Required to expose all 15 existing workspace views without removing capabilities. | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/home-1366.png` |
+| D-05 | P3 | Project shows 7 tabs (`+ Operations`, `Tasks`, `Investigations`) instead of 4 | Kept | Existing real project capabilities must not be removed. | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/project-1366.png` |
+| D-06 | P3 | `Recent runs` shows semantic green dot + relative time | Kept | Real status and real API timestamp; never fake example dates. | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle11/project-1366.png` |
+| D-07 | P3 | Operations rows keep favorite star and filter-options icon | Kept | Both are real existing capabilities. | `src/chaosmind/collab/static/opsView.js`; `docs/evidence/design03/cycle11/operations-1366.png` |
+| D-08 | P3 | Operations shows all 7 real operations/workflows vs 3 examples | Kept | Real catalogue data from `/api/operations`. | `src/chaosmind/collab/static/opsView.js`; `docs/evidence/design03/cycle11/operations-1366.png` |
+| D-09 | P2 | Results breadcrumb `Workspace /` vs `Reports /` | Kept | Run results open from Results/project/run, separate from autonomous `Reports`; `Workspace /` is the truthful parent (accepted by Austin in Cycle 11). | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle11/results-expanded-1366.png` |
+| D-10 | P3 | Results toolbar right-aligned on same row as `Findings`/`Evidence`/`Raw JSON` | Kept | Keeps one compact header height at 1366/1920, preserves all 6 existing actions, and wraps cleanly at narrow widths. | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/results-expanded-1366.png` |
+| D-13 | P2 | Split view left pane empty when no uploaded artifact selected | Kept | Honest empty state (`No file is open in the source pane. [Open project files]`); no fabricated source code (accepted by Austin in Cycle 11). | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle11/split-1366.png` |
+| D-14 | P3 | Split view `Suggested fix` displays remediation text instead of code snippet | Kept | Backend returns remediation text, not patched code; never fabricate code fixes. | `src/chaosmind/collab/static/app.js`; `docs/evidence/design03/cycle5/split-detail-1366.png` |
+| D-18 | P3 | Vertical-split `System` preview and bordered segmented controls | Kept | Intentional Cycle 7 decisions (segmented controls explicitly requested). | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/settings-appearance-1366.png` |
+| D-19 | P3 | Preview rectangles omit decorative three window dots | Kept | Purely decorative; light/dark/system previews remain distinct without altering Cycle 7 accepted appearance. | `src/chaosmind/collab/static/index.html`; `docs/evidence/design03/cycle11/settings-appearance-1366.png` |
+| D-20 | P2 | First run `#first-run-theme` displayed `System` while `theme.js` defaulted to `light` | **Fixed (Cycle 13)** | Updated `index.html` to default `<option value="light" selected>` first and `app.js` to sync `themeSelect.value` from `InqorisTheme.get()` (preserving saved `dark`/`system` preferences). | `src/chaosmind/collab/static/index.html:44`; `src/chaosmind/collab/static/app.js:1837`; `tests/test_round197_design03_cycle13.py` |
+| D-21 | P2 | Cycle 12 `desktop-window.png` clipped right/bottom edge at 125% Windows scaling | **Fixed (Cycle 13)** | Root cause was DPI-unaware capture (`96` DPI virtualized `1200x800` rect on a `120` DPI / 125% `1500x1000` physical window). Recaptured with `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` + `PrintWindow(PW_RENDERFULLCONTENT)` and verified full borders. | `docs/evidence/design03/cycle13/CAPTURE_META.json`; `docs/evidence/design03/cycle13/desktop-125pct-dpiaware.png` |
+
 ## Answers to the six specific audit items
 
 1. **Settings heading hierarchy**: Fixed (D-15, P1). Previously both `General` and `Plan and usage` / `API keys` / `Members and seats` / `Data` / `Worker concurrency` computed to `32px` due to CSS specificity. Now page headings (`General`, `Appearance`, `Account`, `Security`, `Notifications`, `Shortcuts`) are `32px/600` and sub-section headings under `General` are `20px/600`.

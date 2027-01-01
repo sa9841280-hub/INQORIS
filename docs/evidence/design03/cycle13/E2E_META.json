@@ -1,0 +1,62 @@
+{
+  "round": 197,
+  "cycle": "DESIGN-03 Cycle 13",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "first_run_theme": {
+    "fresh_default": "light",
+    "fresh_data_theme": "light",
+    "reloaded_dark": "dark",
+    "reloaded_system": "system"
+  },
+  "dpr_layout_checks": [
+    {
+      "scale_pct": 100,
+      "dpr": 1,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1200x800",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-100pct.png"
+    },
+    {
+      "scale_pct": 125,
+      "dpr": 1.25,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1500x1000",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-125pct.png"
+    },
+    {
+      "scale_pct": 150,
+      "dpr": 1.5,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1800x1200",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-150pct.png"
+    }
+  ],
+  "export": {
+    "filename": "project-diagnostics.json",
+    "bytes": 2332,
+    "findings_count": 2
+  },
+  "restart_persistence": {
+    "project_survived": true,
+    "execution_survived": true,
+    "execution_status": "succeeded",
+    "theme_survived": true,
+    "theme_after_restart": "dark"
+  },
+  "shutdown": {
+    "first_rc": 0,
+    "second_rc": 0,
+    "orphans": 0
+  },
+  "screenshots": [
+    "docs/evidence/design03/cycle13/e2e-01-first-run-light.png",
+    "docs/evidence/design03/cycle13/e2e-02-home-signed-in.png",
+    "docs/evidence/design03/cycle13/e2e-03-project-created.png",
+    "docs/evidence/design03/cycle13/e2e-04-results-expanded.png",
+    "docs/evidence/design03/cycle13/e2e-05-after-restart.png"
+  ]
+}

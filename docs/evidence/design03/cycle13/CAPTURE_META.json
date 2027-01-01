@@ -1,0 +1,55 @@
+{
+  "round": 197,
+  "cycle": "DESIGN-03 Cycle 13",
+  "native_dpi_pct": 125,
+  "native_dpi": 120,
+  "capture_method": "SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2) + GetWindowRect + PrintWindow(PW_RENDERFULLCONTENT=2)",
+  "root_cause": "Cycle 12 capture script was DPI-unaware (96 DPI virtualized 1200x800 rect) while the real PyWebView window rendered at 120 DPI (125% scaling, 1500x1000 physical pixels), clipping the right and bottom 20%.",
+  "copy_from_screen_note": "CopyFromScreen client-area test was discarded and deleted because Windows blocked SetForegroundWindow and captured content behind the window; PrintWindow(PW_RENDERFULLCONTENT) captures only the INQORIS window regardless of occlusion.",
+  "dpi_unaware_repro": {
+    "dpi": 96,
+    "rect": "102,102,1302,902",
+    "width": 1200,
+    "height": 800,
+    "file": "docs/evidence/design03/cycle13/desktop-125pct-unaware.png"
+  },
+  "dpi_aware_capture": {
+    "dpi": 120,
+    "rect": "128,128,1628,1128",
+    "width": 1500,
+    "height": 1000,
+    "dwm_bounds": "1484x992",
+    "client_size": "1482x953",
+    "file": "docs/evidence/design03/cycle13/desktop-125pct-dpiaware.png"
+  },
+  "native_scaling_untested_levels": {
+    "100_pct": "Not changed at OS level to avoid modifying the user's live Windows display scaling session; tested via Chromium device_scale_factor=1.0.",
+    "150_pct": "Not changed at OS level to avoid modifying the user's live Windows display scaling session; tested via Chromium device_scale_factor=1.5."
+  },
+  "dpr_layout_checks": [
+    {
+      "scale_pct": 100,
+      "dpr": 1,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1200x800",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-100pct.png"
+    },
+    {
+      "scale_pct": 125,
+      "dpr": 1.25,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1500x1000",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-125pct.png"
+    },
+    {
+      "scale_pct": 150,
+      "dpr": 1.5,
+      "logical_viewport": "1200x800",
+      "pixel_dims": "1800x1200",
+      "overflow_px": 0,
+      "file": "docs/evidence/design03/cycle13/layout-dpr-150pct.png"
+    }
+  ]
+}
