@@ -1,0 +1,691 @@
+{
+  "round": 190,
+  "cycle": "DESIGN-03 Cycle 5",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "real_run": {
+      "execution_id": "4ae1eff8-bb22-4f26-a7b3-49e838b1e783",
+      "operation": "project.diagnostics",
+      "status": "succeeded",
+      "findings_count": 3,
+      "first_finding": {
+        "category": "syntax_error",
+        "severity": "error",
+        "file": "checkout.py",
+        "line": 4,
+        "message": "Python syntax error: expected ':'",
+        "evidence": "if amount <= 0",
+        "remediation": "Fix the syntax error before running or importing this file.",
+        "confidence": "high"
+      }
+    },
+    "split_default_1366": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 332,
+        "y": 84,
+        "w": 965,
+        "h": 620
+      },
+      "leftPane": {
+        "x": 332,
+        "y": 84,
+        "w": 475,
+        "h": 620
+      },
+      "rightPane": {
+        "x": 823,
+        "y": 84,
+        "w": 475,
+        "h": 620
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 807,
+          "y": 84,
+          "w": 16,
+          "h": 620
+        },
+        "cursor": "col-resize",
+        "valueNow": "50",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": {
+        "label": "Diagnostics \u00d7",
+        "hasIcon": true,
+        "hasClose": true
+      },
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": true,
+        "title": "Syntax Error in checkout.py at line 4",
+        "titleFont": "19px / 600",
+        "badgeBg": "rgb(251, 236, 234)",
+        "message": "Python syntax error: expected ':'",
+        "messageFont": "15px / 1px",
+        "explain": "if amount <= 0",
+        "explainColor": "rgb(100, 100, 100)",
+        "fixLabel": "Suggested fix",
+        "fixCode": "Fix the syntax error before running or importing this file.",
+        "fixGutter": "4",
+        "meta": "Severity: error \u00b7 Confidence: high \u00b7 Category: Syntax Error \u00b7 Run 4ae1ef",
+        "padding": "20px"
+      },
+      "emptyText": null,
+      "stripRect": null
+    },
+    "divider_drag_1366": {
+      "before": {
+        "left": 475,
+        "right": 475
+      },
+      "after": {
+        "leftWidth": 629,
+        "rightWidth": 320,
+        "valueNow": "66",
+        "stored": "0.662947236759817",
+        "grid": "66.29fr 16px 33.71fr"
+      }
+    },
+    "divider_keyboard_1366": {
+      "arrowLeft": {
+        "valueNow": "63",
+        "stored": "0.632947236759817"
+      },
+      "arrowRight": {
+        "valueNow": "66",
+        "stored": "0.662947236759817"
+      },
+      "home": {
+        "valueNow": "50",
+        "stored": "0.5",
+        "left": 475,
+        "right": 475
+      },
+      "extremeDrag": {
+        "leftWidth": 320,
+        "rightWidth": 629,
+        "valueNow": "34",
+        "stored": "0.337052763240183",
+        "grid": "33.71fr 16px 66.29fr"
+      }
+    },
+    "split_detail_1366": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 332,
+        "y": 84,
+        "w": 965,
+        "h": 620
+      },
+      "leftPane": {
+        "x": 332,
+        "y": 84,
+        "w": 475,
+        "h": 620
+      },
+      "rightPane": {
+        "x": 823,
+        "y": 84,
+        "w": 475,
+        "h": 620
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 807,
+          "y": 84,
+          "w": 16,
+          "h": 620
+        },
+        "cursor": "col-resize",
+        "valueNow": "50",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": {
+        "label": "Diagnostics \u00d7",
+        "hasIcon": true,
+        "hasClose": true
+      },
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": true,
+        "title": "Syntax Error in checkout.py at line 4",
+        "titleFont": "19px / 600",
+        "badgeBg": "rgb(251, 236, 234)",
+        "message": "Python syntax error: expected ':'",
+        "messageFont": "15px / 1px",
+        "explain": "if amount <= 0",
+        "explainColor": "rgb(100, 100, 100)",
+        "fixLabel": "Suggested fix",
+        "fixCode": "Fix the syntax error before running or importing this file.",
+        "fixGutter": "4",
+        "meta": "Severity: error \u00b7 Confidence: high \u00b7 Category: Syntax Error \u00b7 Run 4ae1ef",
+        "padding": "20px"
+      },
+      "emptyText": null,
+      "stripRect": null
+    },
+    "single_pane_1366": {
+      "view": true,
+      "breadcrumb": "Workspace / Operation",
+      "stripVisible": false,
+      "stripInSplitView": true,
+      "closeVisible": true,
+      "splitBtn": {
+        "x": 1037,
+        "y": 84,
+        "w": 44,
+        "h": 30
+      },
+      "focusBtn": {
+        "x": 1090,
+        "y": 84,
+        "w": 52,
+        "h": 30
+      },
+      "title": "Code review report"
+    },
+    "escape_returns_to_operations": {
+      "viewOps": true,
+      "stripVisible": false
+    },
+    "close_returns_to_operations": {
+      "viewOps": true,
+      "breadcrumb": "Workspace / Operations"
+    },
+    "browser_back_returns_to_operations": {
+      "viewOps": true
+    },
+    "split_default_1920": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 360,
+        "y": 84,
+        "w": 1464,
+        "h": 932
+      },
+      "leftPane": {
+        "x": 360,
+        "y": 84,
+        "w": 724,
+        "h": 932
+      },
+      "rightPane": {
+        "x": 1100,
+        "y": 84,
+        "w": 724,
+        "h": 932
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 1084,
+          "y": 84,
+          "w": 16,
+          "h": 932
+        },
+        "cursor": "col-resize",
+        "valueNow": "50",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": {
+        "label": "Diagnostics \u00d7",
+        "hasIcon": true,
+        "hasClose": true
+      },
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": true,
+        "title": "Syntax Error in checkout.py at line 4",
+        "titleFont": "19px / 600",
+        "badgeBg": "rgb(251, 236, 234)",
+        "message": "Python syntax error: expected ':'",
+        "messageFont": "15px / 1px",
+        "explain": "if amount <= 0",
+        "explainColor": "rgb(100, 100, 100)",
+        "fixLabel": "Suggested fix",
+        "fixCode": "Fix the syntax error before running or importing this file.",
+        "fixGutter": "4",
+        "meta": "Severity: error \u00b7 Confidence: high \u00b7 Category: Syntax Error \u00b7 Run 4ae1ef",
+        "padding": "20px"
+      },
+      "emptyText": null,
+      "stripRect": null
+    },
+    "divider_drag_1920": {
+      "leftWidth": 952,
+      "rightWidth": 496,
+      "valueNow": "66",
+      "stored": "0.6574585635359116",
+      "grid": "65.75fr 16px 34.25fr"
+    },
+    "split_detail_1920": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 360,
+        "y": 84,
+        "w": 1464,
+        "h": 932
+      },
+      "leftPane": {
+        "x": 360,
+        "y": 84,
+        "w": 952,
+        "h": 932
+      },
+      "rightPane": {
+        "x": 1328,
+        "y": 84,
+        "w": 496,
+        "h": 932
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 1312,
+          "y": 84,
+          "w": 16,
+          "h": 932
+        },
+        "cursor": "col-resize",
+        "valueNow": "66",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": {
+        "label": "Diagnostics \u00d7",
+        "hasIcon": true,
+        "hasClose": true
+      },
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": true,
+        "title": "Syntax Error in checkout.py at line 4",
+        "titleFont": "19px / 600",
+        "badgeBg": "rgb(251, 236, 234)",
+        "message": "Python syntax error: expected ':'",
+        "messageFont": "15px / 1px",
+        "explain": "if amount <= 0",
+        "explainColor": "rgb(100, 100, 100)",
+        "fixLabel": "Suggested fix",
+        "fixCode": "Fix the syntax error before running or importing this file.",
+        "fixGutter": "4",
+        "meta": "Severity: error \u00b7 Confidence: high \u00b7 Category: Syntax Error \u00b7 Run 4ae1ef",
+        "padding": "20px"
+      },
+      "emptyText": null,
+      "stripRect": null
+    },
+    "pane_close_empty_state": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 360,
+        "y": 84,
+        "w": 1464,
+        "h": 932
+      },
+      "leftPane": {
+        "x": 360,
+        "y": 84,
+        "w": 952,
+        "h": 932
+      },
+      "rightPane": {
+        "x": 1328,
+        "y": 84,
+        "w": 496,
+        "h": 932
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 1312,
+          "y": 84,
+          "w": 16,
+          "h": 932
+        },
+        "cursor": "col-resize",
+        "valueNow": "66",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": null,
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": false,
+        "title": null,
+        "titleFont": null,
+        "badgeBg": null,
+        "message": null,
+        "messageFont": null,
+        "explain": null,
+        "explainColor": null,
+        "fixLabel": null,
+        "fixCode": null,
+        "fixGutter": null,
+        "meta": null,
+        "padding": null
+      },
+      "emptyText": "No diagnostics detail is open in this pane.",
+      "stripRect": null
+    },
+    "single_pane_1920": {
+      "view": true,
+      "breadcrumb": "Workspace / Operation",
+      "stripVisible": false,
+      "stripInSplitView": true,
+      "closeVisible": true,
+      "splitBtn": {
+        "x": 1564,
+        "y": 84,
+        "w": 44,
+        "h": 30
+      },
+      "focusBtn": {
+        "x": 1616,
+        "y": 84,
+        "w": 52,
+        "h": 30
+      },
+      "title": "Code review report"
+    },
+    "split_route_reload": {
+      "viewVisible": true,
+      "hash": "#/projects/checkout-service/split",
+      "breadcrumb": "Projects / Checkout service / Split view",
+      "workspace": {
+        "x": 360,
+        "y": 84,
+        "w": 1464,
+        "h": 932
+      },
+      "leftPane": {
+        "x": 360,
+        "y": 84,
+        "w": 952,
+        "h": 932
+      },
+      "rightPane": {
+        "x": 1328,
+        "y": 84,
+        "w": 496,
+        "h": 932
+      },
+      "leftStyle": {
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgb(227, 227, 227)",
+        "radius": "10px"
+      },
+      "gap": 16,
+      "divider": {
+        "rect": {
+          "x": 1312,
+          "y": 84,
+          "w": 16,
+          "h": 932
+        },
+        "cursor": "col-resize",
+        "valueNow": "66",
+        "role": "separator",
+        "tabindex": "0"
+      },
+      "leftTab": {
+        "label": "checkout.py \u00d7",
+        "height": 38,
+        "radius": "8px",
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(37, 37, 37)",
+        "font": "15px",
+        "hasIcon": true,
+        "hasClose": true,
+        "closeFont": "16px"
+      },
+      "rightTab": {
+        "label": "Diagnostics \u00d7",
+        "hasIcon": true,
+        "hasClose": true
+      },
+      "tabsBg": "rgb(240, 240, 240)",
+      "source": {
+        "rows": 8,
+        "rowHeight": 24,
+        "gutterColor": "rgb(160, 160, 160)",
+        "gutterFont": "13px \"Cascadia Mono\"",
+        "codeFont": "\"Cascadia Mono\"",
+        "errorLine": "4",
+        "errorBg": "rgb(251, 236, 234)",
+        "keywordColor": "rgb(66, 99, 235)"
+      },
+      "detail": {
+        "visible": true,
+        "title": "Syntax Error in checkout.py at line 4",
+        "titleFont": "19px / 600",
+        "badgeBg": "rgb(251, 236, 234)",
+        "message": "Python syntax error: expected ':'",
+        "messageFont": "15px / 1px",
+        "explain": "if amount <= 0",
+        "explainColor": "rgb(100, 100, 100)",
+        "fixLabel": "Suggested fix",
+        "fixCode": "Fix the syntax error before running or importing this file.",
+        "fixGutter": "4",
+        "meta": "Severity: error \u00b7 Confidence: high \u00b7 Category: Syntax Error \u00b7 Run 4ae1ef",
+        "padding": "20px"
+      },
+      "emptyText": null,
+      "stripRect": null
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle5/split-default-1366.png",
+      "caption": "Split view, default 50/50, source file and real diagnostics finding, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "3de4d42bf100"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/split-divider-1366.png",
+      "caption": "Split view after a real divider drag, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "acb45fa81240"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/split-detail-1366.png",
+      "caption": "Split view opened from a real finding in Results, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "03de89bbbd0c"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/single-pane-no-strip-1366.png",
+      "caption": "Operation document in single-pane view with no workspace tab strip, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "85b3a61d6511"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/split-default-1920.png",
+      "caption": "Split view, default 50/50, source file and real diagnostics finding, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "5845ed3f1d48"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/split-divider-1920.png",
+      "caption": "Split view after a real divider drag, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "899adb5e90ad"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/split-detail-1920.png",
+      "caption": "Split view opened from a real finding in Results, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "e067f55946a9"
+    },
+    {
+      "file": "docs/evidence/design03/cycle5/single-pane-no-strip-1920.png",
+      "caption": "Operation document in single-pane view with no workspace tab strip, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "04636604d113"
+    }
+  ]
+}

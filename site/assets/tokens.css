@@ -28,6 +28,7 @@ html.theme-light {
   --color-text-secondary: #646464;
   --color-text-muted: #646464;
   --color-text-subtle: #6B6B6B;
+  --color-text-faint: #A0A0A0;
   --color-text-inverse: #FFFFFF;
   --color-border: #E3E3E3;
   --color-border-strong: #C9C9C9;
@@ -144,6 +145,7 @@ html[data-theme="dark"] {
   --color-text-secondary: #A4A8B2;
   --color-text-muted: #858B96;
   --color-text-subtle: #858B96;
+  --color-text-faint: #7A808C;
   --color-text-inverse: #0B1020;
   --color-border: #2A2D34;
   --color-border-strong: #3E434F;

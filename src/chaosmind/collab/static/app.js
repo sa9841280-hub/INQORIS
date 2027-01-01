@@ -302,7 +302,7 @@
   }
 
   var VIEW_LABELS = {
-    discover: "Home", projects: "Projects", executions: "Execution history", operations: "Operations",
+    discover: "Home", projects: "Projects", executions: "Execution history", operations: "Operations", split: "Split view",
     operation: "Operation", results: "Results", result: "Result", organizations: "Organizations",
     autonomous: "Investigations", knowledge: "Knowledge", templates: "Templates",
     relationships: "Relationships", reviews: "Reviews", network: "Network", federation: "Federation",
@@ -342,6 +342,21 @@
       addLink("Projects", "/", "projects");
       addSep();
       crumb.appendChild(el("span", {class: "crumb-current", text: state.project.name || "Project"}));
+      return;
+    }
+    if (name === "split") {
+      addLink("Projects", "/", "projects");
+      addSep();
+      if (state.splitProject) {
+        var splitLink = el("a", {class: "crumb-link", href: "#", text: state.splitProject.name || "Project"});
+        splitLink.addEventListener("click", function (event) {
+          if (event) event.preventDefault();
+          openProject(state.splitProject.slug);
+        });
+        crumb.appendChild(splitLink);
+        addSep();
+      }
+      addCurrent("Split view");
       return;
     }
     if (name === "operations") {
@@ -459,6 +474,7 @@
     } else {
       showView("discover");
       restoreActiveDocTab();
+      maybeOpenSplitRoute();
     }
     // Defer non-critical background sync so Home paints with minimal contention.
     window.setTimeout(function () {
@@ -533,7 +549,7 @@
     }).catch(function () {});
   }
 
-  var APP_VIEWS = ["discover", "projects", "executions", "operations", "operation", "results", "result", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "diagnostics", "settings"];
+  var APP_VIEWS = ["discover", "projects", "executions", "operations", "operation", "results", "result", "organizations", "autonomous", "knowledge", "templates", "relationships", "reviews", "network", "federation", "search", "reports", "ai", "invitations", "notifications", "project", "diagnostics", "split", "settings"];
 
   /* ---------------- Document tabs (survive reload) ---------------- */
   var DOC_TAB_KEY = "inqoris_document_tabs";
@@ -776,9 +792,10 @@
     var focusBtn = $("focus-mode-btn");
     var focusExit = $("focus-exit-btn");
 
-    var wideEnough = window.innerWidth >= 1800;
-    var useQuad = workspaceLayout.quad && wideEnough;
-    var useSplit = workspaceLayout.split && !useQuad;
+    /* DESIGN-03 Cycle 5: the legacy workspace strip and its side panes are retired.
+       Split view is its own route (#/projects/<slug>/split) with two panes. */
+    var useQuad = false;
+    var useSplit = false;
 
     if (shell) shell.classList.toggle("focus-mode", !!workspaceLayout.focus);
     if (focusBtn) focusBtn.setAttribute("aria-pressed", workspaceLayout.focus ? "true" : "false");
@@ -813,10 +830,12 @@
   }
 
   function toggleSplit() {
-    workspaceLayout.split = !workspaceLayout.split;
-    if (workspaceLayout.split) workspaceLayout.quad = false;
-    saveWorkspaceLayout();
-    applyWorkspaceLayout();
+    var slug = (state.project && state.project.slug) || "";
+    if (!slug) {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Open a project to use split view.", "neutral");
+      return;
+    }
+    openSplitView({slug: slug, projectId: state.project.id});
   }
 
   function toggleSplitDirection() {
@@ -1080,6 +1099,7 @@
   }
 
   function showView(name) {
+    var prevView = state.view;
     APP_VIEWS.forEach(function (v) {
       var node = $("view-" + v);
       if (node) node.classList.add("hidden");
@@ -1087,11 +1107,19 @@
     var target = $("view-" + name);
     if (target) target.classList.remove("hidden");
     state.view = name;
+    var enteringDoc = name === "operation" || name === "result";
+    if (enteringDoc && prevView && prevView !== name && prevView !== "operation" && prevView !== "result" && prevView !== "split") {
+      state.docReturnView = prevView;
+      if (!state.suppressDocHistory) {
+        try { if (window.history && window.history.pushState) window.history.pushState({inqorisDocReturn: prevView}, "", window.location.href); } catch (e) {}
+      }
+    }
     markActiveNav(name);
     updateBreadcrumb(name);
     var docView = ["discover", "project", "operation", "result"].indexOf(name) >= 0;
     if (!docView && name !== "settings") setDocTabActive(null);
     if (name === "operations" && window.InqorisOps) window.InqorisOps.showCatalogue();
+    if (name === "split") { setTopbarContext(""); applySplitRatio(); }
     if (name === "results" && window.InqorisOps) window.InqorisOps.loadResults();
     if (name === "reports" && window.InqorisOps) window.InqorisOps.loadReports();
   }
@@ -1434,6 +1462,9 @@
     extra = extra || {};
     if (window.location.pathname !== "/" && window.history && window.history.replaceState) {
       window.history.replaceState(null, "", "/");
+    }
+    if (/^#\/projects\/.+\/split/.test(window.location.hash || "") && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
     showView(view);
     var btn = extra.intent === "history"
@@ -3282,9 +3313,8 @@
       class: "overflow-item", type: "button", role: "menuitem",
       onclick: function () {
         closeMenu();
-        if (window.InqorisApp && window.InqorisApp.toggleSplit) {
-          window.InqorisApp.toggleSplit();
-          if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Split view toggled.", "neutral");
+        if (window.InqorisApp && window.InqorisApp.openSplitView) {
+          window.InqorisApp.openSplitView({slug: project.slug, projectId: project.id});
         }
       }
     }, [el("span", {class: "overflow-item-icon"}, [svgIcon(ICON_DEFS.split, 16)]), el("span", {text: "Open in split view"})]));
@@ -3595,6 +3625,9 @@
       }
       data.artifacts.forEach(function (a) {
         var actions = el("div", {class: "row"});
+        actions.appendChild(el("button", {class: "small secondary", text: "Open in split view", onclick: function () {
+          openSplitView({slug: project.slug, projectId: project.id, artifactId: a.id});
+        }}));
         actions.appendChild(el("button", {class: "small secondary", text: "Versions / history", onclick: function () {
           loadVersions(a);
         }}));
@@ -5758,6 +5791,590 @@
     if (target && target.scrollIntoView) target.scrollIntoView({block: "start"});
   });
 
+  /* ---------------- DESIGN-03 Cycle 5: split view (reference 05) ---------------- */
+  var SPLIT_RATIO_KEY = "inqoris_split_ratio";
+  var splitState = { projectId: "", slug: "", leftTab: null, rightTab: null, leftContent: null, rightFinding: null, rightRun: null, ratio: 0.5, loadingLeft: false, loadingRight: false, rightClosed: false };
+
+  function loadSplitRatio() {
+    try {
+      var raw = window.sessionStorage.getItem(SPLIT_RATIO_KEY);
+      var v = raw === null ? NaN : parseFloat(raw);
+      if (isFinite(v) && v >= 0.1 && v <= 0.9) return v;
+    } catch (e) {}
+    return 0.5;
+  }
+  splitState.ratio = loadSplitRatio();
+
+  function parseSplitRoute() {
+    var hash = window.location.hash || "";
+    var m = /^#\/projects\/([^\/]+)\/split(?:\?(.*))?$/.exec(hash);
+    if (!m) return null;
+    var params = {};
+    var query = m[2] || "";
+    if (query) {
+      query.split("&").forEach(function (part) {
+        var i = part.indexOf("=");
+        if (i > 0) {
+          try { params[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1)); } catch (e) {}
+        }
+      });
+    }
+    var slug = "";
+    try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+    return {slug: slug, params: params};
+  }
+
+  function maybeOpenSplitRoute() {
+    var parsed = parseSplitRoute();
+    if (!parsed || !state.token) return false;
+    if (state.view === "split" && state.splitProject && state.splitProject.slug === parsed.slug) return true;
+    var opts = {slug: parsed.slug};
+    if (parsed.params.artifact) opts.artifactId = parsed.params.artifact;
+    if (parsed.params.execution) opts.executionId = parsed.params.execution;
+    if (parsed.params.finding) opts.findingIndex = parseInt(parsed.params.finding, 10) || 0;
+    openSplitView(opts);
+    return true;
+  }
+
+  function splitBaseName(path) {
+    var text = String(path || "").replace(/\\/g, "/");
+    return text.slice(text.lastIndexOf("/") + 1);
+  }
+  function splitIconForName(name) {
+    var n = String(name || "").toLowerCase();
+    if (/\.(py|js|ts|tsx|jsx|java|c|cpp|h|go|rs|rb|php|cs|json|yml|yaml|toml|sh)$/.test(n)) return "code";
+    if (n.indexOf("diagnostic") >= 0) return "diag";
+    return "file";
+  }
+  function splitTabIconKey(kind) {
+    if (kind === "code") return "code";
+    if (kind === "diag") return "stethoscope";
+    return "doc";
+  }
+
+  function splitExtractFindings(payload) {
+    if (!payload || typeof payload !== "object") return [];
+    var list = [];
+    if (Array.isArray(payload.findings)) list = payload.findings;
+    else if (payload.diagnostics && Array.isArray(payload.diagnostics.findings)) list = payload.diagnostics.findings;
+    else if (payload.review && Array.isArray(payload.review.findings)) list = payload.review.findings;
+    else if (payload.result && Array.isArray(payload.result.findings)) list = payload.result.findings;
+    else if (payload.output && typeof payload.output === "object") return splitExtractFindings(payload.output);
+    return list.filter(function (f) { return f && typeof f === "object"; });
+  }
+
+  function splitFindingTitle(finding) {
+    var title = "Finding";
+    if (finding.category) title = humanizeText(finding.category);
+    else if (finding.title) title = String(finding.title);
+    else if (finding.relationship) title = humanizeText(finding.relationship);
+    if (finding.file) title += " in " + splitBaseName(finding.file);
+    if (finding.line !== undefined && finding.line !== null && finding.line !== "") title += " at line " + finding.line;
+    return title;
+  }
+  function splitFindingText(value) {
+    if (value === null || value === undefined) return "";
+    if (typeof value === "string") return value;
+    try { return JSON.stringify(value, null, 2); } catch (e) { return String(value); }
+  }
+
+  function splitArtifactName(a) {
+    if (!a) return "";
+    return (a.file && a.file.filename) || a.title || "artifact";
+  }
+  function splitMatchArtifact(artifacts, fileName) {
+    if (!fileName) return null;
+    var full = String(fileName).replace(/\\/g, "/").toLowerCase();
+    var base = splitBaseName(full);
+    for (var i = 0; i < artifacts.length; i++) {
+      var n = splitArtifactName(artifacts[i]).replace(/\\/g, "/").toLowerCase();
+      var nb = splitBaseName(n);
+      if (n === full || nb === base || full.slice(-(n.length + 1)) === "/" + n) return artifacts[i];
+    }
+    return null;
+  }
+
+  function splitFindLatestFinding(projectId, executionId, findingIndex, explicitFinding) {
+    if (explicitFinding && typeof explicitFinding === "object") {
+      return Promise.resolve({finding: explicitFinding, executionId: executionId || "", runOperation: ""});
+    }
+    if (executionId) {
+      return api("/api/executions/" + encodeURIComponent(executionId)).then(function (row) {
+        var list = splitExtractFindings(row.output || row.result || {});
+        var f = list[findingIndex || 0];
+        return f ? {finding: f, executionId: executionId, runOperation: row.operation || "", findings: list} : null;
+      });
+    }
+    return api("/api/projects/" + encodeURIComponent(projectId) + "/executions?limit=50").then(function (data) {
+      var runs = (data && (data.results || data.executions || data.items || data.runs)) || [];
+      if (!Array.isArray(runs)) runs = [];
+      var candidates = runs.filter(function (r) {
+        var op = String(r.operation || "").toLowerCase();
+        return op.indexOf("diagnostic") >= 0 || op.indexOf("review") >= 0;
+      }).slice(0, 8);
+      var idx = 0;
+      function next() {
+        if (idx >= candidates.length) return null;
+        var run = candidates[idx++];
+        return api("/api/executions/" + encodeURIComponent(run.id)).then(function (row) {
+          var list = splitExtractFindings(row.output || row.result || {});
+          if (list.length) return {finding: list[0], executionId: run.id, runOperation: row.operation || run.operation || "", findings: list};
+          return next();
+        }).catch(function () { return next(); });
+      }
+      return next();
+    });
+  }
+
+  function splitLoadArtifactText(artifact) {
+    return api("/api/artifacts/" + encodeURIComponent(artifact.id)).then(function (detail) {
+      var current = detail && detail.current ? detail.current : null;
+      var name = (current && current.filename) || (detail.file && detail.file.filename) || artifact.title || "artifact";
+      var text = current && typeof current.content_text === "string" ? current.content_text : null;
+      var fileId = (detail.file && detail.file.id) || (current && current.file && current.file.id) || "";
+      if (text === null && fileId) {
+        return fetch("/api/files/" + encodeURIComponent(fileId) + "/download", {headers: {"Accept": "*/*", "Authorization": "Bearer " + state.token}})
+          .then(function (res) { if (!res.ok) throw new Error("Could not load the file content (" + res.status + ")."); return res.text(); })
+          .then(function (body) { return {name: name, text: body}; });
+      }
+      return {name: name, text: text};
+    });
+  }
+
+  function openSplitView(opts) {
+    opts = opts || {};
+    var prevView = state.view === "split" ? (state.splitReturnView || "project") : state.view;
+    var promise = null;
+    if (opts.project) promise = Promise.resolve(opts.project);
+    else if (opts.slug) promise = api("/api/projects/" + encodeURIComponent(opts.slug));
+    else if (opts.projectId) promise = api("/api/projects/" + encodeURIComponent(opts.projectId));
+    else if (state.project && state.project.slug) promise = Promise.resolve(state.project);
+    if (!promise) {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Open a project to use split view.", "neutral");
+      return Promise.resolve();
+    }
+    return promise.then(function (project) {
+      state.project = project;
+      state.splitProject = {id: project.id, slug: project.slug, name: project.name};
+      state.splitReturnView = prevView || "project";
+      splitState = {
+        projectId: project.id, slug: project.slug, leftTab: null, rightTab: null,
+        leftContent: null, rightFinding: null, rightRun: null,
+        ratio: loadSplitRatio(), loadingLeft: true, loadingRight: true, rightClosed: false
+      };
+      if (window.history && window.history.pushState) {
+        window.history.pushState({inqorisView: "split", inqorisSplitReturn: state.splitReturnView}, "", "#/projects/" + encodeURIComponent(project.slug) + "/split");
+      }
+      showView("split");
+      applySplitRatio();
+      renderSplitTabs();
+      renderSplitLeft();
+      renderSplitRight();
+      loadSplitData(project, opts);
+      return project;
+    }).catch(function (err) {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast((err && err.message) || "Could not open split view.", "error");
+      openNavIntent("projects");
+    });
+  }
+
+  function loadSplitData(project, opts) {
+    var artifactsPromise = api("/api/projects/" + encodeURIComponent(project.id) + "/artifacts")
+      .then(function (data) { return (data && data.artifacts) || []; })
+      .catch(function () { return []; });
+    var findingPromise = splitFindLatestFinding(project.id, opts.executionId, opts.findingIndex, opts.finding)
+      .catch(function () { return null; });
+    Promise.all([artifactsPromise, findingPromise]).then(function (results) {
+      if (state.view !== "split" || splitState.projectId !== project.id) return;
+      var artifacts = results[0] || [];
+      var found = results[1];
+      var finding = found && found.finding ? found.finding : null;
+      splitState.loadingRight = false;
+      splitState.rightFinding = finding;
+      splitState.rightRun = (found && found.executionId) ? {executionId: found.executionId, operation: found.runOperation || ""} : null;
+      splitState.rightTab = finding ? {label: "Diagnostics", icon: "diag"} : null;
+      splitState.rightClosed = false;
+      renderSplitTabs();
+      renderSplitRight();
+      var artifact = null;
+      if (opts.artifactId) {
+        for (var i = 0; i < artifacts.length; i++) if (artifacts[i].id === opts.artifactId) artifact = artifacts[i];
+      }
+      if (!artifact && finding && finding.file) artifact = splitMatchArtifact(artifacts, finding.file);
+      if (!artifact) {
+        for (var j = 0; j < artifacts.length; j++) if (artifacts[j].file) { artifact = artifacts[j]; break; }
+      }
+      if (!artifact && artifacts.length) artifact = artifacts[0];
+      if (!artifact) {
+        splitState.loadingLeft = false;
+        splitState.leftTab = null;
+        splitState.leftContent = null;
+        renderSplitTabs();
+        renderSplitLeft();
+        return;
+      }
+      var name = splitArtifactName(artifact);
+      splitState.leftTab = {label: name, icon: splitIconForName(name)};
+      renderSplitTabs();
+      renderSplitLeft();
+      splitLoadArtifactText(artifact).then(function (loaded) {
+        if (state.view !== "split" || splitState.projectId !== project.id) return;
+        splitState.loadingLeft = false;
+        splitState.leftContent = {artifact: artifact, name: loaded.name, text: loaded.text};
+        if (splitState.leftTab && loaded.name) splitState.leftTab.label = loaded.name;
+        renderSplitTabs();
+        renderSplitLeft();
+      }).catch(function (err) {
+        if (state.view !== "split" || splitState.projectId !== project.id) return;
+        splitState.loadingLeft = false;
+        splitState.leftContent = {error: (err && err.message) || "Could not load the file content."};
+        renderSplitLeft();
+      });
+    });
+  }
+
+  function renderSplitTabs() {
+    ["left", "right"].forEach(function (side) {
+      var host = $(side === "left" ? "split-left-tabs" : "split-right-tabs");
+      if (!host) return;
+      clear(host);
+      var tab = side === "left" ? splitState.leftTab : splitState.rightTab;
+      if (!tab) return;
+      var wrap = el("div", {class: "split-pane-tab active", role: "tab", "aria-selected": "true", tabindex: "0", "data-pane": side});
+      wrap.appendChild(el("span", {class: "split-pane-tab-icon"}, [svgIcon(ICON_DEFS[splitTabIconKey(tab.icon)], 16)]));
+      wrap.appendChild(el("span", {class: "split-pane-tab-label", text: tab.label}));
+      wrap.appendChild(el("button", {
+        type: "button", class: "split-pane-tab-close", "aria-label": "Close " + tab.label, title: "Close " + tab.label, text: "\u00d7",
+        onclick: function (evt) { if (evt && evt.stopPropagation) evt.stopPropagation(); closeSplitPaneTab(side); }
+      }));
+      host.appendChild(wrap);
+    });
+  }
+
+  function closeSplitPaneTab(side) {
+    if (side === "left") {
+      splitState.leftTab = null;
+      splitState.leftContent = null;
+      renderSplitTabs();
+      renderSplitLeft();
+    } else {
+      splitState.rightTab = null;
+      splitState.rightFinding = null;
+      splitState.rightRun = null;
+      splitState.rightClosed = true;
+      renderSplitTabs();
+      renderSplitRight();
+    }
+  }
+
+  function openSplitProjectFiles() {
+    if (!splitState.slug) return;
+    openProject(splitState.slug);
+    window.setTimeout(function () { if (state.view === "project") showProjectTab("artifacts", true); }, 500);
+  }
+
+  function splitEmptyState(body, text, actions) {
+    var box = el("div", {class: "split-empty"});
+    box.appendChild(el("p", {class: "split-empty-text", text: text}));
+    if (actions && actions.length) {
+      var row = el("div", {class: "split-empty-actions"});
+      actions.forEach(function (a) {
+        row.appendChild(el("button", {type: "button", class: "btn btn-secondary btn-sm", text: a.text, onclick: a.onclick}));
+      });
+      box.appendChild(row);
+    }
+    body.appendChild(box);
+  }
+
+  var SPLIT_KEYWORDS = {"from":1,"import":1,"as":1,"def":1,"class":1,"if":1,"elif":1,"else":1,"for":1,"while":1,"return":1,"raise":1,"try":1,"except":1,"finally":1,"with":1,"lambda":1,"and":1,"or":1,"not":1,"in":1,"is":1,"pass":1,"break":1,"continue":1,"yield":1,"assert":1,"del":1,"global":1,"nonlocal":1,"True":1,"False":1,"None":1};
+  function splitTokenize(line) {
+    var out = [];
+    var re = /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|#[^\n]*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(line)) !== null) {
+      if (m.index > last) out.push({cls: "", text: line.slice(last, m.index)});
+      var tok = m[0];
+      var cls = "";
+      if (tok.charAt(0) === "#") cls = "tok-com";
+      else if (tok.charAt(0) === "\"" || tok.charAt(0) === "'") cls = "tok-str";
+      else if (/^\d/.test(tok)) cls = "tok-num";
+      else if (SPLIT_KEYWORDS[tok]) cls = "tok-kw";
+      else if (line.charAt(m.index + tok.length) === "(") cls = "tok-fn";
+      out.push({cls: cls, text: tok});
+      last = m.index + tok.length;
+    }
+    if (last < line.length) out.push({cls: "", text: line.slice(last)});
+    return out;
+  }
+
+  function renderSourceView(body, text, errorLine) {
+    var pre = el("div", {class: "split-source", role: "code", "aria-label": "Source code"});
+    var lines = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    if (lines.length && lines[lines.length - 1] === "") lines.pop();
+    lines.forEach(function (line, idx) {
+      var n = idx + 1;
+      var row = el("div", {class: "src-row" + (errorLine && n === errorLine ? " is-error" : ""), "data-line": String(n)});
+      row.appendChild(el("span", {class: "src-gutter", text: String(n)}));
+      var code = el("span", {class: "src-code"});
+      if (!line) code.appendChild(document.createTextNode(" "));
+      else splitTokenize(line).forEach(function (t) { code.appendChild(el("span", {class: t.cls, text: t.text})); });
+      row.appendChild(code);
+      pre.appendChild(row);
+    });
+    body.appendChild(pre);
+  }
+
+  function renderSplitLeft() {
+    var body = $("split-left-body");
+    if (!body) return;
+    clear(body);
+    if (splitState.loadingLeft) {
+      body.appendChild(el("p", {class: "split-loading meta", text: "Loading file\u2026"}));
+      return;
+    }
+    if (!splitState.leftTab) {
+      splitEmptyState(body, "No file is open in the source pane.", [{text: "Open project files", onclick: openSplitProjectFiles}]);
+      return;
+    }
+    var content = splitState.leftContent;
+    if (!content) {
+      splitEmptyState(body, "This project has no source files in the workspace.", [{text: "Open project files", onclick: openSplitProjectFiles}]);
+      return;
+    }
+    if (content.error) {
+      splitEmptyState(body, content.error, [{text: "Retry", onclick: function () { loadSplitData({id: splitState.projectId, slug: splitState.slug}, {}); }}]);
+      return;
+    }
+    if (typeof content.text !== "string") {
+      splitEmptyState(body, "This artifact has no readable text content in the workspace.", [{text: "Open project files", onclick: openSplitProjectFiles}]);
+      return;
+    }
+    if (content.text === "") {
+      splitEmptyState(body, "This file is empty.", [{text: "Open project files", onclick: openSplitProjectFiles}]);
+      return;
+    }
+    var finding = splitState.rightFinding;
+    var highlight = 0;
+    if (finding && finding.line && finding.file && content.name) {
+      var fname = splitBaseName(finding.file).toLowerCase();
+      var cname = splitBaseName(content.name).toLowerCase();
+      if (fname === cname) highlight = parseInt(finding.line, 10) || 0;
+    }
+    renderSourceView(body, content.text, highlight);
+  }
+
+  function renderSplitRight() {
+    var body = $("split-right-body");
+    if (!body) return;
+    clear(body);
+    if (splitState.loadingRight) {
+      body.appendChild(el("p", {class: "split-loading meta", text: "Loading diagnostics\u2026"}));
+      return;
+    }
+    var finding = splitState.rightFinding;
+    if (!finding) {
+      if (splitState.rightClosed) {
+        splitEmptyState(body, "No diagnostics detail is open in this pane.", [{text: "Open project diagnostics", onclick: function () { openNavIntent("operations", {presetOperation: "project.diagnostics", projectId: splitState.projectId}); }}]);
+      } else {
+        splitEmptyState(body, "No diagnostics finding is recorded for this project. Run Project diagnostics on the project folder to create one.", [{text: "Run Project diagnostics", onclick: function () { openNavIntent("operations", {presetOperation: "project.diagnostics", projectId: splitState.projectId}); }}]);
+      }
+      return;
+    }
+    var detail = el("div", {class: "diag-detail", "data-finding-id": finding.id || ""});
+    detail.appendChild(el("div", {class: "diag-head"}, [
+      el("span", {class: "diag-badge", "aria-hidden": "true", text: "!"}),
+      el("h2", {class: "diag-title", text: splitFindingTitle(finding)})
+    ]));
+    detail.appendChild(el("div", {class: "diag-message-box", text: finding.message || "No message was recorded for this finding."}));
+    var evidence = splitFindingText(finding.evidence);
+    detail.appendChild(el("p", {class: "diag-explain", text: evidence || "This finding has no extra evidence text in the run result."}));
+    detail.appendChild(el("hr", {class: "diag-sep"}));
+    detail.appendChild(el("p", {class: "diag-fix-label", text: "Suggested fix"}));
+    var fixText = splitFindingText(finding.remediation || finding.recommendation || "") || "The run result gives no suggested fix text for this finding.";
+    var fixBox = el("div", {class: "diag-fix-box"});
+    var fixRow = el("div", {class: "diag-fix-row"});
+    fixRow.appendChild(el("span", {class: "diag-fix-gutter", text: finding.line !== undefined && finding.line !== null ? String(finding.line) : ""}));
+    fixRow.appendChild(el("span", {class: "diag-fix-code", text: fixText}));
+    fixBox.appendChild(fixRow);
+    detail.appendChild(fixBox);
+    var metaParts = [];
+    if (finding.severity) metaParts.push("Severity: " + finding.severity);
+    if (finding.confidence) metaParts.push("Confidence: " + finding.confidence);
+    if (finding.category) metaParts.push("Category: " + humanizeText(finding.category));
+    if (splitState.rightRun && splitState.rightRun.executionId) metaParts.push("Run " + String(splitState.rightRun.executionId).slice(0, 6));
+    if (metaParts.length) detail.appendChild(el("p", {class: "diag-meta", text: metaParts.join(" \u00b7 ")}));
+    body.appendChild(detail);
+  }
+
+  function splitWorkspaceBounds() {
+    var ws = $("split-workspace");
+    if (!ws) return {avail: 0, min: 0.2, max: 0.8};
+    var avail = Math.max(0, ws.getBoundingClientRect().width - 16);
+    if (avail <= 0) return {avail: 0, min: 0.2, max: 0.8};
+    var minRatio = Math.min(0.45, 320 / avail);
+    return {avail: avail, min: minRatio, max: 1 - minRatio};
+  }
+  function clampSplitRatio(ratio) {
+    var b = splitWorkspaceBounds();
+    if (!b.avail) return 0.5;
+    return Math.min(b.max, Math.max(b.min, ratio));
+  }
+  function applySplitRatio() {
+    var ws = $("split-workspace");
+    if (!ws) return;
+    var ratio = clampSplitRatio(splitState.ratio);
+    ws.style.gridTemplateColumns = (ratio * 100).toFixed(2) + "fr 16px " + ((1 - ratio) * 100).toFixed(2) + "fr";
+    var divider = $("split-v5-divider");
+    if (divider) {
+      divider.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+      var b = splitWorkspaceBounds();
+      if (b.avail) {
+        divider.setAttribute("aria-valuemin", String(Math.round(b.min * 100)));
+        divider.setAttribute("aria-valuemax", String(Math.round(b.max * 100)));
+      }
+    }
+  }
+  function setSplitRatio(ratio, persist) {
+    splitState.ratio = clampSplitRatio(ratio);
+    applySplitRatio();
+    if (persist) {
+      try { window.sessionStorage.setItem(SPLIT_RATIO_KEY, String(splitState.ratio)); } catch (e) {}
+    }
+  }
+
+  function wireSplitV5() {
+    var divider = $("split-v5-divider");
+    if (divider) {
+      divider.addEventListener("mousedown", function (evt) {
+        if (evt.button !== 0) return;
+        evt.preventDefault();
+        var ws = $("split-workspace");
+        if (!ws) return;
+        var rect = ws.getBoundingClientRect();
+        var avail = rect.width - 16;
+        if (avail <= 0) return;
+        divider.classList.add("is-dragging");
+        function onMove(ev) { setSplitRatio((ev.clientX - rect.left) / avail, true); }
+        function onUp() {
+          divider.classList.remove("is-dragging");
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onUp);
+        }
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onUp);
+      });
+      divider.addEventListener("keydown", function (evt) {
+        if (evt.key === "ArrowLeft") { evt.preventDefault(); setSplitRatio(splitState.ratio - 0.03, true); }
+        else if (evt.key === "ArrowRight") { evt.preventDefault(); setSplitRatio(splitState.ratio + 0.03, true); }
+        else if (evt.key === "Home") { evt.preventDefault(); setSplitRatio(0.5, true); }
+      });
+    }
+    window.addEventListener("resize", function () { if (state.view === "split") applySplitRatio(); });
+  }
+
+  function dropActiveDocTab() {
+    var id = docTabs.active;
+    if (!id || id === "home") return;
+    var idx = -1;
+    for (var i = 0; i < docTabs.tabs.length; i++) if (docTabs.tabs[i].id === id) idx = i;
+    if (idx < 0) return;
+    var tab = docTabs.tabs[idx];
+    if (tab && tab.pinned) return;
+    var closed = loadClosedTabs();
+    closed.unshift(tab);
+    saveClosedTabs(closed);
+    docTabs.tabs.splice(idx, 1);
+    docTabs.active = "home";
+    saveDocTabs();
+    renderDocTabs();
+  }
+
+  function closeSinglePaneDoc() {
+    if (state.view !== "operation" && state.view !== "result") return;
+    var back = state.docReturnView || "discover";
+    dropActiveDocTab();
+    state.docReturnView = "";
+    if (back === "project" && state.project && state.project.slug) openProject(state.project.slug);
+    else openNavIntent(back);
+  }
+
+  function openSplitFromDocView() {
+    var opts = {};
+    if (state.view === "result" && window.InqorisOps && window.InqorisOps.getResultContext) {
+      var ctx = window.InqorisOps.getResultContext() || {};
+      if (ctx.executionId) opts.executionId = ctx.executionId;
+      if (ctx.projectId) opts.projectId = ctx.projectId;
+    }
+    if (state.view === "operation") {
+      var sel = $("operation-project");
+      if (sel && sel.value) opts.projectId = sel.value;
+    }
+    if (state.project && state.project.slug && (!opts.projectId || state.project.id === opts.projectId)) opts.slug = state.project.slug;
+    if (!opts.slug && opts.projectId && state.project && state.project.id === opts.projectId) opts.slug = state.project.slug;
+    if (!opts.slug && !opts.projectId) {
+      if (window.InqorisShell && window.InqorisShell.toast) window.InqorisShell.toast("Open a project to use split view.", "neutral");
+      return;
+    }
+    openSplitView(opts);
+  }
+
+  function wireSinglePaneDocControls() {
+    ["operation-close-btn", "result-close-btn"].forEach(function (id) {
+      var btn = $(id);
+      if (btn) btn.addEventListener("click", closeSinglePaneDoc);
+    });
+    ["operation-split-btn", "result-split-btn"].forEach(function (id) {
+      var btn = $(id);
+      if (btn) btn.addEventListener("click", openSplitFromDocView);
+    });
+    ["operation-focus-btn", "result-focus-btn"].forEach(function (id) {
+      var btn = $(id);
+      if (btn) btn.addEventListener("click", toggleFocusMode);
+    });
+  }
+
+  wireSplitV5();
+  wireSinglePaneDocControls();
+
+  document.addEventListener("keydown", function (evt) {
+    if (evt.key !== "Escape" || evt.defaultPrevented) return;
+    if (state.view !== "operation" && state.view !== "result") return;
+    if (document.querySelector(".palette-overlay:not(.hidden), .modal-overlay:not(.hidden), .topbar-overflow-menu:not(.hidden), .project-overflow-menu:not(.hidden)")) return;
+    var openDetails = false;
+    document.querySelectorAll("#main-content details[open]").forEach(function (d) { if (d.offsetParent !== null) openDetails = true; });
+    if (openDetails) return;
+    var ae = document.activeElement;
+    var tag = ae && ae.tagName ? ae.tagName : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ae && ae.isContentEditable)) return;
+    closeSinglePaneDoc();
+  });
+
+  window.addEventListener("popstate", function (ev) {
+    var parsed = parseSplitRoute();
+    if (state.view === "split") {
+      if (parsed) return;
+      var back = (ev.state && ev.state.inqorisSplitReturn) || state.splitReturnView || "project";
+      if (back === "project" && state.splitProject && state.splitProject.slug) openProject(state.splitProject.slug);
+      else openNavIntent(back);
+      return;
+    }
+    if ((state.view === "operation" || state.view === "result") && !parsed) {
+      var ret = (ev.state && ev.state.inqorisDocReturn) || state.docReturnView || "discover";
+      state.suppressDocHistory = true;
+      if (ret === "project" && state.project && state.project.slug) openProject(state.project.slug);
+      else openNavIntent(ret);
+      state.suppressDocHistory = false;
+      return;
+    }
+    if (parsed) maybeOpenSplitRoute();
+  });
+
+  window.addEventListener("hashchange", function () {
+    if (!state.token) return;
+    maybeOpenSplitRoute();
+  });
+
   window.InqorisApp = {
     closeDetails: closeExecutionDetail,
     openDetails: openExecutionDetail,
@@ -5774,6 +6391,7 @@
     getCurrentUserId: function () { return state.user ? (state.user.id || state.user.username || "local") : "local"; },
     setTabActivity: setTabActivity,
     toggleSplit: toggleSplit,
+    openSplitView: openSplitView,
     toggleSplitDirection: toggleSplitDirection,
     toggleQuad: toggleQuad,
     toggleFocusMode: toggleFocusMode,

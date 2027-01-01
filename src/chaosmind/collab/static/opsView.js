@@ -15,6 +15,8 @@
   var currentReport = null;
   var activeResultsProject = "";
   var pendingProjectId = "";
+  var currentResultExecutionId = "";
+  var currentResultProjectId = "";
 
   function $(id) { return document.getElementById(id); }
   function token() {
@@ -534,6 +536,16 @@
         body.appendChild(el("div", { class: "finding-actions" }, [
           el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Copy finding", onclick: function () {
             copyPlain("[" + f.severity.toUpperCase() + "] " + f.title + (f.file ? " (" + f.file + (f.line ? ":" + f.line : "") + ")" : ""), "Finding");
+          } }),
+          el("button", { type: "button", class: "btn btn-secondary btn-sm finding-split-btn", text: "Open in split view", onclick: function () {
+            if (window.InqorisApp && window.InqorisApp.openSplitView) {
+              window.InqorisApp.openSplitView({
+                projectId: opts.projectId || "",
+                executionId: opts.executionId || "",
+                finding: (f.raw && typeof f.raw === "object") ? f.raw : null,
+                file: f.file || ""
+              });
+            }
           } })
         ]));
         det.appendChild(sum);
@@ -1671,6 +1683,8 @@
 
   /* ---------- results ---------- */
   function openResult(executionId) {
+    currentResultExecutionId = executionId || "";
+    currentResultProjectId = "";
     if (window.InqorisApp && window.InqorisApp.showView) window.InqorisApp.showView("result");
     var title = $("result-title");
     var meta = $("result-meta");
@@ -1679,6 +1693,7 @@
     if (meta) { clear(meta); meta.appendChild(document.createTextNode("Loading result\u2026")); }
     if (body) { clear(body); body.appendChild(el("p", { class: "meta", text: "Loading result\u2026" })); }
     api("/api/executions/" + encodeURIComponent(executionId)).then(function (row) {
+      currentResultProjectId = row.project_id || "";
       if (title) title.textContent = operationLabel(row.operation) + " result";
       if (meta) {
         clear(meta);
@@ -1966,6 +1981,7 @@
     operationLabel: operationLabel,
     ensureCatalogue: ensureCatalogue,
     getCatalogue: function () { return catalogue; },
+    getResultContext: function () { return {executionId: currentResultExecutionId, projectId: currentResultProjectId}; },
     showCatalogue: showCatalogue,
     setPendingProject: function (id) { pendingProjectId = id || ""; },
     openWorkspace: openWorkspace,

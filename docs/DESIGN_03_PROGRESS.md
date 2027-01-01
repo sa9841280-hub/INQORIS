@@ -189,6 +189,53 @@ Real-app captures (0 console errors, 0px overflow, verified geometry: title 28px
 
 Real-app captures (0 console errors, 0px overflow; measured: heading 32px/600, search 54px tall with 18px icon at 16px, tabs 15px, rows 72px, hover `rgb(240,240,240)`, name 17px/500, description 15px `#646464`, Run 15px + 16px arrow, Escape clears, filter persists, Run and row click open the real config): `docs/evidence/design03/cycle4/operations-all-1366.png`, `operations-filter-1366.png`, `operations-search-1366.png`, `operations-run-1366.png`, `operations-all-1920.png`, `operations-filter-1920.png`, `operations-search-1920.png`, `operations-run-1920.png`, `CAPTURE_META.json`. Script: `scripts/round189_design03_cycle4.py`.
 
+## Cycle 5 - split view (reference 05) and no workspace tab strip in single-pane views
+
+### Part A - workspace tab strip removed from single-pane views
+
+- The DESIGN-02 workspace tab strip (`Home | <document> | Split | Focus`) is moved into a hidden legacy block inside the split view section; it never shows in any single-pane view (Home, projects, project workspace, operations, operation configuration, results, result, settings). The old side-by-side/quad panes are retired in the same block and can no longer show from saved layout state.
+- Single-pane operation and result documents keep a visible `Close` control in the page header, plus the breadcrumb path (`Workspace / Operation`, `Workspace / Results`). Escape closes the open single-pane document and returns to the previous view; the Close button does the same; browser Back returns to the view the document was opened from (history state `inqorisDocReturn`).
+- No capability is lost: every operation and result document has `Split` and `Focus` controls in its header. `Split` opens the split route for the active project/result; `Focus` calls the existing focus mode, and the existing `Exit focus` control remains.
+- Opening a project or operation document still records document tabs in local storage for restore, but no strip is rendered.
+
+### Part B - split view (reference 05)
+
+- Route `#/projects/<slug>/split` (also opened by the project `...` menu `Open in split view`, by `Open in split view` on a result finding, and by `Open in split view` on a project file artifact). Breadcrumb is `Projects / <project> / Split view`; the top bar is otherwise unchanged.
+- Two equal-width panes side by side on the shared gutter: white surface, 1px `#E3E3E3` border, 10px radius, 16px gap, filling the height below the top bar (`calc(100vh - topbar - 92px)`).
+- Each pane has its own tab strip inside the pane: type icon (code brackets for source files, Cycle 2 diagnostics icon for diagnostics), 15px name, 16px close `×`. Active tab is white with top radius and no bottom border; inactive tabs use the `#F0F0F0` strip with `#646464` text and hover states. The strip scrolls horizontally without page overflow (one tab per pane this cycle; the strip supports several tabs). Closing a pane tab shows an honest empty state with a real action.
+- Divider: 1px line centred in a 16px column with a small 2x3 dot grip at the vertical centre, `col-resize` cursor. Real mouse drag resizes the panes. Keyboard: Tab reaches the grip, `ArrowLeft` / `ArrowRight` move the ratio by 3 points, `Home` resets to 50/50. Minimum pane width is 320px (clamped on both drag and keyboard). Ratio is persisted in `sessionStorage` (`inqoris_split_ratio`) for the session.
+- Left pane, source viewer: real artifact text with line-number gutter (13px monospace, `--color-text-faint` `#A0A0A0`), real monospace stack for code, 24px rows, 1px gutter/code border, light syntax colours, and a soft red full-width error row on the real finding line (line number darker).
+- Right pane, diagnostics detail (20px padding): soft red circular `!` badge, real finding title at 19px/600 (for example `Syntax Error in checkout.py at line 4`), bordered message box (15px), evidence paragraph (15px `#646464`), 1px separator, `Suggested fix` label (15px/600), fix box with the real line gutter and the real remediation text, plus a small real metadata line (severity, confidence, category, run id).
+- Open in split from a project, a file artifact (left pane shows that file), or a finding in Results (right pane shows that finding and the matching left file with its error line highlighted). When the right pane has no finding, an honest empty state with a real action is shown.
+
+### Real data sources
+
+- `GET /api/projects/<slug>` (project name, slug, permissions as before).
+- `GET /api/projects/<id>/artifacts`, `GET /api/artifacts/<id>` (`current.content_text`, `current.filename`, file id), `GET /api/files/<id>/download` (real file text, bearer token).
+- `GET /api/projects/<id>/executions?limit=50` and `GET /api/executions/<id>` (`output.findings`: real `category`, `severity`, `file`, `line`, `message`, `evidence`, `remediation`, `confidence`, `limitation`).
+- No sample content from the reference (`checkout.py`, the `SyntaxError` text, sample source) is hardcoded in the app. The capture script creates its own real artifact and real diagnostics run for the test project.
+
+### Gap list
+
+- **No corrected code snippet**: diagnostics findings give real `remediation` text and a real `line`, but no corrected source line or patch. The `Suggested fix` box shows the real line number in the gutter and the real remediation text; it does not fabricate corrected code.
+- **No column or code-frame field**: findings give `file`, `line`, `message`, `evidence` (often the source line text), not a column. The explanation paragraph shows the real `evidence` text; no column is invented.
+- **Artifacts are a flat list, not a directory tree**: the left pane picks a real artifact matched by finding file name, or the requested artifact, or the first file artifact. There are no folder rows.
+- **Text-only artifacts / unreadable files**: if the API gives no readable text (binary or empty), the pane shows an honest state; text content is read from `current.content_text` or the real file download endpoint.
+- **No finding selection list in the pane**: one finding per pane this cycle. Opening from the project menu picks the first finding of the latest diagnostics/code-review run; opening from Results picks that finding.
+
+### Test assertion changes
+
+- None existing changed, weakened or removed. New file `tests/test_round190_design03_cycle5.py` adds assertions that the workspace tab strip lives only in the split route markup and never in single-pane views, the close/split/focus controls, the split route and breadcrumb, real data sources, pane tabs, source viewer, finding detail, empty states, resize drag/keyboard/min-width/session persistence, and the light visual contract (no hex/rgb in styles.css, no gradients, no shadows).
+- Added one semantic token `--color-text-faint` (`#A0A0A0` light, `#7A808C` dark) to `tokens.css` for the line-number gutter; `site/assets/tokens.css` regenerated with `python scripts/sync_site_tokens.py`.
+
+### Check (exact command)
+
+`PYTHONPATH=src python -m pytest tests/test_round190_design03_cycle5.py tests/test_round189_design03_cycle4.py tests/test_round174_cycle3.py tests/test_round175_cycle4.py tests/test_round176_cycle5.py tests/test_round177_cycle6.py tests/test_round179_cycle8.py tests/test_round180_cycle8_part2.py tests/test_round182_design02_cycle1.py tests/test_round183_design02_cycle2.py tests/test_round184_design02_cycle3.py tests/test_round185_design02_cycle4.py tests/test_round186_design02_cycle5.py tests/test_phase120_ui_shell.py -q` -> **94 passed**.
+
+`python scripts/sync_site_tokens.py --check` -> OK. `node --check src/chaosmind/collab/static/app.js` -> OK. `node --check src/chaosmind/collab/static/opsView.js` -> OK.
+
+Real-app captures (0 console errors, 0px overflow; measured: breadcrumb `Projects / Checkout service / Split view`, panes 475/475 at 1366 and 952/496 after drag at 1920, 16px gap, 1px border `#E3E3E3`, 10px radius, active tab 38px white with 8px top radius, `#F0F0F0` strip, 16px close, divider 16px hit column with `col-resize`, drag 475 -> 629/320, extreme drag clamped to 320px, ArrowLeft 66 -> 63, ArrowRight 63 -> 66, Home -> 50/50, stored in `inqoris_split_ratio`; source 8 rows of 24px, gutter `rgb(160,160,160)` 13px, error line 4 soft red `rgb(251,236,234)`; finding title 19px/600, message 15px, evidence `#646464`, fix gutter 4, padding 20px; single-pane strip hidden with breadcrumb `Workspace / Operation`; Escape, Close and browser Back all return to Operations): `docs/evidence/design03/cycle5/split-default-1366.png`, `split-divider-1366.png`, `split-detail-1366.png`, `single-pane-no-strip-1366.png`, `split-default-1920.png`, `split-divider-1920.png`, `split-detail-1920.png`, `single-pane-no-strip-1920.png`, `CAPTURE_META.json`. Script: `scripts/round190_design03_cycle5.py`.
+
 ## Changed files
 
 Cycle 1:
@@ -230,19 +277,30 @@ Cycle 4:
 - `docs/evidence/design03/cycle4/*`
 - `docs/DESIGN_03_PROGRESS.md`
 
+Cycle 5:
+- `src/chaosmind/collab/static/index.html` (split view section with two panes, pane tab strips, divider grip; hidden legacy strip inside split view; Close/Split/Focus controls on operation and result documents)
+- `src/chaosmind/collab/static/app.js` (split route and breadcrumb, split data loading from real artifacts/findings, pane tabs, source viewer and syntax colours, finding detail and empty states, divider drag/keyboard/clamp/session persist, single-pane close/Escape/Back, Split/Focus controls, project menu and Files tab split entry points, legacy strip retired)
+- `src/chaosmind/collab/static/opsView.js` (`Open in split view` on result findings, result context export)
+- `src/chaosmind/collab/static/styles.css` (split view layer)
+- `src/chaosmind/collab/static/tokens.css`, `site/assets/tokens.css` (`--color-text-faint` token, regenerated)
+- `tests/test_round190_design03_cycle5.py` (new)
+- `scripts/round190_design03_cycle5.py`
+- `docs/evidence/design03/cycle5/*`
+- `docs/DESIGN_03_PROGRESS.md`
+
 ## Remaining work
 
-- Cycle 5+: split view (reference 05), including moving the workspace tab strip (`Home | <doc> | Split | Focus`) out of the single-pane view into split view only, results/diagnostics (reference 04), settings/appearance (reference 06).
+- Cycle 6+: results/diagnostics view (reference 04) and settings/appearance (reference 06).
 - Wire `Text size` and `Interface density` to real stored preferences in Cycle 6.
 - Component-level token audit: radii keep `--radius-input: 10px` / `--radius-launcher: 14px` because the DESIGN-02 contract test asserts them; new components use 6-8px radii.
 - Cycle 9 performance re-measurement against `docs/evidence/design02/final/perf_final.json`.
 
 ## Open defects
 
-- None known at end of Cycle 4. Results views, split view and settings still show the DESIGN-02 layout (later cycles); Home, the project workspace and the operations catalogue now match references 01, 02 and 03.
-- Deferred to Cycle 5 (not a defect now): the DESIGN-02 workspace tab strip still shows above tool views once a document tab is open; it belongs to the split view only.
+- None known at end of Cycle 5. Results/diagnostics and settings still show the DESIGN-02 layout (later cycles); Home, project workspace, operations catalogue and split view now match references 01, 02, 03 and 05.
+- Known limitation (documented gap): the split detail shows the real remediation text and real line, not a corrected code snippet, because the diagnostics result gives no corrected code.
 - Note: `#sidebar-toggle` is hidden in the collapsed state by design; expand uses the top-bar toggle (Ctrl+B also works).
 
 ## Next executable action
 
-Start Cycle 5: rebuild the split view to reference 05 (including the workspace tab strip only in split view, not in the single-pane view) using real documents and results.
+Start Cycle 6: rebuild results/diagnostics to reference 04 and settings/appearance to reference 06, using real result data and real stored preferences.
