@@ -1607,9 +1607,17 @@
 
   var topbarOverflowBtn = $("topbar-overflow-btn");
   var topbarOverflowMenu = $("topbar-overflow-menu");
-  function closeTopbarMenu() {
+  function topbarMenuItems() {
+    if (!topbarOverflowMenu) return [];
+    return Array.prototype.slice.call(topbarOverflowMenu.querySelectorAll("[role='menuitem']")).filter(function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+  }
+  function closeTopbarMenu(restoreFocus) {
+    var wasOpen = topbarOverflowMenu && !topbarOverflowMenu.classList.contains("hidden");
     if (topbarOverflowMenu) topbarOverflowMenu.classList.add("hidden");
     if (topbarOverflowBtn) topbarOverflowBtn.setAttribute("aria-expanded", "false");
+    if (restoreFocus && wasOpen && topbarOverflowBtn && topbarOverflowBtn.focus) topbarOverflowBtn.focus();
   }
   if (topbarOverflowBtn && topbarOverflowMenu) {
     topbarOverflowBtn.addEventListener("click", function (event) {
@@ -1617,13 +1625,41 @@
       var open = topbarOverflowMenu.classList.contains("hidden");
       topbarOverflowMenu.classList.toggle("hidden", !open);
       topbarOverflowBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        var items = topbarMenuItems();
+        if (items.length && items[0].focus) items[0].focus();
+      }
+    });
+    topbarOverflowMenu.addEventListener("keydown", function (event) {
+      var items = topbarMenuItems();
+      var idx = items.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (items.length) items[(idx + 1 + items.length) % items.length].focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (items.length) items[(idx - 1 + items.length) % items.length].focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        if (items.length) items[0].focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        if (items.length) items[items.length - 1].focus();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeTopbarMenu(true);
+      }
     });
     document.addEventListener("click", function (event) {
       var target = event && event.target;
-      if (target && target.closest && !target.closest(".topbar-overflow-wrap")) closeTopbarMenu();
+      if (target && target.closest && !target.closest(".topbar-overflow-wrap")) closeTopbarMenu(false);
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") closeTopbarMenu();
+      if (event.key === "Escape" && !topbarOverflowMenu.classList.contains("hidden")) {
+        event.preventDefault();
+        closeTopbarMenu(true);
+      }
     });
   }
   var topbarRefreshBtn = $("topbar-refresh-btn");

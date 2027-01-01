@@ -225,18 +225,40 @@
       actions.appendChild(confirm);
       box.appendChild(actions);
 
+      var modalTrigger = document.activeElement;
       function finish(value) {
         document.removeEventListener("keydown", onKey, true);
         root.classList.add("hidden");
         while (root.firstChild) root.removeChild(root.firstChild);
+        if (modalTrigger && modalTrigger.focus && document.contains(modalTrigger)) {
+          try { modalTrigger.focus(); } catch (e) {}
+        }
         resolve(value);
       }
       function submit() {
         if (input) finish(input.value);
         else finish(true);
       }
+      function modalFocusables() {
+        return Array.prototype.slice.call(
+          box.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])")
+        );
+      }
       function onKey(evt) {
-        if (evt.key === "Escape") { evt.preventDefault(); finish(null); }
+        if (evt.key === "Escape") { evt.preventDefault(); finish(null); return; }
+        if (evt.key === "Tab") {
+          var items = modalFocusables();
+          if (!items.length) { evt.preventDefault(); return; }
+          var first = items[0];
+          var last = items[items.length - 1];
+          if (evt.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
+            evt.preventDefault();
+            last.focus();
+          } else if (!evt.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
+            evt.preventDefault();
+            first.focus();
+          }
+        }
       }
 
       cancel.addEventListener("click", function () { finish(null); });

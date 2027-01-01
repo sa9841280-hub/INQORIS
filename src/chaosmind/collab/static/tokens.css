@@ -37,6 +37,7 @@ html.theme-light {
   --color-on-accent: #FFFFFF;
   --color-accent-icon-fg: #FFFFFF;
   --color-focus: #4263EB;
+  --color-focus-visible: #252525;
   --color-focus-ring: rgba(66, 99, 235, 0.35);
   --color-selection: #D8DFFB;
   --color-success: #1A7F45;
@@ -113,6 +114,13 @@ html.theme-light {
   --duration-slow: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
+  /* Motion tokens (DESIGN-03 Cycle 8) */
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-slow: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
   /* Layout */
   --sidebar-width: 264px;
   --sidebar-width-collapsed: 60px;
@@ -179,6 +187,7 @@ html[data-theme="dark"] {
   --color-on-accent: #0B1020;
   --color-accent-icon-fg: #FFFFFF;
   --color-focus: #6C8BFF;
+  --color-focus-visible: #F3F4F6;
   --color-focus-ring: rgba(108, 139, 255, 0.35);
   --color-selection: #2C3A63;
   --color-success: #62D993;
@@ -234,6 +243,7 @@ html[data-theme="dark"] {
     --color-on-accent: #0B1020;
     --color-accent-icon-fg: #FFFFFF;
     --color-focus: #6C8BFF;
+    --color-focus-visible: #F3F4F6;
     --color-focus-ring: rgba(108, 139, 255, 0.35);
     --color-selection: #2C3A63;
     --color-success: #62D993;
@@ -269,6 +279,9 @@ html[data-theme="dark"] {
     --duration-fast: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
   }
 }
 
@@ -277,4 +290,7 @@ html.reduce-motion {
   --duration-fast: 0ms;
   --duration-normal: 0ms;
   --duration-slow: 0ms;
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
 }

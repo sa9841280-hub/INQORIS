@@ -1,0 +1,413 @@
+{
+  "round": 193,
+  "cycle": "DESIGN-03 Cycle 8",
+  "mission": "INQORIS DESIGN-03",
+  "console_errors": 0,
+  "console_error_messages": [],
+  "checks": {
+    "real_data": {
+      "project": "Checkout service",
+      "project_id": "f0edf89dacaf3d661a75978fde76111e",
+      "execution_id": "df1ecadf-7f46-408a-b471-62d91e28aed8",
+      "operation": "project.diagnostics"
+    },
+    "motion": {
+      "normal": {
+        "nav_row": {
+          "transitionProperty": "background-color, border-color, color",
+          "transitionDuration": "0.12s, 0.12s, 0.12s",
+          "transitionTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1)",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "settings_tab": {
+          "transitionProperty": "background-color, color",
+          "transitionDuration": "0.12s, 0.12s",
+          "transitionTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1)",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "theme_tile": {
+          "transitionProperty": "background-color, border-color, color",
+          "transitionDuration": "0.12s, 0.12s, 0.12s",
+          "transitionTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1)",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "finding_card_head": {
+          "transitionProperty": "background-color",
+          "transitionDuration": "0.12s",
+          "transitionTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "finding_card_chev": {
+          "transitionProperty": "transform",
+          "transitionDuration": "0.12s",
+          "transitionTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+          "animationName": "none",
+          "animationDuration": "0s"
+        }
+      },
+      "reduce_motion": {
+        "nav_row": {
+          "transitionProperty": "none",
+          "transitionDuration": "0s",
+          "transitionTimingFunction": "ease",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "settings_tab": {
+          "transitionProperty": "none",
+          "transitionDuration": "0s",
+          "transitionTimingFunction": "ease",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "theme_tile": {
+          "transitionProperty": "none",
+          "transitionDuration": "0s",
+          "transitionTimingFunction": "ease",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "finding_card_head": {
+          "transitionProperty": "none",
+          "transitionDuration": "0s",
+          "transitionTimingFunction": "ease",
+          "animationName": "none",
+          "animationDuration": "0s"
+        },
+        "finding_card_chev": {
+          "transitionProperty": "none",
+          "transitionDuration": "0s",
+          "transitionTimingFunction": "ease",
+          "animationName": "none",
+          "animationDuration": "0s"
+        }
+      },
+      "normal_nonzero": true,
+      "reduce_motion_zero": true
+    },
+    "keyboard": {
+      "sidebar_collapse": {
+        "keys": "Control+b",
+        "collapsed_class": true,
+        "width_expanded": 264,
+        "width_collapsed": 60,
+        "width_restored": 264
+      },
+      "settings_tabs": {
+        "keys": [
+          "ArrowRight",
+          "ArrowRight",
+          "End",
+          "ArrowLeft",
+          "Home"
+        ],
+        "sequence": [
+          "appearance",
+          "account",
+          "shortcuts",
+          "notifications",
+          "general"
+        ],
+        "focus_ring": {
+          "tag": "BUTTON",
+          "id": "settings-tab-general",
+          "cls": "settings-v7-tab active",
+          "text": "General",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "2px"
+        }
+      },
+      "theme_tiles": {
+        "keys": [
+          "ArrowRight",
+          "ArrowLeft"
+        ],
+        "after_right": "dark",
+        "after_left": "light",
+        "focus_ring": {
+          "tag": "INPUT",
+          "id": "",
+          "cls": "settings-v7-theme-input",
+          "text": "",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "2px"
+        }
+      },
+      "segmented_controls": {
+        "keys": [
+          "ArrowRight",
+          "Home",
+          "ArrowLeft"
+        ],
+        "text_size_after_right": {
+          "attr": "large",
+          "px": "18px"
+        },
+        "text_size_after_home": {
+          "attr": "small",
+          "px": "14px"
+        },
+        "text_size_restored": "standard",
+        "density_after_right": "compact",
+        "density_restored": "comfortable"
+      },
+      "reduce_motion_switch": {
+        "keys": "Space",
+        "on": true,
+        "off": false,
+        "focus_ring": {
+          "tag": "INPUT",
+          "id": "reduce_motion",
+          "cls": "",
+          "text": "",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "2px"
+        }
+      },
+      "dark_focus_ring": {
+        "tag": "BUTTON",
+        "id": "settings-tab-appearance",
+        "cls": "settings-v7-tab active",
+        "text": "Appearance",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(243, 244, 246)",
+        "outlineOffset": "2px"
+      },
+      "finding_card": {
+        "keys": [
+          "Enter",
+          "Space"
+        ],
+        "initial_open": true,
+        "after_enter": false,
+        "after_space": true,
+        "focus_ring": {
+          "tag": "SUMMARY",
+          "id": "",
+          "cls": "rv6-card-head finding-summary",
+          "text": "!Python syntax error: expected ':'",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "-2px"
+        }
+      },
+      "topbar_overflow_menu": {
+        "keys": [
+          "Enter",
+          "ArrowDown",
+          "Escape"
+        ],
+        "opened": true,
+        "focused_item": "topbar-diagnostics-btn",
+        "closed": true,
+        "returned_focus_id": "topbar-overflow-btn"
+      },
+      "project_overflow_menu": {
+        "keys": [
+          "Enter",
+          "ArrowDown",
+          "Escape"
+        ],
+        "opened": true,
+        "focused_item": "Pin project",
+        "closed": true,
+        "returned_focus_class": "icon-btn project-more-btn"
+      },
+      "command_palette": {
+        "keys": [
+          "Control+k",
+          "Tab",
+          "Escape"
+        ],
+        "opened": true,
+        "tab_trapped": true,
+        "closed": true,
+        "returned_focus_id": "topbar-overflow-btn"
+      },
+      "shortcuts_dialog": {
+        "keys": [
+          "Tab",
+          "Escape"
+        ],
+        "tab_trapped": true,
+        "closed": true,
+        "returned_focus_id": "profile-menu-btn"
+      },
+      "split_divider": {
+        "keys": [
+          "ArrowRight",
+          "ArrowRight",
+          "ArrowLeft"
+        ],
+        "before": 50,
+        "after_right": 56,
+        "after_left": 53,
+        "focus_ring": {
+          "tag": "DIV",
+          "id": "split-v5-divider",
+          "cls": "split-v5-divider",
+          "text": "",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "-4px"
+        }
+      },
+      "sidebar_focus": {
+        "collapse_ring": {
+          "tag": "BUTTON",
+          "id": "sidebar-toggle",
+          "cls": "icon-btn sidebar-collapse-btn",
+          "text": "",
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(37, 37, 37)",
+          "outlineOffset": "2px"
+        },
+        "tabbed_into_sidebar": true
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/evidence/design03/cycle8/sidebar-hover-active-1366.png",
+      "caption": "Sidebar with Home active and Projects hovered, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "815b2c865d80"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/settings-tab-selection-1366.png",
+      "caption": "Settings tabs with Appearance pill selected, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "048e87ab26ba"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/theme-tile-hover-1366.png",
+      "caption": "Appearance Dark theme tile hovered, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "6e9117f708db"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/focus-ring-1366.png",
+      "caption": "Keyboard-focused Settings tab showing 2px #252525 ring, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "d1ba0a53dd43"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/overflow-menu-open-1366.png",
+      "caption": "Open project overflow menu with first item focused, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "29866a96ac03"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/command-palette-open-1366.png",
+      "caption": "Open command palette dialog, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "84564d6c35fc"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/finding-card-expanded-1366.png",
+      "caption": "Expanded finding card on Result view, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "adcc46daf7a6"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/split-divider-focused-1366.png",
+      "caption": "Split view with resize divider keyboard-focused, 1366x768",
+      "width": 1366,
+      "height": 768,
+      "overflow_px": 0,
+      "sha256_12": "0bea3d80d125"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/sidebar-hover-active-1920.png",
+      "caption": "Sidebar with Home active and Projects hovered, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "e8299174b94d"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/settings-tab-selection-1920.png",
+      "caption": "Settings tabs with Appearance pill selected, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "42975e766a40"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/theme-tile-hover-1920.png",
+      "caption": "Appearance Dark theme tile hovered, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "32baacb84390"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/focus-ring-1920.png",
+      "caption": "Keyboard-focused Settings tab showing 2px #252525 ring, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "95f41e9bb3db"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/overflow-menu-open-1920.png",
+      "caption": "Open project overflow menu with first item focused, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "6106d8fd87ed"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/command-palette-open-1920.png",
+      "caption": "Open command palette dialog, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "09c3ee5233e5"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/finding-card-expanded-1920.png",
+      "caption": "Expanded finding card on Result view, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "d37cc6c760c6"
+    },
+    {
+      "file": "docs/evidence/design03/cycle8/split-divider-focused-1920.png",
+      "caption": "Split view with resize divider keyboard-focused, 1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "overflow_px": 0,
+      "sha256_12": "3dcae02d63b9"
+    }
+  ]
+}

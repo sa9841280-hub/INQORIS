@@ -5367,3 +5367,210 @@ html[data-text-size="large"] { font-size: 18px; }
 @media (max-width: 980px) {
   .settings-v7-row { grid-template-columns: 1fr; gap: 10px; }
 }
+
+/* DESIGN-03 Cycle 8: quiet token-driven motion, focus rings and interaction */
+@keyframes d03-c8-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes d03-c8-popover-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes d03-c8-palette-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes d03-c8-card-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Sidebar: calm collapse/expand via grid-template-columns; nav row colour transitions */
+.app-shell,
+.app-shell.sidebar-collapsed {
+  transition: grid-template-columns var(--motion-base) var(--ease-in-out);
+}
+.sidebar {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              border-color var(--motion-fast) var(--ease-out);
+}
+.sidebar .nav-item,
+.pinned-project-btn,
+.sidebar-search-btn,
+.sidebar-collapse-btn,
+.sidebar-more-toggle {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              border-color var(--motion-fast) var(--ease-out),
+              color var(--motion-fast) var(--ease-out);
+}
+
+/* Settings tabs: colour-only transition (no underline) */
+.settings-v7-tab {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              color var(--motion-fast) var(--ease-out);
+}
+
+/* Theme tiles and segmented controls: colour and border only, zero size shift */
+.settings-v7-theme-tile,
+.settings-v7-radio,
+.settings-v7-seg {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              border-color var(--motion-fast) var(--ease-out),
+              color var(--motion-fast) var(--ease-out);
+}
+.settings-v7-theme-tile:not(.is-selected):hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg);
+}
+.settings-v7-seg:not(.active):hover {
+  background: var(--color-hover);
+}
+
+/* Reduce-motion switch */
+.switch-track {
+  transition: background-color var(--motion-base) var(--ease-out);
+}
+.switch-track::after {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+/* Finding cards: hover background, chevron rotation, smooth body reveal */
+.rv6-card-head {
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.rv6-card-chev {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.rv6-card[open] > .rv6-card-body {
+  animation: d03-c8-card-open var(--motion-base) var(--ease-out);
+}
+.rv6-tabs .rv6-tab,
+.ops-tab {
+  transition: color var(--motion-fast) var(--ease-out),
+              border-color var(--motion-fast) var(--ease-out);
+}
+
+/* Buttons: quiet hover, active and disabled states */
+.btn,
+.btn-primary,
+.btn-secondary,
+.icon-btn,
+.ops-options-btn,
+.ops-row-v3 button,
+.rv6-tools .rv6-tool,
+.rv6-card-action,
+.rv6-export {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              border-color var(--motion-fast) var(--ease-out),
+              color var(--motion-fast) var(--ease-out),
+              opacity var(--motion-fast) var(--ease-out);
+}
+.btn:disabled,
+.btn[aria-disabled="true"],
+.ops-row-v3 button:disabled,
+.ops-row-v3 button[aria-disabled="true"],
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Split view divider drag feedback */
+.split-v5-divider,
+.split-v5-grip i {
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+/* Overflow menus, profile menu, command palette and dialogs */
+.topbar-overflow-menu:not(.hidden),
+.project-overflow-menu:not(.hidden),
+.profile-menu:not(.hidden) {
+  animation: d03-c8-popover-in var(--motion-fast) var(--ease-out);
+}
+.topbar-overflow-menu .overflow-menu-item,
+.project-overflow-menu .overflow-item,
+.profile-menu-item {
+  transition: background-color var(--motion-fast) var(--ease-out),
+              color var(--motion-fast) var(--ease-out);
+}
+.palette-overlay:not(.hidden) {
+  animation: d03-c8-fade-in var(--motion-fast) var(--ease-out);
+}
+.palette-overlay:not(.hidden) .palette {
+  animation: d03-c8-palette-in var(--motion-base) var(--ease-out);
+}
+.palette {
+  transition: opacity var(--motion-fast) var(--ease-out),
+              transform var(--motion-fast) var(--ease-out);
+}
+
+/* Consistent visible focus ring: 2px monochrome ring via --color-focus-visible */
+:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+.sidebar .nav-item:focus-visible,
+.sidebar-collapse-btn:focus-visible,
+.sidebar-search-btn:focus-visible,
+.pinned-project-btn:focus-visible,
+.settings-v7-tab:focus-visible,
+.settings-v7-seg:focus-visible,
+.ops-tab:focus-visible,
+.ops-options-btn:focus-visible,
+.ops-row-v3 button:focus-visible,
+.rv6-tabs .rv6-tab:focus-visible,
+.rv6-tools .rv6-tool:focus-visible,
+.rv6-card-action:focus-visible,
+.split-pane-tab-close:focus-visible,
+.topbar-overflow-menu .overflow-menu-item:focus-visible,
+.project-overflow-menu .overflow-item:focus-visible,
+.profile-menu-item:focus-visible,
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--color-focus-visible);
+  outline-offset: 2px;
+}
+.rv6-card-head:focus-visible,
+.split-pane-tab:focus-visible {
+  outline: 2px solid var(--color-focus-visible);
+  outline-offset: -2px;
+}
+.split-v5-divider:focus-visible {
+  outline: 2px solid var(--color-focus-visible);
+  outline-offset: -4px;
+  border-radius: 4px;
+}
+.settings-v7-theme-tile:has(.settings-v7-theme-input:focus-visible) {
+  outline: 2px solid var(--color-focus-visible);
+  outline-offset: 2px;
+}
+.settings-v7-theme-input:focus-visible + .settings-v7-preview {
+  outline: none;
+}
+.palette-input-row input:focus-visible {
+  outline: none;
+}
+.palette-input-row:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus-visible);
+  outline-offset: -2px;
+}
+
+/* Single reduced-motion block covering all interactive components */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

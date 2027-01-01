@@ -276,6 +276,7 @@
       var on = btn.getAttribute("data-text-size-choice") === value;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-checked", on ? "true" : "false");
+      btn.setAttribute("tabindex", on ? "0" : "-1");
     });
   }
 
@@ -288,6 +289,7 @@
       var on = btn.getAttribute("data-density-choice") === value;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-checked", on ? "true" : "false");
+      btn.setAttribute("tabindex", on ? "0" : "-1");
     });
   }
 
@@ -571,23 +573,49 @@
           if (body) toast("Theme saved.", "success");
         });
       });
-    });
-    document.querySelectorAll("[data-text-size-choice]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var value = btn.getAttribute("data-text-size-choice");
-        applyTextSizeChoice(value);
-        saveAppearance({ text_size: lastLoaded.text_size }).then(function (body) {
-          if (body) toast("Text size saved.", "success");
-        });
+      r.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (!r.checked) {
+            r.checked = true;
+            applyThemeChoice(r.value);
+            saveAppearance({ theme: r.value }).then(function (body) {
+              if (body) toast("Theme saved.", "success");
+            });
+          }
+        }
       });
     });
-    document.querySelectorAll("[data-density-choice]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var value = btn.getAttribute("data-density-choice");
-        applyDensityChoice(value);
-        saveAppearance({ density: lastLoaded.density }).then(function (body) {
-          if (body) toast("Interface density saved.", "success");
+    function wireRadioGroupKeyboard(selector, onSelect) {
+      var items = Array.prototype.slice.call(document.querySelectorAll(selector));
+      items.forEach(function (btn, idx) {
+        btn.addEventListener("click", function () { onSelect(btn); });
+        btn.addEventListener("keydown", function (event) {
+          var next = -1;
+          if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (idx + 1) % items.length;
+          else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (idx - 1 + items.length) % items.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = items.length - 1;
+          if (next < 0) return;
+          event.preventDefault();
+          var target = items[next];
+          onSelect(target);
+          target.focus();
         });
+      });
+    }
+    wireRadioGroupKeyboard("[data-text-size-choice]", function (btn) {
+      var value = btn.getAttribute("data-text-size-choice");
+      applyTextSizeChoice(value);
+      saveAppearance({ text_size: lastLoaded.text_size }).then(function (body) {
+        if (body) toast("Text size saved.", "success");
+      });
+    });
+    wireRadioGroupKeyboard("[data-density-choice]", function (btn) {
+      var value = btn.getAttribute("data-density-choice");
+      applyDensityChoice(value);
+      saveAppearance({ density: lastLoaded.density }).then(function (body) {
+        if (body) toast("Interface density saved.", "success");
       });
     });
     var openNotifications = $("settings-open-notifications");
